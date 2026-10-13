@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Semilla del tema (verde petroleo) y su tono HCT 90: mismos colores que la app. -->
+    <color name="ic_launcher_fondo">#00696D</color>
+    <color name="ic_launcher_surtidor">#B5F4F6</color>
+</resources>
