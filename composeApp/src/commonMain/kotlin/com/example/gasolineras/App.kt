@@ -1,6 +1,8 @@
 package com.example.gasolineras
 
 import com.example.gasolineras.ui.theme.TemaGasolineras
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -33,20 +35,23 @@ fun App(cacheDir: String) {
         val viewModel = viewModel { GasolinerasViewModel(repository) }
         val navController = rememberNavController()
 
-        NavHost(navController = navController, startDestination = RUTA_LISTA) {
-            composable(RUTA_LISTA) {
-                GasolinerasScreen(
-                    viewModel = viewModel,
-                    onGasolineraClick = { id -> navController.navigate("$RUTA_DETALLE/$id") }
-                )
-            }
-            composable("$RUTA_DETALLE/{id}") { entrada ->
-                val id = entrada.arguments?.getString("id").orEmpty()
-                DetalleScreen(
-                    viewModel = viewModel,
-                    gasolineraId = id,
-                    onBack = { navController.popBackStack() }
-                )
+        // Surface raiz: fija onSurface como color de contenido (sin el, el texto suelto sale negro en oscuro).
+        Surface(color = MaterialTheme.colorScheme.surface) {
+            NavHost(navController = navController, startDestination = RUTA_LISTA) {
+                composable(RUTA_LISTA) {
+                    GasolinerasScreen(
+                        viewModel = viewModel,
+                        onGasolineraClick = { id -> navController.navigate("$RUTA_DETALLE/$id") }
+                    )
+                }
+                composable("$RUTA_DETALLE/{id}") { entrada ->
+                    val id = entrada.arguments?.getString("id").orEmpty()
+                    DetalleScreen(
+                        viewModel = viewModel,
+                        gasolineraId = id,
+                        onBack = { navController.popBackStack() }
+                    )
+                }
             }
         }
     }
