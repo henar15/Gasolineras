@@ -36,6 +36,8 @@ data class Gasolinera(
     val localidad: String,
     val municipio: String,
     val provincia: String,
+    /** Codigo INE de la provincia ("05" = Avila). */
+    val idProvincia: String,
     val horario: String,
     val latitud: Double?,
     val longitud: Double?,

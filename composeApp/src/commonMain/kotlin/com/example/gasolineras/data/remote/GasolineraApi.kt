@@ -6,11 +6,14 @@ import io.ktor.client.statement.bodyAsText
 
 class GasolineraApi(private val client: HttpClient) {
 
-    /** JSON crudo: se parsea fuera de Ktor y se guarda tal cual en la cache. */
-    suspend fun obtenerEstacionesJson(): String = client.get(URL).bodyAsText()
+    /** Toda Espana: ~12 MB sin comprimir. Solo cuando no se puede acotar por provincia. */
+    suspend fun obtenerTodasJson(): String = client.get("$BASE/EstacionesTerrestres/").bodyAsText()
+
+    /** Una provincia por su codigo INE ("05"): decenas o cientos de KB. */
+    suspend fun obtenerProvinciaJson(idProvincia: String): String =
+        client.get("$BASE/EstacionesTerrestres/FiltroProvincia/$idProvincia").bodyAsText()
 
     private companion object {
-        const val URL =
-            "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/"
+        const val BASE = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes"
     }
 }

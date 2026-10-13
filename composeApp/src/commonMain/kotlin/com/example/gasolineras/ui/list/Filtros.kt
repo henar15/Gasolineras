@@ -60,5 +60,7 @@ data class GasolinerasUiState(
     val resultados: List<ItemGasolinera> = emptyList(),
     /** Percentiles 25 y 75 del precio entre los resultados, para marcar lo barato y lo caro. */
     val precioBarato: Double? = null,
+    /** De donde salen los datos: "Avila", "Madrid y 3 mas", "toda Espana". */
+    val ambito: String? = null,
     val precioCaro: Double? = null
 )

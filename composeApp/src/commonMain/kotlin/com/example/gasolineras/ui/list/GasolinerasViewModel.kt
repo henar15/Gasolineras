@@ -2,24 +2,30 @@ package com.example.gasolineras.ui.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.gasolineras.data.repository.Alcance
 import com.example.gasolineras.data.repository.GasolineraRepository
 import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Gasolinera
 import com.example.gasolineras.domain.util.MARCA_OTRAS
 import com.example.gasolineras.domain.util.distanciaKm
 import com.example.gasolineras.domain.util.estaEnEspana
+import com.example.gasolineras.domain.util.nombreProvincia
+import com.example.gasolineras.domain.util.provinciasEnRadio
 import com.example.gasolineras.platform.UbicacionResultado
+import com.example.gasolineras.ui.format.formatoTitulo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -32,7 +38,9 @@ internal data class Datos(
     val error: String? = null,
     val fecha: String = "",
     val gasolineras: List<Gasolinera> = emptyList(),
-    val marcas: List<String> = emptyList()
+    val marcas: List<String> = emptyList(),
+    /** De donde salen [gasolineras]: provincias concretas o toda Espana. */
+    val alcance: Alcance? = null
 )
 
 /** Distancias a cada gasolinera (mismo indice que [Datos.gasolineras]); NaN si no hay coordenadas. */
@@ -52,7 +60,6 @@ class GasolinerasViewModel(
     private val datos = MutableStateFlow(Datos(cargando = true))
     private val filtros = MutableStateFlow(Filtros())
     private val ubicacion = MutableStateFlow<EstadoUbicacion>(EstadoUbicacion.Desconocida)
-    private var trabajoCarga: Job? = null
 
     /** Texto tal cual se escribe (el TextField no puede ir con retraso). */
     private val _busqueda = MutableStateFlow("")
@@ -82,41 +89,64 @@ class GasolinerasViewModel(
                 initialValue = GasolinerasUiState(cargando = true)
             )
 
+    /**
+     * Que descargar: depende de la ubicacion, el radio y la busqueda. null = aun no se sabe
+     * (esperando la ubicacion), para no bajar toda Espana y justo despues solo una provincia.
+     */
+    private val alcance = combine(
+        ubicacion,
+        filtros.map { it.radioKm }.distinctUntilChanged(),
+        busquedaDebounced
+    ) { u, radio, texto -> calcularAlcance(u, radio, texto) }
+        .distinctUntilChanged()
+
+    /** Cada incremento pide recargar el alcance actual; [forzarSiguiente] salta la cache. */
+    private val recargas = MutableStateFlow(0)
+    private var forzarSiguiente = false
+
     init {
-        cargar()
+        viewModelScope.launch {
+            combine(alcance.filterNotNull(), recargas) { a, _ -> a }.collectLatest { a ->
+                val forzar = forzarSiguiente.also { forzarSiguiente = false }
+                cargar(a, forzar)
+            }
+        }
     }
 
     // ------------------------------------------------------------------ datos
 
     fun cargar(forzar: Boolean = false) {
-        if (trabajoCarga?.isActive == true) return
+        forzarSiguiente = forzar
+        recargas.update { it + 1 }
+    }
+
+    private suspend fun cargar(alcance: Alcance, forzar: Boolean) {
         datos.update {
             if (it.gasolineras.isEmpty()) it.copy(cargando = true, error = null)
             else it.copy(actualizando = true, error = null)
         }
-        trabajoCarga = viewModelScope.launch {
-            repository.gasolineras(forzarRed = forzar).collect { evento ->
-                evento.resultado
-                    .onSuccess { listado ->
-                        datos.value = Datos(
+        repository.gasolineras(alcance, forzarRed = forzar).collect { evento ->
+            evento.resultado
+                .onSuccess { listado ->
+                    datos.value = Datos(
+                        cargando = false,
+                        actualizando = evento.siguePorRed,
+                        fecha = listado.fecha,
+                        gasolineras = listado.gasolineras,
+                        marcas = calcularMarcas(listado.gasolineras),
+                        alcance = alcance
+                    )
+                }
+                .onFailure { e ->
+                    // Si ya hay datos (cache) se conservan y el error se muestra como aviso.
+                    datos.update {
+                        it.copy(
                             cargando = false,
-                            actualizando = evento.siguePorRed,
-                            fecha = listado.fecha,
-                            gasolineras = listado.gasolineras,
-                            marcas = calcularMarcas(listado.gasolineras)
+                            actualizando = false,
+                            error = e.message ?: "No se pudo cargar el listado"
                         )
                     }
-                    .onFailure { e ->
-                        // Si ya hay datos (cache) se conservan y el error se muestra como aviso.
-                        datos.update {
-                            it.copy(
-                                cargando = false,
-                                actualizando = false,
-                                error = e.message ?: "No se pudo cargar el listado"
-                            )
-                        }
-                    }
-            }
+                }
         }
     }
 
@@ -200,6 +230,35 @@ private fun calcularMarcas(gasolineras: List<Gasolinera>): List<String> {
         .sortedByDescending { it.value }
         .map { it.key }
     return if (MARCA_OTRAS in conteo) conocidas + MARCA_OTRAS else conocidas
+}
+
+/**
+ * Con ubicacion y radio: solo las provincias que tocan el circulo. Busqueda por texto, radio
+ * "Todas" o sin ubicacion: toda Espana. Mientras se espera la ubicacion: null (aun no se carga).
+ */
+internal fun calcularAlcance(u: EstadoUbicacion, radioKm: Int?, busqueda: String): Alcance? = when {
+    busqueda.isNotBlank() -> Alcance.Todas
+    u is EstadoUbicacion.Desconocida || u is EstadoUbicacion.Solicitando -> null
+    u is EstadoUbicacion.Disponible && radioKm != null ->
+        provinciasEnRadio(u.latitud, u.longitud, radioKm.toDouble())
+            .takeIf { it.isNotEmpty() } // fuera de Espana no toca ninguna: se cae a todas
+            ?.let { Alcance.Provincias(it) } ?: Alcance.Todas
+    else -> Alcance.Todas
+}
+
+/** "Avila", "Madrid y 3 mas" o "toda Espana", para la cabecera. */
+internal fun describirAlcance(alcance: Alcance?): String? = when (alcance) {
+    null -> null
+    Alcance.Todas -> "toda Espa\u00f1a"
+    is Alcance.Provincias -> {
+        val nombres = alcance.ids.mapNotNull { nombreProvincia(it) }.map { it.formatoTitulo() }.sorted()
+        when (nombres.size) {
+            0 -> null
+            1 -> nombres[0]
+            2 -> "${nombres[0]} y ${nombres[1]}"
+            else -> "${nombres[0]} y ${nombres.size - 1} m\u00e1s"
+        }
+    }
 }
 
 internal fun calcularDistancias(gasolineras: List<Gasolinera>, u: EstadoUbicacion): Distancias {
@@ -291,6 +350,7 @@ internal fun construirUiState(
         marcasDisponibles = d.marcas,
         filtrosActivos = activos,
         resultados = resultados,
+        ambito = describirAlcance(d.alcance),
         precioBarato = precios.getOrNull(precios.size / 4),
         precioCaro = precios.getOrNull(precios.size * 3 / 4)
     )

@@ -31,21 +31,21 @@ class CacheEstacionesTest {
 
     @Test
     fun sinFicherosDevuelveNull() {
-        assertNull(cache.leer())
+        assertNull(cache.leer("prov-28"))
     }
 
     @Test
     fun guardarYLeerDevuelveLosMismosBytes() {
-        cache.guardar(byteArrayOf(1, 2, 3))
-        val entrada = cache.leer()!!
+        cache.guardar("prov-28", byteArrayOf(1, 2, 3))
+        val entrada = cache.leer("prov-28")!!
         assertContentEquals(byteArrayOf(1, 2, 3), entrada.datos)
         assertEquals(1_000_000L, entrada.guardadoEnMs)
     }
 
     @Test
     fun caducaALos30Minutos() {
-        cache.guardar(byteArrayOf(0))
-        val entrada = cache.leer()!!
+        cache.guardar("prov-28", byteArrayOf(0))
+        val entrada = cache.leer("prov-28")!!
         ahora += 29 * 60 * 1000L
         assertFalse(cache.caducada(entrada))
         ahora += 2 * 60 * 1000L
@@ -59,7 +59,7 @@ class CacheEstacionesTest {
             gasolineras = listOf(
                 Gasolinera(
                     id = "1", rotulo = "REPSOL", marca = "REPSOL", direccion = "C/ Mayor 1",
-                    codigoPostal = "28001", localidad = "Madrid", municipio = "Madrid", provincia = "MADRID",
+                    codigoPostal = "28001", localidad = "Madrid", municipio = "Madrid", provincia = "MADRID", idProvincia = "28",
                     horario = "L-D: 24H", latitud = 40.4, longitud = null,
                     precios = mapOf(Combustible.GASOLEO_A to 1.459, Combustible.ADBLUE to 0.899)
                 )

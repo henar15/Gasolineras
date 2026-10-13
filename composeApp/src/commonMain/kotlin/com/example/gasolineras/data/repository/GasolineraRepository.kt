@@ -11,10 +11,22 @@ import com.example.gasolineras.domain.model.Gasolinera
 import com.example.gasolineras.domain.model.ListadoGasolineras
 import com.example.gasolineras.domain.util.marcaDe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
+
+/** Que parte de Espana descargar. */
+sealed interface Alcance {
+    /** Todo el pais (~12 MB): sin ubicacion, radio "Todas" o busqueda por texto. */
+    data object Todas : Alcance
+
+    /** Solo estas provincias (codigos INE), las que tocan el radio del usuario. */
+    data class Provincias(val ids: Set<String>) : Alcance
+}
 
 /** [siguePorRed] = despues de este resultado llegara otro descargado de la red. */
 data class EventoCarga(val resultado: Result<ListadoGasolineras>, val siguePorRed: Boolean)
@@ -25,26 +37,62 @@ class GasolineraRepository(
 ) {
 
     /**
-     * Stale-while-revalidate: emite primero la cache (si existe) y, si falta o tiene mas de
-     * 30 min (o [forzarRed]), descarga de la red y emite de nuevo.
+     * Stale-while-revalidate por trozos: cada provincia (o "todas") tiene su propia cache.
+     * Emite primero lo que haya en cache y, si falta algo o tiene mas de 30 min (o [forzarRed]),
+     * descarga solo esos trozos, en paralelo, y emite de nuevo el conjunto.
      */
-    fun gasolineras(forzarRed: Boolean = false): Flow<EventoCarga> = flow {
-        val entrada = withContext(Dispatchers.Default) { cache.leer() }
-        val listadoCache = entrada?.let {
-            withContext(Dispatchers.Default) { runCatching { it.datos.aListado() }.getOrNull() }
+    fun gasolineras(alcance: Alcance, forzarRed: Boolean = false): Flow<EventoCarga> = flow {
+        val trozos: List<Trozo> = when (alcance) {
+            Alcance.Todas -> listOf(Trozo("todas") { api.obtenerTodasJson() })
+            is Alcance.Provincias -> alcance.ids.sorted().map { id ->
+                Trozo("prov-$id") { api.obtenerProvinciaJson(id) }
+            }
         }
-        val irARed = forzarRed || listadoCache == null || cache.caducada(entrada)
-        if (listadoCache != null) emit(EventoCarga(Result.success(listadoCache), siguePorRed = irARed))
-        if (!irARed) return@flow
+
+        val enCache = withContext(Dispatchers.Default) {
+            trozos.associateWith { t ->
+                cache.leer(t.clave)?.let { e ->
+                    runCatching { e.datos.aListado() }.getOrNull()?.let { it to cache.caducada(e) }
+                }
+            }
+        }
+        val pendientes = trozos.filter { t -> forzarRed || enCache[t]?.second != false }
+        val disponibles = enCache.values.mapNotNull { it?.first }
+        if (disponibles.isNotEmpty()) {
+            emit(EventoCarga(Result.success(unir(disponibles)), siguePorRed = pendientes.isNotEmpty()))
+        }
+        if (pendientes.isEmpty()) return@flow
 
         val red = runCatching {
-            val listado = parsear(api.obtenerEstacionesJson())
-            // Solo se guarda lo que ha parseado bien: una respuesta rota no pisa la cache buena.
-            withContext(Dispatchers.Default) { runCatching { cache.guardar(listado.aBytesCache()) } }
-            listado
+            val descargados = coroutineScope {
+                pendientes.map { t ->
+                    async {
+                        val listado = parsear(t.descargar())
+                        // Solo se guarda lo que ha parseado bien: una respuesta rota no pisa la cache.
+                        withContext(Dispatchers.Default) {
+                            runCatching { cache.guardar(t.clave, listado.aBytesCache()) }
+                        }
+                        t to listado
+                    }
+                }.awaitAll().toMap()
+            }
+            unir(trozos.mapNotNull { t -> descargados[t] ?: enCache[t]?.first })
         }
         emit(EventoCarga(red, siguePorRed = false))
     }
+
+    private class Trozo(val clave: String, val descargar: suspend () -> String)
+
+    private fun unir(listados: List<ListadoGasolineras>): ListadoGasolineras =
+        if (listados.size == 1) {
+            listados.single()
+        } else {
+            ListadoGasolineras(
+                // Todas las provincias salen del mismo volcado del Ministerio: misma fecha.
+                fecha = listados.first().fecha,
+                gasolineras = listados.flatMap { it.gasolineras }.distinctBy { it.id }
+            )
+        }
 
     private suspend fun parsear(crudo: String): ListadoGasolineras = withContext(Dispatchers.Default) {
         val respuesta = json.decodeFromString<PreciosCarburantesResponse>(crudo)
@@ -70,6 +118,7 @@ private fun EstacionDto.toDomain(): Gasolinera = Gasolinera(
     localidad = localidad.trim(),
     municipio = municipio.trim(),
     provincia = provincia.trim(),
+    idProvincia = idProvincia,
     horario = horario.trim(),
     latitud = latitud.aDouble(),
     longitud = longitud.aDouble(),

@@ -10,25 +10,29 @@ import kotlinx.io.writeString
 class EntradaCache(val datos: ByteArray, val guardadoEnMs: Long)
 
 /**
- * Guarda en disco el ultimo listado ya procesado (binario compacto, ver CacheCodec), para pintar
- * la lista al instante en las siguientes aperturas mientras se refresca de la red.
+ * Guarda en disco listados ya procesados (binario compacto, ver CacheCodec), uno por [clave]
+ * ("todas", "prov-05"...), para pintar la lista al instante mientras se refresca de la red.
  */
-class CacheEstaciones(directorio: String, private val ahoraMs: () -> Long) {
-    // Version en el nombre: si cambia el formato, la cache vieja simplemente se ignora.
-    private val datos = Path(directorio, "estaciones-v1.pb")
-    private val marca = Path(directorio, "estaciones-v1.ts")
+class CacheEstaciones(private val directorio: String, private val ahoraMs: () -> Long) {
 
-    fun leer(): EntradaCache? = runCatching {
+    // Version en el nombre: si cambia el formato, la cache vieja simplemente se ignora.
+    private fun datos(clave: String) = Path(directorio, "$clave-v2.pb")
+    private fun marca(clave: String) = Path(directorio, "$clave-v2.ts")
+
+    fun leer(clave: String): EntradaCache? = runCatching {
+        val datos = datos(clave)
+        val marca = marca(clave)
         if (!SystemFileSystem.exists(datos) || !SystemFileSystem.exists(marca)) return null
         val bytes = SystemFileSystem.source(datos).buffered().use { it.readByteArray() }
         val ts = SystemFileSystem.source(marca).buffered().use { it.readString() }.trim().toLong()
         EntradaCache(bytes, ts)
     }.getOrNull()
 
-    fun guardar(bytes: ByteArray) {
+    fun guardar(clave: String, bytes: ByteArray) {
+        val marca = marca(clave)
         // La marca se escribe despues: si se corta a mitad, la entrada queda incompleta y se ignora.
         SystemFileSystem.delete(marca, mustExist = false)
-        SystemFileSystem.sink(datos).buffered().use { it.write(bytes) }
+        SystemFileSystem.sink(datos(clave)).buffered().use { it.write(bytes) }
         SystemFileSystem.sink(marca).buffered().use { it.writeString(ahoraMs().toString()) }
     }
 

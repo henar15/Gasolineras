@@ -28,3 +28,25 @@ fun formatearDiferencia(diferencia: Double): String {
 /** "850 m" o "3,4 km" */
 fun formatearDistancia(km: Double): String =
     if (km < 1.0) "${(km * 1000).roundToInt()} m" else formatearDecimal(km, 1) + " km"
+
+private val MINUSCULAS = setOf("de", "del", "la", "las", "los", "el", "y", "e", "en", "a", "al")
+private val ARTICULO_FINAL = Regex("""^(.*)\s+\((\w+)\)$""")
+
+/**
+ * "AVDA. DE LA CONSTITUCION, 23" -> "Avda. de la Constitucion, 23". El Ministerio lo manda todo en
+ * mayusculas, que se lee peor. Codigos con cifras o barras ("S/N", "N-403", "C/") se respetan, y
+ * "PALMAS (LAS)" pasa a "Las Palmas".
+ */
+fun String.formatoTitulo(): String {
+    val base = ARTICULO_FINAL.matchEntire(trim())?.let { "${it.groupValues[2]} ${it.groupValues[1]}" } ?: trim()
+    return base.split(' ').filter { it.isNotEmpty() }.mapIndexed { i, palabra ->
+        val minus = palabra.lowercase()
+        when {
+            palabra.any { it.isDigit() } || palabra.contains('/') && palabra.length <= 3 -> palabra
+            i > 0 && minus in MINUSCULAS -> minus
+            else -> minus.split('-').joinToString("-") { trozo ->
+                trozo.replaceFirstChar { it.uppercase() }
+            }
+        }
+    }.joinToString(" ")
+}

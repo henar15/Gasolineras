@@ -41,7 +41,8 @@ private class CacheEstacion(
     @ProtoNumber(11) val longitud: Double,
     /** Ordinales de [Combustible] (paralelo a [precios]). El nombre del fichero lleva version. */
     @ProtoNumber(12) @ProtoPacked val combustibles: List<Int>,
-    @ProtoNumber(13) @ProtoPacked val precios: List<Double>
+    @ProtoNumber(13) @ProtoPacked val precios: List<Double>,
+    @ProtoNumber(14) val idProvincia: String
 )
 
 internal fun ListadoGasolineras.aBytesCache(): ByteArray = ProtoBuf.encodeToByteArray(
@@ -52,7 +53,7 @@ internal fun ListadoGasolineras.aBytesCache(): ByteArray = ProtoBuf.encodeToByte
             CacheEstacion(
                 id = g.id, rotulo = g.rotulo, marca = g.marca, direccion = g.direccion,
                 codigoPostal = g.codigoPostal, localidad = g.localidad, municipio = g.municipio,
-                provincia = g.provincia, horario = g.horario,
+                provincia = g.provincia, horario = g.horario, idProvincia = g.idProvincia,
                 latitud = g.latitud ?: Double.NaN,
                 longitud = g.longitud ?: Double.NaN,
                 combustibles = entradas.map { it.key.ordinal },
@@ -71,7 +72,7 @@ internal fun ByteArray.aListado(): ListadoGasolineras {
             Gasolinera(
                 id = e.id, rotulo = e.rotulo, marca = e.marca, direccion = e.direccion,
                 codigoPostal = e.codigoPostal, localidad = e.localidad, municipio = e.municipio,
-                provincia = e.provincia, horario = e.horario,
+                provincia = e.provincia, horario = e.horario, idProvincia = e.idProvincia,
                 latitud = e.latitud.takeUnless { it.isNaN() },
                 longitud = e.longitud.takeUnless { it.isNaN() },
                 precios = buildMap {

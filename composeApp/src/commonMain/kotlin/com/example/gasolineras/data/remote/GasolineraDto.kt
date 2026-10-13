@@ -14,6 +14,7 @@ data class PreciosCarburantesResponse(
 @Serializable
 data class EstacionDto(
     @SerialName("IDEESS") val id: String = "",
+    @SerialName("IDProvincia") val idProvincia: String = "",
     @SerialName("R\u00f3tulo") val rotulo: String = "",
     @SerialName("Direcci\u00f3n") val direccion: String = "",
     @SerialName("C.P.") val codigoPostal: String = "",
