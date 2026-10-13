@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Acceso directo al mantener pulsado el icono: abre la lista ordenada por precio. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="mas_barata"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/atajo_mas_barata_corto"
+        android:shortcutLongLabel="@string/atajo_mas_barata_largo">
+        <intent
+            android:action="com.example.gasolineras.MAS_BARATA"
+            android:targetPackage="com.example.gasolineras"
+            android:targetClass="com.example.gasolineras.MainActivity" />
+    </shortcut>
+</shortcuts>

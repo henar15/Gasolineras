@@ -1,15 +1,13 @@
 package com.example.gasolineras.ui.detail
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -24,7 +22,6 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
@@ -35,6 +32,7 @@ import com.example.gasolineras.ui.format.precioHablado
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
+import kotlin.math.round
 
 /**
  * Evolucion del precio: una sola serie, asi que sin leyenda (el titulo de la tarjeta la nombra).
@@ -68,22 +66,13 @@ fun GraficaPrecio(puntos: List<PuntoPrecio>, modifier: Modifier = Modifier) {
                 .height(140.dp)
                 .clearAndSetSemantics { contentDescription = resumen }
                 .pointerInput(puntos) {
-                    fun indice(x: Float): Int {
-                        val ancho = size.width - EJE_IZQ.toPx()
-                        val rel = ((x - EJE_IZQ.toPx()) / ancho).coerceIn(0f, 1f)
-                        return (rel * (puntos.size - 1)).let { kotlin.math.round(it).toInt() }
-                    }
-                    detectTapGestures { seleccionado = indice(it.x) }
+                    detectTapGestures { seleccionado = indiceEn(it.x, size.width.toFloat(), EJE_IZQ.toPx(), puntos.size) }
                 }
+                // Solo horizontal: un arrastre vertical sigue siendo el scroll de la ficha.
                 .pointerInput(puntos) {
-                    detectDragGestures(
-                        onDragEnd = { },
-                        onDrag = { cambio, _ ->
-                            val ancho = size.width - EJE_IZQ.toPx()
-                            val rel = ((cambio.position.x - EJE_IZQ.toPx()) / ancho).coerceIn(0f, 1f)
-                            seleccionado = kotlin.math.round(rel * (puntos.size - 1)).toInt()
-                        }
-                    )
+                    detectHorizontalDragGestures { cambio, _ ->
+                        seleccionado = indiceEn(cambio.position.x, size.width.toFloat(), EJE_IZQ.toPx(), puntos.size)
+                    }
                 }
         ) {
             Canvas(Modifier.fillMaxWidth().height(140.dp)) {
@@ -98,7 +87,10 @@ fun GraficaPrecio(puntos: List<PuntoPrecio>, modifier: Modifier = Modifier) {
                     val valor = minimo + (maximo - minimo) * k / 2
                     val yy = y(valor)
                     drawLine(rejilla, Offset(izq, yy), Offset(size.width, yy), strokeWidth = 1.dp.toPx())
-                    etiqueta(medidor, formatearDecimal(valor, 2), estiloEje, Offset(0f, yy - 7.dp.toPx()))
+                    // Etiqueta centrada en su linea pero sin salirse del lienzo (la de abajo se cortaba).
+                    val medidaEje = medidor.measure(formatearDecimal(valor, 2), estiloEje)
+                    val ye = (yy - medidaEje.size.height / 2f).coerceIn(0f, size.height - medidaEje.size.height)
+                    drawText(medidaEje, topLeft = Offset(0f, ye))
                 }
 
                 val trazo = Path().apply {
@@ -129,12 +121,6 @@ fun GraficaPrecio(puntos: List<PuntoPrecio>, modifier: Modifier = Modifier) {
 
 private val EJE_IZQ = 36.dp
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.etiqueta(
-    medidor: TextMeasurer,
-    texto: String,
-    estilo: androidx.compose.ui.text.TextStyle,
-    pos: Offset
-) = drawText(medidor, texto, pos, estilo)
 
 private fun fechaCorta(p: PuntoPrecio) =
     "${p.fecha.day}/${p.fecha.month.ordinal + 1}"
@@ -154,4 +140,10 @@ private fun resumenAccesible(puntos: List<PuntoPrecio>): String {
     return "Evoluci\u00f3n del precio desde el ${fechaCorta(primero)}: $tendencia. " +
         "M\u00ednimo ${precioHablado(min.precio)} el ${fechaCorta(min)}, " +
         "m\u00e1ximo ${precioHablado(max.precio)} el ${fechaCorta(max)}."
+}
+
+/** Punto mas cercano a la coordenada x del toque. */
+private fun indiceEn(x: Float, ancho: Float, izq: Float, n: Int): Int {
+    val rel = ((x - izq) / (ancho - izq)).coerceIn(0f, 1f)
+    return round(rel * (n - 1)).toInt()
 }

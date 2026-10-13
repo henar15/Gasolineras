@@ -53,3 +53,17 @@ widget + acceso directo (7) y deslizar para actualizar (8).
 6. Pull-to-refresh en la lista.
 7. Widget Glance + acceso directo.
 8. Verificación: tests, build, Pixel 9 Pro (vertical y horizontal), emulador tablet para dos paneles.
+
+---
+
+## Ejecucion (2026-10-13)
+
+Hecho y probado en Pixel 9 Pro (vertical) y emulador Pixel 9a (horizontal = dos paneles, widget):
+- Detalle reordenado, chip "Abierta · cierra a las 22:00", margen, comparacion con la zona ("2ª mas barata
+  de 19", enlace a la mas barata con ahorro en el deposito), grafica de 30 dias, tabla pulsable con
+  flechas frente a la media, barra fija Como llegar / Compartir, tu posicion en el mapa.
+- Encontrado al probar: el mapa nativo pintaba fuera de su panel en modo dos paneles (`clipToBounds`),
+  y en horizontal ocupaba casi toda la altura (ahora 40 % del alto, 160-300 dp). La grafica se tragaba
+  el scroll vertical (ahora solo arrastre horizontal).
+- Widget 3x1 con los colores del sistema (GlanceTheme) y acceso directo "Mas barata" registrados.
+- Pendiente menor: imagen de vista previa del widget en el selector (ahora sale el icono de la app).

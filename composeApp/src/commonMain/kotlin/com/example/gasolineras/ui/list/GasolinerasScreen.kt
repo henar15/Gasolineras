@@ -42,6 +42,9 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -149,10 +152,24 @@ fun GasolinerasScreen(
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
     ) {
-        Box(
-            Modifier
+        // Deslizar hacia abajo para actualizar. El indicador sale por debajo de la cabecera glass.
+        val estadoPull = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = state.actualizando,
+            onRefresh = { viewModel.cargar(forzar = true) },
+            state = estadoPull,
+            modifier = Modifier
                 .fillMaxSize()
-                .hazeSource(hazeState)
+                .hazeSource(hazeState),
+            indicator = {
+                PullToRefreshDefaults.LoadingIndicator(
+                    state = estadoPull,
+                    isRefreshing = state.actualizando,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(top = altoCabecera)
+                )
+            }
         ) {
             val padding = PaddingValues(
                 start = 16.dp,

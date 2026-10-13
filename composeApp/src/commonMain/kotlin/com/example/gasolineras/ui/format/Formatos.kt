@@ -46,7 +46,7 @@ fun String.formatoTitulo(): String {
         when {
             // Codigos y abreviaturas: con cifras ("N-403"), cortos con barra ("S/N") o sin vocales ("SN").
             palabra.any { it.isDigit() } || palabra.contains('/') && palabra.length <= 3 -> palabra
-            minus == "km" -> "Km"
+            minus.trimEnd('.') == "km" -> "Km" + palabra.drop(2)
             palabra.length <= 3 && minus.none { it in VOCALES } -> palabra
             i > 0 && minus in MINUSCULAS -> minus
             // "C/DOCTOR" -> "C/Doctor", "SAN-JUAN" -> "San-Juan".

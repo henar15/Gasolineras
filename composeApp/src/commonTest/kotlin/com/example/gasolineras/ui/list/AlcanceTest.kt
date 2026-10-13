@@ -48,6 +48,7 @@ class AlcanceTest {
     fun formatoTituloRespetaCodigosYArticulos() {
         assertEquals("Avda. de la Democracia, 15", "AVDA. DE LA DEMOCRACIA, 15".formatoTitulo())
         assertEquals("Carretera N-403 Km 5", "CARRETERA N-403 KM 5".formatoTitulo())
+        assertEquals("Benito Km. SN", "BENITO KM. SN".formatoTitulo())
         assertEquals("Calle Mayor S/N", "CALLE MAYOR S/N".formatoTitulo())
         assertEquals("Las Palmas", "PALMAS (LAS)".formatoTitulo())
         assertEquals("Calle los Maceros, SN", "CALLE LOS MACEROS, SN".formatoTitulo())

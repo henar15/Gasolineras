@@ -28,6 +28,8 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
+import com.example.gasolineras.domain.util.distanciaKm
+import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
 import org.osmdroid.views.CustomZoomButtonsController
@@ -119,14 +121,47 @@ actual fun MapaGasolinera(
 
     LaunchedEffect(colorPin, colorBorde) { marcador.icon = pin(context, colorPin, colorBorde) }
 
-    // Solo se re-centra si cambia la gasolinera: el paneo/zoom del usuario sobrevive a las recomposiciones.
+    // Punto del usuario: mas pequeno y en el color terciario, para no competir con la gasolinera.
+    val colorUsuario = MaterialTheme.colorScheme.tertiary.toArgb()
+    val marcadorUsuario = remember {
+        Marker(mapView).apply {
+            setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+            setInfoWindow(null)
+            title = "Tu ubicaci\u00f3n"
+        }
+    }
+    LaunchedEffect(usuario, colorUsuario) {
+        if (usuario == null) {
+            mapView.overlays.remove(marcadorUsuario)
+        } else {
+            marcadorUsuario.icon = punto(context, colorUsuario, android.graphics.Color.WHITE, tamanoDp = 16)
+            marcadorUsuario.position = GeoPoint(usuario.first, usuario.second)
+            // Debajo de la gasolinera si se solapan.
+            if (marcadorUsuario !in mapView.overlays) mapView.overlays.add(0, marcadorUsuario)
+        }
+        mapView.invalidate()
+    }
+
+    // Solo se re-encuadra si cambia la gasolinera: el paneo/zoom del usuario sobrevive a las recomposiciones.
     LaunchedEffect(latitud, longitud, titulo) {
-        val punto = GeoPoint(latitud, longitud)
-        marcador.position = punto
+        val gasolinera = GeoPoint(latitud, longitud)
+        marcador.position = gasolinera
         marcador.title = titulo
         if (marcador !in mapView.overlays) mapView.overlays.add(marcador)
-        mapView.controller.setZoom(16.5)
-        mapView.controller.setCenter(punto)
+        val cerca = usuario?.let { distanciaKm(it.first, it.second, latitud, longitud) <= KM_ENCUADRE_CONJUNTO }
+        if (usuario != null && cerca == true) {
+            // Cerca: encuadre con los dos puntos, asi la distancia se entiende sin leerla.
+            val caja = BoundingBox.fromGeoPoints(listOf(gasolinera, GeoPoint(usuario.first, usuario.second)))
+            val encuadrar = {
+                // Margen amplio: arriba tapa la barra de estado y abajo la hoja de la ficha.
+                mapView.zoomToBoundingBox(caja.increaseByScale(2.6f), false)
+                mapView.controller.setZoom(mapView.zoomLevelDouble.coerceAtMost(17.0))
+            }
+            if (mapView.width > 0) encuadrar() else mapView.addOnFirstLayoutListener { _, _, _, _, _ -> encuadrar() }
+        } else {
+            mapView.controller.setZoom(16.5)
+            mapView.controller.setCenter(gasolinera)
+        }
         mapView.invalidate()
     }
 
@@ -183,3 +218,17 @@ private fun pin(context: Context, relleno: Int, borde: Int): LayerDrawable {
         setLayerInset(1, inset, inset, inset, inset)
     }
 }
+
+/** Punto relleno con borde (posicion del usuario). */
+private fun punto(context: Context, relleno: Int, borde: Int, tamanoDp: Int): GradientDrawable {
+    val dp = context.resources.displayMetrics.density
+    return GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(relleno)
+        setStroke((3 * dp).toInt(), borde)
+        setSize((tamanoDp * dp).toInt(), (tamanoDp * dp).toInt())
+    }
+}
+
+/** Si el usuario esta a menos de esto, el mapa encuadra los dos puntos; si no, solo la gasolinera. */
+private const val KM_ENCUADRE_CONJUNTO = 5.0
