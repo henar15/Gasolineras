@@ -1,11 +1,11 @@
 package com.example.gasolineras.platform
 
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.UIKitView
+import com.example.gasolineras.ui.theme.LocalTemaOscuro
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreLocation.CLLocationCoordinate2DMake
 import platform.MapKit.MKCoordinateRegionMakeWithDistance
@@ -21,7 +21,7 @@ actual fun MapaGasolinera(
     titulo: String,
     modifier: Modifier
 ) {
-    val oscuro = isSystemInDarkTheme()
+    val oscuro = LocalTemaOscuro.current // tema de la app, no el del sistema
     val mapa = remember { MKMapView() }
     val pin = remember { MKPointAnnotation().also { mapa.addAnnotation(it) } }
 

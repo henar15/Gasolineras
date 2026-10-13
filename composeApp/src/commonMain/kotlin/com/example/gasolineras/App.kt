@@ -1,29 +1,40 @@
 package com.example.gasolineras
 
-import com.example.gasolineras.ui.theme.TemaGasolineras
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import com.example.gasolineras.data.local.AjustesRepositorio
 import com.example.gasolineras.data.local.CacheEstaciones
 import com.example.gasolineras.data.remote.GasolineraApi
 import com.example.gasolineras.data.remote.createHttpClient
 import com.example.gasolineras.data.repository.GasolineraRepository
+import com.example.gasolineras.ui.ajustes.AjustesViewModel
 import com.example.gasolineras.ui.detail.DetalleScreen
 import com.example.gasolineras.ui.list.GasolinerasScreen
 import com.example.gasolineras.ui.list.GasolinerasViewModel
+import com.example.gasolineras.ui.theme.TemaGasolineras
 import kotlin.time.Clock
 
 private const val RUTA_LISTA = "lista"
 private const val RUTA_DETALLE = "detalle"
 
+/**
+ * @param cacheDir datos descartables (precios descargados).
+ * @param ajustesDir datos del usuario que deben sobrevivir a "borrar cache" (tema elegido).
+ */
 @Composable
-fun App(cacheDir: String) {
-    TemaGasolineras {
+fun App(cacheDir: String, ajustesDir: String) {
+    val ajustesViewModel = viewModel { AjustesViewModel(AjustesRepositorio(ajustesDir)) }
+    val ajustes by ajustesViewModel.ajustes.collectAsStateWithLifecycle()
+
+    TemaGasolineras(modo = ajustes.modoTema, altoContraste = ajustes.altoContraste) {
         // DI manual: suficiente para esta app. Si crece, valorar Koin.
         val repository = remember {
             GasolineraRepository(
@@ -41,6 +52,9 @@ fun App(cacheDir: String) {
                 composable(RUTA_LISTA) {
                     GasolinerasScreen(
                         viewModel = viewModel,
+                        ajustes = ajustes,
+                        onModoTemaChange = ajustesViewModel::onModoTemaChange,
+                        onAltoContrasteChange = ajustesViewModel::onAltoContrasteChange,
                         onGasolineraClick = { id -> navController.navigate("$RUTA_DETALLE/$id") }
                     )
                 }

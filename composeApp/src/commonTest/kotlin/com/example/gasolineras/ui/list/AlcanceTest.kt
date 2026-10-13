@@ -50,5 +50,7 @@ class AlcanceTest {
         assertEquals("Carretera N-403 Km 5", "CARRETERA N-403 KM 5".formatoTitulo())
         assertEquals("Calle Mayor S/N", "CALLE MAYOR S/N".formatoTitulo())
         assertEquals("Las Palmas", "PALMAS (LAS)".formatoTitulo())
+        assertEquals("Calle los Maceros, SN", "CALLE LOS MACEROS, SN".formatoTitulo())
+        assertEquals("Esquina C/Doctor Fleming", "ESQUINA C/DOCTOR FLEMING".formatoTitulo())
     }
 }

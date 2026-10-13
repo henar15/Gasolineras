@@ -42,3 +42,10 @@ expect fun MapaGasolinera(
 
 @Composable
 expect fun rememberNavegador(): (latitud: Double, longitud: Double, nombre: String) -> Unit
+
+// ---------------------------------------------------------------------------
+// Iconos de la barra de estado/navegacion acordes al tema elegido en la app (no al del sistema).
+// ---------------------------------------------------------------------------
+
+@Composable
+expect fun AplicarBarrasDelSistema(oscuro: Boolean)

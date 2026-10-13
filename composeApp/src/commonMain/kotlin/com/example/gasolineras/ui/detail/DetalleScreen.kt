@@ -35,6 +35,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -45,14 +47,18 @@ import com.example.gasolineras.platform.MapaGasolinera
 import com.example.gasolineras.platform.rememberNavegador
 import com.example.gasolineras.ui.componentes.NivelPrecio
 import com.example.gasolineras.ui.componentes.coloresNivel
+import com.example.gasolineras.ui.componentes.rememberHaptica
 import com.example.gasolineras.ui.format.formatearDecimal
 import com.example.gasolineras.ui.format.formatearDistancia
 import com.example.gasolineras.ui.format.formatearPrecio
+import com.example.gasolineras.ui.format.formatoTitulo
+import com.example.gasolineras.ui.format.horarioLegible
 import com.example.gasolineras.ui.list.EstadoUbicacion
 import com.example.gasolineras.ui.list.GasolinerasViewModel
 import com.example.gasolineras.ui.list.LITROS_DEPOSITO
 import com.example.gasolineras.ui.list.MediaProvincial
 import com.example.gasolineras.ui.theme.Iconos
+import com.example.gasolineras.ui.theme.coloresProvincia
 import kotlin.math.abs
 
 private val ALTO_MAPA = 320.dp
@@ -72,6 +78,7 @@ fun DetalleScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val gasolinera = remember(gasolineraId, state.fecha) { viewModel.gasolineraPorId(gasolineraId) }
     val abrirNavegacion = rememberNavegador()
+    val haptica = rememberHaptica()
 
     Box(
         Modifier
@@ -149,7 +156,10 @@ fun DetalleScreen(
 
             if (lat != null && lon != null) {
                 MediumExtendedFloatingActionButton(
-                    onClick = { abrirNavegacion(lat, lon, nombre) },
+                    onClick = {
+                        haptica.confirmar()
+                        abrirNavegacion(lat, lon, nombre)
+                    },
                     modifier = Modifier
                         .align(Alignment.BottomEnd)
                         .navigationBarsPadding()
@@ -180,17 +190,34 @@ fun DetalleScreen(
 
 @Composable
 private fun Cabecera(gasolinera: Gasolinera, nombre: String, distancia: Double?) {
+    val provincia = gasolinera.provincia.formatoTitulo()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        Text(nombre, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
-        Text(gasolinera.direccion, style = MaterialTheme.typography.bodyLarge)
         Text(
-            "${gasolinera.codigoPostal} ${gasolinera.localidad}, ${gasolinera.provincia}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
+            nombre,
+            style = MaterialTheme.typography.headlineMedium,
+            fontWeight = FontWeight.Black,
+            modifier = Modifier.semantics { heading() }
         )
+        Text(gasolinera.direccion.formatoTitulo(), style = MaterialTheme.typography.bodyLarge)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                "${gasolinera.codigoPostal} ${gasolinera.localidad.formatoTitulo()}",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+            Spacer(Modifier.width(8.dp))
+            val (fondo, texto) = coloresProvincia(gasolinera.idProvincia)
+            Surface(shape = CircleShape, color = fondo, contentColor = texto) {
+                Text(
+                    provincia,
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                )
+            }
+        }
         Spacer(Modifier.height(4.dp))
         if (distancia != null) Dato(Icons.Filled.Place, "${formatearDistancia(distancia)} en l\u00ednea recta")
-        Dato(Icons.Filled.DateRange, gasolinera.horario.ifBlank { "Horario no indicado" })
+        Dato(Icons.Filled.DateRange, horarioLegible(gasolinera.horario))
     }
 }
 
@@ -236,11 +263,11 @@ private fun PrecioDestacado(gasolinera: Gasolinera, combustible: Combustible, me
             if (media != null && diferencia != null) {
                 Text(
                     text = when (nivel) {
-                        NivelPrecio.NORMAL -> "En la media de ${gasolinera.provincia}"
+                        NivelPrecio.NORMAL -> "En la media de ${gasolinera.provincia.formatoTitulo()}"
                         NivelPrecio.BARATO ->
-                            "${formatearDecimal(-diferencia, 3)} \u20ac/L por debajo de la media de ${gasolinera.provincia}"
+                            "${formatearDecimal(-diferencia, 3)} \u20ac/L por debajo de la media de ${gasolinera.provincia.formatoTitulo()}"
                         NivelPrecio.CARO ->
-                            "${formatearDecimal(diferencia, 3)} \u20ac/L por encima de la media de ${gasolinera.provincia}"
+                            "${formatearDecimal(diferencia, 3)} \u20ac/L por encima de la media de ${gasolinera.provincia.formatoTitulo()}"
                     },
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold

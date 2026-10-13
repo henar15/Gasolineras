@@ -66,7 +66,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.domain.model.Combustible
@@ -76,6 +75,18 @@ import com.example.gasolineras.ui.componentes.PildoraPrecio
 import com.example.gasolineras.ui.format.formatearDistancia
 import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.SuperficieGlass
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import com.example.gasolineras.data.local.Ajustes
+import com.example.gasolineras.data.local.ModoTema
+import com.example.gasolineras.ui.ajustes.AjustesSheet
+import com.example.gasolineras.ui.componentes.rememberHaptica
+import com.example.gasolineras.ui.format.distanciaHablada
+import com.example.gasolineras.ui.format.fechaCorta
+import com.example.gasolineras.ui.format.formatoTitulo
+import com.example.gasolineras.ui.format.precioHablado
+import com.example.gasolineras.ui.theme.coloresProvincia
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
@@ -83,12 +94,17 @@ import dev.chrisbanes.haze.rememberHazeState
 @Composable
 fun GasolinerasScreen(
     viewModel: GasolinerasViewModel,
+    ajustes: Ajustes,
+    onModoTemaChange: (ModoTema) -> Unit,
+    onAltoContrasteChange: (Boolean) -> Unit,
     onGasolineraClick: (String) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val busqueda by viewModel.busqueda.collectAsStateWithLifecycle()
     val ubicacionService = rememberUbicacionService()
+    val haptica = rememberHaptica()
     var mostrarFiltros by rememberSaveable { mutableStateOf(false) }
+    var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
     val hazeState = rememberHazeState()
     val snackbar = remember { SnackbarHostState() }
     val density = LocalDensity.current
@@ -111,9 +127,18 @@ fun GasolinerasScreen(
     val hayDatos = state.fecha.isNotEmpty()
     LaunchedEffect(error, hayDatos) {
         if (error != null && hayDatos) {
+            haptica.error()
             snackbar.showSnackbar("No se pudieron actualizar los precios")
             viewModel.errorMostrado()
         }
+    }
+
+    // Haptica de "hecho" solo cuando termina una actualizacion que pidio el usuario o el sistema
+    // en segundo plano (actualizando true -> false sin error), no en cada recomposicion.
+    var estabaActualizando by remember { mutableStateOf(false) }
+    LaunchedEffect(state.actualizando) {
+        if (estabaActualizando && !state.actualizando && state.error == null) haptica.confirmar()
+        estabaActualizando = state.actualizando
     }
 
     Box(
@@ -133,7 +158,7 @@ fun GasolinerasScreen(
                 bottom = altoToolbar + 24.dp
             )
             when {
-                state.cargando -> CargaInicial(Modifier.padding(padding))
+                state.cargando -> CargaInicial(state.ubicacion, Modifier.padding(padding))
 
                 error != null && !hayDatos -> Mensaje(
                     titulo = "No se pudo descargar el listado",
@@ -168,9 +193,13 @@ fun GasolinerasScreen(
             busqueda = busqueda,
             hazeState = hazeState,
             onBusquedaChange = viewModel::onBusquedaChange,
-            onCombustibleChange = viewModel::onCombustibleChange,
+            onCombustibleChange = {
+                haptica.seleccion()
+                viewModel.onCombustibleChange(it)
+            },
             onActualizar = { viewModel.cargar(forzar = true) },
             onPedirUbicacion = ::pedirUbicacion,
+            onAbrirAjustes = { mostrarAjustes = true },
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .onSizeChanged { altoCabecera = with(density) { it.height.toDp() } }
@@ -179,7 +208,10 @@ fun GasolinerasScreen(
         BarraOrden(
             state = state,
             hazeState = hazeState,
-            onOrdenChange = viewModel::onOrdenChange,
+            onOrdenChange = {
+                haptica.seleccion()
+                viewModel.onOrdenChange(it)
+            },
             onAbrirFiltros = { mostrarFiltros = true },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -199,12 +231,34 @@ fun GasolinerasScreen(
             filtros = state.filtros,
             marcasDisponibles = state.marcasDisponibles,
             ubicacionDisponible = state.ubicacion is EstadoUbicacion.Disponible,
-            onRadioChange = viewModel::onRadioChange,
-            onPrecioMaxChange = viewModel::onPrecioMaxChange,
-            onSolo24hChange = viewModel::onSolo24hChange,
-            onMarcaToggle = viewModel::onMarcaToggle,
+            onRadioChange = {
+                haptica.seleccion()
+                viewModel.onRadioChange(it)
+            },
+            onPrecioMaxChange = {
+                // El slider emite muchos eventos por paso: solo vibra al cambiar de valor.
+                if (it != state.filtros.precioMax) haptica.paso()
+                viewModel.onPrecioMaxChange(it)
+            },
+            onSolo24hChange = {
+                haptica.alternar(it)
+                viewModel.onSolo24hChange(it)
+            },
+            onMarcaToggle = { marca ->
+                haptica.alternar(marca !in state.filtros.marcas)
+                viewModel.onMarcaToggle(marca)
+            },
             onLimpiar = viewModel::limpiarFiltros,
             onCerrar = { mostrarFiltros = false }
+        )
+    }
+
+    if (mostrarAjustes) {
+        AjustesSheet(
+            ajustes = ajustes,
+            onModoTemaChange = onModoTemaChange,
+            onAltoContrasteChange = onAltoContrasteChange,
+            onCerrar = { mostrarAjustes = false }
         )
     }
 }
@@ -220,6 +274,7 @@ private fun Cabecera(
     onCombustibleChange: (Combustible) -> Unit,
     onActualizar: () -> Unit,
     onPedirUbicacion: () -> Unit,
+    onAbrirAjustes: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Box(
@@ -236,7 +291,8 @@ private fun Cabecera(
                         onValueChange = onBusquedaChange,
                         placeholder = {
                             Text(
-                                "Municipio, provincia, r\u00f3tulo o C.P.",
+                                // Corto: con dos iconos a la derecha el texto largo se cortaba.
+                                "Municipio, r\u00f3tulo o C.P.",
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
@@ -260,6 +316,9 @@ private fun Cabecera(
                     )
                     IconButton(onClick = onActualizar, enabled = !state.actualizando && !state.cargando) {
                         Icon(Icons.Filled.Refresh, contentDescription = "Actualizar precios")
+                    }
+                    IconButton(onClick = onAbrirAjustes) {
+                        Icon(Icons.Filled.Settings, contentDescription = "Ajustes de tema y contraste")
                     }
                 }
 
@@ -349,7 +408,11 @@ private fun LineaUbicacion(state: GasolinerasUiState, onPedir: () -> Unit) {
                 Text(texto, style = MaterialTheme.typography.labelLarge)
                 if (hayResumen(state)) {
                     Text(
-                        "${state.resultados.size} gasolineras \u00b7 datos del ${state.fecha}",
+                        listOfNotNull(
+                            "${state.resultados.size} gasolineras",
+                            state.ambito,
+                            "precios de ${fechaCorta(state.fecha)}"
+                        ).joinToString(" \u00b7 "),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -453,14 +516,16 @@ private fun BarraOrden(
 // -------------------------------------------------------------- estados
 
 @Composable
-private fun CargaInicial(modifier: Modifier = Modifier) {
-    Mensaje(
-        titulo = "Descargando precios\u2026",
-        texto = "La primera vez tarda unos segundos (el Ministerio env\u00eda ~12 MB). " +
-            "Despu\u00e9s se guardan en el m\u00f3vil y la app abre al instante.",
-        icono = null,
-        modifier = modifier
-    ) {}
+private fun CargaInicial(ubicacion: EstadoUbicacion, modifier: Modifier = Modifier) {
+    val (titulo, texto) = when (ubicacion) {
+        EstadoUbicacion.Desconocida, EstadoUbicacion.Solicitando ->
+            "Buscando tu ubicaci\u00f3n\u2026" to "As\u00ed solo descargamos los precios de tu zona."
+        is EstadoUbicacion.Disponible ->
+            "Descargando precios de tu zona\u2026" to "Despu\u00e9s se guardan en el m\u00f3vil y la app abre al instante."
+        else -> "Descargando precios de toda Espa\u00f1a\u2026" to
+            "Sin ubicaci\u00f3n hay que bajar el listado completo (~12 MB); la primera vez tarda unos segundos."
+    }
+    Mensaje(titulo = titulo, texto = texto, icono = null, modifier = modifier) {}
 }
 
 @Composable
@@ -536,44 +601,58 @@ internal fun GasolineraCard(
     modifier: Modifier = Modifier
 ) {
     val g = item.gasolinera
+    val nombre = g.rotulo.ifBlank { "Gasolinera" }
+    val direccion = remember(g.id) { g.direccion.formatoTitulo() }
+    val localidad = remember(g.id) { g.localidad.formatoTitulo() }
+    val provincia = remember(g.id) { g.provincia.formatoTitulo() }
+    // TalkBack lee la card como una sola frase util, en el orden en que se decide:
+    // nombre, precio, si es barata, distancia y donde esta.
+    val descripcion = buildList {
+        add(nombre)
+        add(precioHablado(item.precio))
+        nivel.hablado?.let(::add)
+        item.distanciaKm?.let { add("a ${distanciaHablada(it)}") }
+        add("$localidad, $provincia")
+        if (g.abre24h) add("abierta 24 horas")
+    }.joinToString(", ")
+
     Card(
         onClick = onClick,
         modifier = modifier.fillMaxWidth(),
-        shape = MaterialTheme.shapes.large,
+        shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Row(
-            modifier = Modifier.padding(16.dp),
+            modifier = Modifier
+                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .clearAndSetSemantics { contentDescription = descripcion },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    text = g.rotulo.ifBlank { "Gasolinera" },
-                    style = MaterialTheme.typography.titleMedium,
+                    text = nombre,
+                    style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    g.direccion,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                Text(
-                    "${g.localidad} \u00b7 ${g.provincia}",
+                    if (localidad.isNotBlank()) "$direccion \u00b7 $localidad" else direccion,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (item.distanciaKm != null || g.abre24h) {
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
-                        item.distanciaKm?.let { Etiqueta(formatearDistancia(it), Icons.Filled.Place) }
-                        if (g.abre24h) Etiqueta("24 h")
-                    }
+                Row(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    val (fondo, texto) = coloresProvincia(g.idProvincia)
+                    Etiqueta(provincia, fondo = fondo, contenido = texto)
+                    item.distanciaKm?.let { Etiqueta(formatearDistancia(it), Icons.Filled.Place) }
+                    if (g.abre24h) Etiqueta("24 h")
                 }
             }
             PildoraPrecio(precio = item.precio, nivel = nivel)
@@ -582,17 +661,22 @@ internal fun GasolineraCard(
 }
 
 @Composable
-private fun Etiqueta(texto: String, icono: ImageVector? = null, tamanoIcono: Dp = 14.dp) {
-    Surface(shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHighest) {
+private fun Etiqueta(
+    texto: String,
+    icono: ImageVector? = null,
+    fondo: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
+    contenido: Color = MaterialTheme.colorScheme.onSurfaceVariant
+) {
+    Surface(shape = CircleShape, color = fondo, contentColor = contenido) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
         ) {
             if (icono != null) {
-                Icon(icono, contentDescription = null, modifier = Modifier.size(tamanoIcono))
-                Spacer(Modifier.width(4.dp))
+                Icon(icono, contentDescription = null, modifier = Modifier.size(14.dp))
+                Spacer(Modifier.width(3.dp))
             }
-            Text(texto, style = MaterialTheme.typography.labelMedium)
+            Text(texto, style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
     }
 }

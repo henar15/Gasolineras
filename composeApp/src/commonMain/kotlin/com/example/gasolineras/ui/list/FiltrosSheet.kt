@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
@@ -27,6 +28,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.domain.util.MARCA_OTRAS
@@ -107,13 +109,17 @@ fun FiltrosSheet(
                 )
             }
 
+            // Toda la fila es el objetivo tactil y TalkBack la anuncia como interruptor con su texto.
             Row(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .toggleable(value = filtros.solo24h, role = Role.Switch, onValueChange = onSolo24hChange)
+                    .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Solo abiertas 24 horas", style = MaterialTheme.typography.bodyLarge)
-                Switch(checked = filtros.solo24h, onCheckedChange = onSolo24hChange)
+                Switch(checked = filtros.solo24h, onCheckedChange = null)
             }
 
             if (marcasDisponibles.isNotEmpty()) {

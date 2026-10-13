@@ -12,6 +12,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.data.local.ModoTema
+import com.example.gasolineras.platform.AplicarBarrasDelSistema
+import com.materialkolor.Contrast
 import com.materialkolor.DynamicMaterialExpressiveTheme
 import com.materialkolor.PaletteStyle
 import com.materialkolor.hct.Hct
@@ -46,20 +49,58 @@ data class ColoresPrecio(
 
 val LocalColoresPrecio = staticCompositionLocalOf<ColoresPrecio> { error("Sin TemaGasolineras") }
 
+/** Tema efectivo de la app (puede no coincidir con el del sistema si el usuario lo fuerza). */
+val LocalTemaOscuro = staticCompositionLocalOf { false }
+
+/** Alto contraste: superficies opacas en vez de cristal (ver SuperficieGlass). */
+val LocalAltoContraste = staticCompositionLocalOf { false }
+
 @Composable
-fun TemaGasolineras(content: @Composable () -> Unit) {
-    val oscuro = isSystemInDarkTheme()
+fun TemaGasolineras(
+    modo: ModoTema = ModoTema.SISTEMA,
+    altoContraste: Boolean = false,
+    content: @Composable () -> Unit
+) {
+    val oscuro = when (modo) {
+        ModoTema.SISTEMA -> isSystemInDarkTheme()
+        ModoTema.CLARO -> false
+        ModoTema.OSCURO -> true
+    }
+    AplicarBarrasDelSistema(oscuro)
     DynamicMaterialExpressiveTheme(
         seedColor = SEMILLA,
         isDark = oscuro,
         style = PaletteStyle.Expressive,
+        // Contrast.High sube la distancia de tono HCT entre cada color y su "on": cumple WCAG AAA.
+        contrastLevel = if (altoContraste) Contrast.High.value else Contrast.Default.value,
         motionScheme = MotionScheme.expressive(),
         shapes = FORMAS,
         animate = true
     ) {
         val primary = MaterialTheme.colorScheme.primary
         val precio = remember(primary, oscuro) { coloresPrecio(primary, oscuro) }
-        CompositionLocalProvider(LocalColoresPrecio provides precio, content = content)
+        CompositionLocalProvider(
+            LocalColoresPrecio provides precio,
+            LocalTemaOscuro provides oscuro,
+            LocalAltoContraste provides altoContraste,
+            content = content
+        )
+    }
+}
+
+/**
+ * Color de chip por provincia: matiz repartido con el angulo aureo (vecinas con colores bien
+ * distintos), croma moderado y tonos M3 de contenedor (90/10 en claro, 30/90 en oscuro), asi que
+ * el texto siempre cumple contraste. Armonizado ligeramente hacia el primario.
+ */
+@Composable
+fun coloresProvincia(idProvincia: String): Pair<Color, Color> {
+    val oscuro = LocalTemaOscuro.current
+    val primary = MaterialTheme.colorScheme.primary
+    return remember(idProvincia, oscuro, primary) {
+        val hue = ((idProvincia.toIntOrNull() ?: 0) * 137.508) % 360.0
+        fun tono(t: Double) = Hct.from(hue, 32.0, t).toColor().harmonize(primary)
+        if (oscuro) tono(30.0) to tono(90.0) else tono(90.0) to tono(10.0)
     }
 }
 

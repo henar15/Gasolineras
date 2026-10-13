@@ -9,6 +9,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
-        setContent { App(cacheDir = cacheDir.absolutePath) }
+        setContent { App(cacheDir = cacheDir.absolutePath, ajustesDir = filesDir.absolutePath) }
     }
 }

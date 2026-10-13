@@ -6,7 +6,7 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
+import com.example.gasolineras.ui.theme.LocalTemaOscuro
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -95,7 +95,7 @@ actual fun MapaGasolinera(
     modifier: Modifier
 ) {
     val context = LocalContext.current
-    val oscuro = isSystemInDarkTheme()
+    val oscuro = LocalTemaOscuro.current // tema de la app, no el del sistema
     val colorPin = MaterialTheme.colorScheme.primary.toArgb()
     val colorBorde = MaterialTheme.colorScheme.onPrimary.toArgb()
 

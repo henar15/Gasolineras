@@ -1,5 +1,6 @@
 package com.example.gasolineras.ui.theme
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -26,14 +27,26 @@ fun SuperficieGlass(
     shape: Shape = MaterialTheme.shapes.extraLarge,
     content: @Composable BoxScope.() -> Unit
 ) {
+    // Alto contraste: superficie opaca. La transparencia deja pasar texto de la lista por detras y
+    // baja el contraste efectivo de lo que hay encima (equivale a "reducir transparencia" de iOS).
+    val fondo = if (LocalAltoContraste.current) {
+        Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
+    } else {
+        Modifier.hazeBlur(
+            input = HazeInput.Sources(state),
+            style = HazeMaterials.thin(MaterialTheme.colorScheme.surfaceContainer)
+        )
+    }
+    val borde = if (LocalAltoContraste.current) {
+        MaterialTheme.colorScheme.outline
+    } else {
+        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+    }
     Box(
         modifier = modifier
             .clip(shape)
-            .hazeBlur(
-                input = HazeInput.Sources(state),
-                style = HazeMaterials.thin(MaterialTheme.colorScheme.surfaceContainer)
-            )
-            .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f), shape),
+            .then(fondo)
+            .border(1.dp, borde, shape),
         content = content
     )
 }
