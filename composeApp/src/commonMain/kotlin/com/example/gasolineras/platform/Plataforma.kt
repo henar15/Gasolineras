@@ -1,0 +1,41 @@
+package com.example.gasolineras.platform
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+
+// ---------------------------------------------------------------------------
+// Ubicacion: permiso + lectura de la posicion actual. Cada plataforma lo implementa.
+// ---------------------------------------------------------------------------
+
+sealed interface UbicacionResultado {
+    data class Ok(val latitud: Double, val longitud: Double) : UbicacionResultado
+    data object PermisoDenegado : UbicacionResultado
+    data object NoDisponible : UbicacionResultado
+}
+
+interface UbicacionService {
+    /** Pide el permiso si hace falta y devuelve la posicion actual una sola vez. */
+    fun solicitar(onResultado: (UbicacionResultado) -> Unit)
+}
+
+@Composable
+expect fun rememberUbicacionService(): UbicacionService
+
+// ---------------------------------------------------------------------------
+// Mapa con un unico marcador (Android: osmdroid/OpenStreetMap, iOS: MapKit).
+// ---------------------------------------------------------------------------
+
+@Composable
+expect fun MapaGasolinera(
+    latitud: Double,
+    longitud: Double,
+    titulo: String,
+    modifier: Modifier = Modifier
+)
+
+// ---------------------------------------------------------------------------
+// Abrir la app de mapas del sistema con indicaciones hasta el destino.
+// ---------------------------------------------------------------------------
+
+@Composable
+expect fun rememberNavegador(): (latitud: Double, longitud: Double, nombre: String) -> Unit
