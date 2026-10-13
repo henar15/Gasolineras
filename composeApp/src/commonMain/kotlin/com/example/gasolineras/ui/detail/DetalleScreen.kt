@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -83,6 +84,7 @@ import com.example.gasolineras.ui.format.textoApertura
 import com.example.gasolineras.ui.list.EstadoUbicacion
 import com.example.gasolineras.ui.list.GasolinerasUiState
 import com.example.gasolineras.ui.list.GasolinerasViewModel
+import com.example.gasolineras.ui.list.ItemGasolinera
 import com.example.gasolineras.ui.list.MediaProvincial
 import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
@@ -200,12 +202,18 @@ fun DetalleScreen(
                         .padding(top = 24.dp, bottom = altoBarra + 16.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Cabecera(gasolinera, nombre, direccion, distancia)
-                    Comparacion(
+                    // Nombre y datos a la izquierda, precio a la derecha: la ficha cabe en menos alto y
+                    // la grafica y la tabla quedan a la vista sin hacer scroll.
+                    val comparacion = rememberComparacion(gasolinera, combustible, medias[combustible], state)
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Cabecera(gasolinera, nombre, direccion, distancia, Modifier.weight(1f))
+                        TarjetaPrecio(combustible, comparacion, Modifier.widthIn(min = 120.dp, max = 168.dp))
+                    }
+                    LineaComparacion(
                         gasolinera = gasolinera,
-                        combustible = combustible,
+                        c = comparacion,
                         media = medias[combustible],
-                        state = state,
+                        litrosDeposito = state.filtros.vehiculo.litrosDeposito,
                         onGasolineraClick = onGasolineraClick
                     )
                     Evolucion(gasolinera, combustible, historico)
@@ -251,23 +259,29 @@ fun DetalleScreen(
 // ------------------------------------------------------------------ cabecera
 
 @Composable
-private fun Cabecera(gasolinera: Gasolinera, nombre: String, direccion: String, distancia: Double?) {
+private fun Cabecera(
+    gasolinera: Gasolinera,
+    nombre: String,
+    direccion: String,
+    distancia: Double?,
+    modifier: Modifier = Modifier
+) {
     val provincia = gasolinera.provincia.formatoTitulo()
     val localidad = gasolinera.localidad.formatoTitulo()
     val apertura = remember(gasolinera.id) {
         estadoApertura(gasolinera.horario, Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()))
     }
 
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             nombre,
-            style = MaterialTheme.typography.headlineMedium,
+            style = MaterialTheme.typography.headlineSmall,
             fontWeight = FontWeight.Black,
             modifier = Modifier.semantics { heading() }
         )
         // Lo que decide si vas: si esta abierta y a cuanto queda.
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalArrangement = Arrangement.spacedBy(6.dp)
         ) {
             apertura?.let { ChipApertura(it) }
@@ -277,7 +291,7 @@ private fun Cabecera(gasolinera: Gasolinera, nombre: String, direccion: String, 
                 "I" -> Chip("Margen izquierdo")
             }
         }
-        Text(direccion, style = MaterialTheme.typography.bodyLarge)
+        Text(direccion, style = MaterialTheme.typography.bodyMedium)
         Row(verticalAlignment = Alignment.CenterVertically) {
             // Si la localidad es la capital ("Avila" en "Avila") no se repite: basta el chip.
             val cp = if (sinTildes(localidad) == sinTildes(provincia)) {
@@ -285,7 +299,7 @@ private fun Cabecera(gasolinera: Gasolinera, nombre: String, direccion: String, 
             } else {
                 "${gasolinera.codigoPostal} $localidad"
             }
-            Text(cp, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(cp, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(8.dp))
             val (fondo, texto) = coloresProvincia(gasolinera.idProvincia)
             Chip(provincia, fondo = fondo, contenido = texto)
@@ -320,93 +334,123 @@ private fun Chip(
                 Icon(icono, contentDescription = null, modifier = Modifier.size(16.dp))
                 Spacer(Modifier.width(4.dp))
             }
-            Text(texto, style = MaterialTheme.typography.labelLarge)
+            Text(texto, style = MaterialTheme.typography.labelMedium)
         }
     }
 }
 
 // --------------------------------------------------------------- comparacion
 
+/** Se calcula una vez y lo usan la tarjeta de precio y la linea de comparacion. */
+private class Comparacion(
+    val precio: Double?,
+    val nivel: NivelPrecio,
+    /** Puesto por precio entre los resultados de la lista (1 = la mas barata); null si no aplica. */
+    val puesto: Int?,
+    val total: Int,
+    val masBarata: ItemGasolinera?
+)
+
 @Composable
-private fun Comparacion(
+private fun rememberComparacion(
     gasolinera: Gasolinera,
     combustible: Combustible,
     media: MediaProvincial?,
-    state: GasolinerasUiState,
-    onGasolineraClick: (String) -> Unit
-) {
+    state: GasolinerasUiState
+): Comparacion = remember(gasolinera.id, combustible, media, state.resultados, state.filtros.combustible) {
     val precio = gasolinera.precios[combustible]
     // Frente a las de alrededor: los resultados de la lista (mismo radio y filtros). Solo vale si el
     // combustible es el de la lista; si se ha elegido otro en la tabla, se compara con la provincia.
-    val alrededor = remember(state.resultados, combustible, gasolinera.id) {
-        if (combustible != state.filtros.combustible) null
-        else state.resultados.sortedBy { it.precio }.takeIf { lista -> lista.any { it.gasolinera.id == gasolinera.id } }
+    val alrededor = if (combustible != state.filtros.combustible) {
+        emptyList()
+    } else {
+        state.resultados.sortedBy { it.precio }.takeIf { l -> l.any { it.gasolinera.id == gasolinera.id } }.orEmpty()
     }
-    val puesto = alrededor?.indexOfFirst { it.gasolinera.id == gasolinera.id }?.plus(1)
-    val masBarata = alrededor?.firstOrNull()
+    val puesto = alrededor.indexOfFirst { it.gasolinera.id == gasolinera.id }.takeIf { it >= 0 }?.plus(1)
     val nivel = when {
         precio == null -> NivelPrecio.NORMAL
-        puesto != null && alrededor.size >= 4 ->
-            when {
-                puesto <= (alrededor.size + 3) / 4 -> NivelPrecio.BARATO
-                puesto > alrededor.size * 3 / 4 -> NivelPrecio.CARO
-                else -> NivelPrecio.NORMAL
-            }
+        puesto != null && alrededor.size >= 4 -> when {
+            puesto <= (alrededor.size + 3) / 4 -> NivelPrecio.BARATO
+            puesto > alrededor.size * 3 / 4 -> NivelPrecio.CARO
+            else -> NivelPrecio.NORMAL
+        }
         media != null && abs(precio - media.media) >= TOLERANCIA ->
             if (precio < media.media) NivelPrecio.BARATO else NivelPrecio.CARO
         else -> NivelPrecio.NORMAL
     }
-    val (fondo, texto) = coloresNivel(nivel)
+    Comparacion(precio, nivel, puesto, alrededor.size, alrededor.firstOrNull())
+}
 
-    Surface(color = fondo, contentColor = texto, shape = MaterialTheme.shapes.extraLarge) {
-        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(combustible.etiqueta, style = MaterialTheme.typography.labelLarge)
-            if (precio == null) {
-                Text("No disponible en esta estaci\u00f3n", style = MaterialTheme.typography.titleMedium)
+/** Tarjeta compacta junto al nombre: combustible, precio y puesto en la zona. */
+@Composable
+private fun TarjetaPrecio(combustible: Combustible, c: Comparacion, modifier: Modifier = Modifier) {
+    val (fondo, texto) = coloresNivel(c.nivel)
+    Surface(color = fondo, contentColor = texto, shape = MaterialTheme.shapes.large, modifier = modifier) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(combustible.etiqueta, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+            if (c.precio == null) {
+                Text("No disponible", style = MaterialTheme.typography.titleSmall)
                 return@Column
             }
             Row(verticalAlignment = Alignment.Bottom) {
-                Text(formatearDecimal(precio, 3), style = MaterialTheme.typography.displayMedium, fontWeight = FontWeight.Black)
-                Text(" \u20ac/L", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(bottom = 8.dp))
-            }
-
-            if (puesto != null && alrededor != null) {
                 Text(
-                    if (puesto == 1) "La m\u00e1s barata de ${alrededor.size} en tu zona"
-                    else "La ${puesto}\u00aa m\u00e1s barata de ${alrededor.size} en tu zona",
-                    style = MaterialTheme.typography.titleSmall,
+                    formatearDecimal(c.precio, 3),
+                    style = MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.Black,
+                    maxLines = 1
+                )
+                Text(" \u20ac/L", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 4.dp))
+            }
+            c.puesto?.let { puesto ->
+                Text(
+                    if (puesto == 1) "La m\u00e1s barata de ${c.total}" else "${puesto}\u00aa de ${c.total} en tu zona",
+                    style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
-                if (masBarata != null && masBarata.gasolinera.id != gasolinera.id) {
-                    val dif = precio - masBarata.precio
-                    val litros = state.filtros.vehiculo.litrosDeposito
-                    val donde = masBarata.distanciaKm?.let { " a ${formatearDistancia(it)}" }.orEmpty()
-                    Text(
-                        "${masBarata.gasolinera.rotulo.ifBlank { "Otra" }}$donde cuesta ${formatearDecimal(dif, 3)} \u20ac/L " +
-                            "menos (${formatearDecimal(dif * litros, 2)} \u20ac en $litros L).",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
-                    TextButton(
-                        onClick = { onGasolineraClick(masBarata.gasolinera.id) },
-                        contentPadding = PaddingValues(0.dp)
-                    ) {
-                        Text("Ver ${masBarata.gasolinera.rotulo.ifBlank { "la m\u00e1s barata" }}", color = texto, fontWeight = FontWeight.Bold)
-                    }
-                }
             }
+        }
+    }
+}
 
-            // La media provincial queda como dato secundario.
-            if (media != null) {
-                val dif = precio - media.media
+/** Debajo de la cabecera: la mas barata cerca (con enlace) y la media provincial, en poco alto. */
+@Composable
+private fun LineaComparacion(
+    gasolinera: Gasolinera,
+    c: Comparacion,
+    media: MediaProvincial?,
+    litrosDeposito: Int,
+    onGasolineraClick: (String) -> Unit
+) {
+    val precio = c.precio ?: return
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        val masBarata = c.masBarata
+        if (masBarata != null && masBarata.gasolinera.id != gasolinera.id) {
+            val dif = precio - masBarata.precio
+            val nombre = masBarata.gasolinera.rotulo.ifBlank { "Otra" }
+            val donde = masBarata.distanciaKm?.let { " a ${formatearDistancia(it)}" }.orEmpty()
+            Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    when {
-                        abs(dif) < TOLERANCIA -> "En la media de ${gasolinera.provincia.formatoTitulo()}"
-                        dif < 0 -> "${formatearDecimal(-dif, 3)} \u20ac/L por debajo de la media de ${gasolinera.provincia.formatoTitulo()}"
-                        else -> "${formatearDecimal(dif, 3)} \u20ac/L por encima de la media de ${gasolinera.provincia.formatoTitulo()}"
-                    } + " (${formatearPrecio(media.media)}, ${media.muestras} estaciones)",
-                    style = MaterialTheme.typography.labelMedium
+                    "$nombre$donde cuesta ${formatearDecimal(dif, 3)} \u20ac/L menos " +
+                        "(${formatearDecimal(dif * litrosDeposito, 2)} \u20ac en $litrosDeposito L)",
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.weight(1f)
                 )
+                TextButton(onClick = { onGasolineraClick(masBarata.gasolinera.id) }) { Text("Ver") }
             }
+        }
+        // La media provincial queda como dato secundario.
+        if (media != null) {
+            val dif = precio - media.media
+            val provincia = gasolinera.provincia.formatoTitulo()
+            Text(
+                when {
+                    abs(dif) < TOLERANCIA -> "En la media de $provincia"
+                    dif < 0 -> "${formatearDecimal(-dif, 3)} \u20ac/L por debajo de la media de $provincia"
+                    else -> "${formatearDecimal(dif, 3)} \u20ac/L por encima de la media de $provincia"
+                } + " (${formatearPrecio(media.media)}, ${media.muestras} estaciones)",
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
         }
     }
 }

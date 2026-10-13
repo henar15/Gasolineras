@@ -18,6 +18,7 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Place
@@ -298,65 +299,69 @@ private fun Cabecera(
     onAbrirAjustes: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Box(
-        modifier
-            .fillMaxWidth()
-            .statusBarsPadding()
-            .padding(horizontal = 12.dp, vertical = 8.dp)
+    // Cabecera a sangre: el cristal empieza en el borde superior e incluye la barra de estado, asi la
+    // lista que pasa por detras queda desenfocada tambien bajo los iconos del sistema. Solo se
+    // redondean las esquinas de abajo.
+    SuperficieGlass(
+        hazeState,
+        modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(bottomStart = 32.dp, bottomEnd = 32.dp)
     ) {
-        SuperficieGlass(hazeState, Modifier.fillMaxWidth()) {
-            Column(Modifier.padding(vertical = 6.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    TextField(
-                        value = busqueda,
-                        onValueChange = onBusquedaChange,
-                        placeholder = {
-                            Text(
-                                // Corto: con dos iconos a la derecha el texto largo se cortaba.
-                                "Municipio, r\u00f3tulo o C.P.",
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
-                        trailingIcon = {
-                            if (busqueda.isNotEmpty()) {
-                                IconButton(onClick = { onBusquedaChange("") }) {
-                                    Icon(Icons.Filled.Clear, contentDescription = "Borrar b\u00fasqueda")
-                                }
+        Column(
+            Modifier
+                .statusBarsPadding()
+                .padding(top = 4.dp, bottom = 10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextField(
+                    value = busqueda,
+                    onValueChange = onBusquedaChange,
+                    placeholder = {
+                        Text(
+                            // Corto: con dos iconos a la derecha el texto largo se cortaba.
+                            "Municipio, r\u00f3tulo o C.P.",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                    trailingIcon = {
+                        if (busqueda.isNotEmpty()) {
+                            IconButton(onClick = { onBusquedaChange("") }) {
+                                Icon(Icons.Filled.Clear, contentDescription = "Borrar b\u00fasqueda")
                             }
-                        },
-                        singleLine = true,
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent
-                        ),
-                        modifier = Modifier.weight(1f)
-                    )
-                    IconButton(onClick = onActualizar, enabled = !state.actualizando && !state.cargando) {
-                        Icon(Icons.Filled.Refresh, contentDescription = "Actualizar precios")
-                    }
-                    IconButton(onClick = onAbrirAjustes) {
-                        Icon(Icons.Filled.Settings, contentDescription = "Ajustes de tema y contraste")
-                    }
-                }
-
-                FilaCombustibles(
-                    seleccionado = state.filtros.combustible,
-                    onChange = onCombustibleChange
+                        }
+                    },
+                    singleLine = true,
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent
+                    ),
+                    modifier = Modifier.weight(1f)
                 )
-
-                LineaUbicacion(state = state, onPedir = onPedirUbicacion)
-
-                AnimatedVisibility(visible = state.actualizando) {
-                    LinearWavyProgressIndicator(
-                        Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 4.dp)
-                    )
+                IconButton(onClick = onActualizar, enabled = !state.actualizando && !state.cargando) {
+                    Icon(Icons.Filled.Refresh, contentDescription = "Actualizar precios")
                 }
+                IconButton(onClick = onAbrirAjustes) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Ajustes de tema y contraste")
+                }
+            }
+
+            FilaCombustibles(
+                seleccionado = state.filtros.combustible,
+                onChange = onCombustibleChange
+            )
+
+            LineaUbicacion(state = state, onPedir = onPedirUbicacion)
+
+            AnimatedVisibility(visible = state.actualizando) {
+                LinearWavyProgressIndicator(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 4.dp)
+                )
             }
         }
     }

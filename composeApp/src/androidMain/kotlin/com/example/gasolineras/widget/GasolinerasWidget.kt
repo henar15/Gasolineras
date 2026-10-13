@@ -1,6 +1,10 @@
 package com.example.gasolineras.widget
 
 import android.content.Context
+import androidx.datastore.preferences.core.MutablePreferences
+import androidx.datastore.preferences.core.Preferences
+import androidx.datastore.preferences.core.doublePreferencesKey
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -13,7 +17,10 @@ import androidx.glance.appwidget.GlanceAppWidget
 import androidx.glance.appwidget.GlanceAppWidgetReceiver
 import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
-import androidx.glance.appwidget.updateAll
+import androidx.glance.appwidget.GlanceAppWidgetManager
+import androidx.glance.appwidget.state.updateAppWidgetState
+import androidx.glance.currentState
+import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.background
 import androidx.glance.layout.Alignment
 import androidx.glance.layout.Column
@@ -36,9 +43,14 @@ import com.example.gasolineras.ui.list.GasolinerasUiState
  */
 class GasolinerasWidget : GlanceAppWidget() {
 
+    // Estado propio de cada widget: se lee en cada pintado con currentState(). Antes los datos se leian
+    // una vez en provideGlance y una sesion ya abierta seguia mostrando los viejos al cambiar de combustible.
+    override val stateDefinition = PreferencesGlanceStateDefinition
+
     override suspend fun provideGlance(context: Context, id: GlanceId) {
-        val datos = DatosWidget.leer(context)
         provideContent {
+            // Un widget recien colocado aun no tiene estado: se arranca con la ultima instantanea global.
+            val datos = DatosWidget.desde(currentState<Preferences>()) ?: DatosWidget.leer(context)
             GlanceTheme { Contenido(datos) }
         }
     }
@@ -85,8 +97,14 @@ class GasolinerasWidget : GlanceAppWidget() {
                 nombre = masBarata.gasolinera.rotulo.ifBlank { "Gasolinera" },
                 precio = masBarata.precio,
                 distanciaKm = masBarata.distanciaKm
-            ).guardar(context)
-            GasolinerasWidget().updateAll(context)
+            ).let { datos ->
+                datos.guardar(context)
+                val manager = GlanceAppWidgetManager(context)
+                for (id in manager.getGlanceIds(GasolinerasWidget::class.java)) {
+                    updateAppWidgetState(context, id) { prefs -> datos.escribir(prefs) }
+                    GasolinerasWidget().update(context, id)
+                }
+            }
         }
     }
 }
@@ -106,6 +124,14 @@ data class DatosWidget(
         "M\u00e1s barata cerca: $nombre, ${formatearDecimal(precio, 3)} euros por litro de $combustible" +
             (distanciaKm?.let { ", a ${formatearDistancia(it)}" } ?: "")
 
+    fun escribir(prefs: MutablePreferences) {
+        prefs[K_COMBUSTIBLE] = combustible
+        prefs[K_NOMBRE] = nombre
+        prefs[K_PRECIO] = precio
+        prefs[K_DISTANCIA] = distanciaKm ?: -1.0
+    }
+
+    /** Instantanea global (SharedPreferences) para widgets que se colocan despues. */
     fun guardar(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("combustible", combustible)
@@ -117,6 +143,20 @@ data class DatosWidget(
 
     companion object {
         private const val PREFS = "widget"
+        private val K_COMBUSTIBLE = stringPreferencesKey("combustible")
+        private val K_NOMBRE = stringPreferencesKey("nombre")
+        private val K_PRECIO = doublePreferencesKey("precio")
+        private val K_DISTANCIA = doublePreferencesKey("distancia")
+
+        fun desde(prefs: Preferences): DatosWidget? {
+            val nombre = prefs[K_NOMBRE] ?: return null
+            return DatosWidget(
+                combustible = prefs[K_COMBUSTIBLE].orEmpty(),
+                nombre = nombre,
+                precio = prefs[K_PRECIO] ?: return null,
+                distanciaKm = prefs[K_DISTANCIA]?.takeIf { it >= 0.0 }
+            )
+        }
 
         fun leer(context: Context): DatosWidget? {
             val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
