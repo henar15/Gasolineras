@@ -14,6 +14,11 @@ gasolineras de Espana con los datos del Ministerio (API REST de Precios de Carbu
 - **Detalle:** al pulsar una gasolinera se abre una pantalla con mapa del punto exacto, direccion, horario,
   distancia, todos los precios, comparacion con la media provincial y boton "Como llegar".
 
+- **Arranque rapido:** el ultimo listado se guarda en el movil (ProtoBuf, ~2 MB) y se muestra al
+  instante; si tiene mas de 30 min se refresca en segundo plano. Solo la primera apertura espera a la red.
+- **Diseno:** Material 3 Expressive con colores generados en HCT (MaterialKolor, semilla verde petroleo),
+  modo claro/oscuro y superficies "glass" (Haze) en la barra de busqueda y la barra de orden.
+
 - **Carga progresiva:** la lista muestra 20 gasolineras y carga otras 20 al acercarte al final. Se reinicia
   al cambiar filtros, orden o ubicacion. Es paginacion de visualizacion: el servicio del Ministerio devuelve
   todos los datos de una vez.
@@ -24,6 +29,7 @@ gasolineras de Espana con los datos del Ministerio (API REST de Precios de Carbu
 composeApp/src/commonMain/kotlin/com/example/gasolineras/
 ├── App.kt                         # NavHost (lista -> detalle) + DI manual + ViewModel compartido
 ├── data/
+│   ├── local/                     # CacheEstaciones + CacheCodec (ProtoBuf)
 │   ├── remote/                    # Ktor: GasolineraApi, DTOs, factoria del HttpClient
 │   └── repository/                # GasolineraRepository (DTO -> modelo de dominio)
 ├── domain/
@@ -34,7 +40,7 @@ composeApp/src/commonMain/kotlin/com/example/gasolineras/
     ├── list/                      # GasolinerasViewModel (StateFlow), pantalla, hoja de filtros, Filtros.kt
     ├── detail/                    # DetalleScreen
     └── format/                    # formato de precios y distancias
-composeApp/src/androidMain/        # actual: FusedLocation (Play Services), mapa osmdroid/OpenStreetMap
+composeApp/src/androidMain/        # actual: FusedLocation (Play Services), mapa osmdroid con teselas del IGN
 composeApp/src/iosMain/            # actual: CoreLocation, MapKit
 ```
 
@@ -44,7 +50,13 @@ composeApp/src/iosMain/            # actual: CoreLocation, MapKit
 3. **Emulador:** usa una imagen "Google APIs" o "Google Play" y fija la ubicacion en Espana
    (`...` > Location > busca una ciudad > Set location). La ubicacion por defecto es California.
 
-El mapa usa OpenStreetMap (sin clave de API). Su servidor de teselas publico es solo para uso ligero.
+El mapa usa el mapa base del IGN (WMTS, datos abiertos CC BY 4.0, sin clave; solo cubre Espana).
+El servidor publico de OpenStreetMap bloquea (403) a las apps que no cumplen su politica de uso, y CARTO
+ya exige clave.
+
+Requisitos de build: JDK 17, AGP 9.4 / Gradle 9.6 (wrapper incluido), compileSdk 37.
+`android.builtInKotlin=false` y `android.newDsl=false` en `gradle.properties` mantienen el modelo KMP de un solo
+modulo con AGP 9; la migracion recomendada a futuro es separar la app Android en su propio modulo.
 
 ## iOS (necesita Mac con Xcode)
 Las fuentes Swift estan en `iosApp/iosApp`, pero falta el `.xcodeproj`. Dos opciones:
@@ -61,7 +73,8 @@ El codigo iOS (ubicacion y mapa) no se ha podido compilar en un Mac: es la parte
 retoques menores.
 
 ## Notas
-- La respuesta del servicio pesa varios MB; la primera carga puede tardar unos segundos.
+- La respuesta del servicio pesa ~12 MB sin comprimir (el servidor no admite gzip); la primera carga puede
+  tardar unos segundos. Las siguientes salen de la cache.
 - Los precios llegan con coma decimal y vacios si la estacion no vende ese combustible; se normalizan en el repositorio.
 - Versiones en `gradle/libs.versions.toml`; si Android Studio sugiere actualizar, puedes subirlas.
 - El codigo fuente esta en ASCII puro (acentos como escapes \uXXXX) para evitar problemas de codificacion en Windows.

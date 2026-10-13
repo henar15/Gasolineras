@@ -1,43 +1,67 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
-
 package com.example.gasolineras.ui.detail
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DateRange
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
+import androidx.compose.material3.MediumExtendedFloatingActionButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gasolineras.domain.model.Combustible
+import com.example.gasolineras.domain.model.Gasolinera
 import com.example.gasolineras.domain.util.distanciaKm
 import com.example.gasolineras.platform.MapaGasolinera
 import com.example.gasolineras.platform.rememberNavegador
+import com.example.gasolineras.ui.componentes.NivelPrecio
+import com.example.gasolineras.ui.componentes.coloresNivel
 import com.example.gasolineras.ui.format.formatearDecimal
-import com.example.gasolineras.ui.format.formatearDiferencia
 import com.example.gasolineras.ui.format.formatearDistancia
 import com.example.gasolineras.ui.format.formatearPrecio
 import com.example.gasolineras.ui.list.EstadoUbicacion
 import com.example.gasolineras.ui.list.GasolinerasViewModel
+import com.example.gasolineras.ui.list.LITROS_DEPOSITO
+import com.example.gasolineras.ui.list.MediaProvincial
+import com.example.gasolineras.ui.theme.Iconos
+import kotlin.math.abs
+
+private val ALTO_MAPA = 320.dp
+
+/** Lo que la hoja de contenido se monta sobre el mapa. */
+private val SOLAPE = 28.dp
+
+/** Diferencias menores que esto respecto a la media se consideran "en la media". */
+private const val TOLERANCIA_MEDIA = 0.005
 
 @Composable
 fun DetalleScreen(
@@ -49,27 +73,17 @@ fun DetalleScreen(
     val gasolinera = remember(gasolineraId, state.fecha) { viewModel.gasolineraPorId(gasolineraId) }
     val abrirNavegacion = rememberNavegador()
 
-    Scaffold(
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = gasolinera?.rotulo?.ifBlank { "Gasolinera" } ?: "Detalle",
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                },
-                navigationIcon = { TextButton(onClick = onBack) { Text("\u2190 Atr\u00e1s") } }
-            )
-        }
-    ) { padding ->
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.surface)
+    ) {
         if (gasolinera == null) {
-            Box(Modifier.padding(padding).fillMaxSize(), Alignment.Center) {
-                Text("Gasolinera no encontrada")
-            }
+            Text("Gasolinera no encontrada", Modifier.align(Alignment.Center))
         } else {
             val lat = gasolinera.latitud
             val lon = gasolinera.longitud
+            val nombre = gasolinera.rotulo.ifBlank { "Gasolinera" }
             val posicion = state.ubicacion as? EstadoUbicacion.Disponible
             val distancia = if (posicion != null && lat != null && lon != null) {
                 distanciaKm(posicion.latitud, posicion.longitud, lat, lon)
@@ -80,119 +94,212 @@ fun DetalleScreen(
             val media = remember(gasolinera.id, combustible, state.fecha) {
                 viewModel.mediaProvincia(gasolinera.provincia, combustible)
             }
-            val precioSeleccionado = gasolinera.precios[combustible]
 
-            Column(Modifier.padding(padding).fillMaxSize()) {
-                if (lat != null && lon != null) {
-                    MapaGasolinera(
-                        latitud = lat,
-                        longitud = lon,
-                        titulo = gasolinera.rotulo.ifBlank { "Gasolinera" },
-                        modifier = Modifier.fillMaxWidth().height(260.dp)
+            // Mapa fijo detras: hacer scroll sobre el no debe pelear con el paneo del mapa.
+            if (lat != null && lon != null) {
+                MapaGasolinera(
+                    latitud = lat,
+                    longitud = lon,
+                    titulo = nombre,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(ALTO_MAPA)
+                )
+            } else {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .height(ALTO_MAPA)
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        "Sin coordenadas en el servicio del Ministerio",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                } else {
-                    Box(Modifier.fillMaxWidth().height(120.dp), Alignment.Center) {
-                        Text("Esta estaci\u00f3n no tiene coordenadas en el servicio del Ministerio.")
-                    }
                 }
+            }
 
+            Surface(
+                shape = RoundedCornerShape(topStart = 36.dp, topEnd = 36.dp),
+                color = MaterialTheme.colorScheme.surface,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(top = ALTO_MAPA - SOLAPE)
+            ) {
                 Column(
                     modifier = Modifier
-                        .weight(1f)
                         .verticalScroll(rememberScrollState())
-                        .padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                        .padding(horizontal = 20.dp)
+                        .padding(top = 24.dp, bottom = 120.dp)
+                        .navigationBarsPadding(),
+                    verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = gasolinera.rotulo.ifBlank { "Gasolinera" },
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(gasolinera.direccion, style = MaterialTheme.typography.bodyLarge)
-                        Text(
-                            "${gasolinera.codigoPostal} ${gasolinera.localidad}, ${gasolinera.provincia}",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        Text(
-                            "Horario: ${gasolinera.horario.ifBlank { "no indicado" }}",
-                            style = MaterialTheme.typography.bodyMedium
-                        )
-                        if (distancia != null) {
-                            Text(
-                                "A ${formatearDistancia(distancia)} de ti (en l\u00ednea recta)",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.primary
-                            )
-                        }
-                    }
+                    Cabecera(gasolinera, nombre, distancia)
+                    PrecioDestacado(gasolinera, combustible, media)
+                    TablaPrecios(gasolinera, combustible)
+                    Text(
+                        "Datos del Ministerio para la Transici\u00f3n Ecol\u00f3gica \u00b7 ${state.fecha}",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
 
-                    if (lat != null && lon != null) {
-                        Button(
-                            onClick = { abrirNavegacion(lat, lon, gasolinera.rotulo) },
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Text("C\u00f3mo llegar")
-                        }
-                    }
+            if (lat != null && lon != null) {
+                MediumExtendedFloatingActionButton(
+                    onClick = { abrirNavegacion(lat, lon, nombre) },
+                    modifier = Modifier
+                        .align(Alignment.BottomEnd)
+                        .navigationBarsPadding()
+                        .padding(20.dp)
+                ) {
+                    Icon(Iconos.Directions, contentDescription = null)
+                    Spacer(Modifier.width(12.dp))
+                    Text("C\u00f3mo llegar")
+                }
+            }
+        }
 
-                    Card(Modifier.fillMaxWidth()) {
-                        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Text(
-                                "Precios",
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold
-                            )
-                            gasolinera.precios.entries.sortedBy { it.key.ordinal }.forEach { (tipo, precio) ->
-                                val destacado = tipo == combustible
-                                Row(
-                                    modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.SpaceBetween
-                                ) {
-                                    Text(
-                                        tipo.etiqueta,
-                                        fontWeight = if (destacado) FontWeight.Bold else FontWeight.Normal
-                                    )
-                                    Text(
-                                        formatearPrecio(precio),
-                                        fontWeight = if (destacado) FontWeight.Bold else FontWeight.Normal,
-                                        color = if (destacado) MaterialTheme.colorScheme.primary
-                                        else MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
-                            }
-                        }
-                    }
+        // Boton atras flotando sobre el mapa (el mapa es una vista nativa: no admite blur detras).
+        Surface(
+            shape = CircleShape,
+            color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.9f),
+            shadowElevation = 4.dp,
+            modifier = Modifier
+                .statusBarsPadding()
+                .padding(12.dp)
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atr\u00e1s")
+            }
+        }
+    }
+}
 
-                    if (precioSeleccionado != null && media != null) {
-                        val diferencia = precioSeleccionado - media.media
-                        Card(Modifier.fillMaxWidth()) {
-                            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    "Comparaci\u00f3n con ${gasolinera.provincia}",
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.Bold
-                                )
-                                Text(
-                                    "Media de ${combustible.etiqueta}: ${formatearPrecio(media.media)} " +
-                                        "(${media.muestras} estaciones)"
-                                )
-                                Text(
-                                    text = if (diferencia < 0) {
-                                        "Esta gasolinera est\u00e1 ${formatearDecimal(-diferencia, 3)} \u20ac/L por debajo de la media"
-                                    } else {
-                                        "Esta gasolinera est\u00e1 ${formatearDecimal(diferencia, 3)} \u20ac/L por encima de la media"
-                                    },
-                                    color = if (diferencia < 0) MaterialTheme.colorScheme.primary
-                                    else MaterialTheme.colorScheme.error
-                                )
-                                Text(
-                                    "Diferencia: ${formatearDiferencia(diferencia)}",
-                                    style = MaterialTheme.typography.labelMedium
-                                )
-                            }
-                        }
-                    }
+@Composable
+private fun Cabecera(gasolinera: Gasolinera, nombre: String, distancia: Double?) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text(nombre, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Black)
+        Text(gasolinera.direccion, style = MaterialTheme.typography.bodyLarge)
+        Text(
+            "${gasolinera.codigoPostal} ${gasolinera.localidad}, ${gasolinera.provincia}",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+        Spacer(Modifier.height(4.dp))
+        if (distancia != null) Dato(Icons.Filled.Place, "${formatearDistancia(distancia)} en l\u00ednea recta")
+        Dato(Icons.Filled.DateRange, gasolinera.horario.ifBlank { "Horario no indicado" })
+    }
+}
+
+@Composable
+private fun Dato(icono: ImageVector, texto: String) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Icon(icono, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(texto, style = MaterialTheme.typography.bodyMedium)
+    }
+}
+
+@Composable
+private fun PrecioDestacado(gasolinera: Gasolinera, combustible: Combustible, media: MediaProvincial?) {
+    val precio = gasolinera.precios[combustible]
+    val diferencia = if (precio != null && media != null) precio - media.media else null
+    val nivel = when {
+        diferencia == null || abs(diferencia) < TOLERANCIA_MEDIA -> NivelPrecio.NORMAL
+        diferencia < 0 -> NivelPrecio.BARATO
+        else -> NivelPrecio.CARO
+    }
+    val (fondo, texto) = coloresNivel(nivel)
+
+    Surface(color = fondo, contentColor = texto, shape = MaterialTheme.shapes.extraLarge) {
+        Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(combustible.etiqueta, style = MaterialTheme.typography.labelLarge)
+            if (precio == null) {
+                Text("No disponible en esta estaci\u00f3n", style = MaterialTheme.typography.titleMedium)
+                return@Column
+            }
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    formatearDecimal(precio, 3),
+                    style = MaterialTheme.typography.displayMedium,
+                    fontWeight = FontWeight.Black
+                )
+                Text(
+                    " \u20ac/L",
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(bottom = 8.dp)
+                )
+            }
+            if (media != null && diferencia != null) {
+                Text(
+                    text = when (nivel) {
+                        NivelPrecio.NORMAL -> "En la media de ${gasolinera.provincia}"
+                        NivelPrecio.BARATO ->
+                            "${formatearDecimal(-diferencia, 3)} \u20ac/L por debajo de la media de ${gasolinera.provincia}"
+                        NivelPrecio.CARO ->
+                            "${formatearDecimal(diferencia, 3)} \u20ac/L por encima de la media de ${gasolinera.provincia}"
+                    },
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                if (nivel != NivelPrecio.NORMAL) {
+                    val deposito = abs(diferencia) * LITROS_DEPOSITO
+                    Text(
+                        (if (nivel == NivelPrecio.BARATO) "Ahorras " else "Pagas ") +
+                            "${formatearDecimal(deposito, 2)} \u20ac " +
+                            (if (nivel == NivelPrecio.BARATO) "" else "de m\u00e1s ") +
+                            "en un dep\u00f3sito de ${LITROS_DEPOSITO.toInt()} L",
+                        style = MaterialTheme.typography.bodyMedium
+                    )
+                }
+                Text(
+                    "Media: ${formatearPrecio(media.media)} \u00b7 ${media.muestras} estaciones",
+                    style = MaterialTheme.typography.labelMedium
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TablaPrecios(gasolinera: Gasolinera, seleccionado: Combustible) {
+    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
+        Column(Modifier.padding(vertical = 8.dp)) {
+            Text(
+                "Todos los precios",
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+            )
+            val filas = gasolinera.precios.entries.sortedBy { it.key.ordinal }
+            filas.forEachIndexed { i, (tipo, precio) ->
+                val destacado = tipo == seleccionado
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text(
+                        tipo.etiqueta,
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (destacado) FontWeight.Bold else FontWeight.Normal
+                    )
+                    Text(
+                        formatearPrecio(precio),
+                        style = MaterialTheme.typography.bodyLarge,
+                        fontWeight = if (destacado) FontWeight.Bold else FontWeight.Medium,
+                        color = if (destacado) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                    )
+                }
+                if (i < filas.lastIndex) {
+                    HorizontalDivider(
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                    )
                 }
             }
         }

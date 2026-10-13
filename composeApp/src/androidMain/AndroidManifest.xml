@@ -10,7 +10,7 @@
         android:allowBackup="true"
         android:label="Gasolineras"
         android:supportsRtl="true"
-        android:theme="@android:style/Theme.Material.Light.NoActionBar">
+        android:theme="@style/Theme.Gasolineras">
         <activity
             android:name=".MainActivity"
             android:exported="true">

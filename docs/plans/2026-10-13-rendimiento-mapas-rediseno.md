@@ -331,3 +331,22 @@ fun TemaGasolineras(content: @Composable () -> Unit) {
 - MapLibre / mapas vectoriales.
 - Koin u otra DI.
 - Crear el `.xcodeproj` de iOS.
+
+---
+
+## Ejecucion (2026-10-13): desviaciones respecto al plan
+
+- **Toolchain:** las versiones del plan ya no eran las actuales. Compose 1.12 exige AGP 9.1+, y Haze 2 /
+  MaterialKolor 5 exigen compileSdk 37. Final: Kotlin 2.4.21, CMP 1.12.1, material3 1.12.0-alpha03,
+  AGP 9.4.1 (con `android.builtInKotlin=false` / `android.newDsl=false`), Gradle 9.6. CMP 1.12 ya no publica
+  `iosX64`: se elimina ese target.
+- **Cache:** guardar el JSON crudo seguia costando ~6 s en abrir (release, emulador: 2,4 s de lectura y
+  3,9 s de parseo). Se guarda el listado ya procesado en ProtoBuf: 2,0 MB frente a 12,2 MB, ~1,1 s hasta
+  tener datos en el mismo emulador.
+- **Mapas:** CARTO exige ya clave en todos sus estilos, y el servidor de OpenStreetMap devuelve 403
+  ("App is not following tile usage policy"); el mapa original seguramente ya salia bloqueado. Se usa el
+  mapa base del IGN (WMTS, CC BY 4.0, sin clave). El modo oscuro aplica un filtro de color.
+- **Glass:** Haze 2 trae un `hazeGlass` con refraccion, pero es experimental; se usa `hazeBlur` + materiales.
+- **Color dinamico del sistema (Android 12+):** descartado a proposito: la marca y los colores de precio
+  barato/caro se derivan en HCT de la semilla, y el fondo de pantalla del usuario los romperia.
+- **iOS:** no se puede compilar desde Windows; `Mapa.ios.kt` y `Ubicacion.ios.kt` no estan verificados.

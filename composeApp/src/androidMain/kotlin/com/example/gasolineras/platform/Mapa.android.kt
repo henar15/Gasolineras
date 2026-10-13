@@ -1,17 +1,91 @@
 package com.example.gasolineras.platform
 
+import android.content.Context
+import android.graphics.ColorMatrix
+import android.graphics.ColorMatrixColorFilter
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.osmdroid.config.Configuration
-import org.osmdroid.tileprovider.tilesource.TileSourceFactory
+import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.GeoPoint
+import org.osmdroid.util.MapTileIndex
+import org.osmdroid.views.CustomZoomButtonsController
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Marker
 import java.io.File
+
+/**
+ * Mapa base del IGN (Instituto Geografico Nacional) por WMTS: datos abiertos CC BY 4.0, sin clave
+ * y solo cubre Espana, que es justo lo que necesita la app. El servidor publico de OpenStreetMap
+ * bloquea (403) a las apps que no cumplen su politica, y los estilos de CARTO ya exigen clave.
+ */
+private object TeselasIgn : OnlineTileSourceBase(
+    "IGNBase", 0, 19, 256, ".jpeg",
+    arrayOf("https://www.ign.es/wmts/ign-base"),
+    "\u00a9 IGN Espa\u00f1a"
+) {
+    override fun getTileURLString(pMapTileIndex: Long): String =
+        baseUrl + "?service=WMTS&request=GetTile&version=1.0.0&layer=IGNBaseTodo&style=default" +
+            "&format=image/jpeg&tilematrixset=GoogleMapsCompatible" +
+            "&tilematrix=${MapTileIndex.getZoom(pMapTileIndex)}" +
+            "&tilerow=${MapTileIndex.getY(pMapTileIndex)}" +
+            "&tilecol=${MapTileIndex.getX(pMapTileIndex)}"
+}
+
+/**
+ * Modo oscuro sin un segundo proveedor de teselas: se invierte la luminosidad y se baja la
+ * saturacion (si no, el agua invertida sale naranja).
+ */
+private val FILTRO_OSCURO = ColorMatrixColorFilter(
+    ColorMatrix().apply {
+        setSaturation(0.2f)
+        postConcat(
+            ColorMatrix(
+                floatArrayOf(
+                    -1f, 0f, 0f, 0f, 255f,
+                    0f, -1f, 0f, 0f, 255f,
+                    0f, 0f, -1f, 0f, 255f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
+    }
+)
+
+private var configurado = false
+
+private fun configurarOsmdroid(context: Context) {
+    if (configurado) return
+    // osmdroid exige un user agent propio y una carpeta de cache escribible.
+    Configuration.getInstance().apply {
+        userAgentValue = context.packageName
+        val base = File(context.cacheDir, "osmdroid")
+        osmdroidBasePath = base
+        osmdroidTileCache = File(base, "tiles")
+    }
+    configurado = true
+}
 
 @Composable
 actual fun MapaGasolinera(
@@ -21,43 +95,90 @@ actual fun MapaGasolinera(
     modifier: Modifier
 ) {
     val context = LocalContext.current
+    val oscuro = isSystemInDarkTheme()
+    val colorPin = MaterialTheme.colorScheme.primary.toArgb()
+    val colorBorde = MaterialTheme.colorScheme.onPrimary.toArgb()
+
     val mapView = remember {
-        // osmdroid exige un user agent propio y una carpeta de cache escribible.
-        Configuration.getInstance().apply {
-            userAgentValue = context.packageName
-            val base = File(context.cacheDir, "osmdroid")
-            osmdroidBasePath = base
-            osmdroidTileCache = File(base, "tiles")
-        }
+        configurarOsmdroid(context)
         MapView(context).apply {
-            setTileSource(TileSourceFactory.MAPNIK)
             setMultiTouchControls(true)
+            zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
+            setTileSource(TeselasIgn)
+            isTilesScaledToDpi = true
+            minZoomLevel = 5.0
         }
     }
+    val marcador = remember { Marker(mapView).apply { setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER) } }
 
-    DisposableEffect(mapView) {
-        mapView.onResume()
+    LaunchedEffect(oscuro) {
+        mapView.overlayManager.tilesOverlay.setColorFilter(if (oscuro) FILTRO_OSCURO else null)
+        mapView.invalidate()
+    }
+
+    LaunchedEffect(colorPin, colorBorde) { marcador.icon = pin(context, colorPin, colorBorde) }
+
+    // Solo se re-centra si cambia la gasolinera: el paneo/zoom del usuario sobrevive a las recomposiciones.
+    LaunchedEffect(latitud, longitud, titulo) {
+        val punto = GeoPoint(latitud, longitud)
+        marcador.position = punto
+        marcador.title = titulo
+        if (marcador !in mapView.overlays) mapView.overlays.add(marcador)
+        mapView.controller.setZoom(16.5)
+        mapView.controller.setCenter(punto)
+        mapView.invalidate()
+    }
+
+    // Ciclo de vida real de la Activity (pausa la descarga de teselas en segundo plano).
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, evento ->
+            when (evento) {
+                Lifecycle.Event.ON_RESUME -> mapView.onResume()
+                Lifecycle.Event.ON_PAUSE -> mapView.onPause()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        if (lifecycleOwner.lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) mapView.onResume()
         onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
             mapView.onPause()
             mapView.onDetach()
         }
     }
 
-    AndroidView(
-        factory = { mapView },
-        modifier = modifier,
-        update = { mapa ->
-            val punto = GeoPoint(latitud, longitud)
-            mapa.overlays.clear()
-            mapa.controller.setZoom(17.0)
-            mapa.controller.setCenter(punto)
-            val marcador = Marker(mapa).apply {
-                position = punto
-                title = titulo
-                setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-            }
-            mapa.overlays.add(marcador)
-            mapa.invalidate()
-        }
-    )
+    Box(modifier) {
+        AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
+        Text(
+            "\u00a9 IGN Espa\u00f1a (CC BY 4.0)",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                // Por encima de la hoja de detalle, que solapa la parte baja del mapa.
+                .padding(end = 8.dp, bottom = 36.dp)
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f), RoundedCornerShape(6.dp))
+                .padding(horizontal = 6.dp, vertical = 2.dp)
+        )
+    }
+}
+
+/** Pin circular con el color primario del tema (el icono por defecto de osmdroid desentona). */
+private fun pin(context: Context, relleno: Int, borde: Int): LayerDrawable {
+    val dp = context.resources.displayMetrics.density
+    val exterior = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(relleno)
+        setStroke((3 * dp).toInt(), borde)
+        setSize((28 * dp).toInt(), (28 * dp).toInt())
+    }
+    val centro = GradientDrawable().apply {
+        shape = GradientDrawable.OVAL
+        setColor(borde)
+    }
+    val inset = (10 * dp).toInt()
+    return LayerDrawable(arrayOf(exterior, centro)).apply {
+        setLayerInset(1, inset, inset, inset, inset)
+    }
 }

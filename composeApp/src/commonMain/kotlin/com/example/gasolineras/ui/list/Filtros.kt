@@ -10,8 +10,8 @@ const val LITROS_DEPOSITO = 50.0
 const val LITROS_POR_KM_IDA_VUELTA = 0.12
 
 enum class Orden(val etiqueta: String) {
-    PRECIO("M\u00e1s barata"),
-    DISTANCIA("M\u00e1s cercana"),
+    PRECIO("Barata"),
+    DISTANCIA("Cercana"),
     EQUILIBRADA("Equilibrada")
 }
 

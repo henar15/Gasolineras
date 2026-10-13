@@ -2,17 +2,18 @@
 
 package com.example.gasolineras.ui.list
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -21,6 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.ToggleButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -48,7 +50,8 @@ fun FiltrosSheet(
 ) {
     ModalBottomSheet(
         onDismissRequest = onCerrar,
-        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
         Column(
             modifier = Modifier
@@ -61,20 +64,29 @@ fun FiltrosSheet(
             Text("Filtros", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 
             Seccion(
-                titulo = "Distancia m\u00e1xima",
+                titulo = "Distancia m\u00e1xima (km)",
                 ayuda = if (ubicacionDisponible) null else "Necesita tu ubicaci\u00f3n."
             ) {
+                // Grupo de botones conectados (M3 Expressive): una sola eleccion entre pocas opciones.
                 Row(
-                    modifier = Modifier.horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
                 ) {
-                    RADIOS_KM.forEach { radio ->
-                        FilterChip(
-                            selected = radio == filtros.radioKm,
+                    RADIOS_KM.forEachIndexed { i, radio ->
+                        ToggleButton(
+                            checked = radio == filtros.radioKm,
+                            onCheckedChange = { onRadioChange(radio) },
                             enabled = ubicacionDisponible,
-                            onClick = { onRadioChange(radio) },
-                            label = { Text(if (radio == null) "Todas" else "$radio km") }
-                        )
+                            shapes = when (i) {
+                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                RADIOS_KM.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                            },
+                            contentPadding = PaddingValues(horizontal = 4.dp),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text(if (radio == null) "Todas" else "$radio", maxLines = 1)
+                        }
                     }
                 }
             }
@@ -125,8 +137,8 @@ fun FiltrosSheet(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onLimpiar) { Text("Limpiar") }
-                Button(onClick = onCerrar) { Text("Ver resultados") }
+                OutlinedButton(onClick = onLimpiar, modifier = Modifier.weight(1f)) { Text("Limpiar") }
+                Button(onClick = onCerrar, modifier = Modifier.weight(1f)) { Text("Ver resultados") }
             }
         }
     }

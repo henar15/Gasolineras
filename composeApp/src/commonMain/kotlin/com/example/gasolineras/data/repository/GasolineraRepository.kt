@@ -1,6 +1,8 @@
 package com.example.gasolineras.data.repository
 
 import com.example.gasolineras.data.local.CacheEstaciones
+import com.example.gasolineras.data.local.aBytesCache
+import com.example.gasolineras.data.local.aListado
 import com.example.gasolineras.data.remote.EstacionDto
 import com.example.gasolineras.data.remote.GasolineraApi
 import com.example.gasolineras.data.remote.PreciosCarburantesResponse
@@ -28,15 +30,17 @@ class GasolineraRepository(
      */
     fun gasolineras(forzarRed: Boolean = false): Flow<EventoCarga> = flow {
         val entrada = withContext(Dispatchers.Default) { cache.leer() }
-        val listadoCache = entrada?.let { runCatching { parsear(it.json) }.getOrNull() }
+        val listadoCache = entrada?.let {
+            withContext(Dispatchers.Default) { runCatching { it.datos.aListado() }.getOrNull() }
+        }
         val irARed = forzarRed || listadoCache == null || cache.caducada(entrada)
         if (listadoCache != null) emit(EventoCarga(Result.success(listadoCache), siguePorRed = irARed))
         if (!irARed) return@flow
 
         val red = runCatching {
-            val crudo = api.obtenerEstacionesJson()
-            val listado = parsear(crudo) // si no parsea, no se pisa la cache buena
-            withContext(Dispatchers.Default) { runCatching { cache.guardar(crudo) } }
+            val listado = parsear(api.obtenerEstacionesJson())
+            // Solo se guarda lo que ha parseado bien: una respuesta rota no pisa la cache buena.
+            withContext(Dispatchers.Default) { runCatching { cache.guardar(listado.aBytesCache()) } }
             listado
         }
         emit(EventoCarga(red, siguePorRed = false))

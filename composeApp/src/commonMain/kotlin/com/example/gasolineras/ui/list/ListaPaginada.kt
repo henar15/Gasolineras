@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -21,6 +21,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.ui.componentes.nivelPrecio
 
 /** Cuantas gasolineras se muestran de golpe y cuantas se anaden cada vez. */
 const val TAMANO_PAGINA = 20
@@ -40,7 +41,10 @@ private const val UMBRAL_CARGA = 3
 fun ListaPaginada(
     resultados: List<ItemGasolinera>,
     claveReinicio: Any,
+    precioBarato: Double?,
+    precioCaro: Double?,
     onGasolineraClick: (String) -> Unit,
+    contentPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
     key(claveReinicio) {
@@ -62,11 +66,17 @@ fun ListaPaginada(
         LazyColumn(
             state = listState,
             modifier = modifier,
-            contentPadding = PaddingValues(16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = contentPadding,
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             items(mostrados, key = { it.gasolinera.id }) { item ->
-                GasolineraCard(item, onClick = { onGasolineraClick(item.gasolinera.id) })
+                GasolineraCard(
+                    item = item,
+                    nivel = nivelPrecio(item.precio, precioBarato, precioCaro),
+                    onClick = { onGasolineraClick(item.gasolinera.id) },
+                    // Reordenar (p. ej. al llegar la ubicacion fresca) se ve como movimiento, no como salto.
+                    modifier = Modifier.animateItem()
+                )
             }
             if (hayMas) {
                 item(key = "cargando-mas") {
@@ -76,7 +86,7 @@ fun ListaPaginada(
                             .padding(8.dp),
                         contentAlignment = Alignment.Center
                     ) {
-                        CircularProgressIndicator()
+                        LoadingIndicator()
                     }
                 }
             }
