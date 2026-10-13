@@ -38,6 +38,8 @@ kotlin {
             implementation(libs.kotlinx.coroutines.android)
             implementation(libs.play.services.location)
             implementation(libs.osmdroid.android)
+            implementation(libs.glance.appwidget)
+            implementation(libs.glance.material3)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -57,6 +59,7 @@ kotlin {
             implementation(libs.kotlinx.serialization.json)
             implementation(libs.kotlinx.serialization.protobuf)
             implementation(libs.kotlinx.io.core)
+            implementation(libs.kotlinx.datetime)
             implementation(libs.ktor.client.core)
         }
         commonTest.dependencies {

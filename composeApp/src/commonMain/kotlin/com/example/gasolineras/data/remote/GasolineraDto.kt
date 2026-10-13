@@ -15,6 +15,9 @@ data class PreciosCarburantesResponse(
 data class EstacionDto(
     @SerialName("IDEESS") val id: String = "",
     @SerialName("IDProvincia") val idProvincia: String = "",
+    @SerialName("IDMunicipio") val idMunicipio: String = "",
+    /** Lado de la carretera: D (derecho), I (izquierdo), N (no aplica). */
+    @SerialName("Margen") val margen: String = "",
     @SerialName("R\u00f3tulo") val rotulo: String = "",
     @SerialName("Direcci\u00f3n") val direccion: String = "",
     @SerialName("C.P.") val codigoPostal: String = "",
@@ -47,4 +50,17 @@ data class EstacionDto(
     @SerialName("Precio Metanol") val metanol: String = "",
     @SerialName("Precio Amoniaco") val amoniaco: String = "",
     @SerialName("Precio Adblue") val adblue: String = ""
+)
+
+/** EstacionesTerrestresHist/FiltroMunicipioProducto: solo el precio del producto pedido. */
+@Serializable
+data class HistoricoResponse(
+    @SerialName("Fecha") val fecha: String = "",
+    @SerialName("ListaEESSPrecio") val lista: List<HistoricoDto> = emptyList()
+)
+
+@Serializable
+data class HistoricoDto(
+    @SerialName("IDEESS") val id: String = "",
+    @SerialName("PrecioProducto") val precio: String = ""
 )

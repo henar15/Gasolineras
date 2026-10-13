@@ -11,7 +11,7 @@ class ConstruirUiStateTest {
     private val sol = EstadoUbicacion.Disponible(40.4168, -3.7038)
 
     private fun gasolinera(id: String, precio: Double, dLat: Double) = Gasolinera(
-        id = id, rotulo = "G$id", marca = "OTRAS", direccion = "", codigoPostal = "28001", idProvincia = "28",
+        id = id, rotulo = "G$id", marca = "OTRAS", direccion = "", codigoPostal = "28001", idProvincia = "28", idMunicipio = "4354", margen = "D",
         localidad = "Madrid", municipio = "Madrid", provincia = "Madrid", horario = "",
         latitud = sol.latitud + dLat, longitud = sol.longitud,
         precios = mapOf(Combustible.GASOLINA_95_E5 to precio)

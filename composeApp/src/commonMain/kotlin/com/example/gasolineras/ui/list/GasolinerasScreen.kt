@@ -69,6 +69,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.domain.model.Combustible
+import com.example.gasolineras.domain.model.Vehiculo
 import com.example.gasolineras.platform.rememberUbicacionService
 import com.example.gasolineras.ui.componentes.NivelPrecio
 import com.example.gasolineras.ui.componentes.PildoraPrecio
@@ -83,6 +84,7 @@ import com.example.gasolineras.data.local.ModoTema
 import com.example.gasolineras.ui.ajustes.AjustesSheet
 import com.example.gasolineras.ui.componentes.rememberHaptica
 import com.example.gasolineras.ui.format.distanciaHablada
+import com.example.gasolineras.ui.format.formatearDecimal
 import com.example.gasolineras.ui.format.fechaCorta
 import com.example.gasolineras.ui.format.formatoTitulo
 import com.example.gasolineras.ui.format.precioHablado
@@ -97,6 +99,7 @@ fun GasolinerasScreen(
     ajustes: Ajustes,
     onModoTemaChange: (ModoTema) -> Unit,
     onAltoContrasteChange: (Boolean) -> Unit,
+    onVehiculoChange: (Vehiculo) -> Unit,
     onGasolineraClick: (String) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -258,6 +261,7 @@ fun GasolinerasScreen(
             ajustes = ajustes,
             onModoTemaChange = onModoTemaChange,
             onAltoContrasteChange = onAltoContrasteChange,
+            onVehiculoChange = onVehiculoChange,
             onCerrar = { mostrarAjustes = false }
         )
     }
@@ -428,7 +432,10 @@ private fun LineaUbicacion(state: GasolinerasUiState, onPedir: () -> Unit) {
         }
         if (state.filtros.orden == Orden.EQUILIBRADA && estado is EstadoUbicacion.Disponible) {
             Text(
-                "Equilibrada: precio + desv\u00edo (dep\u00f3sito de 50 L, 6 L/100 km, ida y vuelta)",
+                state.filtros.vehiculo.let { v ->
+                    "Equilibrada: precio + desv\u00edo (dep\u00f3sito de ${v.litrosDeposito} L, " +
+                        "${formatearDecimal(v.consumoL100, 1)} L/100 km, ida y vuelta)"
+                },
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(start = 22.dp, bottom = 4.dp)

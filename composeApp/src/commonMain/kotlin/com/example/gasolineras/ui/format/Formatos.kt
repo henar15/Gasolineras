@@ -1,5 +1,6 @@
 package com.example.gasolineras.ui.format
 
+import com.example.gasolineras.domain.util.EstadoApertura
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -92,3 +93,22 @@ fun precioHablado(precio: Double): String = formatearDecimal(precio, 3) + " euro
 /** "850 metros" / "3,4 kil\u00f3metros". */
 fun distanciaHablada(km: Double): String =
     if (km < 1.0) "${(km * 1000).roundToInt()} metros" else formatearDecimal(km, 1) + " kil\u00f3metros"
+
+private val NOMBRE_DIA = listOf("lunes", "martes", "mi\u00e9rcoles", "jueves", "viernes", "s\u00e1bado", "domingo")
+
+private fun hora(min: Int): String {
+    val m = min % (24 * 60)
+    return "${m / 60}:${(m % 60).toString().padStart(2, '0')}"
+}
+
+/** "Abierta 24 h", "Abierta \u00b7 cierra a las 22:00", "Cerrada \u00b7 abre el lunes a las 6:00". */
+fun textoApertura(estado: EstadoApertura): String = when (estado) {
+    EstadoApertura.Abierta24h -> "Abierta 24 h"
+    is EstadoApertura.Abierta ->
+        if (estado.cierraMin % (24 * 60) == 0) "Abierta \u00b7 cierra a medianoche"
+        else "Abierta \u00b7 cierra a las ${hora(estado.cierraMin)}"
+    is EstadoApertura.Cerrada -> {
+        val cuando = estado.abreDia?.let { "el ${NOMBRE_DIA[it.ordinal]} " }.orEmpty()
+        "Cerrada \u00b7 abre ${cuando}a las ${hora(estado.abreMin)}"
+    }
+}

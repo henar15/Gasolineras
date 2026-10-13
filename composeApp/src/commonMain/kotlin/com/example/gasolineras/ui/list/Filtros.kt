@@ -2,12 +2,9 @@ package com.example.gasolineras.ui.list
 
 import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Gasolinera
+import com.example.gasolineras.domain.model.Vehiculo
 
 const val RADIO_POR_DEFECTO_KM = 10
-
-/** Supuestos del orden "Equilibrada": deposito de 50 L y 6 L/100 km, ida y vuelta (0,12 L por km). */
-const val LITROS_DEPOSITO = 50.0
-const val LITROS_POR_KM_IDA_VUELTA = 0.12
 
 enum class Orden(val etiqueta: String) {
     PRECIO("Barata"),
@@ -25,7 +22,9 @@ data class Filtros(
     val precioMax: Double? = null,
     val solo24h: Boolean = false,
     /** Vacio = todas las marcas. */
-    val marcas: Set<String> = emptySet()
+    val marcas: Set<String> = emptySet(),
+    /** Viene de Ajustes; no cuenta como filtro activo ni se borra al limpiar. */
+    val vehiculo: Vehiculo = Vehiculo()
 )
 
 sealed interface EstadoUbicacion {

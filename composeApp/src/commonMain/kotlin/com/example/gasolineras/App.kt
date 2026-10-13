@@ -3,6 +3,7 @@ package com.example.gasolineras
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -44,6 +45,8 @@ fun App(cacheDir: String, ajustesDir: String) {
         }
         // Un unico ViewModel compartido por lista y detalle (mismos datos, filtros y ubicacion).
         val viewModel = viewModel { GasolinerasViewModel(repository) }
+        // El coche vive en Ajustes; la lista lo necesita para el orden "Equilibrada".
+        LaunchedEffect(ajustes.vehiculo) { viewModel.onVehiculoChange(ajustes.vehiculo) }
         val navController = rememberNavController()
 
         // Surface raiz: fija onSurface como color de contenido (sin el, el texto suelto sale negro en oscuro).
@@ -55,6 +58,7 @@ fun App(cacheDir: String, ajustesDir: String) {
                         ajustes = ajustes,
                         onModoTemaChange = ajustesViewModel::onModoTemaChange,
                         onAltoContrasteChange = ajustesViewModel::onAltoContrasteChange,
+                        onVehiculoChange = ajustesViewModel::onVehiculoChange,
                         onGasolineraClick = { id -> navController.navigate("$RUTA_DETALLE/$id") }
                     )
                 }

@@ -19,10 +19,11 @@ actual fun MapaGasolinera(
     latitud: Double,
     longitud: Double,
     titulo: String,
+    usuario: Pair<Double, Double>?,
     modifier: Modifier
 ) {
     val oscuro = LocalTemaOscuro.current // tema de la app, no el del sistema
-    val mapa = remember { MKMapView() }
+    val mapa = remember { MKMapView().apply { showsUserLocation = usuario != null } }
     val pin = remember { MKPointAnnotation().also { mapa.addAnnotation(it) } }
 
     // Solo se re-centra si cambia la gasolinera: el paneo/zoom del usuario sobrevive a las recomposiciones.

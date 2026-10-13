@@ -1,5 +1,6 @@
 package com.example.gasolineras.data.local
 
+import com.example.gasolineras.domain.model.Vehiculo
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -11,10 +12,11 @@ enum class ModoTema { SISTEMA, CLARO, OSCURO }
 data class Ajustes(
     val modoTema: ModoTema = ModoTema.SISTEMA,
     /** Esquema de mas contraste y superficies opacas en vez de "cristal". */
-    val altoContraste: Boolean = false
+    val altoContraste: Boolean = false,
+    val vehiculo: Vehiculo = Vehiculo()
 )
 
-/** Dos claves en un fichero de texto "clave=valor": no compensa una libreria para esto. */
+/** Pocas claves en un fichero de texto "clave=valor": no compensa una libreria para esto. */
 class AjustesRepositorio(directorio: String) {
     private val fichero = Path(directorio, "ajustes.txt")
 
@@ -26,14 +28,27 @@ class AjustesRepositorio(directorio: String) {
             .associate { (k, v) -> k.trim() to v.trim() }
         Ajustes(
             modoTema = ModoTema.entries.firstOrNull { it.name == valores["modoTema"] } ?: ModoTema.SISTEMA,
-            altoContraste = valores["altoContraste"] == "true"
+            altoContraste = valores["altoContraste"] == "true",
+            vehiculo = Vehiculo(
+                litrosDeposito = valores["litrosDeposito"]?.toIntOrNull()
+                    ?.coerceIn(Vehiculo.RANGO_DEPOSITO) ?: Vehiculo().litrosDeposito,
+                consumoL100 = valores["consumoL100"]?.toDoubleOrNull()
+                    ?.coerceIn(Vehiculo.RANGO_CONSUMO) ?: Vehiculo().consumoL100
+            )
         )
     }.getOrDefault(Ajustes())
 
     fun guardar(ajustes: Ajustes) {
         runCatching {
             SystemFileSystem.sink(fichero).buffered().use {
-                it.writeString("modoTema=${ajustes.modoTema.name}\naltoContraste=${ajustes.altoContraste}\n")
+                it.writeString(
+                    listOf(
+                        "modoTema=${ajustes.modoTema.name}",
+                        "altoContraste=${ajustes.altoContraste}",
+                        "litrosDeposito=${ajustes.vehiculo.litrosDeposito}",
+                        "consumoL100=${ajustes.vehiculo.consumoL100}"
+                    ).joinToString(separator = "\n", postfix = "\n")
+                )
             }
         }
     }

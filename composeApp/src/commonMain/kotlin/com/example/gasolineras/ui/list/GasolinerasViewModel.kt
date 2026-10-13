@@ -6,6 +6,7 @@ import com.example.gasolineras.data.repository.Alcance
 import com.example.gasolineras.data.repository.GasolineraRepository
 import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Gasolinera
+import com.example.gasolineras.domain.model.Vehiculo
 import com.example.gasolineras.domain.util.MARCA_OTRAS
 import com.example.gasolineras.domain.util.distanciaKm
 import com.example.gasolineras.domain.util.estaEnEspana
@@ -179,6 +180,8 @@ class GasolinerasViewModel(
 
     fun onOrdenChange(orden: Orden) = filtros.update { it.copy(orden = orden) }
 
+    fun onVehiculoChange(vehiculo: Vehiculo) = filtros.update { it.copy(vehiculo = vehiculo) }
+
     fun onRadioChange(radioKm: Int?) = filtros.update { it.copy(radioKm = radioKm) }
 
     fun onPrecioMaxChange(precioMax: Double?) = filtros.update { it.copy(precioMax = precioMax) }
@@ -192,7 +195,7 @@ class GasolinerasViewModel(
     /** Restablece los filtros, conservando combustible y orden. */
     fun limpiarFiltros() {
         _busqueda.value = ""
-        filtros.update { Filtros(combustible = it.combustible, orden = it.orden) }
+        filtros.update { Filtros(combustible = it.combustible, orden = it.orden, vehiculo = it.vehiculo) }
     }
 
     // -------------------------------------------------------------- ubicacion
@@ -325,7 +328,8 @@ internal fun construirUiState(
 
         Orden.EQUILIBRADA -> resultados.sortWith(
             compareBy<ItemGasolinera> {
-                it.precio * (LITROS_DEPOSITO + LITROS_POR_KM_IDA_VUELTA * (it.distanciaKm ?: 0.0))
+                val v = f.vehiculo
+                it.precio * (v.litrosDeposito + v.litrosPorKmIdaVuelta * (it.distanciaKm ?: 0.0))
             }
         )
     }

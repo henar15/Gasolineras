@@ -55,7 +55,6 @@ import com.example.gasolineras.ui.format.formatoTitulo
 import com.example.gasolineras.ui.format.horarioLegible
 import com.example.gasolineras.ui.list.EstadoUbicacion
 import com.example.gasolineras.ui.list.GasolinerasViewModel
-import com.example.gasolineras.ui.list.LITROS_DEPOSITO
 import com.example.gasolineras.ui.list.MediaProvincial
 import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.coloresProvincia
@@ -108,6 +107,7 @@ fun DetalleScreen(
                     latitud = lat,
                     longitud = lon,
                     titulo = nombre,
+                    usuario = posicion?.let { it.latitud to it.longitud },
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(ALTO_MAPA)
@@ -144,7 +144,7 @@ fun DetalleScreen(
                     verticalArrangement = Arrangement.spacedBy(16.dp)
                 ) {
                     Cabecera(gasolinera, nombre, distancia)
-                    PrecioDestacado(gasolinera, combustible, media)
+                    PrecioDestacado(gasolinera, combustible, media, state.filtros.vehiculo.litrosDeposito)
                     TablaPrecios(gasolinera, combustible)
                     Text(
                         "Datos del Ministerio para la Transici\u00f3n Ecol\u00f3gica \u00b7 ${state.fecha}",
@@ -231,7 +231,12 @@ private fun Dato(icono: ImageVector, texto: String) {
 }
 
 @Composable
-private fun PrecioDestacado(gasolinera: Gasolinera, combustible: Combustible, media: MediaProvincial?) {
+private fun PrecioDestacado(
+    gasolinera: Gasolinera,
+    combustible: Combustible,
+    media: MediaProvincial?,
+    litrosDeposito: Int
+) {
     val precio = gasolinera.precios[combustible]
     val diferencia = if (precio != null && media != null) precio - media.media else null
     val nivel = when {
@@ -273,12 +278,12 @@ private fun PrecioDestacado(gasolinera: Gasolinera, combustible: Combustible, me
                     fontWeight = FontWeight.Bold
                 )
                 if (nivel != NivelPrecio.NORMAL) {
-                    val deposito = abs(diferencia) * LITROS_DEPOSITO
+                    val deposito = abs(diferencia) * litrosDeposito
                     Text(
                         (if (nivel == NivelPrecio.BARATO) "Ahorras " else "Pagas ") +
                             "${formatearDecimal(deposito, 2)} \u20ac " +
                             (if (nivel == NivelPrecio.BARATO) "" else "de m\u00e1s ") +
-                            "en un dep\u00f3sito de ${LITROS_DEPOSITO.toInt()} L",
+                            "en un dep\u00f3sito de ${litrosDeposito} L",
                         style = MaterialTheme.typography.bodyMedium
                     )
                 }

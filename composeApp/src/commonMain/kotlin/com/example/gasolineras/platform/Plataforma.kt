@@ -28,11 +28,13 @@ expect fun rememberUbicacionService(): UbicacionService
 // Mapa con un unico marcador (Android: osmdroid/OpenStreetMap, iOS: MapKit).
 // ---------------------------------------------------------------------------
 
+/** [usuario] = posicion del usuario (lat, lon) para pintarla junto a la gasolinera, si se conoce. */
 @Composable
 expect fun MapaGasolinera(
     latitud: Double,
     longitud: Double,
     titulo: String,
+    usuario: Pair<Double, Double>?,
     modifier: Modifier = Modifier
 )
 
@@ -49,3 +51,10 @@ expect fun rememberNavegador(): (latitud: Double, longitud: Double, nombre: Stri
 
 @Composable
 expect fun AplicarBarrasDelSistema(oscuro: Boolean)
+
+// ---------------------------------------------------------------------------
+// Compartir texto con la hoja nativa del sistema.
+// ---------------------------------------------------------------------------
+
+@Composable
+expect fun rememberCompartir(): (texto: String) -> Unit

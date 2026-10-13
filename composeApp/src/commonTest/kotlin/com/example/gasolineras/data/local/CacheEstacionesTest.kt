@@ -59,7 +59,7 @@ class CacheEstacionesTest {
             gasolineras = listOf(
                 Gasolinera(
                     id = "1", rotulo = "REPSOL", marca = "REPSOL", direccion = "C/ Mayor 1",
-                    codigoPostal = "28001", localidad = "Madrid", municipio = "Madrid", provincia = "MADRID", idProvincia = "28",
+                    codigoPostal = "28001", localidad = "Madrid", municipio = "Madrid", provincia = "MADRID", idProvincia = "28", idMunicipio = "4354", margen = "D",
                     horario = "L-D: 24H", latitud = 40.4, longitud = null,
                     precios = mapOf(Combustible.GASOLEO_A to 1.459, Combustible.ADBLUE to 0.899)
                 )

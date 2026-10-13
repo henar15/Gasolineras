@@ -13,6 +13,14 @@ class GasolineraApi(private val client: HttpClient) {
     suspend fun obtenerProvinciaJson(idProvincia: String): String =
         client.get("$BASE/EstacionesTerrestres/FiltroProvincia/$idProvincia").bodyAsText()
 
+    /**
+     * Precios de un producto en un municipio un dia concreto ([fecha] = "dd-MM-yyyy").
+     * ~7 KB: es lo bastante pequeno para pedir varios dias y pintar la evolucion.
+     */
+    suspend fun obtenerHistoricoJson(fecha: String, idMunicipio: String, idProducto: String): String =
+        client.get("$BASE/EstacionesTerrestresHist/FiltroMunicipioProducto/$fecha/$idMunicipio/$idProducto")
+            .bodyAsText()
+
     private companion object {
         const val BASE = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes"
     }

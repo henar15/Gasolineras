@@ -16,8 +16,8 @@ class EntradaCache(val datos: ByteArray, val guardadoEnMs: Long)
 class CacheEstaciones(private val directorio: String, private val ahoraMs: () -> Long) {
 
     // Version en el nombre: si cambia el formato, la cache vieja simplemente se ignora.
-    private fun datos(clave: String) = Path(directorio, "$clave-v2.pb")
-    private fun marca(clave: String) = Path(directorio, "$clave-v2.ts")
+    private fun datos(clave: String) = Path(directorio, "$clave-v3.pb")
+    private fun marca(clave: String) = Path(directorio, "$clave-v3.ts")
 
     fun leer(clave: String): EntradaCache? = runCatching {
         val datos = datos(clave)

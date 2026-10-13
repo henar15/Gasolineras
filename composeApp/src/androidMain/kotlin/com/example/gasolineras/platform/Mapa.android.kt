@@ -92,6 +92,7 @@ actual fun MapaGasolinera(
     latitud: Double,
     longitud: Double,
     titulo: String,
+    usuario: Pair<Double, Double>?,
     modifier: Modifier
 ) {
     val context = LocalContext.current
