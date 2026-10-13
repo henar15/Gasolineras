@@ -7,3 +7,9 @@ local.properties
 xcuserdata/
 Pods/
 .kotlin/
+
+# Firma de release: nunca a git (si se pierde la clave, no se pueden publicar actualizaciones)
+keystore/
+keystore.properties
+# APKs para compartir
+dist/

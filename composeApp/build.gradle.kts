@@ -1,3 +1,4 @@
+import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -88,9 +89,25 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+    // Firma de release desde keystore.properties (fuera de git). Sin ese fichero, el release sale sin
+    // firmar como antes, asi que el proyecto sigue compilando en cualquier maquina.
+    val firma = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { fichero ->
+        Properties().apply { fichero.inputStream().use { load(it) } }
+    }
+    signingConfigs {
+        if (firma != null) {
+            create("release") {
+                storeFile = rootProject.file(firma.getProperty("storeFile"))
+                storePassword = firma.getProperty("storePassword")
+                keyAlias = firma.getProperty("keyAlias")
+                keyPassword = firma.getProperty("keyPassword")
+            }
+        }
+    }
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
+            if (firma != null) signingConfig = signingConfigs.getByName("release")
         }
     }
     compileOptions {
