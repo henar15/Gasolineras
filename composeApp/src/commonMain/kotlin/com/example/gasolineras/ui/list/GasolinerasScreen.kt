@@ -70,7 +70,7 @@ fun GasolinerasScreen(
                     TextButton(onClick = { mostrarFiltros = true }) {
                         Text(if (state.filtrosActivos > 0) "Filtros (${state.filtrosActivos})" else "Filtros")
                     }
-                    TextButton(onClick = viewModel::cargar) { Text("Actualizar") }
+                    TextButton(onClick = { viewModel.cargar(forzar = true) }) { Text("Actualizar") }
                 }
             )
         }
@@ -130,7 +130,7 @@ fun GasolinerasScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(state.error.orEmpty(), color = MaterialTheme.colorScheme.error)
-                    Button(onClick = viewModel::cargar, modifier = Modifier.padding(top = 12.dp)) {
+                    Button(onClick = { viewModel.cargar(forzar = true) }, modifier = Modifier.padding(top = 12.dp)) {
                         Text("Reintentar")
                     }
                 }

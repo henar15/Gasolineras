@@ -48,6 +48,8 @@ data class MediaProvincial(val media: Double, val muestras: Int)
 
 data class GasolinerasUiState(
     val cargando: Boolean = false,
+    /** Mostrando datos de la cache mientras se descargan los nuevos. */
+    val actualizando: Boolean = false,
     val error: String? = null,
     val fecha: String = "",
     val filtros: Filtros = Filtros(),
@@ -55,5 +57,8 @@ data class GasolinerasUiState(
     val ubicacionFueraDeEspana: Boolean = false,
     val marcasDisponibles: List<String> = emptyList(),
     val filtrosActivos: Int = 0,
-    val resultados: List<ItemGasolinera> = emptyList()
+    val resultados: List<ItemGasolinera> = emptyList(),
+    /** Percentiles 25 y 75 del precio entre los resultados, para marcar lo barato y lo caro. */
+    val precioBarato: Double? = null,
+    val precioCaro: Double? = null
 )

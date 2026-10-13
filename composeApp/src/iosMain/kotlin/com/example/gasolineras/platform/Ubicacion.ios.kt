@@ -14,6 +14,9 @@ import platform.CoreLocation.kCLLocationAccuracyHundredMeters
 import platform.Foundation.NSError
 import platform.darwin.NSObject
 
+/** Edad maxima de la ultima posicion conocida para usarla como primera respuesta. */
+private const val MAX_EDAD_S = 10 * 60.0
+
 @Composable
 actual fun rememberUbicacionService(): UbicacionService = remember { IosUbicacionService() }
 
@@ -39,7 +42,13 @@ private class IosUbicacionService : NSObject(), CLLocationManagerDelegateProtoco
             kCLAuthorizationStatusNotDetermined -> manager.requestWhenInUseAuthorization()
             kCLAuthorizationStatusDenied,
             kCLAuthorizationStatusRestricted -> entregar(UbicacionResultado.PermisoDenegado)
-            else -> manager.requestLocation()
+            else -> {
+                // Respuesta inmediata con la ultima posicion si es reciente; luego llega la fresca.
+                manager.location?.takeIf { it.timestamp.timeIntervalSinceNow > -MAX_EDAD_S }?.let { ultima ->
+                    ultima.coordinate.useContents { callback?.invoke(UbicacionResultado.Ok(latitude, longitude)) }
+                }
+                manager.requestLocation()
+            }
         }
     }
 

@@ -10,24 +10,41 @@ import com.example.gasolineras.domain.util.distanciaKm
 import com.example.gasolineras.domain.util.estaEnEspana
 import com.example.gasolineras.platform.UbicacionResultado
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 internal data class Datos(
+    /** true solo si no hay nada que mostrar todavia. */
     val cargando: Boolean = false,
+    /** Hay datos en pantalla (de la cache) y se esta descargando una version mas reciente. */
+    val actualizando: Boolean = false,
     val error: String? = null,
     val fecha: String = "",
     val gasolineras: List<Gasolinera> = emptyList(),
     val marcas: List<String> = emptyList()
 )
 
+/** Distancias a cada gasolinera (mismo indice que [Datos.gasolineras]); NaN si no hay coordenadas. */
+internal class Distancias(val posicion: EstadoUbicacion.Disponible?, val km: DoubleArray)
+
+/** Si una nueva lectura de GPS esta a menos de esto de la anterior, no se reordena la lista. */
+private const val UMBRAL_MOVIMIENTO_KM = 0.3
+
+/** Espera tras la ultima tecla antes de filtrar 12.000 estaciones. */
+private const val DEBOUNCE_BUSQUEDA_MS = 250L
+
+@OptIn(FlowPreview::class)
 class GasolinerasViewModel(
     private val repository: GasolineraRepository
 ) : ViewModel() {
@@ -37,12 +54,27 @@ class GasolinerasViewModel(
     private val ubicacion = MutableStateFlow<EstadoUbicacion>(EstadoUbicacion.Desconocida)
     private var trabajoCarga: Job? = null
 
+    /** Texto tal cual se escribe (el TextField no puede ir con retraso). */
+    private val _busqueda = MutableStateFlow("")
+    val busqueda: StateFlow<String> = _busqueda.asStateFlow()
+
+    /** Las distancias solo se recalculan cuando cambian los datos o la ubicacion, no con cada filtro. */
+    private val distancias =
+        combine(datos, ubicacion) { d, u -> calcularDistancias(d.gasolineras, u) }
+            .flowOn(Dispatchers.Default)
+
+    private val busquedaDebounced = _busqueda
+        .debounce { if (it.isEmpty()) 0L else DEBOUNCE_BUSQUEDA_MS }
+        .distinctUntilChanged()
+
     /**
-     * El filtrado y la ordenacion de ~11.000 estaciones se hacen aqui, fuera del hilo principal,
+     * El filtrado y la ordenacion de ~12.000 estaciones se hacen aqui, fuera del hilo principal,
      * y solo cuando cambian los datos, los filtros o la ubicacion (no en cada recomposicion).
      */
     val uiState: StateFlow<GasolinerasUiState> =
-        combine(datos, filtros, ubicacion) { d, f, u -> construirUiState(d, f, u) }
+        combine(datos, filtros, busquedaDebounced, ubicacion, distancias) { d, f, b, u, dist ->
+            construirUiState(d, f.copy(busqueda = b), u, dist)
+        }
             .flowOn(Dispatchers.Default)
             .stateIn(
                 scope = viewModelScope,
@@ -56,27 +88,39 @@ class GasolinerasViewModel(
 
     // ------------------------------------------------------------------ datos
 
-    fun cargar() {
+    fun cargar(forzar: Boolean = false) {
         if (trabajoCarga?.isActive == true) return
-        datos.update { it.copy(cargando = true, error = null) }
+        datos.update {
+            if (it.gasolineras.isEmpty()) it.copy(cargando = true, error = null)
+            else it.copy(actualizando = true, error = null)
+        }
         trabajoCarga = viewModelScope.launch {
-            repository.obtenerGasolineras()
-                .onSuccess { listado ->
-                    datos.value = Datos(
-                        cargando = false,
-                        error = null,
-                        fecha = listado.fecha,
-                        gasolineras = listado.gasolineras,
-                        marcas = calcularMarcas(listado.gasolineras)
-                    )
-                }
-                .onFailure { e ->
-                    datos.update {
-                        it.copy(cargando = false, error = e.message ?: "No se pudo cargar el listado")
+            repository.gasolineras(forzarRed = forzar).collect { evento ->
+                evento.resultado
+                    .onSuccess { listado ->
+                        datos.value = Datos(
+                            cargando = false,
+                            actualizando = evento.siguePorRed,
+                            fecha = listado.fecha,
+                            gasolineras = listado.gasolineras,
+                            marcas = calcularMarcas(listado.gasolineras)
+                        )
                     }
-                }
+                    .onFailure { e ->
+                        // Si ya hay datos (cache) se conservan y el error se muestra como aviso.
+                        datos.update {
+                            it.copy(
+                                cargando = false,
+                                actualizando = false,
+                                error = e.message ?: "No se pudo cargar el listado"
+                            )
+                        }
+                    }
+            }
         }
     }
+
+    fun errorMostrado() = datos.update { it.copy(error = null) }
 
     fun gasolineraPorId(id: String): Gasolinera? =
         datos.value.gasolineras.firstOrNull { it.id == id }
@@ -96,7 +140,9 @@ class GasolinerasViewModel(
 
     // ---------------------------------------------------------------- filtros
 
-    fun onBusquedaChange(texto: String) = filtros.update { it.copy(busqueda = texto) }
+    fun onBusquedaChange(texto: String) {
+        _busqueda.value = texto
+    }
 
     fun onCombustibleChange(combustible: Combustible) =
         filtros.update { it.copy(combustible = combustible) }
@@ -114,21 +160,35 @@ class GasolinerasViewModel(
     }
 
     /** Restablece los filtros, conservando combustible y orden. */
-    fun limpiarFiltros() = filtros.update {
-        Filtros(combustible = it.combustible, orden = it.orden)
+    fun limpiarFiltros() {
+        _busqueda.value = ""
+        filtros.update { Filtros(combustible = it.combustible, orden = it.orden) }
     }
 
     // -------------------------------------------------------------- ubicacion
 
     fun onUbicacionSolicitada() {
-        ubicacion.value = EstadoUbicacion.Solicitando
+        // Si ya hay una posicion se mantiene mientras llega la nueva (sin saltos en la lista).
+        if (ubicacion.value !is EstadoUbicacion.Disponible) ubicacion.value = EstadoUbicacion.Solicitando
     }
 
+    /** Puede llamarse dos veces por solicitud: ultima posicion conocida y luego la fresca. */
     fun onUbicacionResultado(resultado: UbicacionResultado) {
+        val actual = ubicacion.value as? EstadoUbicacion.Disponible
         ubicacion.value = when (resultado) {
-            is UbicacionResultado.Ok -> EstadoUbicacion.Disponible(resultado.latitud, resultado.longitud)
+            is UbicacionResultado.Ok -> {
+                if (actual != null &&
+                    distanciaKm(actual.latitud, actual.longitud, resultado.latitud, resultado.longitud) <
+                    UMBRAL_MOVIMIENTO_KM
+                ) {
+                    return
+                }
+                EstadoUbicacion.Disponible(resultado.latitud, resultado.longitud)
+            }
+
             UbicacionResultado.PermisoDenegado -> EstadoUbicacion.Denegada
-            UbicacionResultado.NoDisponible -> EstadoUbicacion.NoDisponible
+            // Una lectura fresca fallida no borra una posicion que ya tenemos.
+            UbicacionResultado.NoDisponible -> actual ?: EstadoUbicacion.NoDisponible
         }
     }
 }
@@ -142,32 +202,53 @@ private fun calcularMarcas(gasolineras: List<Gasolinera>): List<String> {
     return if (MARCA_OTRAS in conteo) conocidas + MARCA_OTRAS else conocidas
 }
 
-private fun construirUiState(
+internal fun calcularDistancias(gasolineras: List<Gasolinera>, u: EstadoUbicacion): Distancias {
+    val posicion = u as? EstadoUbicacion.Disponible ?: return Distancias(null, DoubleArray(0))
+    val km = DoubleArray(gasolineras.size) { i ->
+        val lat = gasolineras[i].latitud
+        val lon = gasolineras[i].longitud
+        if (lat != null && lon != null) distanciaKm(posicion.latitud, posicion.longitud, lat, lon)
+        else Double.NaN
+    }
+    return Distancias(posicion, km)
+}
+
+internal fun construirUiState(
     d: Datos,
     f: Filtros,
-    u: EstadoUbicacion
+    u: EstadoUbicacion,
+    dist: Distancias = calcularDistancias(d.gasolineras, u)
 ): GasolinerasUiState {
     val posicion = u as? EstadoUbicacion.Disponible
+    // combine puede entregar distancias de una emision anterior: solo valen si cuadran.
+    val km = dist.km.takeIf { dist.posicion == posicion && it.size == d.gasolineras.size }
     val texto = f.busqueda.trim()
     // Si el usuario busca por texto, el radio no se aplica (puede estar buscando otra ciudad).
     val radio = if (posicion != null && texto.isEmpty()) f.radioKm?.toDouble() else null
     val precioMax = f.precioMax
 
     val resultados = ArrayList<ItemGasolinera>()
-    for (g in d.gasolineras) {
-        val precio = g.precios[f.combustible] ?: continue
-        if (precioMax != null && precio > precioMax) continue
-        if (f.solo24h && !g.abre24h) continue
-        if (f.marcas.isNotEmpty() && g.marca !in f.marcas) continue
-        if (texto.isNotEmpty() && !g.coincide(texto)) continue
+    d.gasolineras.forEachIndexed { i, g ->
+        val precio = g.precios[f.combustible] ?: return@forEachIndexed
+        if (precioMax != null && precio > precioMax) return@forEachIndexed
+        if (f.solo24h && !g.abre24h) return@forEachIndexed
+        if (f.marcas.isNotEmpty() && g.marca !in f.marcas) return@forEachIndexed
+        if (texto.isNotEmpty() && !g.coincide(texto)) return@forEachIndexed
 
-        var distancia: Double? = null
-        val lat = g.latitud
-        val lon = g.longitud
-        if (posicion != null && lat != null && lon != null) {
-            distancia = distanciaKm(posicion.latitud, posicion.longitud, lat, lon)
+        val distancia: Double? = when {
+            posicion == null -> null
+            km != null -> km[i].takeUnless { it.isNaN() }
+            else -> {
+                val lat = g.latitud
+                val lon = g.longitud
+                if (lat != null && lon != null) {
+                    distanciaKm(posicion.latitud, posicion.longitud, lat, lon)
+                } else {
+                    null
+                }
+            }
         }
-        if (radio != null && (distancia == null || distancia > radio)) continue
+        if (radio != null && (distancia == null || distancia > radio)) return@forEachIndexed
 
         resultados.add(ItemGasolinera(g, precio, distancia))
     }
@@ -196,8 +277,12 @@ private fun construirUiState(
     if (f.marcas.isNotEmpty()) activos++
     if (f.radioKm != RADIO_POR_DEFECTO_KM) activos++
 
+    // Cuartiles de precio de los resultados: para marcar en la lista lo barato y lo caro.
+    val precios = resultados.map { it.precio }.sorted()
+
     return GasolinerasUiState(
         cargando = d.cargando,
+        actualizando = d.actualizando,
         error = d.error,
         fecha = d.fecha,
         filtros = f,
@@ -205,6 +290,8 @@ private fun construirUiState(
         ubicacionFueraDeEspana = posicion != null && !estaEnEspana(posicion.latitud, posicion.longitud),
         marcasDisponibles = d.marcas,
         filtrosActivos = activos,
-        resultados = resultados
+        resultados = resultados,
+        precioBarato = precios.getOrNull(precios.size / 4),
+        precioCaro = precios.getOrNull(precios.size * 3 / 4)
     )
 }

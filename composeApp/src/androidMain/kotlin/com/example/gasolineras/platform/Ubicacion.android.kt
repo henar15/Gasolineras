@@ -59,28 +59,32 @@ private fun tienePermiso(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
         PackageManager.PERMISSION_GRANTED
 
+/** Edad maxima de la ultima posicion conocida para usarla como primera respuesta. */
+private const val MAX_EDAD_MS = 10 * 60 * 1000L
+
+/**
+ * Dos pasos para no hacer esperar al usuario: la ultima posicion conocida (instantanea) si es
+ * reciente, y despues una lectura fresca. El ViewModel ignora la segunda si apenas se ha movido.
+ */
 @SuppressLint("MissingPermission")
 private fun obtenerUbicacion(context: Context, onResultado: (UbicacionResultado) -> Unit) {
     val cliente = LocationServices.getFusedLocationProviderClient(context)
-    val token = CancellationTokenSource()
-    cliente.getCurrentLocation(Priority.PRIORITY_BALANCED_POWER_ACCURACY, token.token)
+    var frescaEntregada = false // ambos listeners corren en el hilo principal
+    cliente.lastLocation.addOnSuccessListener { ultima ->
+        if (!frescaEntregada && ultima != null && System.currentTimeMillis() - ultima.time < MAX_EDAD_MS) {
+            onResultado(UbicacionResultado.Ok(ultima.latitude, ultima.longitude))
+        }
+    }
+    cliente.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, CancellationTokenSource().token)
         .addOnSuccessListener { ubicacion ->
-            if (ubicacion != null) {
-                onResultado(UbicacionResultado.Ok(ubicacion.latitude, ubicacion.longitude))
-            } else {
-                // Sin lectura fresca: probamos con la ultima conocida.
-                cliente.lastLocation
-                    .addOnSuccessListener { ultima ->
-                        onResultado(
-                            if (ultima != null) {
-                                UbicacionResultado.Ok(ultima.latitude, ultima.longitude)
-                            } else {
-                                UbicacionResultado.NoDisponible
-                            }
-                        )
-                    }
-                    .addOnFailureListener { onResultado(UbicacionResultado.NoDisponible) }
-            }
+            frescaEntregada = true
+            onResultado(
+                if (ubicacion != null) {
+                    UbicacionResultado.Ok(ubicacion.latitude, ubicacion.longitude)
+                } else {
+                    UbicacionResultado.NoDisponible
+                }
+            )
         }
         .addOnFailureListener { onResultado(UbicacionResultado.NoDisponible) }
 }

@@ -1,27 +1,59 @@
 package com.example.gasolineras.data.repository
 
+import com.example.gasolineras.data.local.CacheEstaciones
 import com.example.gasolineras.data.remote.EstacionDto
 import com.example.gasolineras.data.remote.GasolineraApi
+import com.example.gasolineras.data.remote.PreciosCarburantesResponse
 import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Gasolinera
 import com.example.gasolineras.domain.model.ListadoGasolineras
 import com.example.gasolineras.domain.util.marcaDe
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 
-class GasolineraRepository(private val api: GasolineraApi) {
+/** [siguePorRed] = despues de este resultado llegara otro descargado de la red. */
+data class EventoCarga(val resultado: Result<ListadoGasolineras>, val siguePorRed: Boolean)
 
-    suspend fun obtenerGasolineras(): Result<ListadoGasolineras> = runCatching {
-        val respuesta = api.obtenerEstaciones()
-        // Mapear miles de estaciones: fuera del hilo principal.
-        withContext(Dispatchers.Default) {
-            ListadoGasolineras(
-                fecha = respuesta.fecha,
-                gasolineras = respuesta.lista
-                    .map { it.toDomain() }
-                    .distinctBy { it.id } // garantiza claves unicas en la lista
-            )
+class GasolineraRepository(
+    private val api: GasolineraApi,
+    private val cache: CacheEstaciones
+) {
+
+    /**
+     * Stale-while-revalidate: emite primero la cache (si existe) y, si falta o tiene mas de
+     * 30 min (o [forzarRed]), descarga de la red y emite de nuevo.
+     */
+    fun gasolineras(forzarRed: Boolean = false): Flow<EventoCarga> = flow {
+        val entrada = withContext(Dispatchers.Default) { cache.leer() }
+        val listadoCache = entrada?.let { runCatching { parsear(it.json) }.getOrNull() }
+        val irARed = forzarRed || listadoCache == null || cache.caducada(entrada)
+        if (listadoCache != null) emit(EventoCarga(Result.success(listadoCache), siguePorRed = irARed))
+        if (!irARed) return@flow
+
+        val red = runCatching {
+            val crudo = api.obtenerEstacionesJson()
+            val listado = parsear(crudo) // si no parsea, no se pisa la cache buena
+            withContext(Dispatchers.Default) { runCatching { cache.guardar(crudo) } }
+            listado
         }
+        emit(EventoCarga(red, siguePorRed = false))
+    }
+
+    private suspend fun parsear(crudo: String): ListadoGasolineras = withContext(Dispatchers.Default) {
+        val respuesta = json.decodeFromString<PreciosCarburantesResponse>(crudo)
+        ListadoGasolineras(
+            fecha = respuesta.fecha,
+            gasolineras = respuesta.lista
+                .map { it.toDomain() }
+                .distinctBy { it.id } // garantiza claves unicas en la lista
+        )
+    }
+
+    private companion object {
+        val json = Json { ignoreUnknownKeys = true }
     }
 }
 

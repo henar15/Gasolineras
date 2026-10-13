@@ -14,7 +14,10 @@ sealed interface UbicacionResultado {
 }
 
 interface UbicacionService {
-    /** Pide el permiso si hace falta y devuelve la posicion actual una sola vez. */
+    /**
+     * Pide el permiso si hace falta y devuelve la posicion. [onResultado] puede llamarse dos
+     * veces: primero con la ultima posicion conocida (si es reciente) y luego con la fresca.
+     */
     fun solicitar(onResultado: (UbicacionResultado) -> Unit)
 }
 
