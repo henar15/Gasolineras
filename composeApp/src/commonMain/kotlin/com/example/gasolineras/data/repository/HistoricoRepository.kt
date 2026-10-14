@@ -54,6 +54,13 @@ class HistoricoRepository(private val api: GasolineraApi) {
         return resultados.mapNotNull { it.getOrNull() }
     }
 
+    /**
+     * Un precio por dia durante [dias] dias (para el mejor dia de la semana). Comparte cache con
+     * [historico]: los puntos de la grafica ya descargados no se repiten.
+     */
+    suspend fun diario(gasolinera: Gasolinera, combustible: Combustible, hoy: LocalDate, dias: Int = 28) =
+        historico(gasolinera, combustible, hoy, dias = dias, paso = 1)
+
     private suspend fun precios(fecha: LocalDate, municipio: String, producto: String): Map<String, Double> {
         val clave = "$municipio/$producto/$fecha"
         mutex.withLock { cache[clave] }?.let { return it }

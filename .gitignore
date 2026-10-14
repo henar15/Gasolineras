@@ -11,5 +11,6 @@ Pods/
 # Firma de release: nunca a git (si se pierde la clave, no se pueden publicar actualizaciones)
 keystore/
 keystore.properties
+admob.properties
 # APKs para compartir
 dist/

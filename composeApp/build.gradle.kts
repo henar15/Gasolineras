@@ -41,6 +41,9 @@ kotlin {
             implementation(libs.osmdroid.android)
             implementation(libs.glance.appwidget)
             implementation(libs.glance.material3)
+            implementation(libs.play.services.ads)
+            implementation(libs.user.messaging.platform)
+            implementation(libs.androidx.work.runtime)
         }
         commonMain.dependencies {
             implementation(libs.compose.runtime)
@@ -77,12 +80,25 @@ android {
     namespace = "com.example.gasolineras"
     compileSdk = 37
 
+    // AdMob: IDs reales en admob.properties (fuera de git, como keystore.properties), solo en release.
+    // Debug y cualquier build sin ese fichero usan los IDs de prueba de Google: anuncios de ejemplo que
+    // se pueden pulsar sin riesgo (pulsar anuncios reales propios puede hacer que bloqueen la cuenta).
+    val admob = rootProject.file("admob.properties").takeIf { it.exists() }?.let { fichero ->
+        Properties().apply { fichero.inputStream().use { load(it) } }
+    }
     defaultConfig {
         applicationId = "com.example.gasolineras"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
+        manifestPlaceholders["admobAppId"] =
+            admob?.getProperty("appId") ?: "ca-app-pub-3940256099942544~3347511713"
+        buildConfigField("String", "ADMOB_BANNER", "\"ca-app-pub-3940256099942544/9214589741\"")
+        buildConfigField("String", "ADMOB_NATIVO", "\"ca-app-pub-3940256099942544/2247696110\"")
+    }
+    buildFeatures {
+        buildConfig = true
     }
     packaging {
         resources {
@@ -108,6 +124,10 @@ android {
         getByName("release") {
             isMinifyEnabled = false
             if (firma != null) signingConfig = signingConfigs.getByName("release")
+            if (admob != null) {
+                buildConfigField("String", "ADMOB_BANNER", "\"${admob.getProperty("banner")}\"")
+                buildConfigField("String", "ADMOB_NATIVO", "\"${admob.getProperty("nativo")}\"")
+            }
         }
     }
     compileOptions {

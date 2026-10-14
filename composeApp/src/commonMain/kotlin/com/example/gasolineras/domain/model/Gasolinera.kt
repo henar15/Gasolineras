@@ -27,7 +27,14 @@ enum class Combustible(val etiqueta: String, val principal: Boolean = false, val
     HIDROGENO("Hidr\u00f3geno", idProducto = "22"),
     METANOL("Metanol", idProducto = "29"),
     AMONIACO("Amon\u00edaco", idProducto = "30"),
-    ADBLUE("AdBlue", idProducto = "26")
+    ADBLUE("AdBlue", idProducto = "26");
+
+    val esDiesel: Boolean
+        get() = this == GASOLEO_A || this == GASOLEO_PREMIUM || this == GASOLEO_B ||
+            this == DIESEL_RENOVABLE || this == BIODIESEL
+
+    /** "gasolina" o "diésel", para frases ("con gasolina", "con diésel"). */
+    val nombreCorto: String get() = if (esDiesel) "diésel" else "gasolina"
 }
 
 data class Gasolinera(

@@ -153,8 +153,9 @@ class GasolinerasViewModel(
 
     fun errorMostrado() = datos.update { it.copy(error = null) }
 
+    /** De la lista actual o, si no esta (abierta desde una ruta o las favoritas), la ultima conocida. */
     fun gasolineraPorId(id: String): Gasolinera? =
-        datos.value.gasolineras.firstOrNull { it.id == id }
+        datos.value.gasolineras.firstOrNull { it.id == id } ?: repository.gasolineraConocida(id)
 
     /** Media del combustible entre las estaciones de la provincia (minimo 3 muestras). */
     fun mediaProvincia(provincia: String, combustible: Combustible): MediaProvincial? {

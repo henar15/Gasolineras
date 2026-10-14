@@ -1,7 +1,10 @@
 package com.example.gasolineras.platform
 
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.example.gasolineras.domain.util.PuntoGeo
+import com.example.gasolineras.ui.componentes.NivelPrecio
 
 // ---------------------------------------------------------------------------
 // Ubicacion: permiso + lectura de la posicion actual. Cada plataforma lo implementa.
@@ -35,6 +38,37 @@ expect fun MapaGasolinera(
     longitud: Double,
     titulo: String,
     usuario: Pair<Double, Double>?,
+    modifier: Modifier = Modifier
+)
+
+// ---------------------------------------------------------------------------
+// Mapa con muchas gasolineras (cientos o miles) y, opcionalmente, una ruta.
+// ---------------------------------------------------------------------------
+
+/** [etiqueta] = precio corto ("1,459") que se ve al acercarse; [nivel] colorea el punto. */
+data class PuntoMapa(
+    val id: String,
+    val lat: Double,
+    val lon: Double,
+    val etiqueta: String,
+    val nivel: NivelPrecio
+)
+
+/**
+ * @param ruta vacia si no hay ruta que pintar.
+ * @param claveEncuadre cuando cambia, el mapa vuelve a encuadrar todos los puntos (o la ruta). Entre
+ *   medias se respeta el paneo y el zoom del usuario.
+ */
+@Composable
+expect fun MapaGasolineras(
+    puntos: List<PuntoMapa>,
+    usuario: Pair<Double, Double>?,
+    ruta: List<PuntoGeo>,
+    seleccionado: String?,
+    onPuntoClick: (String) -> Unit,
+    claveEncuadre: Any?,
+    /** Zona tapada por la interfaz de encima (la atribucion del mapa se coloca dentro). */
+    contentPadding: PaddingValues = PaddingValues(),
     modifier: Modifier = Modifier
 )
 

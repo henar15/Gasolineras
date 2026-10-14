@@ -15,7 +15,10 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
@@ -35,6 +38,27 @@ class GasolineraRepository(
     private val api: GasolineraApi,
     private val cache: CacheEstaciones
 ) {
+
+    /**
+     * Ultima version de cada gasolinera que ha pasado por aqui, venga de la lista, de una ruta o de
+     * las favoritas: asi la ficha puede abrir cualquiera aunque no este en la lista actual.
+     */
+    private val conocidas = MutableStateFlow<Map<String, Gasolinera>>(emptyMap())
+
+    fun gasolineraConocida(id: String): Gasolinera? = conocidas.value[id]
+
+    /**
+     * Para pantallas que solo necesitan el resultado final (ruta, calculadora, alertas): lo mas
+     * reciente que se consiga. Si la red falla pero hay cache, vale la cache.
+     */
+    suspend fun cargar(alcance: Alcance, forzarRed: Boolean = false): ListadoGasolineras {
+        var ultimo: ListadoGasolineras? = null
+        var error: Throwable? = null
+        gasolineras(alcance, forzarRed).collect { evento ->
+            evento.resultado.onSuccess { ultimo = it }.onFailure { error = it }
+        }
+        return ultimo ?: throw (error ?: IllegalStateException("Sin datos"))
+    }
 
     /**
      * Stale-while-revalidate por trozos: cada provincia (o "todas") tiene su propia cache.
@@ -79,6 +103,10 @@ class GasolineraRepository(
             unir(trozos.mapNotNull { t -> descargados[t] ?: enCache[t]?.first })
         }
         emit(EventoCarga(red, siguePorRed = false))
+    }.onEach { evento ->
+        evento.resultado.getOrNull()?.let { listado ->
+            conocidas.update { it + listado.gasolineras.associateBy(Gasolinera::id) }
+        }
     }
 
     private class Trozo(val clave: String, val descargar: suspend () -> String)

@@ -21,10 +21,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.platform.AnuncioNativo
+import com.example.gasolineras.platform.anunciosDisponibles
 import com.example.gasolineras.ui.componentes.nivelPrecio
 
 /** Cuantas gasolineras se muestran de golpe y cuantas se anaden cada vez. */
 const val TAMANO_PAGINA = 20
+
+/** Posicion del primer anuncio nativo y separacion entre los siguientes. */
+private const val PRIMER_ANUNCIO = 5
+private const val CADA_ANUNCIO = 15
 
 /** Se pide la siguiente pagina cuando faltan este numero de elementos o menos para el final. */
 private const val UMBRAL_CARGA = 3
@@ -52,6 +58,8 @@ fun ListaPaginada(
         var visibles by rememberSaveable { mutableStateOf(TAMANO_PAGINA) }
         val mostrados = remember(resultados, visibles) { resultados.take(visibles) }
         val hayMas = mostrados.size < resultados.size
+        // Sin anuncios (sin consentimiento, iOS...) no se reservan huecos: quedaria un espacio vacio.
+        val conAnuncios = anunciosDisponibles()
 
         LaunchedEffect(listState, mostrados.size, hayMas) {
             if (!hayMas) return@LaunchedEffect
@@ -69,14 +77,28 @@ fun ListaPaginada(
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            items(mostrados, key = { it.gasolinera.id }) { item ->
-                GasolineraCard(
-                    item = item,
-                    nivel = nivelPrecio(item.precio, precioBarato, precioCaro),
-                    onClick = { onGasolineraClick(item.gasolinera.id) },
-                    // Reordenar (p. ej. al llegar la ubicacion fresca) se ve como movimiento, no como salto.
-                    modifier = Modifier.animateItem()
-                )
+            // Bloques de gasolineras con un anuncio nativo entre medias (tras la 5.a y luego cada 15).
+            var desde = 0
+            var hueco = 0
+            while (desde < mostrados.size) {
+                val hasta = minOf(if (hueco == 0) PRIMER_ANUNCIO else desde + CADA_ANUNCIO, mostrados.size)
+                items(mostrados.subList(desde, hasta), key = { it.gasolinera.id }) { item ->
+                    GasolineraCard(
+                        item = item,
+                        nivel = nivelPrecio(item.precio, precioBarato, precioCaro),
+                        onClick = { onGasolineraClick(item.gasolinera.id) },
+                        // Reordenar (p. ej. al llegar la ubicacion fresca) se ve como movimiento, no como salto.
+                        modifier = Modifier.animateItem()
+                    )
+                }
+                if (conAnuncios && hasta - desde == (if (hueco == 0) PRIMER_ANUNCIO else CADA_ANUNCIO)) {
+                    val esteHueco = hueco
+                    item(key = "anuncio-$esteHueco", contentType = "anuncio") {
+                        AnuncioNativo(hueco = esteHueco, modifier = Modifier.animateItem())
+                    }
+                }
+                desde = hasta
+                hueco++
             }
             if (hayMas) {
                 item(key = "cargando-mas") {
