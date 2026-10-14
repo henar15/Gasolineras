@@ -88,7 +88,12 @@ actual fun MapaGasolineras(
     }
 
     LaunchedEffect(oscuro) {
-        mapView.overlayManager.tilesOverlay.setColorFilter(if (oscuro) FILTRO_OSCURO else null)
+        mapView.overlayManager.tilesOverlay.apply {
+            setColorFilter(if (oscuro) FILTRO_OSCURO else null)
+            // Cuadricula que se ve mientras llegan las teselas: oscura en modo oscuro (si no, destella).
+            loadingBackgroundColor = if (oscuro) FONDO_CARGA_OSCURO else FONDO_CARGA_CLARO
+            loadingLineColor = if (oscuro) LINEA_CARGA_OSCURO else LINEA_CARGA_CLARO
+        }
         mapView.invalidate()
     }
 

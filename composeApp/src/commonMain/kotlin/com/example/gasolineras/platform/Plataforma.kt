@@ -87,6 +87,14 @@ expect fun rememberNavegador(): (latitud: Double, longitud: Double, nombre: Stri
 expect fun AplicarBarrasDelSistema(oscuro: Boolean)
 
 // ---------------------------------------------------------------------------
+// Boton/gesto "atras" del sistema. Android: BackHandler. iOS no tiene atras del sistema.
+// ---------------------------------------------------------------------------
+
+/** Mientras [activo], el atras del sistema llama a [onAtras] en vez de salir de la pantalla. */
+@Composable
+expect fun ManejarAtras(activo: Boolean, onAtras: () -> Unit)
+
+// ---------------------------------------------------------------------------
 // Compartir texto con la hoja nativa del sistema.
 // ---------------------------------------------------------------------------
 
