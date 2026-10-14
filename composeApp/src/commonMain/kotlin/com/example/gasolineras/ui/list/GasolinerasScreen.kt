@@ -63,6 +63,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.unit.Dp
+import com.example.gasolineras.platform.ManejarAtras
 import com.example.gasolineras.platform.MapaGasolineras
 import com.example.gasolineras.platform.PuntoMapa
 import com.example.gasolineras.ui.componentes.nivelPrecio
@@ -119,6 +120,10 @@ fun GasolinerasScreen(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     var modoMapa by rememberSaveable { mutableStateOf(false) }
     var seleccionMapa by rememberSaveable { mutableStateOf<String?>(null) }
+    // Atras en el mapa: primero cierra la tarjeta del punto tocado y despues vuelve a la lista.
+    ManejarAtras(activo = modoMapa) {
+        if (seleccionMapa != null) seleccionMapa = null else modoMapa = false
+    }
     val busqueda by viewModel.busqueda.collectAsStateWithLifecycle()
     val ubicacionService = rememberUbicacionService()
     val haptica = rememberHaptica()

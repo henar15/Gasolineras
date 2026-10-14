@@ -63,6 +63,10 @@ actual fun MapaGasolineras(
     UIKitView(factory = { mapa }, modifier = modifier)
 }
 
+// iOS no tiene boton atras del sistema: la navegacion es con los botones de la propia app.
+@Composable
+actual fun ManejarAtras(activo: Boolean, onAtras: () -> Unit) = Unit
+
 // Anuncios: aun no hay AdMob en iOS. No ocupan sitio.
 
 @Composable

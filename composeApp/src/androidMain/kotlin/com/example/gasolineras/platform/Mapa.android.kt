@@ -56,12 +56,16 @@ internal object TeselasIgn : OnlineTileSourceBase(
 }
 
 /**
- * Modo oscuro sin un segundo proveedor de teselas: se invierte la luminosidad y se baja la
- * saturacion (si no, el agua invertida sale naranja).
+ * Modo oscuro sin un segundo proveedor de teselas (los estilos oscuros gratuitos ya exigen clave):
+ * se invierte la luminosidad y despues se gira el tono 180 grados, como el `invert + hue-rotate`
+ * de CSS. Asi el agua sigue azul, los parques verdes y las autovias naranjas; solo invertir (lo de
+ * antes) dejaba el agua marron y las carreteras azules. Se baja algo la saturacion y se comprime el
+ * rango para que el fondo sea gris oscuro y no negro puro. Comparado sobre teselas reales del IGN.
  */
 internal val FILTRO_OSCURO = ColorMatrixColorFilter(
     ColorMatrix().apply {
-        setSaturation(0.2f)
+        setSaturation(0.8f)
+        // Invertir.
         postConcat(
             ColorMatrix(
                 floatArrayOf(
@@ -72,8 +76,35 @@ internal val FILTRO_OSCURO = ColorMatrixColorFilter(
                 )
             )
         )
+        // Girar el tono 180 grados conservando la luminancia (devuelve a cada color su tono original).
+        postConcat(
+            ColorMatrix(
+                floatArrayOf(
+                    -0.574f, 1.430f, 0.144f, 0f, 0f,
+                    0.426f, 0.430f, 0.144f, 0f, 0f,
+                    0.426f, 1.430f, -0.856f, 0f, 0f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
+        // Menos contraste: negro -> gris muy oscuro, blanco -> gris claro (no deslumbra).
+        postConcat(
+            ColorMatrix(
+                floatArrayOf(
+                    0.86f, 0f, 0f, 0f, 20f,
+                    0f, 0.86f, 0f, 0f, 20f,
+                    0f, 0f, 0.86f, 0f, 20f,
+                    0f, 0f, 0f, 1f, 0f
+                )
+            )
+        )
     }
 )
+
+internal val FONDO_CARGA_OSCURO = android.graphics.Color.rgb(36, 38, 40)
+internal val LINEA_CARGA_OSCURO = android.graphics.Color.rgb(50, 53, 56)
+internal val FONDO_CARGA_CLARO = android.graphics.Color.rgb(236, 236, 232)
+internal val LINEA_CARGA_CLARO = android.graphics.Color.rgb(222, 222, 216)
 
 private var configurado = false
 
@@ -115,7 +146,12 @@ actual fun MapaGasolinera(
     val marcador = remember { Marker(mapView).apply { setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER) } }
 
     LaunchedEffect(oscuro) {
-        mapView.overlayManager.tilesOverlay.setColorFilter(if (oscuro) FILTRO_OSCURO else null)
+        mapView.overlayManager.tilesOverlay.apply {
+            setColorFilter(if (oscuro) FILTRO_OSCURO else null)
+            // Cuadricula que se ve mientras llegan las teselas: oscura en modo oscuro (si no, destella).
+            loadingBackgroundColor = if (oscuro) FONDO_CARGA_OSCURO else FONDO_CARGA_CLARO
+            loadingLineColor = if (oscuro) LINEA_CARGA_OSCURO else LINEA_CARGA_CLARO
+        }
         mapView.invalidate()
     }
 
