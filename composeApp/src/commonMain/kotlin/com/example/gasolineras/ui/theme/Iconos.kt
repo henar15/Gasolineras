@@ -41,6 +41,13 @@ object Iconos {
             "M12,10H6V5h6v5zM18,10c-0.55,0 -1,-0.45 -1,-1s0.45,-1 1,-1 1,0.45 1,1 -0.45,1 -1,1z"
     )
 
+    val Mapa: ImageVector = icono(
+        "Map",
+        "M20.5,3l-0.16,0.03L15,5.1 9,3 3.36,4.9c-0.21,0.07 -0.36,0.25 -0.36,0.48V20.5c0,0.28 0.22,0.5 " +
+            "0.5,0.5l0.16,-0.03L9,18.9l6,2.1 5.64,-1.9c0.21,-0.07 0.36,-0.25 0.36,-0.48V3.5c0,-0.28 " +
+            "-0.22,-0.5 -0.5,-0.5zM15,19l-6,-2.11V5l6,2.11V19z"
+    )
+
     private fun icono(nombre: String, path: String): ImageVector =
         ImageVector.Builder(
             name = nombre,

@@ -1,5 +1,6 @@
 package com.example.gasolineras.data.local
 
+import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Vehiculo
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -33,7 +34,18 @@ class AjustesRepositorio(directorio: String) {
                 litrosDeposito = valores["litrosDeposito"]?.toIntOrNull()
                     ?.coerceIn(Vehiculo.RANGO_DEPOSITO) ?: Vehiculo().litrosDeposito,
                 consumoL100 = valores["consumoL100"]?.toDoubleOrNull()
-                    ?.coerceIn(Vehiculo.RANGO_CONSUMO) ?: Vehiculo().consumoL100
+                    ?.coerceIn(Vehiculo.RANGO_CONSUMO) ?: Vehiculo().consumoL100,
+                bifuelGlp = valores["bifuelGlp"] == "true",
+                // "gasolinaBifuel" es la clave antigua (antes de admitir diesel).
+                combustibleBase = Vehiculo.COMBUSTIBLES_BASE_GLP.firstOrNull {
+                    it.name == (valores["combustibleBase"] ?: valores["gasolinaBifuel"])
+                } ?: Combustible.GASOLINA_95_E5,
+                litrosDepositoGlp = valores["litrosDepositoGlp"]?.toIntOrNull()
+                    ?.coerceIn(Vehiculo.RANGO_DEPOSITO_GLP) ?: Vehiculo().litrosDepositoGlp,
+                consumoGlpL100 = valores["consumoGlpL100"]?.toDoubleOrNull()
+                    ?.coerceIn(Vehiculo.RANGO_CONSUMO_GLP) ?: Vehiculo().consumoGlpL100,
+                sustitucionDiesel = valores["sustitucionDiesel"]?.toDoubleOrNull()
+                    ?.coerceIn(Vehiculo.RANGO_SUSTITUCION) ?: Vehiculo.SUSTITUCION_POR_DEFECTO
             )
         )
     }.getOrDefault(Ajustes())
@@ -46,7 +58,12 @@ class AjustesRepositorio(directorio: String) {
                         "modoTema=${ajustes.modoTema.name}",
                         "altoContraste=${ajustes.altoContraste}",
                         "litrosDeposito=${ajustes.vehiculo.litrosDeposito}",
-                        "consumoL100=${ajustes.vehiculo.consumoL100}"
+                        "consumoL100=${ajustes.vehiculo.consumoL100}",
+                        "bifuelGlp=${ajustes.vehiculo.bifuelGlp}",
+                        "combustibleBase=${ajustes.vehiculo.combustibleBase.name}",
+                        "sustitucionDiesel=${ajustes.vehiculo.sustitucionDiesel}",
+                        "litrosDepositoGlp=${ajustes.vehiculo.litrosDepositoGlp}",
+                        "consumoGlpL100=${ajustes.vehiculo.consumoGlpL100}"
                     ).joinToString(separator = "\n", postfix = "\n")
                 )
             }

@@ -62,6 +62,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.unit.Dp
+import com.example.gasolineras.platform.MapaGasolineras
+import com.example.gasolineras.platform.PuntoMapa
+import com.example.gasolineras.ui.componentes.nivelPrecio
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -80,6 +84,10 @@ import com.example.gasolineras.ui.componentes.PildoraPrecio
 import com.example.gasolineras.ui.format.formatearDistancia
 import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.SuperficieGlass
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Create
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -104,9 +112,13 @@ fun GasolinerasScreen(
     onModoTemaChange: (ModoTema) -> Unit,
     onAltoContrasteChange: (Boolean) -> Unit,
     onVehiculoChange: (Vehiculo) -> Unit,
-    onGasolineraClick: (String) -> Unit
+    onGasolineraClick: (String) -> Unit,
+    onHerramienta: (Herramienta) -> Unit = {},
+    onPrivacidadAnuncios: (() -> Unit)? = null
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    var modoMapa by rememberSaveable { mutableStateOf(false) }
+    var seleccionMapa by rememberSaveable { mutableStateOf<String?>(null) }
     val busqueda by viewModel.busqueda.collectAsStateWithLifecycle()
     val ubicacionService = rememberUbicacionService()
     val haptica = rememberHaptica()
@@ -197,6 +209,9 @@ fun GasolinerasScreen(
                     modifier = Modifier.padding(padding)
                 )
 
+                // El mapa va por encima, fuera del PullToRefreshBox: aqui no se pinta nada.
+                modoMapa -> Unit
+
                 else -> ListaPaginada(
                     resultados = state.resultados,
                     claveReinicio = state.filtros to (state.ubicacion is EstadoUbicacion.Disponible),
@@ -207,6 +222,19 @@ fun GasolinerasScreen(
                     modifier = Modifier.fillMaxSize()
                 )
             }
+        }
+
+        if (modoMapa && !state.cargando && state.resultados.isNotEmpty()) {
+            MapaResultados(
+                state = state,
+                seleccion = seleccionMapa,
+                onSeleccion = { seleccionMapa = it },
+                onGasolineraClick = onGasolineraClick,
+                // Empieza bajo las esquinas redondeadas de la cabecera, que asi dejan ver el mapa.
+                arriba = (altoCabecera - 32.dp).coerceAtLeast(0.dp),
+                abajo = altoToolbar,
+                modifier = Modifier.fillMaxSize()
+            )
         }
 
         Cabecera(
@@ -221,6 +249,7 @@ fun GasolinerasScreen(
             onActualizar = { viewModel.cargar(forzar = true) },
             onPedirUbicacion = ::pedirUbicacion,
             onAbrirAjustes = { mostrarAjustes = true },
+            onHerramienta = onHerramienta,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .onSizeChanged { altoCabecera = with(density) { it.height.toDp() } }
@@ -234,6 +263,12 @@ fun GasolinerasScreen(
                 viewModel.onOrdenChange(it)
             },
             onAbrirFiltros = { mostrarFiltros = true },
+            modoMapa = modoMapa,
+            onModoMapaChange = {
+                haptica.seleccion()
+                modoMapa = it
+                seleccionMapa = null
+            },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .onSizeChanged { altoToolbar = with(density) { it.height.toDp() } }
@@ -280,7 +315,8 @@ fun GasolinerasScreen(
             onModoTemaChange = onModoTemaChange,
             onAltoContrasteChange = onAltoContrasteChange,
             onVehiculoChange = onVehiculoChange,
-            onCerrar = { mostrarAjustes = false }
+            onCerrar = { mostrarAjustes = false },
+            onPrivacidadAnuncios = onPrivacidadAnuncios
         )
     }
 }
@@ -297,6 +333,7 @@ private fun Cabecera(
     onActualizar: () -> Unit,
     onPedirUbicacion: () -> Unit,
     onAbrirAjustes: () -> Unit,
+    onHerramienta: (Herramienta) -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Cabecera a sangre: el cristal empieza en el borde superior e incluye la barra de estado, asi la
@@ -344,9 +381,7 @@ private fun Cabecera(
                 IconButton(onClick = onActualizar, enabled = !state.actualizando && !state.cargando) {
                     Icon(Icons.Filled.Refresh, contentDescription = "Actualizar precios")
                 }
-                IconButton(onClick = onAbrirAjustes) {
-                    Icon(Icons.Filled.Settings, contentDescription = "Ajustes de tema y contraste")
-                }
+                MenuHerramientas(onHerramienta = onHerramienta, onAbrirAjustes = onAbrirAjustes)
             }
 
             FilaCombustibles(
@@ -368,7 +403,7 @@ private fun Cabecera(
 }
 
 @Composable
-private fun FilaCombustibles(seleccionado: Combustible, onChange: (Combustible) -> Unit) {
+internal fun FilaCombustibles(seleccionado: Combustible, onChange: (Combustible) -> Unit) {
     var menuAbierto by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
@@ -493,6 +528,8 @@ private fun BarraOrden(
     hazeState: HazeState,
     onOrdenChange: (Orden) -> Unit,
     onAbrirFiltros: () -> Unit,
+    modoMapa: Boolean,
+    onModoMapaChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val conUbicacion = state.ubicacion is EstadoUbicacion.Disponible
@@ -511,7 +548,8 @@ private fun BarraOrden(
                 ),
                 expandedShadowElevation = 0.dp
             ) {
-                Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                // En el mapa el orden no cambia nada: solo filtros y volver a la lista.
+                if (!modoMapa) Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
                     Orden.entries.forEachIndexed { i, orden ->
                         ToggleButton(
                             checked = orden == efectivo,
@@ -527,7 +565,7 @@ private fun BarraOrden(
                         }
                     }
                 }
-                Spacer(Modifier.width(8.dp))
+                if (!modoMapa) Spacer(Modifier.width(8.dp))
                 BadgedBox(
                     badge = {
                         if (state.filtrosActivos > 0) Badge { Text("${state.filtrosActivos}") }
@@ -537,7 +575,121 @@ private fun BarraOrden(
                         Icon(Iconos.Tune, contentDescription = "Filtros")
                     }
                 }
+                Spacer(Modifier.width(4.dp))
+                FilledTonalIconButton(onClick = { onModoMapaChange(!modoMapa) }) {
+                    if (modoMapa) {
+                        Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Ver como lista")
+                    } else {
+                        Icon(Iconos.Mapa, contentDescription = "Ver en el mapa")
+                    }
+                }
             }
+        }
+    }
+}
+
+// ------------------------------------------------------------ herramientas
+
+enum class Herramienta(val titulo: String) {
+    RUTA("Gasolineras en mi ruta"),
+    GLP("¿Me conviene el GLP?"),
+    REPOSTAJES("Mis repostajes"),
+    FAVORITAS("Favoritas y alertas")
+}
+
+@Composable
+private fun MenuHerramientas(onHerramienta: (Herramienta) -> Unit, onAbrirAjustes: () -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { abierto = true }) {
+            Icon(Icons.Filled.MoreVert, contentDescription = "Más opciones")
+        }
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            Herramienta.entries.forEach { h ->
+                DropdownMenuItem(
+                    text = { Text(h.titulo) },
+                    leadingIcon = {
+                        Icon(
+                            when (h) {
+                                Herramienta.RUTA -> Iconos.Directions
+                                Herramienta.GLP -> Iconos.Surtidor
+                                Herramienta.REPOSTAJES -> Icons.Filled.Create
+                                Herramienta.FAVORITAS -> Icons.Filled.Favorite
+                            },
+                            contentDescription = null
+                        )
+                    },
+                    onClick = {
+                        abierto = false
+                        onHerramienta(h)
+                    }
+                )
+            }
+            DropdownMenuItem(
+                text = { Text("Ajustes") },
+                leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
+                onClick = {
+                    abierto = false
+                    onAbrirAjustes()
+                }
+            )
+        }
+    }
+}
+
+// ------------------------------------------------------------------- mapa
+
+/**
+ * Los resultados de la lista (mismo combustible, radio y filtros) como puntos en el mapa: en un viaje
+ * con GLP se ve de un vistazo cuantas hay y donde. Tocar un punto muestra su tarjeta.
+ */
+@Composable
+private fun MapaResultados(
+    state: GasolinerasUiState,
+    seleccion: String?,
+    onSeleccion: (String?) -> Unit,
+    onGasolineraClick: (String) -> Unit,
+    arriba: Dp,
+    abajo: Dp,
+    modifier: Modifier = Modifier
+) {
+    val puntos = remember(state.resultados, state.precioBarato, state.precioCaro) {
+        state.resultados.mapNotNull { item ->
+            val g = item.gasolinera
+            val lat = g.latitud ?: return@mapNotNull null
+            val lon = g.longitud ?: return@mapNotNull null
+            PuntoMapa(
+                id = g.id,
+                lat = lat,
+                lon = lon,
+                etiqueta = formatearDecimal(item.precio, 3),
+                nivel = nivelPrecio(item.precio, state.precioBarato, state.precioCaro)
+            )
+        }
+    }
+    val posicion = state.ubicacion as? EstadoUbicacion.Disponible
+    val seleccionado = state.resultados.firstOrNull { it.gasolinera.id == seleccion }
+    Box(modifier.padding(top = arriba)) {
+        MapaGasolineras(
+            puntos = puntos,
+            usuario = posicion?.let { it.latitud to it.longitud },
+            ruta = emptyList(),
+            seleccionado = seleccion,
+            onPuntoClick = { onSeleccion(it) },
+            // Se reencuadra al cambiar el combustible o los filtros, no al tocar un punto.
+            claveEncuadre = state.filtros to (posicion != null),
+            contentPadding = PaddingValues(top = 32.dp),
+            modifier = Modifier.fillMaxSize()
+        )
+        if (seleccionado != null) {
+            GasolineraCard(
+                item = seleccionado,
+                nivel = nivelPrecio(seleccionado.precio, state.precioBarato, state.precioCaro),
+                onClick = { onGasolineraClick(seleccionado.gasolinera.id) },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 16.dp, end = 16.dp, bottom = abajo + 8.dp)
+            )
         }
     }
 }

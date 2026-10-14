@@ -47,7 +47,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.ui.Alignment
+import com.example.gasolineras.data.local.FavoritasRepositorio
+import com.example.gasolineras.platform.AnuncioBanner
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
@@ -116,6 +121,7 @@ fun DetalleScreen(
     viewModel: GasolinerasViewModel,
     historico: HistoricoRepository,
     gasolineraId: String,
+    favoritas: FavoritasRepositorio,
     onBack: (() -> Unit)?,
     onGasolineraClick: (String) -> Unit
 ) {
@@ -217,6 +223,7 @@ fun DetalleScreen(
                         onGasolineraClick = onGasolineraClick
                     )
                     Evolucion(gasolinera, combustible, historico)
+                    MejorDia(gasolinera, combustible, historico)
                     TablaPrecios(
                         gasolinera = gasolinera,
                         seleccionado = combustible,
@@ -224,14 +231,19 @@ fun DetalleScreen(
                         onSeleccion = { combustible = it }
                     )
                     InfoReferencia(gasolinera, state.fecha)
+                    // Al final de la ficha, despues de toda la informacion util.
+                    AnuncioBanner()
                 }
             }
 
+            val listaFavoritas by favoritas.items.collectAsStateWithLifecycle()
             BarraAcciones(
                 gasolinera = gasolinera,
                 nombre = nombre,
                 direccion = direccion,
                 combustible = combustible,
+                esFavorita = listaFavoritas.any { it.id == gasolinera.id },
+                onFavorita = { favoritas.alternar(gasolinera, combustible) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .onSizeChanged { altoBarra = with(density) { it.height.toDp() } }
@@ -625,6 +637,8 @@ private fun BarraAcciones(
     nombre: String,
     direccion: String,
     combustible: Combustible,
+    esFavorita: Boolean,
+    onFavorita: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val abrirNavegacion = rememberNavegador()
@@ -657,11 +671,23 @@ private fun BarraAcciones(
                     val mapa = if (lat != null && lon != null) "\nhttps://www.google.com/maps/search/?api=1&query=$lat,$lon" else ""
                     compartir("$nombre$precio\n$direccion, ${gasolinera.localidad.formatoTitulo()}$mapa")
                 },
-                modifier = Modifier.height(56.dp)
+                modifier = Modifier.size(56.dp),
+                contentPadding = PaddingValues(0.dp)
             ) {
-                Icon(Icons.Filled.Share, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
-                Text("Compartir")
+                Icon(Icons.Filled.Share, contentDescription = "Compartir")
+            }
+            FilledTonalIconToggleButton(
+                checked = esFavorita,
+                onCheckedChange = {
+                    haptica.alternar(it)
+                    onFavorita()
+                },
+                modifier = Modifier.size(56.dp)
+            ) {
+                Icon(
+                    if (esFavorita) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                    contentDescription = if (esFavorita) "Quitar de favoritas" else "A\u00f1adir a favoritas"
+                )
             }
         }
     }
