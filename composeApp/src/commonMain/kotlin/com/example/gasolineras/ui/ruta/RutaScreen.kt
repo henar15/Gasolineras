@@ -77,7 +77,7 @@ import com.example.gasolineras.ui.list.FilaCombustibles
 import kotlin.math.roundToInt
 import com.example.gasolineras.domain.util.EstadoApertura
 import com.example.gasolineras.domain.util.estadoApertura
-import com.example.gasolineras.domain.util.monogramaMarca
+import com.example.gasolineras.ui.componentes.LogoMarca
 import com.example.gasolineras.ui.format.textoApertura
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
 import kotlinx.datetime.TimeZone
@@ -473,20 +473,7 @@ private fun FilaEnRuta(e: GasolineraEnRuta, nivel: NivelPrecio, seleccionada: Bo
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                modifier = Modifier.size(36.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = if (seleccionada) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer,
-                contentColor = if (seleccionada) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = monogramaMarca(g.rotulo),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            LogoMarca(rotulo = g.rotulo, size = 36.dp)
 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(

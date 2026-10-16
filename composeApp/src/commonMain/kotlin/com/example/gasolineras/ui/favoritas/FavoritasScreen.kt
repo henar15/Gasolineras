@@ -49,7 +49,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.domain.util.EstadoApertura
 import com.example.gasolineras.domain.util.estadoApertura
-import com.example.gasolineras.domain.util.monogramaMarca
+import com.example.gasolineras.ui.componentes.LogoMarca
 import com.example.gasolineras.ui.componentes.rememberHaptica
 import com.example.gasolineras.ui.format.textoApertura
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
@@ -250,20 +250,7 @@ private fun FilaFavorita(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                modifier = Modifier.size(36.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = monogramaMarca(f.nombre),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
+            LogoMarca(rotulo = f.nombre, size = 36.dp)
 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
