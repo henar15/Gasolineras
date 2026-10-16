@@ -84,7 +84,8 @@ fun TemaGasolineras(
         style = PaletteStyle.Expressive,
         // Contrast.High sube la distancia de tono HCT entre cada color y su "on": cumple WCAG AAA.
         contrastLevel = if (altoContraste) Contrast.High.value else Contrast.Default.value,
-        motionScheme = MotionScheme.expressive(),
+        // Standard en el uso diario (sin rebote, <300 ms); expressive solo donde se pide expresamente.
+        motionScheme = MotionScheme.standard(),
         shapes = FORMAS,
         animate = true
     ) {

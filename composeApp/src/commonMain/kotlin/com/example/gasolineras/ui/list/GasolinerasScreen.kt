@@ -3,7 +3,6 @@ package com.example.gasolineras.ui.list
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
@@ -161,7 +160,12 @@ fun GasolinerasScreen(
     var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
     var altoCabecera by remember { mutableStateOf(140.dp) }
 
-    val sheetState = rememberBottomSheet3AnclajesState(initialValue = AnclajeSheet.PEEK)
+    val motion = MaterialTheme.motionScheme
+    // Arranque en HALF: la lista de las más baratas responde a "¿dónde echo?" sin tocar nada.
+    val sheetState = rememberBottomSheet3AnclajesState(
+        initialValue = AnclajeSheet.HALF,
+        animationSpec = motion.defaultSpatialSpec()
+    )
     val minutoActual = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
 
     // Gestión escalonada de atrás estilo Google Maps
@@ -342,8 +346,7 @@ fun GasolinerasScreen(
             AnimatedContent(
                 targetState = (verDetalleCompleto && seleccionMapa != null),
                 transitionSpec = {
-                    fadeIn(animationSpec = tween(200)) togetherWith
-                        fadeOut(animationSpec = tween(200))
+                    fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
                 }
             ) { mostrandoDetalle ->
                 if (mostrandoDetalle && seleccionMapa != null) {
