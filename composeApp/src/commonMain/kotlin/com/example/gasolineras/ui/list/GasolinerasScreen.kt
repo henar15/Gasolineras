@@ -60,6 +60,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -244,7 +245,10 @@ fun GasolinerasScreen(
     }
 
     val insetNav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val mostrandoTarjeta = seleccionMapa != null && !verDetalleCompleto
+    val seleccionEnResultados = remember(state.resultados, seleccionMapa) {
+        seleccionMapa != null && state.resultados.any { it.gasolinera.id == seleccionMapa }
+    }
+    val mostrandoTarjeta = seleccionEnResultados && !verDetalleCompleto
     // Con una estación seleccionada el peek crece hasta su tarjeta (como Google Maps): nada recortado.
     val altoPeek = ALTO_ASA + insetNav +
         if (mostrandoTarjeta && altoTarjetaSeleccion > 0.dp) altoTarjetaSeleccion else ALTO_RESUMEN
@@ -279,70 +283,72 @@ fun GasolinerasScreen(
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
-                .onSizeChanged { altoCabecera = with(density) { it.height.toDp() } }
         ) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                shadowElevation = 4.dp,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+            // Solo se miden buscador y chips: el indicador animado cambiaría el alto (y los anclajes) cada frame.
+            Column(Modifier.onSizeChanged { altoCabecera = with(density) { it.height.toDp() } }) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        Icons.Filled.Search,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    TextField(
-                        value = busqueda,
-                        onValueChange = viewModel::onBusquedaChange,
-                        placeholder = {
-                            Text(
-                                "Buscar gasolinera o ciudad...",
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        },
-                        singleLine = true,
-                        colors = TextFieldDefaults.colors(
-                            focusedContainerColor = Color.Transparent,
-                            unfocusedContainerColor = Color.Transparent,
-                            focusedIndicatorColor = Color.Transparent,
-                            unfocusedIndicatorColor = Color.Transparent
-                        ),
-                        modifier = Modifier.weight(1f)
-                    )
-                    if (busqueda.isNotEmpty()) {
-                        IconButton(onClick = { viewModel.onBusquedaChange("") }) {
-                            Icon(Icons.Filled.Clear, contentDescription = "Borrar búsqueda")
-                        }
-                    }
-                    BadgedBox(
-                        badge = {
-                            if (state.filtrosActivos > 0) Badge { Text("${state.filtrosActivos}") }
-                        }
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
                     ) {
-                        IconButton(onClick = { mostrarFiltros = true }) {
-                            Icon(Iconos.Tune, contentDescription = "Filtros")
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        TextField(
+                            value = busqueda,
+                            onValueChange = viewModel::onBusquedaChange,
+                            placeholder = {
+                                Text(
+                                    "Buscar gasolinera o ciudad...",
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            },
+                            singleLine = true,
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent,
+                                unfocusedContainerColor = Color.Transparent,
+                                focusedIndicatorColor = Color.Transparent,
+                                unfocusedIndicatorColor = Color.Transparent
+                            ),
+                            modifier = Modifier.weight(1f)
+                        )
+                        if (busqueda.isNotEmpty()) {
+                            IconButton(onClick = { viewModel.onBusquedaChange("") }) {
+                                Icon(Icons.Filled.Clear, contentDescription = "Borrar búsqueda")
+                            }
+                        }
+                        BadgedBox(
+                            badge = {
+                                if (state.filtrosActivos > 0) Badge { Text("${state.filtrosActivos}") }
+                            }
+                        ) {
+                            IconButton(onClick = { mostrarFiltros = true }) {
+                                Icon(Iconos.Tune, contentDescription = "Filtros")
+                            }
                         }
                     }
                 }
+
+                Spacer(Modifier.height(8.dp))
+
+                FilaCombustibles(
+                    seleccionado = state.filtros.combustible,
+                    onChange = {
+                        haptica.seleccion()
+                        viewModel.onCombustibleChange(it)
+                    }
+                )
             }
-
-            Spacer(Modifier.height(8.dp))
-
-            FilaCombustibles(
-                seleccionado = state.filtros.combustible,
-                onChange = {
-                    haptica.seleccion()
-                    viewModel.onCombustibleChange(it)
-                }
-            )
 
             AnimatedVisibility(visible = state.actualizando) {
                 LinearWavyProgressIndicator(
@@ -492,6 +498,8 @@ private fun ContenidoSheetGasolineras(
     val density = LocalDensity.current
 
     if (seleccionado != null) {
+        // Al salir de composición (deselección o estación fuera de resultados) el peek vuelve al resumen.
+        DisposableEffect(Unit) { onDispose { onAltoTarjeta(0.dp) } }
         // Modo Estación Seleccionada en el Sheet
         Column(
             modifier = Modifier

@@ -103,7 +103,9 @@ fun BottomSheet3Anclajes(
 
     val anclajes = remember(totalPx, peekPx, topBarPx) { calcularAnclajesSheet(totalPx, peekPx, topBarPx) }
     val yExpanded = anclajes.positionOf(AnclajeSheet.EXPANDED)
-    LaunchedEffect(anclajes) { estado.updateAnchors(anclajes) }
+    // Conservar el destino: por defecto se toma el ancla más cercana y una animación a PEEK en curso
+    // (al tocar un pin) se redirigiría a HALF cuando el peek cambia de alto.
+    LaunchedEffect(anclajes) { estado.updateAnchors(anclajes, estado.targetValue) }
 
     val nestedScrollConnection = remember(estado) {
         object : NestedScrollConnection {
@@ -159,7 +161,7 @@ fun BottomSheet3Anclajes(
             // Antes medía altoTotal: en EXPANDED los últimos yExpanded px quedaban fuera de pantalla.
             .height(with(density) { (totalPx - yExpanded).toDp() })
             .offset {
-                val y = if (estado.anchors.size > 0) estado.requireOffset() else totalPx - peekPx
+                val y = if (estado.anchors.size > 0) estado.requireOffset() else anclajes.positionOf(estado.currentValue)
                 IntOffset(0, desplazamientoVisual(y, yExpanded))
             }
             .anchoredDraggable(estado, Orientation.Vertical)
