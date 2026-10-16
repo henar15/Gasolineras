@@ -39,6 +39,7 @@ import com.example.gasolineras.domain.util.consumoReal
 import com.example.gasolineras.domain.util.costePor100Km
 import com.example.gasolineras.domain.util.gastoPorMes
 import com.example.gasolineras.ui.format.formatearDecimal
+import com.example.gasolineras.ui.componentes.PantallaHerramienta
 import com.example.gasolineras.ui.theme.Iconos
 
 private val NOMBRES_MES = listOf(
@@ -53,6 +54,7 @@ fun MiCocheScreen(
     onEditarCoche: () -> Unit,
     onVerRepostajes: () -> Unit,
     onVerGlp: () -> Unit,
+    onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
@@ -70,21 +72,71 @@ fun MiCocheScreen(
     }
     val coste = remember(repostajes) { costePor100Km(repostajes) }
 
-    Column(
-        modifier = modifier
-            .fillMaxSize()
-            .verticalScroll(scrollState)
-            .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text(
-            text = "Mi Coche",
-            style = MaterialTheme.typography.headlineMedium,
-            fontWeight = FontWeight.Bold,
-            modifier = Modifier.padding(top = 8.dp)
-        )
+    if (onBack != null) {
+        PantallaHerramienta(titulo = "Mi Coche", onBack = onBack) { padding ->
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 16.dp, vertical = 12.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                CuerpoMiCoche(
+                    vehiculo = vehiculo,
+                    autonomia = autonomia,
+                    repostajes = repostajes,
+                    ultimoMes = ultimoMes,
+                    consumo = consumo,
+                    coste = coste,
+                    onEditarCoche = onEditarCoche,
+                    onVerRepostajes = onVerRepostajes,
+                    onVerGlp = onVerGlp
+                )
+            }
+        }
+    } else {
+        Column(
+            modifier = modifier
+                .fillMaxSize()
+                .verticalScroll(scrollState)
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            Text(
+                text = "Mi Coche",
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.padding(top = 8.dp)
+            )
+            CuerpoMiCoche(
+                vehiculo = vehiculo,
+                autonomia = autonomia,
+                repostajes = repostajes,
+                ultimoMes = ultimoMes,
+                consumo = consumo,
+                coste = coste,
+                onEditarCoche = onEditarCoche,
+                onVerRepostajes = onVerRepostajes,
+                onVerGlp = onVerGlp
+            )
+        }
+    }
+}
 
+@Composable
+private fun CuerpoMiCoche(
+    vehiculo: Vehiculo,
+    autonomia: Int,
+    repostajes: List<Repostaje>,
+    ultimoMes: com.example.gasolineras.domain.util.GastoMes?,
+    consumo: com.example.gasolineras.domain.util.ConsumoReal?,
+    coste: Double?,
+    onEditarCoche: () -> Unit,
+    onVerRepostajes: () -> Unit,
+    onVerGlp: () -> Unit
+) {
         // Tarjeta Héroe del Vehículo
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -342,4 +394,3 @@ fun MiCocheScreen(
 
         Spacer(Modifier.height(16.dp))
     }
-}

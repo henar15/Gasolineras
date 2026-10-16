@@ -6,8 +6,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -21,11 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
-import androidx.compose.material3.NavigationRail
-import androidx.compose.material3.NavigationRailItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -153,11 +146,6 @@ fun App(
         }
 
         val navController = rememberNavController()
-        val navBackStackEntry by navController.currentBackStackEntryAsState()
-        val rutaActual = navBackStackEntry?.destination?.route.orEmpty()
-        val destinoActual = DestinoNav.entries.firstOrNull { d ->
-            rutaActual == d.ruta || (d == DestinoNav.RUTA && rutaActual.startsWith("ruta"))
-        }?.ruta ?: DestinoNav.EXPLORAR.ruta
 
         LaunchedEffect(peticionFavoritas) {
             if (peticionFavoritas > 0) {
@@ -171,61 +159,21 @@ fun App(
             }
         }
 
-        val navegarDestino: (String) -> Unit = { ruta ->
-            navController.navigate(ruta) {
-                popUpTo(navController.graph.findStartDestination().id) {
-                    saveState = true
-                }
-                launchSingleTop = true
-                restoreState = true
-            }
-        }
-
-        val mostrarBarraInferior = DestinoNav.entries.any { d ->
-            rutaActual == d.ruta || (d == DestinoNav.RUTA && rutaActual.startsWith("ruta"))
-        }
-
         // Surface raiz: fija onSurface como color de contenido (sin el, el texto suelto sale negro en oscuro).
         Surface(color = MaterialTheme.colorScheme.surface) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val dosPaneles = maxWidth >= ANCHO_DOS_PANELES ||
                     (maxWidth >= ANCHO_DOS_PANELES_HORIZONTAL && maxWidth > maxHeight)
-                Scaffold(
-                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                    bottomBar = {
-                        if (mostrarBarraInferior && !dosPaneles) {
-                            BarraNavegacionApp(
-                                destinoActual = destinoActual,
-                                onNavegar = navegarDestino
-                            )
-                        }
-                    }
-                ) { padding ->
-                    Row(
-                        Modifier
-                            .fillMaxSize()
-                            .padding(padding)
-                            .consumeWindowInsets(padding)
-                    ) {
-                        if (dosPaneles && mostrarBarraInferior) {
-                            RailNavegacionApp(
-                                destinoActual = destinoActual,
-                                onNavegar = navegarDestino
-                            )
-                            VerticalDivider()
-                        }
-                        Navegacion(
-                            navController = navController,
-                            deps = deps,
-                            viewModel = viewModel,
-                            ajustes = ajustes,
-                            ajustesViewModel = ajustesViewModel,
-                            dosPaneles = dosPaneles,
-                            onAbrirAjustes = { mostrarAjustes = true },
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                }
+                Navegacion(
+                    navController = navController,
+                    deps = deps,
+                    viewModel = viewModel,
+                    ajustes = ajustes,
+                    ajustesViewModel = ajustesViewModel,
+                    dosPaneles = dosPaneles,
+                    onAbrirAjustes = { mostrarAjustes = true },
+                    modifier = Modifier.fillMaxSize()
+                )
             }
         }
 
@@ -242,57 +190,6 @@ fun App(
     }
 }
 
-@Composable
-private fun BarraNavegacionApp(
-    destinoActual: String,
-    onNavegar: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    Surface(
-        shape = MaterialTheme.shapes.extraLarge,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        tonalElevation = 3.dp,
-        shadowElevation = 4.dp,
-        modifier = modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
-    ) {
-        NavigationBar(
-            containerColor = Color.Transparent,
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            DestinoNav.entries.forEach { d ->
-                NavigationBarItem(
-                    selected = destinoActual == d.ruta,
-                    onClick = { onNavegar(d.ruta) },
-                    icon = { Icon(d.icono, contentDescription = d.etiqueta) },
-                    label = { Text(d.etiqueta) }
-                )
-            }
-        }
-    }
-}
-
-@Composable
-private fun RailNavegacionApp(
-    destinoActual: String,
-    onNavegar: (String) -> Unit,
-    modifier: Modifier = Modifier
-) {
-    NavigationRail(
-        containerColor = Color.Transparent,
-        modifier = modifier
-    ) {
-        DestinoNav.entries.forEach { d ->
-            NavigationRailItem(
-                selected = destinoActual == d.ruta,
-                onClick = { onNavegar(d.ruta) },
-                icon = { Icon(d.icono, contentDescription = d.etiqueta) },
-                label = { Text(d.etiqueta) }
-            )
-        }
-    }
-}
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -378,7 +275,8 @@ private fun Navegacion(
                         repostajes = repostajes,
                         onEditarCoche = onAbrirAjustes,
                         onVerRepostajes = { navController.navigate(RUTA_REPOSTAJES) },
-                        onVerGlp = { navController.navigate(RUTA_GLP) }
+                        onVerGlp = { navController.navigate(RUTA_GLP) },
+                        onBack = volver
                     )
                 }
                 composable(RUTA_REPOSTAJES) {
