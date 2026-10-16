@@ -8,6 +8,7 @@ import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Gasolinera
 import com.example.gasolineras.domain.model.Vehiculo
 import com.example.gasolineras.domain.util.MARCA_OTRAS
+import com.example.gasolineras.domain.util.PuntoGeo
 import com.example.gasolineras.domain.util.distanciaKm
 import com.example.gasolineras.domain.util.estaEnEspana
 import com.example.gasolineras.domain.util.nombreProvincia
@@ -61,6 +62,10 @@ class GasolinerasViewModel(
     private val datos = MutableStateFlow(Datos(cargando = true))
     private val filtros = MutableStateFlow(Filtros())
     private val ubicacion = MutableStateFlow<EstadoUbicacion>(EstadoUbicacion.Desconocida)
+    private val zona = MutableStateFlow<PuntoGeo?>(null)
+
+    /** Desde donde se filtra, se ordena y se descarga: la zona elegida o el usuario. */
+    private val centro = combine(ubicacion, zona) { u, z -> centroEfectivo(u, z) }.distinctUntilChanged()
 
     /** Texto tal cual se escribe (el TextField no puede ir con retraso). */
     private val _busqueda = MutableStateFlow("")
@@ -68,7 +73,7 @@ class GasolinerasViewModel(
 
     /** Las distancias solo se recalculan cuando cambian los datos o la ubicacion, no con cada filtro. */
     private val distancias =
-        combine(datos, ubicacion) { d, u -> calcularDistancias(d.gasolineras, u) }
+        combine(datos, centro) { d, c -> calcularDistancias(d.gasolineras, c) }
             .flowOn(Dispatchers.Default)
 
     private val busquedaDebounced = _busqueda
@@ -80,9 +85,11 @@ class GasolinerasViewModel(
      * y solo cuando cambian los datos, los filtros o la ubicacion (no en cada recomposicion).
      */
     val uiState: StateFlow<GasolinerasUiState> =
-        combine(datos, filtros, busquedaDebounced, ubicacion, distancias) { d, f, b, u, dist ->
-            construirUiState(d, f.copy(busqueda = b), u, dist)
+        combine(datos, filtros, busquedaDebounced, centro, distancias) { d, f, b, c, dist ->
+            construirUiState(d, f.copy(busqueda = b), c, dist)
         }
+            // La UI pinta al usuario en su posicion real, no en el centro de la zona.
+            .combine(combine(ubicacion, zona) { u, z -> u to z }) { s, (u, z) -> s.copy(ubicacion = u, zona = z) }
             .flowOn(Dispatchers.Default)
             .stateIn(
                 scope = viewModelScope,
@@ -95,10 +102,10 @@ class GasolinerasViewModel(
      * (esperando la ubicacion), para no bajar toda Espana y justo despues solo una provincia.
      */
     private val alcance = combine(
-        ubicacion,
+        centro,
         filtros.map { it.radioKm }.distinctUntilChanged(),
         busquedaDebounced
-    ) { u, radio, texto -> calcularAlcance(u, radio, texto) }
+    ) { c, radio, texto -> calcularAlcance(c, radio, texto) }
         .distinctUntilChanged()
 
     /** Cada incremento pide recargar el alcance actual; [forzarSiguiente] salta la cache. */
@@ -200,6 +207,15 @@ class GasolinerasViewModel(
     }
 
     // -------------------------------------------------------------- ubicacion
+
+    /** Busca alrededor de un punto del mapa en vez de alrededor del usuario. */
+    fun onBuscarEnZona(punto: PuntoGeo) {
+        zona.value = punto
+    }
+
+    fun onVolverAMiUbicacion() {
+        zona.value = null
+    }
 
     fun onUbicacionSolicitada() {
         // Si ya hay una posicion se mantiene mientras llega la nueva (sin saltos en la lista).
