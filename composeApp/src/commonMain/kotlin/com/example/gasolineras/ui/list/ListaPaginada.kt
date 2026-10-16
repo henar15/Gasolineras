@@ -55,6 +55,7 @@ fun ListaPaginada(
     precioCaro: Double?,
     mediasProvinciales: Map<String, MediaProvincial> = emptyMap(),
     minutoActual: LocalDateTime = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
+    litrosDeposito: Int,
     onGasolineraClick: (String) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier
@@ -94,6 +95,7 @@ fun ListaPaginada(
                         nivel = nivelPrecio(item.precio, precioBarato, precioCaro),
                         mediaProvincial = mediasProvinciales[item.gasolinera.idProvincia],
                         minutoActual = minutoActual,
+                        litrosDeposito = litrosDeposito,
                         onClick = { onGasolineraClick(item.gasolinera.id) },
                         // Reordenar (p. ej. al llegar la ubicacion fresca) se ve como movimiento, no como salto.
                         modifier = Modifier.animateItem()

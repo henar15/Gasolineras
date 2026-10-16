@@ -14,7 +14,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -32,12 +31,10 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Badge
@@ -98,8 +95,9 @@ import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Vehiculo
 import com.example.gasolineras.domain.util.PuntoGeo
 import com.example.gasolineras.domain.util.EstadoApertura
+import com.example.gasolineras.domain.util.ahorroVisible
+import com.example.gasolineras.domain.util.costeDeposito
 import com.example.gasolineras.domain.util.estadoApertura
-import com.example.gasolineras.domain.util.monogramaMarca
 import com.example.gasolineras.platform.ManejarAtras
 import com.example.gasolineras.platform.MapaGasolineras
 import com.example.gasolineras.platform.PuntoMapa
@@ -108,6 +106,7 @@ import com.example.gasolineras.platform.rememberUbicacionService
 import com.example.gasolineras.ui.ajustes.AjustesSheet
 import com.example.gasolineras.ui.componentes.AnclajeSheet
 import com.example.gasolineras.ui.componentes.BottomSheet3Anclajes
+import com.example.gasolineras.ui.componentes.LogoMarca
 import com.example.gasolineras.ui.componentes.MenuFabExpressive
 import com.example.gasolineras.ui.componentes.NivelPrecio
 import com.example.gasolineras.ui.componentes.PildoraPrecio
@@ -121,16 +120,17 @@ import com.example.gasolineras.ui.format.AmbitoResumen
 import com.example.gasolineras.ui.format.distanciaHablada
 import com.example.gasolineras.ui.format.formatearDecimal
 import com.example.gasolineras.ui.format.formatearDistancia
+import com.example.gasolineras.ui.format.formatearEuros
 import com.example.gasolineras.ui.format.formatearPrecio
 import com.example.gasolineras.ui.format.formatoTitulo
 import com.example.gasolineras.ui.format.precioHablado
 import com.example.gasolineras.ui.format.resumenResultados
 import com.example.gasolineras.ui.format.textoApertura
+import com.example.gasolineras.ui.format.textoAperturaCorto
 import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
 import com.example.gasolineras.ui.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.ui.theme.LocalSharedTransitionScope
-import com.example.gasolineras.ui.theme.coloresProvincia
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -698,6 +698,7 @@ private fun ContenidoSheetGasolineras(
                 nivel = nivelPrecio(seleccionado.precio, state.precioBarato, state.precioCaro),
                 mediaProvincial = state.mediasProvinciales[seleccionado.gasolinera.idProvincia],
                 minutoActual = minutoActual,
+                litrosDeposito = state.filtros.vehiculo.litrosDeposito,
                 onClick = { onVerFicha(seleccionado.gasolinera.id) }
             )
 
@@ -793,6 +794,7 @@ private fun ContenidoSheetGasolineras(
                     precioCaro = state.precioCaro,
                     mediasProvinciales = state.mediasProvinciales,
                     minutoActual = minutoActual,
+                    litrosDeposito = state.filtros.vehiculo.litrosDeposito,
                     onGasolineraClick = onGasolineraClick,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + insetNav),
                     modifier = Modifier.fillMaxSize()
@@ -966,6 +968,7 @@ internal fun GasolineraCard(
     nivel: NivelPrecio,
     mediaProvincial: MediaProvincial? = null,
     minutoActual: LocalDateTime = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
+    litrosDeposito: Int = 0,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -973,25 +976,26 @@ internal fun GasolineraCard(
     val nombre = g.rotulo.ifBlank { "Gasolinera" }
     val direccion = remember(g.id) { g.direccion.formatoTitulo() }
     val localidad = remember(g.id) { g.localidad.formatoTitulo() }
-    val provincia = remember(g.id) { g.provincia.formatoTitulo() }
 
     val estadoAperturaActual = remember(g.id, g.horario, minutoActual) {
         estadoApertura(g.horario, minutoActual)
     }
-    val etiquetaApertura = estadoAperturaActual?.let { textoApertura(it) } ?: if (g.abre24h) "Abierta · 24 h" else null
+    // Largo para TalkBack; en pantalla va el corto.
+    val aperturaHablada = estadoAperturaActual?.let { textoApertura(it) } ?: if (g.abre24h) "Abierta · 24 h" else null
+    val apertura = estadoAperturaActual?.let { textoAperturaCorto(it) } ?: if (g.abre24h) "24 h" else null
 
-    val ahorro = mediaProvincial?.media?.let { it - item.precio }
-    val tieneAhorro = mediaProvincial != null && mediaProvincial.muestras >= 3 && ahorro != null && ahorro >= 0.01
-    val textoAhorro = if (tieneAhorro) "${formatearDecimal(-ahorro, 2)} €/L vs media" else null
+    val coste = costeDeposito(item.precio, litrosDeposito)
+    val ahorro = mediaProvincial?.let { ahorroVisible(item.precio, it.media, it.muestras) }
 
     val descripcion = buildList {
         add(nombre)
         add(precioHablado(item.precio))
         nivel.hablado?.let(::add)
         item.distanciaKm?.let { add("a ${distanciaHablada(it)}") }
-        add("$localidad, $provincia")
-        etiquetaApertura?.let(::add)
-        if (tieneAhorro) add("${formatearDecimal(ahorro, 2)} euros por litro más barata que la media provincial")
+        if (localidad.isNotBlank()) add(localidad)
+        aperturaHablada?.let(::add)
+        ahorro?.let { add("${formatearDecimal(it, 2)} euros por litro más barata que la media provincial") }
+        coste?.let { add("llenar el depósito, ${formatearDecimal(it, 0)} euros") }
     }.joinToString(", ")
 
     val coloresPrecio = LocalColoresPrecio.current
@@ -1035,34 +1039,14 @@ internal fun GasolineraCard(
     ) {
         Row(
             modifier = Modifier
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .padding(horizontal = 14.dp, vertical = 12.dp)
                 .clearAndSetSemantics { contentDescription = descripcion },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Surface(
-                modifier = Modifier.size(34.dp),
-                shape = RoundedCornerShape(10.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-            ) {
-                Box(contentAlignment = Alignment.Center) {
-                    Text(
-                        text = monogramaMarca(g.rotulo),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-            }
-
-            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = nombre,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.Bold,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+            LogoMarca(rotulo = g.rotulo)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     if (localidad.isNotBlank()) "$direccion · $localidad" else direccion,
                     style = MaterialTheme.typography.bodySmall,
@@ -1070,77 +1054,34 @@ internal fun GasolineraCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                FlowRow(
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp),
-                    modifier = Modifier.padding(top = 4.dp)
-                ) {
-                    val (fondo, texto) = coloresProvincia(g.idProvincia)
-                    Etiqueta(provincia, fondo = fondo, contenido = texto)
-                    item.distanciaKm?.let { Etiqueta(formatearDistancia(it), Icons.Filled.Place) }
-                    if (dotColor != null && etiquetaApertura != null) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
-                                horizontalArrangement = Arrangement.spacedBy(4.dp)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(6.dp)
-                                        .background(dotColor, CircleShape)
-                                )
-                                Text(
-                                    text = etiquetaApertura,
-                                    style = MaterialTheme.typography.labelMedium,
-                                    maxLines = 1
-                                )
-                            }
-                        }
+                // Distancia y apertura en línea; el punto de color lleva el estado de apertura.
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    item.distanciaKm?.let {
+                        Text(formatearDistancia(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (textoAhorro != null) {
-                        Surface(
-                            shape = CircleShape,
-                            color = coloresPrecio.baratoContainer,
-                            contentColor = coloresPrecio.onBaratoContainer
-                        ) {
-                            Text(
-                                text = textoAhorro,
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
-                        }
+                    if (item.distanciaKm != null && apertura != null) {
+                        Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (apertura != null) {
+                        if (dotColor != null) Box(Modifier.size(6.dp).background(dotColor, CircleShape))
+                        Text(apertura, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                 }
+                if (ahorro != null) {
+                    Text(
+                        "${formatearDecimal(ahorro, 2)} € menos que la media",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = coloresPrecio.barato,
+                        maxLines = 1
+                    )
+                }
             }
-            PildoraPrecio(precio = item.precio, nivel = nivel)
-        }
-    }
-}
-
-@Composable
-private fun Etiqueta(
-    texto: String,
-    icono: ImageVector? = null,
-    fondo: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    contenido: Color = MaterialTheme.colorScheme.onSurfaceVariant
-) {
-    Surface(shape = CircleShape, color = fondo, contentColor = contenido) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-        ) {
-            if (icono != null) {
-                Icon(icono, contentDescription = null, modifier = Modifier.size(14.dp))
-                Spacer(Modifier.width(3.dp))
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                PildoraPrecio(precio = item.precio, nivel = nivel)
+                if (coste != null) {
+                    Text("Llenar ${formatearEuros(coste)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
-            Text(texto, style = MaterialTheme.typography.labelMedium, maxLines = 1)
         }
     }
 }
