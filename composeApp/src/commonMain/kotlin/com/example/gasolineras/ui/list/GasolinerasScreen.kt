@@ -1,6 +1,10 @@
 package com.example.gasolineras.ui.list
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.horizontalScroll
@@ -34,8 +38,13 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.material3.FloatingToolbarDefaults
 import androidx.compose.material3.HorizontalFloatingToolbar
 import androidx.compose.material3.Icon
@@ -142,6 +151,19 @@ fun GasolinerasScreen(
     // La lista va a pantalla completa por detras de la cromeria glass: se reserva su alto.
     var altoCabecera by remember { mutableStateOf(0.dp) }
     var altoToolbar by remember { mutableStateOf(0.dp) }
+    var visiblePildora by rememberSaveable { mutableStateOf(true) }
+    val nestedScrollConnection = remember {
+        object : NestedScrollConnection {
+            override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                if (available.y < -12f && visiblePildora) visiblePildora = false
+                else if (available.y > 12f && !visiblePildora) visiblePildora = true
+                return Offset.Zero
+            }
+        }
+    }
+    LaunchedEffect(state.filtros, state.cargando, state.resultados.isEmpty()) {
+        visiblePildora = true
+    }
 
     fun pedirUbicacion() {
         viewModel.onUbicacionSolicitada()
@@ -185,6 +207,7 @@ fun GasolinerasScreen(
             state = estadoPull,
             modifier = Modifier
                 .fillMaxSize()
+                .nestedScroll(nestedScrollConnection)
                 .hazeSource(hazeState),
             indicator = {
                 PullToRefreshDefaults.LoadingIndicator(
@@ -276,6 +299,7 @@ fun GasolinerasScreen(
         BarraOrden(
             state = state,
             hazeState = hazeState,
+            visible = modoMapa || visiblePildora,
             onOrdenChange = {
                 haptica.seleccion()
                 viewModel.onOrdenChange(it)
@@ -283,13 +307,13 @@ fun GasolinerasScreen(
             onAbrirFiltros = { mostrarFiltros = true },
             modoMapa = modoMapa,
             onModoMapaChange = {
-                haptica.seleccion()
+                haptica.confirmar()
                 modoMapa = it
                 seleccionMapa = null
             },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .onSizeChanged { altoToolbar = with(density) { it.height.toDp() } }
+                .onSizeChanged { if (it.height > 0) altoToolbar = with(density) { it.height.toDp() } }
         )
 
         SnackbarHost(
@@ -545,6 +569,7 @@ private fun hayResumen(state: GasolinerasUiState) =
 private fun BarraOrden(
     state: GasolinerasUiState,
     hazeState: HazeState,
+    visible: Boolean,
     onOrdenChange: (Orden) -> Unit,
     onAbrirFiltros: () -> Unit,
     modoMapa: Boolean,
@@ -554,52 +579,71 @@ private fun BarraOrden(
     val conUbicacion = state.ubicacion is EstadoUbicacion.Disponible
     // Sin ubicacion solo tiene sentido ordenar por precio.
     val efectivo = if (conUbicacion) state.filtros.orden else Orden.PRECIO
-    Box(
-        modifier
-            .navigationBarsPadding()
-            .padding(bottom = 16.dp)
+    val motion = MaterialTheme.motionScheme
+    AnimatedVisibility(
+        visible = visible,
+        enter = slideInVertically(animationSpec = motion.fastSpatialSpec()) { it } + fadeIn(animationSpec = motion.fastSpatialSpec()),
+        exit = slideOutVertically(animationSpec = motion.fastSpatialSpec()) { it } + fadeOut(animationSpec = motion.fastSpatialSpec()),
+        modifier = modifier
     ) {
-        SuperficieGlass(hazeState, shape = CircleShape) {
-            HorizontalFloatingToolbar(
-                expanded = true,
-                colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
-                    toolbarContainerColor = Color.Transparent
-                ),
-                expandedShadowElevation = 0.dp
-            ) {
-                // En el mapa el orden no cambia nada: solo filtros y volver a la lista.
-                if (!modoMapa) Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
-                    Orden.entries.forEachIndexed { i, orden ->
-                        ToggleButton(
-                            checked = orden == efectivo,
-                            onCheckedChange = { onOrdenChange(orden) },
-                            enabled = conUbicacion || orden == Orden.PRECIO,
-                            shapes = when (i) {
-                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                Orden.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+        Box(
+            Modifier
+                .navigationBarsPadding()
+                .padding(bottom = 16.dp)
+        ) {
+            SuperficieGlass(hazeState, shape = CircleShape) {
+                HorizontalFloatingToolbar(
+                    expanded = true,
+                    colors = FloatingToolbarDefaults.standardFloatingToolbarColors(
+                        toolbarContainerColor = Color.Transparent
+                    ),
+                    expandedShadowElevation = 0.dp
+                ) {
+                    // En el mapa el orden no cambia nada: solo filtros y volver a la lista.
+                    if (!modoMapa) Row(horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)) {
+                        Orden.entries.forEachIndexed { i, orden ->
+                            ToggleButton(
+                                checked = orden == efectivo,
+                                onCheckedChange = { onOrdenChange(orden) },
+                                enabled = conUbicacion || orden == Orden.PRECIO,
+                                shapes = when (i) {
+                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                    Orden.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                }
+                            ) {
+                                Text(orden.etiqueta, maxLines = 1)
                             }
-                        ) {
-                            Text(orden.etiqueta, maxLines = 1)
                         }
                     }
-                }
-                if (!modoMapa) Spacer(Modifier.width(8.dp))
-                BadgedBox(
-                    badge = {
-                        if (state.filtrosActivos > 0) Badge { Text("${state.filtrosActivos}") }
+                    if (!modoMapa) Spacer(Modifier.width(8.dp))
+                    BadgedBox(
+                        badge = {
+                            if (state.filtrosActivos > 0) Badge { Text("${state.filtrosActivos}") }
+                        }
+                    ) {
+                        FilledTonalIconButton(onClick = onAbrirFiltros) {
+                            Icon(Iconos.Tune, contentDescription = "Filtros")
+                        }
                     }
-                ) {
-                    FilledTonalIconButton(onClick = onAbrirFiltros) {
-                        Icon(Iconos.Tune, contentDescription = "Filtros")
-                    }
-                }
-                Spacer(Modifier.width(4.dp))
-                FilledTonalIconButton(onClick = { onModoMapaChange(!modoMapa) }) {
-                    if (modoMapa) {
-                        Icon(Icons.AutoMirrored.Filled.List, contentDescription = "Ver como lista")
-                    } else {
-                        Icon(Iconos.Mapa, contentDescription = "Ver en el mapa")
+                    Spacer(Modifier.width(6.dp))
+                    FilledTonalButton(
+                        onClick = { onModoMapaChange(!modoMapa) },
+                        shape = CircleShape,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp)
+                    ) {
+                        Icon(
+                            if (modoMapa) Icons.AutoMirrored.Filled.List else Iconos.Mapa,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            if (modoMapa) "Ver Lista" else "Ver Mapa",
+                            style = MaterialTheme.typography.labelLarge,
+                            maxLines = 1,
+                            softWrap = false
+                        )
                     }
                 }
             }
