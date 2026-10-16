@@ -60,6 +60,7 @@ import com.example.gasolineras.platform.rememberPrivacidadAnuncios
 import com.example.gasolineras.platform.rememberUbicacionService
 import com.example.gasolineras.ui.ajustes.AjustesSheet
 import com.example.gasolineras.ui.ajustes.AjustesViewModel
+import com.example.gasolineras.ui.coche.MiCocheScreen
 import com.example.gasolineras.ui.detail.DetalleScreen
 import com.example.gasolineras.ui.favoritas.FavoritasScreen
 import com.example.gasolineras.ui.favoritas.FavoritasViewModel
@@ -89,6 +90,7 @@ private enum class DestinoNav(val ruta: String, val etiqueta: String, val icono:
 private const val RUTA_DETALLE = "detalle"
 private const val RUTA_RUTA_PARAMETRIZADA = "ruta/{combustible}"
 private const val RUTA_GLP = "glp"
+private const val RUTA_REPOSTAJES = "repostajes"
 /** A partir de este ancho caben lista y detalle a la vez (tablet, plegable abierto, horizontal). */
 private val ANCHO_DOS_PANELES = 840.dp
 private val ANCHO_DOS_PANELES_HORIZONTAL = 600.dp
@@ -341,6 +343,16 @@ private fun Navegacion(
             )
         }
         composable(DestinoNav.COCHE.ruta) {
+            val repostajes by deps.repostajes.items.collectAsStateWithLifecycle()
+            MiCocheScreen(
+                vehiculo = ajustes.vehiculo,
+                repostajes = repostajes,
+                onEditarCoche = onAbrirAjustes,
+                onVerRepostajes = { navController.navigate(RUTA_REPOSTAJES) },
+                onVerGlp = { navController.navigate(RUTA_GLP) }
+            )
+        }
+        composable(RUTA_REPOSTAJES) {
             RepostajesScreen(repositorio = deps.repostajes, vehiculo = ajustes.vehiculo, onBack = volver)
         }
         composable(DestinoNav.FAVORITAS.ruta) {
