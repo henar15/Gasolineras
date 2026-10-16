@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
@@ -245,6 +246,8 @@ fun GasolinerasScreen(
     }
 
     val insetNav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    // Borde inferior real de la cabecera flotante: barra de estado + padding superior + buscador y chips.
+    val bordeCabecera = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp + altoCabecera
     val seleccionEnResultados = remember(state.resultados, seleccionMapa) {
         seleccionMapa != null && state.resultados.any { it.gasolinera.id == seleccionMapa }
     }
@@ -273,7 +276,7 @@ fun GasolinerasScreen(
                 coroutineScope.launch { sheetState.animateTo(AnclajeSheet.PEEK) }
             },
             claveEncuadre = state.filtros to (posicion != null),
-            contentPadding = PaddingValues(top = altoCabecera + 16.dp, bottom = 110.dp),
+            contentPadding = PaddingValues(top = bordeCabecera + 8.dp, bottom = 110.dp),
             modifier = Modifier.fillMaxSize()
         )
 
@@ -377,7 +380,7 @@ fun GasolinerasScreen(
             estado = sheetState,
             altoTotal = altoTotal,
             altoPeek = altoPeek,
-            altoTopBar = altoCabecera + 16.dp,
+            altoTopBar = bordeCabecera + 8.dp,
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             AnimatedContent(
