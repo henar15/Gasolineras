@@ -51,7 +51,11 @@ data class PuntoMapa(
     val lat: Double,
     val lon: Double,
     val etiqueta: String,
-    val nivel: NivelPrecio
+    val nivel: NivelPrecio,
+    /** Marca normalizada (marcaDe); vacío = sin logo. */
+    val marca: String = "",
+    /** Precio numérico, para ordenar las píldoras de barata a cara. */
+    val precio: Double = 0.0
 )
 
 /**

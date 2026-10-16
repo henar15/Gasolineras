@@ -294,7 +294,9 @@ fun GasolinerasScreen(
                 lat = lat,
                 lon = lon,
                 etiqueta = formatearDecimal(item.precio, 3),
-                nivel = nivelPrecio(item.precio, state.precioBarato, state.precioCaro)
+                nivel = nivelPrecio(item.precio, state.precioBarato, state.precioCaro),
+                marca = g.marca,
+                precio = item.precio
             )
         }
     }

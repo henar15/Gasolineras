@@ -268,7 +268,10 @@ private fun ResultadoRuta(
         state.estaciones.mapNotNull { e ->
             val lat = e.gasolinera.latitud ?: return@mapNotNull null
             val lon = e.gasolinera.longitud ?: return@mapNotNull null
-            PuntoMapa(e.gasolinera.id, lat, lon, formatearDecimal(e.precio, 3), nivelPrecio(e.precio, barato, caro))
+            PuntoMapa(
+                e.gasolinera.id, lat, lon, formatearDecimal(e.precio, 3), nivelPrecio(e.precio, barato, caro),
+                marca = e.gasolinera.marca, precio = e.precio
+            )
         }
     }
     val lista = rememberLazyListState()

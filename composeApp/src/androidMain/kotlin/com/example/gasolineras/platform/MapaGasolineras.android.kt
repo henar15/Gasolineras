@@ -56,8 +56,8 @@ import org.osmdroid.views.overlay.simplefastpoint.StyledLabelledGeoPoint
 /** Ancho reservado a cada lado para los controles: FAB de 56 dp + 16 dp de margen + algo de aire. */
 private const val MARGEN_CONTROLES_DP = 88
 
-/** A partir de este zoom se ven los precios junto a los puntos (antes serian una sopa de numeros). */
-private const val ZOOM_ETIQUETAS = 12
+/** A partir de este zoom se ven las píldoras con precio (antes serian una sopa de numeros). */
+internal const val ZOOM_ETIQUETAS = 12
 
 /**
  * Distingue gestos del usuario de los movimientos hechos por código (que también emiten scroll/zoom).
@@ -113,6 +113,7 @@ actual fun MapaGasolineras(
     val colorTexto = MaterialTheme.colorScheme.onSurface.toArgb()
     val colorRuta = MaterialTheme.colorScheme.primary.toArgb()
     val alClick by rememberUpdatedState(onPuntoClick)
+    val seleccionadoActual by rememberUpdatedState(seleccionado)
 
     val mapView = remember {
         configurarOsmdroid(context)
@@ -237,10 +238,14 @@ actual fun MapaGasolineras(
 
     // --- gasolineras
     val capas = remember { arrayOfNulls<SimpleFastPointOverlay>(2) }
+    // Píldoras con logo y precio desde ZOOM_ETIQUETAS; van encima de capaPuntos.
+    val capaPildoras = remember { arrayOfNulls<CapaPildoras>(1) }
     LaunchedEffect(puntos, colorBarato, colorCaro, colorNormal, colorHalo, colorTexto) {
         capas.forEach { mapView.overlays.remove(it) }
+        capaPildoras[0]?.let { mapView.overlays.remove(it) }
         if (puntos.isEmpty()) {
             capas.fill(null)
+            capaPildoras[0] = null
             mapView.invalidate()
             return@LaunchedEffect
         }
@@ -300,19 +305,26 @@ actual fun MapaGasolineras(
                 .setIsClickable(true)
                 .setSymbol(SimpleFastPointOverlayOptions.Shape.CIRCLE)
                 .setTextStyle(texto)
-                .setMinZoomShowLabels(ZOOM_ETIQUETAS)
+                // Los precios los pinta CapaPildoras: aquí no se muestran nunca para no duplicarlos.
+                .setMinZoomShowLabels(99)
                 .setLabelPolicy(SimpleFastPointOverlayOptions.LabelPolicy.DENSITY_THRESHOLD)
                 .setMaxNShownLabels(200)
         )
         capaPuntos.setOnClickListener { _, indice ->
             if (indice != null) puntos.getOrNull(indice)?.let { alClick(it.id) }
         }
+        // osmdroid reparte los toques de la capa superior a la inferior (overlaysReversed): las
+        // píldoras lo ven primero y, si no aciertan, devuelven false y sigue a capaPuntos.
+        val pildoras = CapaPildoras(puntos, pinturas, colorTexto, dp) { alClick(it) }
+        pildoras.seleccionado = seleccionadoActual
         capas[0] = capaHalo
         capas[1] = capaPuntos
+        capaPildoras[0] = pildoras
         // Por encima de la ruta, por debajo del usuario.
         val base = if (linea in mapView.overlays) 1 else 0
         mapView.overlays.add(base, capaHalo)
         mapView.overlays.add(base + 1, capaPuntos)
+        mapView.overlays.add(base + 2, pildoras)
         mapView.invalidate()
     }
 
@@ -322,6 +334,7 @@ actual fun MapaGasolineras(
     LaunchedEffect(seleccionado, puntos.isNotEmpty()) {
         val indice = puntos.indexOfFirst { it.id == seleccionado }
         capas[1]?.setSelectedPoint(indice.takeIf { it >= 0 })
+        capaPildoras[0]?.seleccionado = seleccionado
         if (indice < 0) {
             mapView.invalidate()
             return@LaunchedEffect
