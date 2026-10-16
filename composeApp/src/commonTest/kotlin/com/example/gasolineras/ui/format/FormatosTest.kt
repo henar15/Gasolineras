@@ -47,5 +47,8 @@ class FormatosTest {
         assertEquals("SH", monogramaMarca("SHELL"))
         assertEquals("GA", monogramaMarca("GALP"))
         assertEquals("PX", monogramaMarca("PETROPRIX"))
+        assertEquals("CA", monogramaMarca("CARREFOUR"))
+        assertEquals("AS", monogramaMarca("A"))
+        assertEquals("GS", monogramaMarca("   "))
     }
 }

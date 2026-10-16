@@ -2,6 +2,7 @@ package com.example.gasolineras.ui.list
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -828,9 +829,10 @@ internal fun GasolineraCard(
     val dotColor = when (estadoAperturaActual) {
         EstadoApertura.Abierta24h -> coloresPrecio.barato
         is EstadoApertura.Abierta -> {
-            val ahora = remember(g.id) { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
+            val ahora = remember(g.id, g.horario) { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
             val minActual = ahora.hour * 60 + ahora.minute
-            val minutosRestantes = estadoAperturaActual.cierraMin - minActual
+            val diff = estadoAperturaActual.cierraMin - minActual
+            val minutosRestantes = if (diff <= 0) diff + 24 * 60 else diff
             if (minutosRestantes in 1..60) {
                 Color(0xFFE65100)
             } else {
@@ -885,9 +887,9 @@ internal fun GasolineraCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Row(
+                FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
                     modifier = Modifier.padding(top = 4.dp)
                 ) {
                     val (fondo, texto) = coloresProvincia(g.idProvincia)
