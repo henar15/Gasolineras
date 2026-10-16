@@ -6,6 +6,8 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -189,6 +191,7 @@ fun App(
                 val dosPaneles = maxWidth >= ANCHO_DOS_PANELES ||
                     (maxWidth >= ANCHO_DOS_PANELES_HORIZONTAL && maxWidth > maxHeight)
                 Scaffold(
+                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
                     bottomBar = {
                         if (mostrarBarraInferior && !dosPaneles) {
                             BarraNavegacionApp(
@@ -198,7 +201,12 @@ fun App(
                         }
                     }
                 ) { padding ->
-                    Row(Modifier.fillMaxSize().padding(padding)) {
+                    Row(
+                        Modifier
+                            .fillMaxSize()
+                            .padding(padding)
+                            .consumeWindowInsets(padding)
+                    ) {
                         if (dosPaneles && mostrarBarraInferior) {
                             RailNavegacionApp(
                                 destinoActual = destinoActual,
@@ -240,11 +248,14 @@ private fun BarraNavegacionApp(
     onNavegar: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val hazeState = rememberHazeState()
-    SuperficieGlass(
-        state = hazeState,
+    Surface(
         shape = MaterialTheme.shapes.extraLarge,
-        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        tonalElevation = 3.dp,
+        shadowElevation = 4.dp,
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
         NavigationBar(
             containerColor = Color.Transparent,
