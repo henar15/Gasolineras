@@ -187,19 +187,37 @@ fun App(
                             )
                         }
                     }
-                ) { padding ->
-                    Navegacion(
-                        navController = navController,
-                        deps = deps,
-                        viewModel = viewModel,
-                        ajustes = ajustes,
-                        ajustesViewModel = ajustesViewModel,
-                        dosPaneles = dosPaneles,
-                        destinoActual = destinoActual,
-                        onNavegar = navegarDestino,
-                        onAbrirAjustes = { mostrarAjustes = true },
-                        modifier = Modifier.padding(padding)
-                    )
+) { padding ->
+                    if (dosPaneles && mostrarBarraInferior) {
+                        Row(Modifier.fillMaxSize().padding(padding)) {
+                            RailNavegacionApp(
+                                destinoActual = destinoActual,
+                                onNavegar = navegarDestino
+                            )
+                            VerticalDivider()
+                            Navegacion(
+                                navController = navController,
+                                deps = deps,
+                                viewModel = viewModel,
+                                ajustes = ajustes,
+                                ajustesViewModel = ajustesViewModel,
+                                dosPaneles = dosPaneles,
+                                onAbrirAjustes = { mostrarAjustes = true },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    } else {
+                        Navegacion(
+                            navController = navController,
+                            deps = deps,
+                            viewModel = viewModel,
+                            ajustes = ajustes,
+                            ajustesViewModel = ajustesViewModel,
+                            dosPaneles = dosPaneles,
+                            onAbrirAjustes = { mostrarAjustes = true },
+                            modifier = Modifier.padding(padding)
+                        )
+                    }
                 }
             }
         }
@@ -274,8 +292,6 @@ private fun Navegacion(
     ajustes: Ajustes,
     ajustesViewModel: AjustesViewModel,
     dosPaneles: Boolean,
-    destinoActual: String,
-    onNavegar: (String) -> Unit,
     onAbrirAjustes: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -298,7 +314,7 @@ private fun Navegacion(
     ) {
         composable(DestinoNav.EXPLORAR.ruta) {
             if (dosPaneles) {
-                DosPaneles(viewModel, deps, ajustes, ajustesViewModel, destinoActual, onNavegar, onAbrirAjustes, abrirHerramienta)
+                DosPaneles(viewModel, deps, ajustes, ajustesViewModel, onAbrirAjustes, abrirHerramienta)
             } else {
                 Lista(viewModel, ajustes, ajustesViewModel, abrirFicha, onAbrirAjustes, abrirHerramienta)
             }
@@ -381,18 +397,11 @@ private fun DosPaneles(
     deps: Dependencias,
     ajustes: Ajustes,
     ajustesViewModel: AjustesViewModel,
-    destinoActual: String,
-    onNavegar: (String) -> Unit,
     onAbrirAjustes: () -> Unit,
     onHerramienta: (Herramienta) -> Unit
 ) {
     var seleccion by rememberSaveable { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxSize()) {
-        RailNavegacionApp(
-            destinoActual = destinoActual,
-            onNavegar = onNavegar
-        )
-        VerticalDivider()
         Box(Modifier.weight(0.45f).fillMaxHeight()) {
             Lista(viewModel, ajustes, ajustesViewModel, { seleccion = it }, onAbrirAjustes, onHerramienta)
         }

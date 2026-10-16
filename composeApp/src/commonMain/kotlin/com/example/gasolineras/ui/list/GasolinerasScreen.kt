@@ -271,7 +271,6 @@ fun GasolinerasScreen(
                     mostrarAjustes = true
                 }
             },
-            onHerramienta = onHerramienta,
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .onSizeChanged { altoCabecera = with(density) { it.height.toDp() } }
@@ -355,7 +354,6 @@ private fun Cabecera(
     onActualizar: () -> Unit,
     onPedirUbicacion: () -> Unit,
     onAbrirAjustes: () -> Unit,
-    onHerramienta: (Herramienta) -> Unit,
     modifier: Modifier = Modifier
 ) {
     // Cabecera a sangre: el cristal empieza en el borde superior e incluye la barra de estado, asi la
@@ -621,45 +619,6 @@ enum class Herramienta(val titulo: String) {
     FAVORITAS("Favoritas y alertas")
 }
 
-@Composable
-private fun MenuHerramientas(onHerramienta: (Herramienta) -> Unit, onAbrirAjustes: () -> Unit) {
-    var abierto by remember { mutableStateOf(false) }
-    Box {
-        IconButton(onClick = { abierto = true }) {
-            Icon(Icons.Filled.MoreVert, contentDescription = "Más opciones")
-        }
-        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            Herramienta.entries.forEach { h ->
-                DropdownMenuItem(
-                    text = { Text(h.titulo) },
-                    leadingIcon = {
-                        Icon(
-                            when (h) {
-                                Herramienta.RUTA -> Iconos.Directions
-                                Herramienta.GLP -> Iconos.Surtidor
-                                Herramienta.REPOSTAJES -> Icons.Filled.Create
-                                Herramienta.FAVORITAS -> Icons.Filled.Favorite
-                            },
-                            contentDescription = null
-                        )
-                    },
-                    onClick = {
-                        abierto = false
-                        onHerramienta(h)
-                    }
-                )
-            }
-            DropdownMenuItem(
-                text = { Text("Ajustes") },
-                leadingIcon = { Icon(Icons.Filled.Settings, contentDescription = null) },
-                onClick = {
-                    abierto = false
-                    onAbrirAjustes()
-                }
-            )
-        }
-    }
-}
 
 // ------------------------------------------------------------------- mapa
 
