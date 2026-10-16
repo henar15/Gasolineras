@@ -45,6 +45,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.relocation.bringIntoViewRequester
+import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -994,7 +996,7 @@ private fun PanelSugerencias(
     Column(
         Modifier
             .fillMaxWidth()
-            .vidrioFlotante(MaterialTheme.shapes.large)
+            .vidrioFlotante(MaterialTheme.shapes.large, opaco = true)
             // Los lugares llegan después: el panel crece sin salto (es corto, no pesa).
             .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
             .heightIn(max = 360.dp)
@@ -1013,39 +1015,9 @@ private fun PanelSugerencias(
                 }
             }
         }
-        if (hayGasolineras) {
-            if (hayMarcas) SeparadorPanel()
-            sugerencias.gasolineras.forEach { item ->
-                val g = item.gasolinera
-                FilaPanel(
-                    onClick = { onGasolinera(g.id) },
-                    inicio = { LogoMarca(g.rotulo, size = 28.dp) },
-                    fin = {
-                        Text(
-                            formatearPrecio(item.precio),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                ) {
-                    Text(
-                        g.rotulo.formatoTitulo(),
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    Text(
-                        g.localidad.formatoTitulo(),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
+        // Lugares antes que gasolineras: quien escribe una ciudad quiere ir allí, no a una calle con ese nombre.
         if (hayLugares) {
-            if (hayMarcas || hayGasolineras) SeparadorPanel()
+            if (hayMarcas) SeparadorPanel()
             if (sugerencias.buscandoLugares) {
                 LinearWavyProgressIndicator(
                     Modifier
@@ -1072,6 +1044,37 @@ private fun PanelSugerencias(
                             overflow = TextOverflow.Ellipsis
                         )
                     }
+                }
+            }
+        }
+        if (hayGasolineras) {
+            if (hayMarcas || hayLugares) SeparadorPanel()
+            sugerencias.gasolineras.forEach { item ->
+                val g = item.gasolinera
+                FilaPanel(
+                    onClick = { onGasolinera(g.id) },
+                    inicio = { LogoMarca(g.rotulo, size = 28.dp) },
+                    fin = {
+                        Text(
+                            formatearPrecio(item.precio),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                ) {
+                    Text(
+                        g.rotulo.formatoTitulo(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        g.localidad.formatoTitulo(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
                 }
             }
         }
@@ -1203,8 +1206,14 @@ private fun ChipCombustible(
         expressive.fastEffectsSpec()
     )
 
+    // El elegido siempre a la vista: al marcarse crece (check) y la fila puede tenerlo medio fuera.
+    // Se sigue también mientras crece, para que el check no quede cortado.
+    val aLaVista = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
     Row(
         modifier = Modifier
+            .bringIntoViewRequester(aLaVista)
+            .onSizeChanged { if (seleccionado) scope.launch { aLaVista.bringIntoView() } }
             .minimumInteractiveComponentSize()
             .height(AltoChip)
             .shadow(2.dp, forma)

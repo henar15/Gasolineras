@@ -99,3 +99,21 @@ Pulido durante la verificación:
 - Velo bajo la barra de estado.
 
 Logos: aproximaciones propias. Los más flojos son ALCAMPO, REPSOL a 16 px y CEPSA, que recuerda a Pepsi. Si no convencen, sustituirlos por los SVG oficiales en `LogosMarca.kt`.
+
+## 6. Verificación fase 3 (emulador Pixel_9a, 2026-10-17)
+
+| # | Comprobación | Resultado |
+|---|---|---|
+| 1 | Tema claro | OK: superficies casi blancas sin tinte, acento azul; buscador, pill y recentrar en vidrio. Contraste ≥ 4,5:1 comprobado por test (claro, oscuro y vidrio sobre el peor fondo) |
+| 3 | Chip "Diésel A" | OK: de píldora a cuadrado redondeado con rebote leve, relleno azul y check; el anterior vuelve a píldora |
+| 5 | Tarjeta | OK: "1,659 €/L" en una línea; unas 4,5 tarjetas en HALF; el ahorro "−0,12 €" en la fila de distancia |
+| 6-7 | Buscar "toledo" | OK: panel con lugares (Photon) primero y gasolineras después; al elegir Toledo, el mapa va allí y la lista dice "24 gasolineras en esta zona", sin pill de zona |
+| 2, 4, 8, 9 | Oscuro, sin animaciones, buscar con el teclado, atrás con el panel | No verificado en esta pasada |
+
+Arreglado durante la verificación:
+- El chip seleccionado quedaba cortado o fuera de la fila: ahora se trae a la vista y se sigue mientras crece.
+- Las sugerencias ponían los lugares al final: ahora van primero.
+- El panel de sugerencias dejaba ver demasiado el mapa: ahora usa una opacidad de 0,96.
+- El zoom al elegir un lugar era 13,5 y se veían pocas estaciones: ahora es 12,5.
+
+Ruido del entorno (no es de la app): el validador de anuncios nativos de AdMob en modo prueba aparece a veces sobre la cabecera.

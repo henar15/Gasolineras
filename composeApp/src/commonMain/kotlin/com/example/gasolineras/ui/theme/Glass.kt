@@ -65,11 +65,14 @@ internal fun alfaVidrio(oscuro: Boolean, altoContraste: Boolean): Float =
  * "Vidrio" para la cromeria que flota sobre el mapa nativo (que no se puede desenfocar):
  * superficie translucida, filo claro y sombra suave. Con alto contraste, opaco y con borde.
  */
+/** Paneles grandes con mucho texto (sugerencias): casi opacos, el mapa solo se intuye. */
+internal const val ALFA_VIDRIO_PANEL = 0.96f
+
 @Composable
-fun Modifier.vidrioFlotante(shape: Shape, elevacion: Dp = 6.dp): Modifier {
+fun Modifier.vidrioFlotante(shape: Shape, elevacion: Dp = 6.dp, opaco: Boolean = false): Modifier {
     val alto = LocalAltoContraste.current
     val oscuro = LocalTemaOscuro.current
-    val fondo = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = alfaVidrio(oscuro, alto))
+    val fondo = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (opaco) maxOf(ALFA_VIDRIO_PANEL, alfaVidrio(oscuro, alto)) else alfaVidrio(oscuro, alto))
     val filo = if (alto) MaterialTheme.colorScheme.outline else Color.White.copy(alpha = if (oscuro) 0.10f else 0.65f)
     return this
         .shadow(elevacion, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.18f))

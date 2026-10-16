@@ -441,7 +441,7 @@ actual fun MapaGasolineras(
             p.punto != null -> {
                 mapView.controller.stopAnimation(false)
                 control.porUsuario = false
-                mapView.controller.animateTo(GeoPoint(p.punto.lat, p.punto.lon), 13.5, null)
+                mapView.controller.animateTo(GeoPoint(p.punto.lat, p.punto.lon), 12.5, null)
             }
             else -> {
                 val u = usuarioActual ?: return@LaunchedEffect
