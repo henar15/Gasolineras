@@ -371,6 +371,7 @@ private fun DosPaneles(
     }
 }
 
+/** @param onGasolineraClick solo se usa con [fichaEnSheet] = false (dos paneles); en móvil la ficha va en el sheet. */
 @Composable
 private fun Lista(
     viewModel: GasolinerasViewModel,

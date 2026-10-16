@@ -301,8 +301,8 @@ actual fun MapaGasolineras(
         mapView.invalidate()
     }
 
-    // La seleccion se encuadra al elegirla (o si cambia el hueco), no con cada lectura del GPS.
-    // Solo con la seleccion: el hueco se lee al encuadrar. La espera deja asentarse el sheet (cambia de
+    // La seleccion solo se encuadra al cambiar la seleccion: ni con cada lectura del GPS ni si cambia
+    // el hueco (que se lee en el momento de encuadrar). La espera deja asentarse el sheet (cambia de
     // anclaje y mide la tarjeta); si la seleccion cambia antes, se cancela.
     LaunchedEffect(seleccionado, puntos.isNotEmpty()) {
         val indice = puntos.indexOfFirst { it.id == seleccionado }

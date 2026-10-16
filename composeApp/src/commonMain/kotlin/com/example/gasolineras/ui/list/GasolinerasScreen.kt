@@ -34,18 +34,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -55,7 +53,6 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
@@ -64,7 +61,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -84,7 +80,9 @@ import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -121,7 +119,6 @@ import com.example.gasolineras.ui.componentes.rememberMinutoActual
 import com.example.gasolineras.ui.detail.ContenidoDetalleGasolinera
 import com.example.gasolineras.ui.format.AmbitoResumen
 import com.example.gasolineras.ui.format.distanciaHablada
-import com.example.gasolineras.ui.format.fechaCorta
 import com.example.gasolineras.ui.format.formatearDecimal
 import com.example.gasolineras.ui.format.formatearDistancia
 import com.example.gasolineras.ui.format.formatearPrecio
@@ -162,6 +159,7 @@ fun GasolinerasScreen(
     onModoTemaChange: (ModoTema) -> Unit,
     onAltoContrasteChange: (Boolean) -> Unit,
     onVehiculoChange: (Vehiculo) -> Unit,
+    /** Solo se usa en modo dos paneles (fichaEnSheet = false): abre la ficha en el panel derecho. */
     onGasolineraClick: (String) -> Unit,
     /** true (móvil): la ficha se abre dentro del sheet. false (dos paneles): se delega en [onGasolineraClick]. */
     fichaEnSheet: Boolean = true,
@@ -183,7 +181,8 @@ fun GasolinerasScreen(
 
     var seleccionMapa by rememberSaveable { mutableStateOf<String?>(null) }
     var verDetalleCompleto by rememberSaveable { mutableStateOf(false) }
-    var menuFabExpandido by rememberSaveable { mutableStateOf(false) }
+    // Sin saveable: al recrear (rotación) el menú empieza cerrado.
+    var menuFabExpandido by remember { mutableStateOf(false) }
     var mostrarFiltros by rememberSaveable { mutableStateOf(false) }
     var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
     var altoCabecera by remember { mutableStateOf(140.dp) }
@@ -204,7 +203,7 @@ fun GasolinerasScreen(
     val minutoActual = rememberMinutoActual()
 
     // Anclaje del sheet antes de que el menú lo bajara a PEEK; se recupera si se cierra sin elegir nada.
-    var anclajeAntesDelMenu by rememberSaveable { mutableStateOf<AnclajeSheet?>(null) }
+    var anclajeAntesDelMenu by remember { mutableStateOf<AnclajeSheet?>(null) }
 
     fun abrirMenu() {
         menuFabExpandido = true
@@ -240,13 +239,16 @@ fun GasolinerasScreen(
     }
 
     fun abrirFicha(id: String) {
-        seleccionMapa = id
         if (fichaEnSheet) {
+            seleccionMapa = id
             verDetalleCompleto = true
+            // En HALF se ven a la vez el mapa con la estación y la ficha (también si venía de EXPANDED).
             coroutineScope.launch {
-                if (sheetState.currentValue == AnclajeSheet.PEEK) sheetState.animateTo(AnclajeSheet.HALF)
+                if (sheetState.currentValue != AnclajeSheet.HALF) sheetState.animateTo(AnclajeSheet.HALF)
             }
         } else {
+            // Dos paneles: la ficha va al panel derecho. No se toca seleccionMapa, para que una fila
+            // de la lista no la sustituya por la tarjeta (con un pin, la tarjeta ya está y se queda).
             onGasolineraClick(id)
         }
     }
@@ -304,6 +306,14 @@ fun GasolinerasScreen(
     val seleccionEnResultados = remember(state.resultados, seleccionMapa) {
         seleccionMapa != null && state.resultados.any { it.gasolinera.id == seleccionMapa }
     }
+    // Selección fantasma: la estación ya no está en resultados (p. ej. otro combustible) y no hay ficha
+    // abierta. Sin tarjeta ni pin, el atrás gastaría un paso sin efecto. Se espera a que no esté cargando
+    // para no borrarla mientras llegan los datos tras recrear.
+    LaunchedEffect(seleccionEnResultados, verDetalleCompleto, state.cargando) {
+        if (seleccionMapa != null && !seleccionEnResultados && !verDetalleCompleto && !state.cargando) {
+            seleccionMapa = null
+        }
+    }
     val mostrandoTarjeta = seleccionEnResultados && !verDetalleCompleto
     // Con una estación seleccionada el peek crece hasta su tarjeta (como Google Maps): nada recortado.
     val altoPeek = ALTO_ASA + insetNav +
@@ -317,11 +327,13 @@ fun GasolinerasScreen(
         val altoTotal = maxHeight
         val altoTotalPx = with(density) { altoTotal.toPx() }
         // Hueco que tapa el sheet en el anclaje al que va (cambia por anclaje, no por frame).
+        // EXPANDED cuenta como HALF: casi no deja mapa y llevaría centro y escala al extremo.
         val inferiorMapa by remember(altoTotalPx, altoPeek) {
             derivedStateOf {
                 val a = sheetState.anchors
+                val destino = if (sheetState.targetValue == AnclajeSheet.EXPANDED) AnclajeSheet.HALF else sheetState.targetValue
                 if (a.size == 0) altoPeek
-                else with(density) { (altoTotalPx - a.positionOf(sheetState.targetValue)).toDp() }
+                else with(density) { (altoTotalPx - a.positionOf(destino)).toDp() }
             }
         }
 
@@ -464,52 +476,58 @@ fun GasolinerasScreen(
             altoTopBar = bordeCabecera + 8.dp,
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
+            val contenidoLista: @Composable () -> Unit = {
+                ContenidoSheetGasolineras(
+                    state = state,
+                    seleccionadoId = seleccionMapa,
+                    minutoActual = minutoActual,
+                    onVerFicha = ::abrirFicha,
+                    onComoLlegar = { lat, lon, nom ->
+                        navegador(lat, lon, nom)
+                    },
+                    onDesmarcar = { seleccionMapa = null },
+                    onOrdenChange = {
+                        haptica.seleccion()
+                        viewModel.onOrdenChange(it)
+                    },
+                    onGasolineraClick = ::abrirFicha,
+                    onVerTodas = { viewModel.onRadioChange(null) },
+                    onLimpiarFiltros = viewModel::limpiarFiltros,
+                    onReintentar = { viewModel.cargar(forzar = true) },
+                    onAltoTarjeta = { altoTarjetaSeleccion = it },
+                    insetNav = insetNav
+                )
+            }
             AnimatedContent(
                 targetState = (verDetalleCompleto && seleccionMapa != null),
                 transitionSpec = {
                     fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
                 }
             ) { mostrandoDetalle ->
-                if (mostrandoDetalle && seleccionMapa != null) {
-                    val gSeleccionada = state.resultados.firstOrNull { it.gasolinera.id == seleccionMapa }?.gasolinera
-                        ?: viewModel.gasolineraPorId(seleccionMapa!!)
-                    if (gSeleccionada != null && historico != null && favoritas != null) {
-                        ContenidoDetalleGasolinera(
-                            gasolinera = gSeleccionada,
-                            state = state,
-                            historico = historico,
-                            favoritas = favoritas,
-                            onBack = { verDetalleCompleto = false },
-                            onGasolineraClick = { id ->
-                                seleccionMapa = id
-                                verDetalleCompleto = true
-                            },
-                            mediaProvincia = viewModel::mediaProvincia,
-                            mostrarAccionVolver = true,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                    }
-                } else {
-                    ContenidoSheetGasolineras(
+                val idSeleccion = seleccionMapa
+                val gSeleccionada = if (mostrandoDetalle && idSeleccion != null) {
+                    state.resultados.firstOrNull { it.gasolinera.id == idSeleccion }?.gasolinera
+                        ?: viewModel.gasolineraPorId(idSeleccion)
+                } else null
+                if (gSeleccionada != null && historico != null && favoritas != null) {
+                    ContenidoDetalleGasolinera(
+                        gasolinera = gSeleccionada,
                         state = state,
-                        seleccionadoId = seleccionMapa,
-                        minutoActual = minutoActual,
-                        onVerFicha = ::abrirFicha,
-                        onComoLlegar = { lat, lon, nom ->
-                            navegador(lat, lon, nom)
+                        historico = historico,
+                        favoritas = favoritas,
+                        onBack = { verDetalleCompleto = false },
+                        onGasolineraClick = { id ->
+                            seleccionMapa = id
+                            verDetalleCompleto = true
                         },
-                        onDesmarcar = { seleccionMapa = null },
-                        onOrdenChange = {
-                            haptica.seleccion()
-                            viewModel.onOrdenChange(it)
-                        },
-                        onGasolineraClick = ::abrirFicha,
-                        onVerTodas = { viewModel.onRadioChange(null) },
-                        onLimpiarFiltros = viewModel::limpiarFiltros,
-                        onReintentar = { viewModel.cargar(forzar = true) },
-                        onAltoTarjeta = { altoTarjetaSeleccion = it },
-                        insetNav = insetNav
+                        mediaProvincia = viewModel::mediaProvincia,
+                        mostrarAccionVolver = true,
+                        modifier = Modifier.fillMaxSize()
                     )
+                } else {
+                    // También si la ficha no se puede pintar (p. ej. tras la muerte del proceso, antes
+                    // de que lleguen los datos): mejor la lista que un sheet en blanco.
+                    contenidoLista()
                 }
             }
         }
@@ -519,7 +537,7 @@ fun GasolinerasScreen(
 
         val bordeCabeceraPx = with(density) { bordeCabecera.toPx() }
         val insetNavPx = with(density) { insetNav.roundToPx() }
-        // Alto del bloque de controles (0 si está oculto); solo se lee en layout, desde el snackbar.
+        // Último alto medido del bloque de controles (no vuelve a 0 al ocultarse); solo se lee en layout, desde el snackbar.
         var altoControlesPx by remember { mutableIntStateOf(0) }
         // Las acciones navegan fuera: se cierra el menú sin devolver el sheet a su anclaje.
         fun accion(f: () -> Unit): () -> Unit = {
@@ -584,14 +602,17 @@ fun GasolinerasScreen(
         }
 
         // Sigue el borde del sheet por encima de los controles; con ellos ocultos (sheet sobre HALF)
-        // baja al pie de la pantalla, sobre la lista, en vez de pegarse a la cabecera.
+        // baja al pie de la pantalla, sobre la lista, en vez de pegarse a la cabecera. La visibilidad
+        // se comprueba aquí porque, oculto, el AnimatedVisibility deja de medir y altoControlesPx se
+        // queda con el último alto (no vuelve a 0). Se lee en layout: no recompone.
         SnackbarHost(
             hostState = snackbar,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .offset {
                     val y = sheetState.offset
-                    if (y.isNaN() || altoControlesPx == 0) IntOffset(0, -insetNavPx)
+                    val visibles = controlesVisibles || menuFabExpandido
+                    if (y.isNaN() || !visibles || altoControlesPx == 0) IntOffset(0, -insetNavPx)
                     else IntOffset(0, (y - altoTotalPx).roundToInt() - altoControlesPx)
                 }
                 .padding(bottom = 8.dp)
@@ -775,13 +796,16 @@ private fun ContenidoSheetGasolineras(
 private fun SelectorOrden(orden: Orden, onOrdenChange: (Orden) -> Unit) {
     var abierto by remember { mutableStateOf(false) }
     Box {
-        FilterChip(
-            selected = false,
+        // AssistChip y no FilterChip(selected = false): TalkBack lo anunciaba como casilla sin marcar.
+        AssistChip(
             onClick = { abierto = true },
             label = { Text(orden.etiqueta) },
             trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(18.dp)) },
             shape = CircleShape,
-            modifier = Modifier.semantics { contentDescription = "Ordenar: ${orden.etiqueta}" }
+            modifier = Modifier.semantics {
+                contentDescription = "Ordenar: ${orden.etiqueta}"
+                role = Role.DropdownList
+            }
         )
         DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
             Orden.entries.forEach { o ->
