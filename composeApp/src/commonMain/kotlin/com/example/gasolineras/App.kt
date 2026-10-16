@@ -282,6 +282,7 @@ private fun RailNavegacionApp(
         }
     }
 }
+
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun Navegacion(

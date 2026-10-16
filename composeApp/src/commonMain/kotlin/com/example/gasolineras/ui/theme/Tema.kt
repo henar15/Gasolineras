@@ -61,6 +61,7 @@ val LocalAltoContraste = staticCompositionLocalOf { false }
 @OptIn(ExperimentalSharedTransitionApi::class)
 val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
 val LocalNavAnimatedVisibilityScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
+
 @Composable
 fun TemaGasolineras(
     modo: ModoTema = ModoTema.SISTEMA,
