@@ -1,6 +1,7 @@
 package com.example.gasolineras.ui.list
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -94,6 +95,8 @@ import com.example.gasolineras.ui.componentes.NivelPrecio
 import com.example.gasolineras.ui.componentes.PildoraPrecio
 import com.example.gasolineras.ui.format.formatearDistancia
 import com.example.gasolineras.ui.theme.Iconos
+import com.example.gasolineras.ui.theme.LocalNavAnimatedVisibilityScope
+import com.example.gasolineras.ui.theme.LocalSharedTransitionScope
 import com.example.gasolineras.ui.theme.SuperficieGlass
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Settings
@@ -851,10 +854,25 @@ internal fun GasolineraCard(
         is EstadoApertura.Cerrada -> coloresPrecio.caro
         null -> if (g.abre24h) coloresPrecio.barato else null
     }
+    val sharedScope = LocalSharedTransitionScope.current
+    val animScope = LocalNavAnimatedVisibilityScope.current
+    val motion = MaterialTheme.motionScheme
+    @OptIn(ExperimentalSharedTransitionApi::class)
+    val sharedCardModifier = if (sharedScope != null && animScope != null) {
+        with(sharedScope) {
+            Modifier.sharedBounds(
+                sharedContentState = rememberSharedContentState(key = "card-${g.id}"),
+                animatedVisibilityScope = animScope,
+                boundsTransform = { _, _ -> motion.fastSpatialSpec() }
+            )
+        }
+    } else {
+        Modifier
+    }
 
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().then(sharedCardModifier),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {

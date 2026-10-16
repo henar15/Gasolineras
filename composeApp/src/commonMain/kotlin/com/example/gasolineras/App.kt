@@ -1,5 +1,10 @@
 package com.example.gasolineras
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -23,6 +28,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -75,6 +81,8 @@ import com.example.gasolineras.ui.repostajes.RepostajesScreen
 import com.example.gasolineras.ui.ruta.RutaScreen
 import com.example.gasolineras.ui.ruta.RutaViewModel
 import com.example.gasolineras.ui.theme.Iconos
+import com.example.gasolineras.ui.theme.LocalNavAnimatedVisibilityScope
+import com.example.gasolineras.ui.theme.LocalSharedTransitionScope
 import com.example.gasolineras.ui.theme.SuperficieGlass
 import com.example.gasolineras.ui.theme.TemaGasolineras
 import dev.chrisbanes.haze.rememberHazeState
@@ -274,7 +282,7 @@ private fun RailNavegacionApp(
         }
     }
 }
-
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun Navegacion(
     navController: NavHostController,
@@ -298,95 +306,106 @@ private fun Navegacion(
         }
     }
 
-    NavHost(
-        navController = navController,
-        startDestination = DestinoNav.EXPLORAR.ruta,
-        modifier = modifier
-    ) {
-        composable(DestinoNav.EXPLORAR.ruta) {
-            if (dosPaneles) {
-                DosPaneles(viewModel, deps, ajustes, ajustesViewModel, onAbrirAjustes, abrirHerramienta)
-            } else {
-                Lista(viewModel, ajustes, ajustesViewModel, abrirFicha, onAbrirAjustes, abrirHerramienta)
+    SharedTransitionLayout(modifier = modifier) {
+        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
+            NavHost(
+                navController = navController,
+                startDestination = DestinoNav.EXPLORAR.ruta
+            ) {
+                composable(DestinoNav.EXPLORAR.ruta) {
+                    if (dosPaneles) {
+                        DosPaneles(viewModel, deps, ajustes, ajustesViewModel, onAbrirAjustes, abrirHerramienta)
+                    } else {
+                        CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
+                            Lista(viewModel, ajustes, ajustesViewModel, abrirFicha, onAbrirAjustes, abrirHerramienta)
+                        }
+                    }
+                }
+                composable(
+                    route = "$RUTA_DETALLE/{id}",
+                    enterTransition = { fadeIn(tween(150)) },
+                    exitTransition = { fadeOut(tween(150)) }
+                ) { entrada ->
+                    CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
+                        DetalleScreen(
+                            viewModel = viewModel,
+                            historico = deps.historico,
+                            gasolineraId = entrada.arguments?.getString("id").orEmpty(),
+                            favoritas = deps.favoritas,
+                            onBack = volver,
+                            onGasolineraClick = abrirFicha
+                        )
+                    }
+                }
+                composable(RUTA_RUTA_PARAMETRIZADA) { entrada ->
+                    val inicial = Combustible.entries.firstOrNull { it.name == entrada.arguments?.getString("combustible") }
+                        ?: state.filtros.combustible
+                    val rutaViewModel = viewModel { RutaViewModel(deps.repository, deps.rutas, inicial) }
+                    RutaScreen(
+                        viewModel = rutaViewModel,
+                        ubicacion = state.ubicacion,
+                        vehiculo = ajustes.vehiculo,
+                        onGasolineraClick = abrirFicha,
+                        onBack = volver
+                    )
+                }
+                composable(DestinoNav.RUTA.ruta) {
+                    val rutaViewModel = viewModel { RutaViewModel(deps.repository, deps.rutas, state.filtros.combustible) }
+                    RutaScreen(
+                        viewModel = rutaViewModel,
+                        ubicacion = state.ubicacion,
+                        vehiculo = ajustes.vehiculo,
+                        onGasolineraClick = abrirFicha,
+                        onBack = volver
+                    )
+                }
+                composable(DestinoNav.COCHE.ruta) {
+                    val repostajes by deps.repostajes.items.collectAsStateWithLifecycle()
+                    MiCocheScreen(
+                        vehiculo = ajustes.vehiculo,
+                        repostajes = repostajes,
+                        onEditarCoche = onAbrirAjustes,
+                        onVerRepostajes = { navController.navigate(RUTA_REPOSTAJES) },
+                        onVerGlp = { navController.navigate(RUTA_GLP) }
+                    )
+                }
+                composable(RUTA_REPOSTAJES) {
+                    RepostajesScreen(repositorio = deps.repostajes, vehiculo = ajustes.vehiculo, onBack = volver)
+                }
+                composable(DestinoNav.FAVORITAS.ruta) {
+                    val favoritasViewModel = viewModel { FavoritasViewModel(deps.repository, deps.favoritas) }
+                    FavoritasScreen(
+                        viewModel = favoritasViewModel,
+                        favoritas = deps.favoritas,
+                        alertas = rememberControlAlertas(),
+                        onGasolineraClick = abrirFicha,
+                        onBack = volver
+                    )
+                }
+                composable(RUTA_GLP) {
+                    val glpViewModel = viewModel { GlpViewModel(deps.repository) }
+                    val repostajes by deps.repostajes.items.collectAsStateWithLifecycle()
+                    val ubicacionService = rememberUbicacionService()
+                    GlpScreen(
+                        viewModel = glpViewModel,
+                        ubicacion = state.ubicacion,
+                        vehiculo = ajustes.vehiculo,
+                        repostajes = repostajes,
+                        onPedirUbicacion = {
+                            viewModel.onUbicacionSolicitada()
+                            ubicacionService.solicitar(viewModel::onUbicacionResultado)
+                        },
+                        onEditarCoche = onAbrirAjustes,
+                        onActivarBifuel = {
+                            ajustesViewModel.onVehiculoChange(ajustes.vehiculo.copy(bifuelGlp = true))
+                            onAbrirAjustes()
+                        },
+                        onPlanificarRuta = { navController.navigate("ruta/${Combustible.GLP.name}") },
+                        onGasolineraClick = abrirFicha,
+                        onBack = volver
+                    )
+                }
             }
-        }
-        composable("$RUTA_DETALLE/{id}") { entrada ->
-            DetalleScreen(
-                viewModel = viewModel,
-                historico = deps.historico,
-                gasolineraId = entrada.arguments?.getString("id").orEmpty(),
-                favoritas = deps.favoritas,
-                onBack = volver,
-                onGasolineraClick = abrirFicha
-            )
-        }
-        composable(RUTA_RUTA_PARAMETRIZADA) { entrada ->
-            val inicial = Combustible.entries.firstOrNull { it.name == entrada.arguments?.getString("combustible") }
-                ?: state.filtros.combustible
-            val rutaViewModel = viewModel { RutaViewModel(deps.repository, deps.rutas, inicial) }
-            RutaScreen(
-                viewModel = rutaViewModel,
-                ubicacion = state.ubicacion,
-                vehiculo = ajustes.vehiculo,
-                onGasolineraClick = abrirFicha,
-                onBack = volver
-            )
-        }
-        composable(DestinoNav.RUTA.ruta) {
-            val rutaViewModel = viewModel { RutaViewModel(deps.repository, deps.rutas, state.filtros.combustible) }
-            RutaScreen(
-                viewModel = rutaViewModel,
-                ubicacion = state.ubicacion,
-                vehiculo = ajustes.vehiculo,
-                onGasolineraClick = abrirFicha,
-                onBack = volver
-            )
-        }
-        composable(DestinoNav.COCHE.ruta) {
-            val repostajes by deps.repostajes.items.collectAsStateWithLifecycle()
-            MiCocheScreen(
-                vehiculo = ajustes.vehiculo,
-                repostajes = repostajes,
-                onEditarCoche = onAbrirAjustes,
-                onVerRepostajes = { navController.navigate(RUTA_REPOSTAJES) },
-                onVerGlp = { navController.navigate(RUTA_GLP) }
-            )
-        }
-        composable(RUTA_REPOSTAJES) {
-            RepostajesScreen(repositorio = deps.repostajes, vehiculo = ajustes.vehiculo, onBack = volver)
-        }
-        composable(DestinoNav.FAVORITAS.ruta) {
-            val favoritasViewModel = viewModel { FavoritasViewModel(deps.repository, deps.favoritas) }
-            FavoritasScreen(
-                viewModel = favoritasViewModel,
-                favoritas = deps.favoritas,
-                alertas = rememberControlAlertas(),
-                onGasolineraClick = abrirFicha,
-                onBack = volver
-            )
-        }
-        composable(RUTA_GLP) {
-            val glpViewModel = viewModel { GlpViewModel(deps.repository) }
-            val repostajes by deps.repostajes.items.collectAsStateWithLifecycle()
-            val ubicacionService = rememberUbicacionService()
-            GlpScreen(
-                viewModel = glpViewModel,
-                ubicacion = state.ubicacion,
-                vehiculo = ajustes.vehiculo,
-                repostajes = repostajes,
-                onPedirUbicacion = {
-                    viewModel.onUbicacionSolicitada()
-                    ubicacionService.solicitar(viewModel::onUbicacionResultado)
-                },
-                onEditarCoche = onAbrirAjustes,
-                onActivarBifuel = {
-                    ajustesViewModel.onVehiculoChange(ajustes.vehiculo.copy(bifuelGlp = true))
-                    onAbrirAjustes()
-                },
-                onPlanificarRuta = { navController.navigate("ruta/${Combustible.GLP.name}") },
-                onGasolineraClick = abrirFicha,
-                onBack = volver
-            )
         }
     }
 }

@@ -1,5 +1,8 @@
 package com.example.gasolineras.ui.theme
 
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionScope
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -55,6 +58,9 @@ val LocalTemaOscuro = staticCompositionLocalOf { false }
 /** Alto contraste: superficies opacas en vez de cristal (ver SuperficieGlass). */
 val LocalAltoContraste = staticCompositionLocalOf { false }
 
+@OptIn(ExperimentalSharedTransitionApi::class)
+val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
+val LocalNavAnimatedVisibilityScope = staticCompositionLocalOf<AnimatedVisibilityScope?> { null }
 @Composable
 fun TemaGasolineras(
     modo: ModoTema = ModoTema.SISTEMA,

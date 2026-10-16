@@ -1,5 +1,6 @@
 package com.example.gasolineras.ui.detail
 
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -93,6 +94,8 @@ import com.example.gasolineras.ui.list.ItemGasolinera
 import com.example.gasolineras.ui.list.MediaProvincial
 import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
+import com.example.gasolineras.ui.theme.LocalNavAnimatedVisibilityScope
+import com.example.gasolineras.ui.theme.LocalSharedTransitionScope
 import com.example.gasolineras.ui.theme.coloresProvincia
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -129,10 +132,26 @@ fun DetalleScreen(
     val gasolinera = remember(gasolineraId, state.fecha) { viewModel.gasolineraPorId(gasolineraId) }
     val density = LocalDensity.current
     var altoBarra by remember { mutableStateOf(0.dp) }
+    val sharedScope = LocalSharedTransitionScope.current
+    val animScope = LocalNavAnimatedVisibilityScope.current
+    val motion = MaterialTheme.motionScheme
+    @OptIn(ExperimentalSharedTransitionApi::class)
+    val sharedDetailModifier = if (sharedScope != null && animScope != null) {
+        with(sharedScope) {
+            Modifier.sharedBounds(
+                sharedContentState = rememberSharedContentState(key = "card-$gasolineraId"),
+                animatedVisibilityScope = animScope,
+                boundsTransform = { _, _ -> motion.fastSpatialSpec() }
+            )
+        }
+    } else {
+        Modifier
+    }
 
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
+            .then(sharedDetailModifier)
             .background(MaterialTheme.colorScheme.surface)
     ) {
         val altoMapa = (maxHeight * 0.4f).coerceIn(ALTO_MAPA_MIN, ALTO_MAPA_MAX)
