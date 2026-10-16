@@ -1161,13 +1161,13 @@ internal fun GasolineraCard(
     ) {
         Row(
             modifier = Modifier
-                .padding(horizontal = 14.dp, vertical = 12.dp)
+                .padding(horizontal = 12.dp, vertical = 8.dp)
                 .clearAndSetSemantics { contentDescription = descripcion },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            LogoMarca(rotulo = g.rotulo)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            LogoMarca(rotulo = g.rotulo, size = 36.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     if (localidad.isNotBlank()) "$direccion · $localidad" else direccion,
@@ -1188,18 +1188,21 @@ internal fun GasolineraCard(
                         if (dotColor != null) Box(Modifier.size(6.dp).background(dotColor, CircleShape))
                         Text(apertura, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
-                }
-                if (ahorro != null) {
-                    Text(
-                        "${formatearDecimal(ahorro, 2)} € menos que la media",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = coloresPrecio.barato,
-                        maxLines = 1
-                    )
+                    // Va al final; si no cabe se recorta el ahorro (con elipsis), nunca la apertura.
+                    if (ahorro != null) {
+                        Text(
+                            "−${formatearDecimal(ahorro, 2)} €",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = coloresPrecio.barato,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                    }
                 }
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                PildoraPrecio(precio = item.precio, nivel = nivel)
+                PildoraPrecio(precio = item.precio, nivel = nivel, enLinea = true)
                 if (coste != null) {
                     Text("Llenar ${formatearEuros(coste)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }

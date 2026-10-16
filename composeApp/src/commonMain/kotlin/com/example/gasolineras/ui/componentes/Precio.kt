@@ -55,23 +55,45 @@ fun PildoraPrecio(
     precio: Double,
     nivel: NivelPrecio,
     modifier: Modifier = Modifier,
-    estilo: TextStyle = MaterialTheme.typography.titleMedium
+    estilo: TextStyle = MaterialTheme.typography.titleMedium,
+    // En linea: "1,659 \u20ac/L" en una sola fila (tarjeta de lista); si no, \u20ac/L debajo del precio.
+    enLinea: Boolean = false
 ) {
     val (fondo, texto) = coloresNivel(nivel)
     Surface(color = fondo, contentColor = texto, shape = MaterialTheme.shapes.small, modifier = modifier) {
-        Column(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                when (nivel) {
-                    NivelPrecio.BARATO -> Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.size(18.dp))
-                    NivelPrecio.CARO -> Icon(Icons.Filled.KeyboardArrowUp, null, Modifier.size(18.dp))
-                    NivelPrecio.NORMAL -> Unit
-                }
+        if (enLinea) {
+            Row(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                FlechaNivel(nivel)
                 Text(formatearDecimal(precio, 3), style = estilo, fontWeight = FontWeight.Black)
+                Text(
+                    "\u20ac/L",
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier = Modifier.padding(start = 2.dp, top = 2.dp)
+                )
             }
-            Text("\u20ac/L", style = MaterialTheme.typography.labelSmall)
+        } else {
+            Column(
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FlechaNivel(nivel)
+                    Text(formatearDecimal(precio, 3), style = estilo, fontWeight = FontWeight.Black)
+                }
+                Text("\u20ac/L", style = MaterialTheme.typography.labelSmall)
+            }
         }
+    }
+}
+
+@Composable
+private fun FlechaNivel(nivel: NivelPrecio) {
+    when (nivel) {
+        NivelPrecio.BARATO -> Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.size(18.dp))
+        NivelPrecio.CARO -> Icon(Icons.Filled.KeyboardArrowUp, null, Modifier.size(18.dp))
+        NivelPrecio.NORMAL -> Unit
     }
 }

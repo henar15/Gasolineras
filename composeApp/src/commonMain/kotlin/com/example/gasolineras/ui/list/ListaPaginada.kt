@@ -82,7 +82,7 @@ fun ListaPaginada(
             state = listState,
             modifier = modifier,
             contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Bloques de gasolineras con un anuncio nativo entre medias (tras la 5.a y luego cada 15).
             var desde = 0
