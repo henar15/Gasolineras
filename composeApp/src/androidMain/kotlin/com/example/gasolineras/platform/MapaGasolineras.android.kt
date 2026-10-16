@@ -53,6 +53,9 @@ import org.osmdroid.views.overlay.simplefastpoint.SimpleFastPointOverlayOptions
 import org.osmdroid.views.overlay.simplefastpoint.SimplePointTheme
 import org.osmdroid.views.overlay.simplefastpoint.StyledLabelledGeoPoint
 
+/** Ancho reservado a cada lado para los controles: FAB de 56 dp + 16 dp de margen + algo de aire. */
+private const val MARGEN_CONTROLES_DP = 88
+
 /** A partir de este zoom se ven los precios junto a los puntos (antes serian una sopa de numeros). */
 private const val ZOOM_ETIQUETAS = 12
 
@@ -191,6 +194,18 @@ actual fun MapaGasolineras(
         val libre = (h - sup - inf).coerceAtLeast(h / 4)
         return (h.toFloat() / libre).coerceIn(1f, 4f)
     }
+    /**
+     * Margen horizontal para los controles flotantes: el FAB y el botón de recentrar ocupan ~72 dp a
+     * la derecha y, sin esto, el encuadre dejaba la estación en el borde, debajo del FAB. Se reserva
+     * MARGEN_CONTROLES_DP a cada lado (simétrico: setMapCenterOffset solo desplaza en vertical, así
+     * que el centro horizontal no se puede correr). El tope evita alejar de más en pantallas estrechas.
+     */
+    fun escalaControles(): Float {
+        val w = mapView.width.takeIf { it > 0 } ?: return 1f
+        val margenPx = MARGEN_CONTROLES_DP * dp
+        val libre = (w - 2 * margenPx).coerceAtLeast(w / 4f)
+        return (w / libre).coerceAtMost(2.5f)
+    }
 
     LaunchedEffect(oscuro) {
         mapView.overlayManager.tilesOverlay.apply {
@@ -321,7 +336,7 @@ actual fun MapaGasolineras(
             val u = usuarioActual
             if (u != null) {
                 val box = BoundingBox.fromGeoPoints(listOf(ptEstacion, GeoPoint(u.first, u.second)))
-                    .ampliada(1.4f * escalaHueco(), 1.4f)
+                    .ampliada(1.4f * escalaHueco(), (1.4f * escalaControles()).coerceAtMost(2.5f))
                 mapView.zoomToBoundingBox(box, true, 0, 16.0, null)
             } else {
                 mapView.controller.animateTo(ptEstacion, 15.5, null)
@@ -364,7 +379,7 @@ actual fun MapaGasolineras(
                 mapView.controller.setZoom(14.0)
                 mapView.controller.setCenter(geo.single())
             } else {
-                mapView.zoomToBoundingBox(BoundingBox.fromGeoPoints(geo).ampliada(1.25f * escalaHueco(), 1.25f), false)
+                mapView.zoomToBoundingBox(BoundingBox.fromGeoPoints(geo).ampliada(1.25f * escalaHueco(), (1.25f * escalaControles()).coerceAtMost(2.5f)), false)
                 mapView.controller.setZoom(mapView.zoomLevelDouble.coerceAtMost(15.0))
             }
             mapView.invalidate()
@@ -404,6 +419,8 @@ actual fun MapaGasolineras(
     }
 
     // Sin recorte, la vista nativa pinta fuera de su hueco (por detras de la lista de la ruta).
+    // Atribucion abajo a la izquierda, justo sobre el borde del sheet (como Google Maps): arriba a la
+    // derecha chocaba con la pildora "Buscar en esta zona".
     Box(modifier.clipToBounds()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         Text(
@@ -412,7 +429,7 @@ actual fun MapaGasolineras(
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
-                .align(Alignment.TopEnd)
+                .align(Alignment.BottomStart)
                 .padding(contentPadding)
                 .padding(8.dp)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f), RoundedCornerShape(6.dp))

@@ -389,6 +389,7 @@ internal fun construirUiState(
         ambito = describirAlcance(d.alcance),
         precioBarato = precios.getOrNull(precios.size / 4),
         precioCaro = precios.getOrNull(precios.size * 3 / 4),
+        precioMinimo = precios.firstOrNull(),
         mediasProvinciales = medias
     )
 }

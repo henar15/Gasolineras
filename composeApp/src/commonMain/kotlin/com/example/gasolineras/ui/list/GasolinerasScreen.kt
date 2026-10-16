@@ -147,7 +147,7 @@ enum class Herramienta(val titulo: String) {
 
 /** Asa del sheet: 10 dp + 4 dp + 10 dp. */
 private val ALTO_ASA = 24.dp
-/** Fila de resumen ("23 gasolineras cerca · Más barata …"). */
+/** Alto mínimo de la fila de resumen ("23 gasolineras cerca · Desde …"); con fuente grande se mide y crece. */
 private val ALTO_RESUMEN = 72.dp
 
 @Composable
@@ -187,6 +187,9 @@ fun GasolinerasScreen(
     var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
     var altoCabecera by remember { mutableStateOf(140.dp) }
     var altoTarjetaSeleccion by remember { mutableStateOf(0.dp) }
+    // Alto medido de la cabecera del modo lista; nunca baja de ALTO_RESUMEN para no cambiar el peek
+    // con fuente normal. Se queda con el último valor al ocultarse (al volver se vuelve a medir).
+    var altoResumen by remember { mutableStateOf(ALTO_RESUMEN) }
     // Cada incremento pide al mapa centrarse en el usuario (sin saveable: no se repite al recrear).
     var peticionCentrar by remember { mutableIntStateOf(0) }
     // El encuadre de todos los puntos sale una vez al llegar los primeros; los filtros no reencuadran.
@@ -317,7 +320,7 @@ fun GasolinerasScreen(
     val mostrandoTarjeta = seleccionEnResultados && !verDetalleCompleto
     // Con una estación seleccionada el peek crece hasta su tarjeta (como Google Maps): nada recortado.
     val altoPeek = ALTO_ASA + insetNav +
-        if (mostrandoTarjeta && altoTarjetaSeleccion > 0.dp) altoTarjetaSeleccion else ALTO_RESUMEN
+        if (mostrandoTarjeta && altoTarjetaSeleccion > 0.dp) altoTarjetaSeleccion else altoResumen
 
     BoxWithConstraints(
         Modifier
@@ -495,6 +498,7 @@ fun GasolinerasScreen(
                     onLimpiarFiltros = viewModel::limpiarFiltros,
                     onReintentar = { viewModel.cargar(forzar = true) },
                     onAltoTarjeta = { altoTarjetaSeleccion = it },
+                    onAltoResumen = { altoResumen = maxOf(ALTO_RESUMEN, it) },
                     insetNav = insetNav
                 )
             }
@@ -671,6 +675,7 @@ private fun ContenidoSheetGasolineras(
     onLimpiarFiltros: () -> Unit,
     onReintentar: () -> Unit,
     onAltoTarjeta: (Dp) -> Unit,
+    onAltoResumen: (Dp) -> Unit,
     insetNav: Dp
 ) {
     val seleccionado = state.resultados.firstOrNull { it.gasolinera.id == seleccionadoId }
@@ -728,13 +733,20 @@ private fun ContenidoSheetGasolineras(
         // Modo Lista / Resumen General
         Column(Modifier.fillMaxSize()) {
             // Cabecera compacta del Sheet: resumen de la zona y selector de orden.
+            // Se mide solo esta fila (no la lista): con fuente grande el peek crece hasta que quepa.
+            // Su alto no depende del sheet, así que no hay bucle medida → anclajes → medida.
             Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged { onAltoResumen(with(density) { it.height.toDp() }) }
+                    .padding(horizontal = 16.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column(Modifier.weight(1f)) {
                     val ambito = when {
+                        // Con texto se busca en toda España y sin radio: no es "cerca" ni "en esta zona".
+                        state.filtros.busqueda.isNotBlank() -> AmbitoResumen.ESPANA
                         state.zona != null -> AmbitoResumen.ZONA
                         state.ubicacion is EstadoUbicacion.Disponible -> AmbitoResumen.CERCA
                         else -> AmbitoResumen.ESPANA
@@ -746,9 +758,10 @@ private fun ContenidoSheetGasolineras(
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    state.precioBarato?.let {
+                    // El mínimo real, no precioBarato (percentil 25, solo para colorear).
+                    state.precioMinimo?.let {
                         Text(
-                            "Más barata: ${formatearPrecio(it)}",
+                            "Desde ${formatearPrecio(it)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1

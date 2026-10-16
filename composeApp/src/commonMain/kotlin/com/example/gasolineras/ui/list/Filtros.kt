@@ -63,6 +63,8 @@ data class GasolinerasUiState(
     /** De donde salen los datos: "Avila", "Madrid y 3 mas", "toda Espana". */
     val ambito: String? = null,
     val precioCaro: Double? = null,
+    /** Precio más bajo entre los resultados (el que se anuncia en la cabecera; precioBarato es un percentil). */
+    val precioMinimo: Double? = null,
     val mediasProvinciales: Map<String, MediaProvincial> = emptyMap(),
     /** Centro elegido con "Buscar en esta zona"; null = alrededor del usuario. */
     val zona: PuntoGeo? = null

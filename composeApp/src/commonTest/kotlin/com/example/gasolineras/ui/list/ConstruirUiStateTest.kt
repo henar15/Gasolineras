@@ -5,6 +5,7 @@ import com.example.gasolineras.domain.model.Gasolinera
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 
 class ConstruirUiStateTest {
 
@@ -50,6 +51,28 @@ class ConstruirUiStateTest {
         val obsoletas = calcularDistancias(datos.gasolineras, otra)
         val estado = construirUiState(datos, Filtros(radioKm = 10), sol, obsoletas)
         assertEquals(2, estado.resultados.size)
+    }
+
+    @Test
+    fun precioMinimoEsElMenorDeLosResultados() {
+        // precioBarato es el percentil 25 (para colorear); la cabecera necesita el mínimo real.
+        val varias = Datos(
+            gasolineras = listOf(
+                gasolinera("a", 1.739, 0.01),
+                gasolinera("b", 1.659, 0.02),
+                gasolinera("c", 1.800, 0.03),
+                gasolinera("d", 1.750, 0.04),
+                gasolinera("e", 1.700, 0.05)
+            )
+        )
+        val estado = construirUiState(varias, Filtros(radioKm = null), sol)
+        assertEquals(1.659, estado.precioMinimo)
+    }
+
+    @Test
+    fun sinResultadosNoHayPrecioMinimo() {
+        val estado = construirUiState(Datos(gasolineras = emptyList()), Filtros(), sol)
+        assertNull(estado.precioMinimo)
     }
 
     @Test
