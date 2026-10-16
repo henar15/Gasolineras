@@ -5,6 +5,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -20,6 +21,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Place
@@ -46,6 +48,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -72,6 +75,14 @@ import com.example.gasolineras.ui.format.formatoTitulo
 import com.example.gasolineras.ui.list.EstadoUbicacion
 import com.example.gasolineras.ui.list.FilaCombustibles
 import kotlin.math.roundToInt
+import com.example.gasolineras.domain.util.EstadoApertura
+import com.example.gasolineras.domain.util.estadoApertura
+import com.example.gasolineras.domain.util.monogramaMarca
+import com.example.gasolineras.ui.format.textoApertura
+import com.example.gasolineras.ui.theme.LocalColoresPrecio
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 
 /** Se avisa si un tramo sin gasolineras se come mas de esto de la autonomia (margen de reserva). */
 private const val FRACCION_AUTONOMIA_SEGURA = 0.8
@@ -416,8 +427,33 @@ private fun nombre(e: GasolineraEnRuta): String {
 @Composable
 private fun FilaEnRuta(e: GasolineraEnRuta, nivel: NivelPrecio, seleccionada: Boolean, onClick: () -> Unit) {
     val g = e.gasolinera
-    val descripcion = "Kilómetro ${e.kmRuta.roundToInt()}, ${nombre(e)}, ${formatearPrecio(e.precio)}, " +
-        "a ${formatearDistancia(e.desvioKm)} de la ruta"
+    val rotulo = g.rotulo.ifBlank { "Gasolinera" }
+    val localidad = g.localidad.formatoTitulo()
+    val ahora = remember(g.id, g.horario) { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
+    val estadoAperturaActual = remember(g.id, g.horario) { estadoApertura(g.horario, ahora) }
+    val etiquetaApertura = estadoAperturaActual?.let { textoApertura(it) } ?: if (g.abre24h) "Abierta · 24 h" else null
+
+    val coloresPrecio = LocalColoresPrecio.current
+    val dotColor = when (estadoAperturaActual) {
+        EstadoApertura.Abierta24h -> coloresPrecio.barato
+        is EstadoApertura.Abierta -> {
+            val minActual = ahora.hour * 60 + ahora.minute
+            val diff = estadoAperturaActual.cierraMin - minActual
+            val minutosRestantes = if (diff <= 0) diff + 24 * 60 else diff
+            if (minutosRestantes in 1..60) Color(0xFFE65100) else coloresPrecio.barato
+        }
+        is EstadoApertura.Cerrada -> coloresPrecio.caro
+        null -> if (g.abre24h) coloresPrecio.barato else null
+    }
+
+    val descripcion = buildList {
+        add("Kilómetro ${e.kmRuta.roundToInt()}")
+        add(rotulo)
+        if (localidad.isNotBlank()) add(localidad)
+        add(formatearPrecio(e.precio))
+        add("a ${formatearDistancia(e.desvioKm)} de la ruta")
+        etiquetaApertura?.let(::add)
+    }.joinToString(", ")
     Card(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
@@ -437,27 +473,91 @@ private fun FilaEnRuta(e: GasolineraEnRuta, nivel: NivelPrecio, seleccionada: Bo
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Box(Modifier.width(52.dp), contentAlignment = Alignment.Center) {
-                Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("km", style = MaterialTheme.typography.labelSmall)
-                    Text("${e.kmRuta.roundToInt()}", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)
+            Surface(
+                modifier = Modifier.size(36.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = if (seleccionada) MaterialTheme.colorScheme.surface else MaterialTheme.colorScheme.primaryContainer,
+                contentColor = if (seleccionada) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = monogramaMarca(g.rotulo),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
             }
+
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    g.rotulo.ifBlank { "Gasolinera" },
+                    rotulo,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                Text(
-                    "${g.localidad.formatoTitulo()} · a ${formatearDistancia(e.desvioKm)} de la ruta",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
+                if (localidad.isNotBlank()) {
+                    Text(
+                        localidad,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                    modifier = Modifier.padding(top = 4.dp)
+                ) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.secondaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer
+                    ) {
+                        Text(
+                            text = "km ${e.kmRuta.roundToInt()}",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                        )
+                    }
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ) {
+                        Text(
+                            text = "+${formatearDistancia(e.desvioKm)} desvío",
+                            style = MaterialTheme.typography.labelSmall,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                        )
+                    }
+                    if (dotColor != null && etiquetaApertura != null) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .background(dotColor, CircleShape)
+                                )
+                                Text(
+                                    text = etiquetaApertura,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                }
             }
             PildoraPrecio(precio = e.precio, nivel = nivel)
         }
