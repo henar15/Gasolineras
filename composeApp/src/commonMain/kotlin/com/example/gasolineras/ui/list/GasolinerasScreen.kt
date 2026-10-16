@@ -5,6 +5,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.background
@@ -23,6 +24,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
@@ -54,6 +56,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Surface
@@ -64,6 +67,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -82,6 +86,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.data.local.Ajustes
@@ -104,6 +109,7 @@ import com.example.gasolineras.ui.componentes.BottomSheet3Anclajes
 import com.example.gasolineras.ui.componentes.MenuFabExpressive
 import com.example.gasolineras.ui.componentes.NivelPrecio
 import com.example.gasolineras.ui.componentes.PildoraPrecio
+import com.example.gasolineras.ui.componentes.ScrimMenu
 import com.example.gasolineras.ui.componentes.nivelPrecio
 import com.example.gasolineras.ui.componentes.rememberBottomSheet3AnclajesState
 import com.example.gasolineras.ui.componentes.rememberHaptica
@@ -127,6 +133,7 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
+import kotlin.math.roundToInt
 import kotlin.time.Clock
 
 enum class Herramienta(val titulo: String) {
@@ -211,6 +218,11 @@ fun GasolinerasScreen(
         } else {
             onGasolineraClick(id)
         }
+    }
+
+    fun recentrar() {
+        haptica.seleccion()
+        if (state.ubicacion !is EstadoUbicacion.Disponible) pedirUbicacion()
     }
 
     LaunchedEffect(Unit) {
@@ -366,19 +378,6 @@ fun GasolinerasScreen(
             }
         }
 
-        // 3. FAB Menú Expressive Expandible en la esquina inferior derecha
-        MenuFabExpressive(
-            expandido = menuFabExpandido,
-            onExpandidoChange = { menuFabExpandido = it },
-            onMiCoche = onMiCoche,
-            onEnRuta = onEnRuta,
-            onFavoritas = onFavoritas,
-            onAjustes = {
-                if (onAbrirAjustes != null) onAbrirAjustes() else mostrarAjustes = true
-            },
-            modifier = Modifier.align(Alignment.BottomEnd)
-        )
-
         // 4. BottomSheet de 3 Anclajes (Peek / 50% / 100%)
         BottomSheet3Anclajes(
             estado = sheetState,
@@ -434,6 +433,58 @@ fun GasolinerasScreen(
                         insetNav = insetNav
                     )
                 }
+            }
+        }
+
+        // 5. Scrim y controles flotantes: por ENCIMA del sheet y siguiendo su borde superior.
+        ScrimMenu(visible = menuFabExpandido, onCerrar = { menuFabExpandido = false })
+
+        val altoTotalPx = with(density) { altoTotal.toPx() }
+        // Por encima de HALF los controles se esconden (como el botón de ubicación en Google Maps).
+        val controlesVisibles by remember {
+            derivedStateOf {
+                val a = sheetState.anchors
+                a.size > 0 && !sheetState.offset.isNaN() &&
+                    sheetState.offset >= a.positionOf(AnclajeSheet.HALF) - 1f
+            }
+        }
+        AnimatedVisibility(
+            visible = controlesVisibles || menuFabExpandido,
+            enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.92f, animationSpec = motion.fastSpatialSpec()),
+            exit = fadeOut(motion.fastEffectsSpec()),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                // Se lee en fase de layout: seguir al sheet no recompone en cada frame.
+                .offset {
+                    val y = sheetState.offset
+                    if (y.isNaN()) IntOffset.Zero else IntOffset(0, (y - altoTotalPx).roundToInt())
+                }
+                .padding(end = 16.dp, bottom = 16.dp)
+        ) {
+            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                AnimatedVisibility(visible = !menuFabExpandido) {
+                    SmallFloatingActionButton(
+                        onClick = ::recentrar,
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ) {
+                        Icon(Iconos.MyLocation, contentDescription = "Centrar en mi ubicación")
+                    }
+                }
+                MenuFabExpressive(
+                    expandido = menuFabExpandido,
+                    onExpandidoChange = { abrir ->
+                        menuFabExpandido = abrir
+                        // Con el sheet en HALF el menú no cabe hacia arriba: se baja el sheet antes.
+                        if (abrir && sheetState.currentValue != AnclajeSheet.PEEK) {
+                            coroutineScope.launch { sheetState.animateTo(AnclajeSheet.PEEK) }
+                        }
+                    },
+                    onMiCoche = onMiCoche,
+                    onEnRuta = onEnRuta,
+                    onFavoritas = onFavoritas,
+                    onGlp = { onHerramienta(Herramienta.GLP) },
+                    onAjustes = { if (onAbrirAjustes != null) onAbrirAjustes() else mostrarAjustes = true }
+                )
             }
         }
 
