@@ -123,6 +123,7 @@ fun GasolinerasScreen(
     onAltoContrasteChange: (Boolean) -> Unit,
     onVehiculoChange: (Vehiculo) -> Unit,
     onGasolineraClick: (String) -> Unit,
+    onAbrirAjustes: (() -> Unit)? = null,
     onHerramienta: (Herramienta) -> Unit = {},
     onPrivacidadAnuncios: (() -> Unit)? = null
 ) {
@@ -263,7 +264,13 @@ fun GasolinerasScreen(
             },
             onActualizar = { viewModel.cargar(forzar = true) },
             onPedirUbicacion = ::pedirUbicacion,
-            onAbrirAjustes = { mostrarAjustes = true },
+            onAbrirAjustes = {
+                if (onAbrirAjustes != null) {
+                    onAbrirAjustes()
+                } else {
+                    mostrarAjustes = true
+                }
+            },
             onHerramienta = onHerramienta,
             modifier = Modifier
                 .align(Alignment.TopCenter)
@@ -396,7 +403,9 @@ private fun Cabecera(
                 IconButton(onClick = onActualizar, enabled = !state.actualizando && !state.cargando) {
                     Icon(Icons.Filled.Refresh, contentDescription = "Actualizar precios")
                 }
-                MenuHerramientas(onHerramienta = onHerramienta, onAbrirAjustes = onAbrirAjustes)
+                IconButton(onClick = onAbrirAjustes) {
+                    Icon(Icons.Filled.Settings, contentDescription = "Ajustes")
+                }
             }
 
             FilaCombustibles(

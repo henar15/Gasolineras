@@ -9,8 +9,16 @@ import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -24,13 +32,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.gasolineras.data.local.Ajustes
 import com.example.gasolineras.data.local.AjustesRepositorio
@@ -62,16 +74,21 @@ import com.example.gasolineras.ui.repostajes.RepostajesScreen
 import com.example.gasolineras.ui.ruta.RutaScreen
 import com.example.gasolineras.ui.ruta.RutaViewModel
 import com.example.gasolineras.ui.theme.Iconos
+import com.example.gasolineras.ui.theme.SuperficieGlass
 import com.example.gasolineras.ui.theme.TemaGasolineras
+import dev.chrisbanes.haze.rememberHazeState
 import kotlin.time.Clock
 
-private const val RUTA_PRINCIPAL = "principal"
-private const val RUTA_DETALLE = "detalle"
-private const val RUTA_RUTA = "ruta"
-private const val RUTA_GLP = "glp"
-private const val RUTA_REPOSTAJES = "repostajes"
-private const val RUTA_FAVORITAS = "favoritas"
+private enum class DestinoNav(val ruta: String, val etiqueta: String, val icono: ImageVector) {
+    EXPLORAR("explorar", "Explorar", Iconos.Surtidor),
+    RUTA("ruta", "Ruta", Iconos.Directions),
+    COCHE("coche", "Mi Coche", Iconos.DirectionsCar),
+    FAVORITAS("favoritas", "Favoritas", Icons.Filled.Favorite)
+}
 
+private const val RUTA_DETALLE = "detalle"
+private const val RUTA_RUTA_PARAMETRIZADA = "ruta/{combustible}"
+private const val RUTA_GLP = "glp"
 /** A partir de este ancho caben lista y detalle a la vez (tablet, plegable abierto, horizontal). */
 private val ANCHO_DOS_PANELES = 840.dp
 private val ANCHO_DOS_PANELES_HORIZONTAL = 600.dp
@@ -106,7 +123,7 @@ fun App(
 ) {
     val ajustesViewModel = viewModel { AjustesViewModel(AjustesRepositorio(ajustesDir)) }
     val ajustes by ajustesViewModel.ajustes.collectAsStateWithLifecycle()
-
+    var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
     TemaGasolineras(modo = ajustes.modoTema, altoContraste = ajustes.altoContraste) {
         val deps = remember { Dependencias(cacheDir, ajustesDir) }
         // Un unico ViewModel compartido por lista y detalle (mismos datos, filtros y ubicacion).
@@ -124,8 +141,36 @@ fun App(
         }
 
         val navController = rememberNavController()
+        val navBackStackEntry by navController.currentBackStackEntryAsState()
+        val rutaActual = navBackStackEntry?.destination?.route.orEmpty()
+        val destinoActual = DestinoNav.entries.firstOrNull { d ->
+            rutaActual == d.ruta || (d == DestinoNav.RUTA && rutaActual.startsWith("ruta"))
+        }?.ruta ?: DestinoNav.EXPLORAR.ruta
+
         LaunchedEffect(peticionFavoritas) {
-            if (peticionFavoritas > 0) navController.navigate(RUTA_FAVORITAS) { launchSingleTop = true }
+            if (peticionFavoritas > 0) {
+                navController.navigate(DestinoNav.FAVORITAS.ruta) {
+                    popUpTo(navController.graph.findStartDestination().id) {
+                        saveState = true
+                    }
+                    launchSingleTop = true
+                    restoreState = true
+                }
+            }
+        }
+
+        val navegarDestino: (String) -> Unit = { ruta ->
+            navController.navigate(ruta) {
+                popUpTo(navController.graph.findStartDestination().id) {
+                    saveState = true
+                }
+                launchSingleTop = true
+                restoreState = true
+            }
+        }
+
+        val mostrarBarraInferior = DestinoNav.entries.any { d ->
+            rutaActual == d.ruta || (d == DestinoNav.RUTA && rutaActual.startsWith("ruta"))
         }
 
         // Surface raiz: fija onSurface como color de contenido (sin el, el texto suelto sale negro en oscuro).
@@ -133,8 +178,90 @@ fun App(
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val dosPaneles = maxWidth >= ANCHO_DOS_PANELES ||
                     (maxWidth >= ANCHO_DOS_PANELES_HORIZONTAL && maxWidth > maxHeight)
-                Navegacion(navController, deps, viewModel, ajustes, ajustesViewModel, dosPaneles)
+                Scaffold(
+                    bottomBar = {
+                        if (mostrarBarraInferior && !dosPaneles) {
+                            BarraNavegacionApp(
+                                destinoActual = destinoActual,
+                                onNavegar = navegarDestino
+                            )
+                        }
+                    }
+                ) { padding ->
+                    Navegacion(
+                        navController = navController,
+                        deps = deps,
+                        viewModel = viewModel,
+                        ajustes = ajustes,
+                        ajustesViewModel = ajustesViewModel,
+                        dosPaneles = dosPaneles,
+                        destinoActual = destinoActual,
+                        onNavegar = navegarDestino,
+                        onAbrirAjustes = { mostrarAjustes = true },
+                        modifier = Modifier.padding(padding)
+                    )
+                }
             }
+        }
+
+        if (mostrarAjustes) {
+            AjustesSheet(
+                ajustes = ajustes,
+                onModoTemaChange = ajustesViewModel::onModoTemaChange,
+                onAltoContrasteChange = ajustesViewModel::onAltoContrasteChange,
+                onVehiculoChange = ajustesViewModel::onVehiculoChange,
+                onCerrar = { mostrarAjustes = false },
+                onPrivacidadAnuncios = rememberPrivacidadAnuncios()
+            )
+        }
+    }
+}
+
+@Composable
+private fun BarraNavegacionApp(
+    destinoActual: String,
+    onNavegar: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hazeState = rememberHazeState()
+    SuperficieGlass(
+        state = hazeState,
+        shape = MaterialTheme.shapes.extraLarge,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp)
+    ) {
+        NavigationBar(
+            containerColor = Color.Transparent,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            DestinoNav.entries.forEach { d ->
+                NavigationBarItem(
+                    selected = destinoActual == d.ruta,
+                    onClick = { onNavegar(d.ruta) },
+                    icon = { Icon(d.icono, contentDescription = d.etiqueta) },
+                    label = { Text(d.etiqueta) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun RailNavegacionApp(
+    destinoActual: String,
+    onNavegar: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    NavigationRail(
+        containerColor = Color.Transparent,
+        modifier = modifier
+    ) {
+        DestinoNav.entries.forEach { d ->
+            NavigationRailItem(
+                selected = destinoActual == d.ruta,
+                onClick = { onNavegar(d.ruta) },
+                icon = { Icon(d.icono, contentDescription = d.etiqueta) },
+                label = { Text(d.etiqueta) }
+            )
         }
     }
 }
@@ -146,28 +273,34 @@ private fun Navegacion(
     viewModel: GasolinerasViewModel,
     ajustes: Ajustes,
     ajustesViewModel: AjustesViewModel,
-    dosPaneles: Boolean
+    dosPaneles: Boolean,
+    destinoActual: String,
+    onNavegar: (String) -> Unit,
+    onAbrirAjustes: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val abrirFicha: (String) -> Unit = { id -> navController.navigate("$RUTA_DETALLE/$id") }
     val volver: () -> Unit = { navController.popBackStack() }
     val abrirHerramienta: (Herramienta) -> Unit = { h ->
-        navController.navigate(
-            when (h) {
-                Herramienta.RUTA -> "$RUTA_RUTA/${state.filtros.combustible.name}"
-                Herramienta.GLP -> RUTA_GLP
-                Herramienta.REPOSTAJES -> RUTA_REPOSTAJES
-                Herramienta.FAVORITAS -> RUTA_FAVORITAS
-            }
-        )
+        when (h) {
+            Herramienta.RUTA -> navController.navigate("ruta/${state.filtros.combustible.name}")
+            Herramienta.GLP -> navController.navigate(RUTA_GLP)
+            Herramienta.REPOSTAJES -> navController.navigate(DestinoNav.COCHE.ruta)
+            Herramienta.FAVORITAS -> navController.navigate(DestinoNav.FAVORITAS.ruta)
+        }
     }
 
-    NavHost(navController = navController, startDestination = RUTA_PRINCIPAL) {
-        composable(RUTA_PRINCIPAL) {
+    NavHost(
+        navController = navController,
+        startDestination = DestinoNav.EXPLORAR.ruta,
+        modifier = modifier
+    ) {
+        composable(DestinoNav.EXPLORAR.ruta) {
             if (dosPaneles) {
-                DosPaneles(viewModel, deps, ajustes, ajustesViewModel, abrirHerramienta)
+                DosPaneles(viewModel, deps, ajustes, ajustesViewModel, destinoActual, onNavegar, onAbrirAjustes, abrirHerramienta)
             } else {
-                Lista(viewModel, ajustes, ajustesViewModel, abrirFicha, abrirHerramienta)
+                Lista(viewModel, ajustes, ajustesViewModel, abrirFicha, onAbrirAjustes, abrirHerramienta)
             }
         }
         composable("$RUTA_DETALLE/{id}") { entrada ->
@@ -180,7 +313,7 @@ private fun Navegacion(
                 onGasolineraClick = abrirFicha
             )
         }
-        composable("$RUTA_RUTA/{combustible}") { entrada ->
+        composable(RUTA_RUTA_PARAMETRIZADA) { entrada ->
             val inicial = Combustible.entries.firstOrNull { it.name == entrada.arguments?.getString("combustible") }
                 ?: state.filtros.combustible
             val rutaViewModel = viewModel { RutaViewModel(deps.repository, deps.rutas, inicial) }
@@ -192,11 +325,33 @@ private fun Navegacion(
                 onBack = volver
             )
         }
+        composable(DestinoNav.RUTA.ruta) {
+            val rutaViewModel = viewModel { RutaViewModel(deps.repository, deps.rutas, state.filtros.combustible) }
+            RutaScreen(
+                viewModel = rutaViewModel,
+                ubicacion = state.ubicacion,
+                vehiculo = ajustes.vehiculo,
+                onGasolineraClick = abrirFicha,
+                onBack = volver
+            )
+        }
+        composable(DestinoNav.COCHE.ruta) {
+            RepostajesScreen(repositorio = deps.repostajes, vehiculo = ajustes.vehiculo, onBack = volver)
+        }
+        composable(DestinoNav.FAVORITAS.ruta) {
+            val favoritasViewModel = viewModel { FavoritasViewModel(deps.repository, deps.favoritas) }
+            FavoritasScreen(
+                viewModel = favoritasViewModel,
+                favoritas = deps.favoritas,
+                alertas = rememberControlAlertas(),
+                onGasolineraClick = abrirFicha,
+                onBack = volver
+            )
+        }
         composable(RUTA_GLP) {
             val glpViewModel = viewModel { GlpViewModel(deps.repository) }
             val repostajes by deps.repostajes.items.collectAsStateWithLifecycle()
             val ubicacionService = rememberUbicacionService()
-            var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
             GlpScreen(
                 viewModel = glpViewModel,
                 ubicacion = state.ubicacion,
@@ -206,34 +361,12 @@ private fun Navegacion(
                     viewModel.onUbicacionSolicitada()
                     ubicacionService.solicitar(viewModel::onUbicacionResultado)
                 },
-                onEditarCoche = { mostrarAjustes = true },
+                onEditarCoche = onAbrirAjustes,
                 onActivarBifuel = {
                     ajustesViewModel.onVehiculoChange(ajustes.vehiculo.copy(bifuelGlp = true))
-                    mostrarAjustes = true
+                    onAbrirAjustes()
                 },
-                onPlanificarRuta = { navController.navigate("$RUTA_RUTA/${Combustible.GLP.name}") },
-                onGasolineraClick = abrirFicha,
-                onBack = volver
-            )
-            if (mostrarAjustes) {
-                AjustesSheet(
-                    ajustes = ajustes,
-                    onModoTemaChange = ajustesViewModel::onModoTemaChange,
-                    onAltoContrasteChange = ajustesViewModel::onAltoContrasteChange,
-                    onVehiculoChange = ajustesViewModel::onVehiculoChange,
-                    onCerrar = { mostrarAjustes = false }
-                )
-            }
-        }
-        composable(RUTA_REPOSTAJES) {
-            RepostajesScreen(repositorio = deps.repostajes, vehiculo = ajustes.vehiculo, onBack = volver)
-        }
-        composable(RUTA_FAVORITAS) {
-            val favoritasViewModel = viewModel { FavoritasViewModel(deps.repository, deps.favoritas) }
-            FavoritasScreen(
-                viewModel = favoritasViewModel,
-                favoritas = deps.favoritas,
-                alertas = rememberControlAlertas(),
+                onPlanificarRuta = { navController.navigate("ruta/${Combustible.GLP.name}") },
                 onGasolineraClick = abrirFicha,
                 onBack = volver
             )
@@ -248,12 +381,20 @@ private fun DosPaneles(
     deps: Dependencias,
     ajustes: Ajustes,
     ajustesViewModel: AjustesViewModel,
+    destinoActual: String,
+    onNavegar: (String) -> Unit,
+    onAbrirAjustes: () -> Unit,
     onHerramienta: (Herramienta) -> Unit
 ) {
     var seleccion by rememberSaveable { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxSize()) {
+        RailNavegacionApp(
+            destinoActual = destinoActual,
+            onNavegar = onNavegar
+        )
+        VerticalDivider()
         Box(Modifier.weight(0.45f).fillMaxHeight()) {
-            Lista(viewModel, ajustes, ajustesViewModel, { seleccion = it }, onHerramienta)
+            Lista(viewModel, ajustes, ajustesViewModel, { seleccion = it }, onAbrirAjustes, onHerramienta)
         }
         VerticalDivider()
         Box(Modifier.weight(0.55f).fillMaxHeight()) {
@@ -297,6 +438,7 @@ private fun Lista(
     ajustes: Ajustes,
     ajustesViewModel: AjustesViewModel,
     onGasolineraClick: (String) -> Unit,
+    onAbrirAjustes: () -> Unit,
     onHerramienta: (Herramienta) -> Unit
 ) {
     GasolinerasScreen(
@@ -306,6 +448,7 @@ private fun Lista(
         onAltoContrasteChange = ajustesViewModel::onAltoContrasteChange,
         onVehiculoChange = ajustesViewModel::onVehiculoChange,
         onGasolineraClick = onGasolineraClick,
+        onAbrirAjustes = onAbrirAjustes,
         onHerramienta = onHerramienta,
         onPrivacidadAnuncios = rememberPrivacidadAnuncios()
     )
