@@ -1,7 +1,7 @@
 package com.example.gasolineras.domain.util
 
 /** Lo que cuesta llenar un depósito de [litros] vacío; null si no hay depósito configurado. */
-fun costeLlenado(precio: Double, litros: Int): Double? = if (litros <= 0) null else precio * litros
+fun costeDeposito(precio: Double, litros: Int): Double? = if (litros <= 0) null else precio * litros
 
 /** Umbral para que el ahorro frente a la media se note (por debajo es ruido de redondeo). */
 const val AHORRO_MINIMO_VISIBLE = 0.03

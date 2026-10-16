@@ -6,13 +6,13 @@ import kotlin.test.assertNull
 
 class LlenadoTest {
     @Test
-    fun costeLlenadoMultiplicaPrecioPorLitros() {
-        assertEquals(82.95, costeLlenado(precio = 1.659, litros = 50)!!, 0.001)
+    fun costeDepositoMultiplicaPrecioPorLitros() {
+        assertEquals(82.95, costeDeposito(precio = 1.659, litros = 50)!!, 0.001)
     }
 
     @Test
     fun sinDepositoNoHayCoste() {
-        assertNull(costeLlenado(precio = 1.659, litros = 0))
+        assertNull(costeDeposito(precio = 1.659, litros = 0))
     }
 
     @Test
