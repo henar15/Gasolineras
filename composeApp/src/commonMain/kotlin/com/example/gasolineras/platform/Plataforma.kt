@@ -59,11 +59,19 @@ data class PuntoMapa(
 )
 
 /**
+ * Pide mover la cámara: [punto] null = a la posición del usuario. Cada [id] distinto se atiende una
+ * vez. [encuadrarPuntos] = encuadrar todos los puntos actuales (resultados de una búsqueda); manda
+ * sobre [punto].
+ */
+data class PeticionCamara(val id: Int, val punto: PuntoGeo? = null, val encuadrarPuntos: Boolean = false)
+
+/**
  * @param ruta vacia si no hay ruta que pintar.
  * @param claveEncuadre cuando cambia, el mapa encuadra todos los puntos (o la ruta). La pantalla
  *   solo la cambia al llegar los primeros datos; filtros y búsqueda NO reencuadran.
  * @param onCamaraMovidaPorUsuario centro de la cámara tras un gesto del usuario (no tras un encuadre).
- * @param peticionCentrarUsuario cada incremento centra la cámara en [usuario].
+ * @param peticionCamara mueve la cámara una vez por cada [PeticionCamara.id] nuevo: al usuario, a
+ *   un punto o encuadrando los puntos. null = ninguna (la ruta no la usa).
  */
 @Composable
 expect fun MapaGasolineras(
@@ -76,7 +84,7 @@ expect fun MapaGasolineras(
     /** Zona tapada por la interfaz de encima (la atribucion del mapa se coloca dentro). */
     contentPadding: PaddingValues = PaddingValues(),
     onCamaraMovidaPorUsuario: (PuntoGeo) -> Unit = {},
-    peticionCentrarUsuario: Int = 0,
+    peticionCamara: PeticionCamara? = null,
     modifier: Modifier = Modifier
 )
 

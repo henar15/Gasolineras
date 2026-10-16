@@ -2,6 +2,8 @@ package com.example.gasolineras.ui.list
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
@@ -14,6 +16,10 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.animateTo
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,6 +36,7 @@ import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
@@ -43,6 +50,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Badge
@@ -55,6 +63,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FloatingActionButtonDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
@@ -85,6 +94,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -104,6 +117,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.data.local.Ajustes
+import com.example.gasolineras.data.remote.Lugar
 import com.example.gasolineras.data.local.FavoritasRepositorio
 import com.example.gasolineras.data.local.ModoTema
 import com.example.gasolineras.data.repository.HistoricoRepository
@@ -116,6 +130,7 @@ import com.example.gasolineras.domain.util.costeDeposito
 import com.example.gasolineras.domain.util.estadoApertura
 import com.example.gasolineras.platform.ManejarAtras
 import com.example.gasolineras.platform.MapaGasolineras
+import com.example.gasolineras.platform.PeticionCamara
 import com.example.gasolineras.platform.PuntoMapa
 import com.example.gasolineras.platform.rememberNavegador
 import com.example.gasolineras.platform.rememberUbicacionService
@@ -151,7 +166,9 @@ import com.example.gasolineras.ui.theme.LocalSharedTransitionScope
 import com.example.gasolineras.ui.theme.LocalTemaOscuro
 import com.example.gasolineras.ui.theme.alfaVidrio
 import com.example.gasolineras.ui.theme.vidrioFlotante
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -192,6 +209,11 @@ fun GasolinerasScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val busqueda by viewModel.busqueda.collectAsStateWithLifecycle()
+    val sugerencias by viewModel.sugerencias.collectAsStateWithLifecycle()
+    val focusManager = LocalFocusManager.current
+    var buscadorConFoco by remember { mutableStateOf(false) }
+    // Sustituye a los chips mientras se escribe; se cierra con el texto vacío o sin foco.
+    val panelAbierto = buscadorConFoco && busqueda.trim().length >= MIN_CARACTERES_SUGERENCIA
     val ubicacionService = rememberUbicacionService()
     val haptica = rememberHaptica()
     val snackbar = remember { SnackbarHostState() }
@@ -205,13 +227,20 @@ fun GasolinerasScreen(
     var menuFabExpandido by remember { mutableStateOf(false) }
     var mostrarFiltros by rememberSaveable { mutableStateOf(false) }
     var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
-    var altoCabecera by remember { mutableStateOf(140.dp) }
+    // Buscador y chips se miden por separado (no su contenedor): el panel de sugerencias ocupa el
+    // sitio de los chips, pero ni su tamaño ni su animación deben mover el mapa ni los anclajes.
+    var altoBuscador by remember { mutableStateOf(56.dp) }
+    var altoChips by remember { mutableStateOf(76.dp) }
+    val altoCabecera = altoBuscador + 8.dp + altoChips
     var altoTarjetaSeleccion by remember { mutableStateOf(0.dp) }
     // Alto medido de la cabecera del modo lista; nunca baja de ALTO_RESUMEN para no cambiar el peek
     // con fuente normal. Se queda con el último valor al ocultarse (al volver se vuelve a medir).
     var altoResumen by remember { mutableStateOf(ALTO_RESUMEN) }
-    // Cada incremento pide al mapa centrarse en el usuario (sin saveable: no se repite al recrear).
-    var peticionCentrar by remember { mutableIntStateOf(0) }
+    // Cada id nuevo mueve la cámara una vez (sin saveable: no se repite al recrear).
+    var peticionCamara by remember { mutableStateOf<PeticionCamara?>(null) }
+    fun pedirCamara(punto: PuntoGeo? = null, encuadrarPuntos: Boolean = false) {
+        peticionCamara = PeticionCamara((peticionCamara?.id ?: 0) + 1, punto, encuadrarPuntos)
+    }
     // El encuadre de todos los puntos sale una vez al llegar los primeros; los filtros no reencuadran.
     var encuadreInicialHecho by rememberSaveable { mutableStateOf(false) }
     // Centro de la cámara tras un gesto, si está lo bastante lejos del centro de búsqueda actual.
@@ -246,8 +275,9 @@ fun GasolinerasScreen(
     }
 
     // Gestión escalonada de atrás estilo Google Maps
-    ManejarAtras(activo = menuFabExpandido || verDetalleCompleto || sheetState.currentValue != AnclajeSheet.PEEK || seleccionMapa != null) {
+    ManejarAtras(activo = panelAbierto || menuFabExpandido || verDetalleCompleto || sheetState.currentValue != AnclajeSheet.PEEK || seleccionMapa != null) {
         when {
+            panelAbierto -> focusManager.clearFocus()
             menuFabExpandido -> cerrarMenu(restaurar = true)
             verDetalleCompleto -> verDetalleCompleto = false
             sheetState.currentValue == AnclajeSheet.EXPANDED -> coroutineScope.launch { sheetState.animateTo(AnclajeSheet.HALF) }
@@ -280,7 +310,46 @@ fun GasolinerasScreen(
         haptica.seleccion()
         zonaPendiente = null
         if (state.zona != null) viewModel.onVolverAMiUbicacion()
-        if (state.ubicacion is EstadoUbicacion.Disponible) peticionCentrar++ else pedirUbicacion()
+        if (state.ubicacion is EstadoUbicacion.Disponible) pedirCamara() else pedirUbicacion()
+    }
+
+    /** Las tres sugerencias cierran el teclado y suenan igual; cada una hace lo suyo después. */
+    fun elegirSugerencia(accion: () -> Unit) {
+        haptica.seleccion()
+        focusManager.clearFocus()
+        accion()
+    }
+
+    fun elegirLugar(lugar: Lugar) = elegirSugerencia {
+        // Como "Buscar en esta zona": la zona cambia y lo que hubiera seleccionado deja de valer.
+        zonaPendiente = null
+        seleccionMapa = null
+        verDetalleCompleto = false
+        viewModel.onSugerenciaLugar(lugar)
+        pedirCamara(punto = lugar.punto)
+    }
+
+    /**
+     * "Buscar" del teclado: el filtro de texto ya está aplicado; aquí además se encuadran los
+     * resultados. Se espera a que el estado refleje este texto (debounce y recarga de toda España)
+     * para no encuadrar ni avisar con los resultados de la búsqueda anterior.
+     */
+    fun buscarConTeclado() {
+        focusManager.clearFocus()
+        val texto = busqueda.trim()
+        if (texto.isEmpty()) return
+        coroutineScope.launch {
+            val listo = withTimeoutOrNull(2_000) {
+                viewModel.uiState.first { it.filtros.busqueda.trim() == texto && !it.cargando }
+            } ?: viewModel.uiState.value
+            if (listo.resultados.isNotEmpty()) {
+                haptica.confirmar()
+                pedirCamara(encuadrarPuntos = true)
+            } else {
+                haptica.error()
+                snackbar.showSnackbar("Sin resultados para «$texto»")
+            }
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -380,7 +449,7 @@ fun GasolinerasScreen(
             onCamaraMovidaPorUsuario = { camara ->
                 zonaPendiente = camara.takeIf { esZonaNueva(centroEfectivo(state.ubicacion, state.zona), it) }
             },
-            peticionCentrarUsuario = peticionCentrar,
+            peticionCamara = peticionCamara,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -401,14 +470,22 @@ fun GasolinerasScreen(
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
+                // Con el panel abierto, por encima del sheet; si no, el scrim del menú debe taparla.
+                .zIndex(if (panelAbierto) 1f else 0f)
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            // Solo se miden buscador y chips: el indicador animado cambiaría el alto (y los anclajes) cada frame.
-            Column(Modifier.onSizeChanged { altoCabecera = with(density) { it.height.toDp() } }) {
+            // Solo se miden buscador y chips: el indicador animado o el panel cambiarían el alto (y los
+            // anclajes) cada frame.
+            Column {
                 // Vidrio sobre el mapa: el contenido hereda onSurface (Surface lo hacia antes).
                 CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                Box(Modifier.fillMaxWidth().vidrioFlotante(CircleShape)) {
+                Box(
+                    Modifier
+                        .fillMaxWidth()
+                        .onSizeChanged { altoBuscador = with(density) { it.height.toDp() } }
+                        .vidrioFlotante(CircleShape)
+                ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
@@ -431,13 +508,17 @@ fun GasolinerasScreen(
                                 )
                             },
                             singleLine = true,
+                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                            keyboardActions = KeyboardActions(onSearch = { buscarConTeclado() }),
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent,
                                 unfocusedContainerColor = Color.Transparent,
                                 focusedIndicatorColor = Color.Transparent,
                                 unfocusedIndicatorColor = Color.Transparent
                             ),
-                            modifier = Modifier.weight(1f)
+                            modifier = Modifier
+                                .weight(1f)
+                                .onFocusChanged { buscadorConFoco = it.isFocused }
                         )
                         if (busqueda.isNotEmpty()) {
                             IconButton(onClick = { viewModel.onBusquedaChange("") }) {
@@ -459,16 +540,38 @@ fun GasolinerasScreen(
 
                 Spacer(Modifier.height(8.dp))
 
-                FilaCombustibles(
-                    seleccionado = state.filtros.combustible,
-                    onChange = {
-                        haptica.seleccion()
-                        viewModel.onCombustibleChange(it)
+                // Abrir el panel no lleva háptica: lo provoca el teclado.
+                AnimatedContent(
+                    targetState = panelAbierto,
+                    transitionSpec = {
+                        fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) using
+                            // Sin recorte: la sombra del vidrio sale del contenedor.
+                            SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() }
                     }
-                )
+                ) { abierto ->
+                    if (abierto) {
+                        PanelSugerencias(
+                            sugerencias = sugerencias,
+                            onMarca = { m -> elegirSugerencia { viewModel.onSugerenciaMarca(m) } },
+                            onGasolinera = { id -> elegirSugerencia { abrirFicha(id) } },
+                            onLugar = ::elegirLugar
+                        )
+                    } else {
+                        Box(Modifier.onSizeChanged { altoChips = with(density) { it.height.toDp() } }) {
+                            FilaCombustibles(
+                                seleccionado = state.filtros.combustible,
+                                onChange = {
+                                    haptica.seleccion()
+                                    viewModel.onCombustibleChange(it)
+                                }
+                            )
+                        }
+                    }
+                }
             }
 
-            AnimatedVisibility(visible = state.actualizando) {
+            // Con el panel abierto caería bajo él, encima del sheet.
+            AnimatedVisibility(visible = state.actualizando && !panelAbierto) {
                 LinearWavyProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -479,7 +582,7 @@ fun GasolinerasScreen(
 
         // 3. "Buscar en esta zona": fuera de la cabecera medida para no alterar altoCabecera.
         AnimatedVisibility(
-            visible = zonaPendiente != null,
+            visible = zonaPendiente != null && !panelAbierto,
             enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.92f, animationSpec = motion.fastSpatialSpec()),
             exit = fadeOut(motion.fastEffectsSpec()),
             modifier = Modifier
@@ -874,6 +977,140 @@ private fun SelectorOrden(orden: Orden, onOrdenChange: (Orden) -> Unit) {
                     }
                 )
             }
+        }
+    }
+}
+
+// --------------------------------------------------------------- sugerencias
+
+/** Ocupa el sitio de los chips mientras se escribe: marcas, gasolineras cargadas y lugares (Photon). */
+@Composable
+private fun PanelSugerencias(
+    sugerencias: Sugerencias,
+    onMarca: (String) -> Unit,
+    onGasolinera: (String) -> Unit,
+    onLugar: (Lugar) -> Unit
+) {
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .vidrioFlotante(MaterialTheme.shapes.large)
+            // Los lugares llegan después: el panel crece sin salto (es corto, no pesa).
+            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
+            .heightIn(max = 360.dp)
+            .verticalScroll(rememberScrollState())
+            .padding(vertical = 4.dp)
+    ) {
+        val hayMarcas = sugerencias.marcas.isNotEmpty()
+        val hayGasolineras = sugerencias.gasolineras.isNotEmpty()
+        val hayLugares = sugerencias.lugares.isNotEmpty() || sugerencias.buscandoLugares
+        if (hayMarcas) {
+            sugerencias.marcas.forEach { marca ->
+                FilaPanel(onClick = { onMarca(marca) }, inicio = {
+                    Icon(Iconos.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }) {
+                    Text("Solo ${marca.formatoTitulo()}", style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+        if (hayGasolineras) {
+            if (hayMarcas) SeparadorPanel()
+            sugerencias.gasolineras.forEach { item ->
+                val g = item.gasolinera
+                FilaPanel(
+                    onClick = { onGasolinera(g.id) },
+                    inicio = { LogoMarca(g.rotulo, size = 28.dp) },
+                    fin = {
+                        Text(
+                            formatearPrecio(item.precio),
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                ) {
+                    Text(
+                        g.rotulo.formatoTitulo(),
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        g.localidad.formatoTitulo(),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+        }
+        if (hayLugares) {
+            if (hayMarcas || hayGasolineras) SeparadorPanel()
+            if (sugerencias.buscandoLugares) {
+                LinearWavyProgressIndicator(
+                    Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                )
+            }
+            sugerencias.lugares.forEach { lugar ->
+                FilaPanel(onClick = { onLugar(lugar) }, inicio = {
+                    Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                }) {
+                    Text(
+                        lugar.nombre,
+                        style = MaterialTheme.typography.bodyLarge,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    if (lugar.detalle.isNotBlank()) {
+                        Text(
+                            lugar.detalle,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
+                }
+            }
+        }
+        if (sugerencias.vacia) {
+            Text(
+                "Sin sugerencias. Pulsa buscar para filtrar por este texto.",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+            )
+        }
+    }
+}
+
+@Composable
+private fun SeparadorPanel() {
+    HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), thickness = 0.5.dp)
+}
+
+@Composable
+private fun FilaPanel(
+    onClick: () -> Unit,
+    inicio: @Composable () -> Unit,
+    fin: (@Composable () -> Unit)? = null,
+    contenido: @Composable () -> Unit
+) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { inicio() }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) { contenido() }
+        if (fin != null) {
+            Spacer(Modifier.width(8.dp))
+            fin()
         }
     }
 }

@@ -132,7 +132,7 @@ fun App(
     TemaGasolineras(modo = ajustes.modoTema, altoContraste = ajustes.altoContraste) {
         val deps = remember { Dependencias(cacheDir, ajustesDir) }
         // Un unico ViewModel compartido por lista y detalle (mismos datos, filtros y ubicacion).
-        val viewModel = viewModel { GasolinerasViewModel(deps.repository) }
+        val viewModel = viewModel { GasolinerasViewModel(deps.repository, deps.rutas::buscarLugares) }
         // El coche vive en Ajustes; la lista lo necesita para el orden "Equilibrada".
         LaunchedEffect(ajustes.vehiculo) { viewModel.onVehiculoChange(ajustes.vehiculo) }
 

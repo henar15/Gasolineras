@@ -2,6 +2,7 @@ package com.example.gasolineras.ui.list
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.gasolineras.data.remote.Lugar
 import com.example.gasolineras.data.repository.Alcance
 import com.example.gasolineras.data.repository.GasolineraRepository
 import com.example.gasolineras.domain.model.Combustible
@@ -13,10 +14,14 @@ import com.example.gasolineras.domain.util.distanciaKm
 import com.example.gasolineras.domain.util.estaEnEspana
 import com.example.gasolineras.domain.util.nombreProvincia
 import com.example.gasolineras.domain.util.provinciasEnRadio
+import com.example.gasolineras.domain.util.sinTildes
 import com.example.gasolineras.platform.UbicacionResultado
 import com.example.gasolineras.ui.format.formatoTitulo
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -29,6 +34,7 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -51,12 +57,19 @@ internal class Distancias(val posicion: EstadoUbicacion.Disponible?, val km: Dou
 /** Si una nueva lectura de GPS esta a menos de esto de la anterior, no se reordena la lista. */
 private const val UMBRAL_MOVIMIENTO_KM = 0.3
 
+/** Espera antes de preguntar a Photon: servidor publico, sin una peticion por tecla. */
+private const val ESPERA_LUGARES_MS = 350L
+
+private data class LugaresBuscados(val lugares: List<Lugar> = emptyList(), val buscando: Boolean = false)
+
 /** Espera tras la ultima tecla antes de filtrar 12.000 estaciones. */
 private const val DEBOUNCE_BUSQUEDA_MS = 250L
 
-@OptIn(FlowPreview::class)
+@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class GasolinerasViewModel(
-    private val repository: GasolineraRepository
+    private val repository: GasolineraRepository,
+    /** Photon (RutasApi.buscarLugares); inyectado para no atar el ViewModel a la red. */
+    private val buscarLugares: suspend (String, PuntoGeo?) -> List<Lugar> = { _, _ -> emptyList() }
 ) : ViewModel() {
 
     private val datos = MutableStateFlow(Datos(cargando = true))
@@ -96,6 +109,39 @@ class GasolinerasViewModel(
                 started = SharingStarted.WhileSubscribed(5_000),
                 initialValue = GasolinerasUiState(cargando = true)
             )
+
+    /**
+     * Lugares de Photon para el texto actual. Emite al momento (con [LugaresBuscados.buscando]) para
+     * que el combine de [sugerencias] no retenga las secciones locales; cada tecla cancela la anterior.
+     */
+    private val lugares = _busqueda.map { it.trim() }.distinctUntilChanged().transformLatest { q ->
+        if (q.length < MIN_CARACTERES_LUGAR) {
+            emit(LugaresBuscados())
+            return@transformLatest
+        }
+        emit(LugaresBuscados(buscando = true))
+        delay(ESPERA_LUGARES_MS)
+        val centroActual = centroEfectivo(ubicacion.value, zona.value) as? EstadoUbicacion.Disponible
+        val encontrados = try {
+            buscarLugares(q, centroActual?.let { PuntoGeo(it.latitud, it.longitud) })
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Sin red o Photon caido: la seccion se queda vacia, sin aviso (no lo pidio el usuario).
+            emptyList()
+        }
+        emit(LugaresBuscados(encontrados.take(5)))
+    }
+
+    /** Marcas y gasolineras salen al instante de lo cargado; los lugares se suman cuando llegan. */
+    val sugerencias: StateFlow<Sugerencias> =
+        combine(_busqueda, uiState, lugares) { texto, s, l ->
+            val local = sugerenciasLocales(texto, s.resultados, s.marcasDisponibles)
+            if (texto.trim().length < MIN_CARACTERES_SUGERENCIA) local
+            else local.copy(lugares = l.lugares, buscandoLugares = l.buscando)
+        }
+            .flowOn(Dispatchers.Default)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Sugerencias())
 
     /**
      * Que descargar: depende de la ubicacion, el radio y la busqueda. null = aun no se sabe
@@ -200,6 +246,18 @@ class GasolinerasViewModel(
         f.copy(marcas = if (marca in f.marcas) f.marcas - marca else f.marcas + marca)
     }
 
+    /** "Solo Repsol": filtra por esa marca y deja el buscador libre. */
+    fun onSugerenciaMarca(marca: String) {
+        _busqueda.value = ""
+        filtros.update { it.copy(marcas = setOf(marca)) }
+    }
+
+    /** Un lugar de Photon: se busca alrededor de el, como con "Buscar en esta zona". */
+    fun onSugerenciaLugar(lugar: Lugar) {
+        _busqueda.value = ""
+        onBuscarEnZona(lugar.punto)
+    }
+
     /** Restablece los filtros, conservando combustible y orden. */
     fun limpiarFiltros() {
         _busqueda.value = ""
@@ -302,6 +360,7 @@ internal fun construirUiState(
     // combine puede entregar distancias de una emision anterior: solo valen si cuadran.
     val km = dist.km.takeIf { dist.posicion == posicion && it.size == d.gasolineras.size }
     val texto = f.busqueda.trim()
+    val textoNormalizado = sinTildes(texto)
     // Si el usuario busca por texto, el radio no se aplica (puede estar buscando otra ciudad).
     val radio = if (posicion != null && texto.isEmpty()) f.radioKm?.toDouble() else null
     val precioMax = f.precioMax
@@ -312,7 +371,7 @@ internal fun construirUiState(
         if (precioMax != null && precio > precioMax) return@forEachIndexed
         if (f.solo24h && !g.abre24h) return@forEachIndexed
         if (f.marcas.isNotEmpty() && g.marca !in f.marcas) return@forEachIndexed
-        if (texto.isNotEmpty() && !g.coincide(texto)) return@forEachIndexed
+        if (texto.isNotEmpty() && !g.coincide(texto, textoNormalizado)) return@forEachIndexed
 
         val distancia: Double? = when {
             posicion == null -> null

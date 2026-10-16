@@ -24,7 +24,7 @@ private const val MAX_ANOTACIONES = 1500
 /**
  * Version basica: anotaciones con el precio como titulo. Pendiente en iOS: colores por precio,
  * dibujar la ruta (MKPolyline + delegado) y avisar del toque en un punto.
- * Pendiente en iOS: onCamaraMovidaPorUsuario y peticionCentrarUsuario.
+ * Pendiente en iOS: onCamaraMovidaPorUsuario y peticionCamara.
  */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
@@ -37,7 +37,7 @@ actual fun MapaGasolineras(
     claveEncuadre: Any?,
     contentPadding: PaddingValues,
     onCamaraMovidaPorUsuario: (PuntoGeo) -> Unit,
-    peticionCentrarUsuario: Int,
+    peticionCamara: PeticionCamara?,
     modifier: Modifier
 ) {
     val oscuro = LocalTemaOscuro.current

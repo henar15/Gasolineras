@@ -99,7 +99,7 @@ actual fun MapaGasolineras(
     claveEncuadre: Any?,
     contentPadding: PaddingValues,
     onCamaraMovidaPorUsuario: (PuntoGeo) -> Unit,
-    peticionCentrarUsuario: Int,
+    peticionCamara: PeticionCamara?,
     modifier: Modifier
 ) {
     val context = LocalContext.current
@@ -387,6 +387,37 @@ actual fun MapaGasolineras(
         mapView.invalidate()
     }
 
+    /**
+     * Encuadra [geo] en el hueco visible (un solo punto: zoom 14). Lo usan el encuadre inicial y el
+     * de los resultados de una búsqueda; [animado] solo en este último, que lo pide el usuario.
+     */
+    fun encuadrar(geo: List<GeoPoint>, animado: Boolean) {
+        if (geo.isEmpty()) return
+        val mover = {
+            mapView.controller.stopAnimation(false)
+            control.porUsuario = false
+            if (geo.size == 1) {
+                if (animado) {
+                    mapView.controller.animateTo(geo.single(), 14.0, null)
+                } else {
+                    mapView.controller.setZoom(14.0)
+                    mapView.controller.setCenter(geo.single())
+                }
+            } else {
+                val box = BoundingBox.fromGeoPoints(geo)
+                    .ampliada(1.25f * escalaHueco(), (1.25f * escalaControles()).coerceAtMost(2.5f))
+                if (animado) {
+                    mapView.zoomToBoundingBox(box, true, 0, 15.0, null)
+                } else {
+                    mapView.zoomToBoundingBox(box, false)
+                    mapView.controller.setZoom(mapView.zoomLevelDouble.coerceAtMost(15.0))
+                }
+            }
+            mapView.invalidate()
+        }
+        if (mapView.width > 0) mover() else mapView.addOnFirstLayoutListener { _, _, _, _, _ -> mover() }
+    }
+
     // --- encuadre: la ruta si la hay; si no, todos los puntos y el usuario.
     LaunchedEffect(claveEncuadre) {
         val geo = if (ruta.isNotEmpty()) {
@@ -394,33 +425,32 @@ actual fun MapaGasolineras(
         } else {
             puntos.map { GeoPoint(it.lat, it.lon) } + listOfNotNull(usuario?.let { GeoPoint(it.first, it.second) })
         }
-        if (geo.isEmpty()) return@LaunchedEffect
-        val encuadrar = {
-            mapView.controller.stopAnimation(false)
-            control.porUsuario = false
-            if (geo.size == 1) {
-                mapView.controller.setZoom(14.0)
-                mapView.controller.setCenter(geo.single())
-            } else {
-                mapView.zoomToBoundingBox(BoundingBox.fromGeoPoints(geo).ampliada(1.25f * escalaHueco(), (1.25f * escalaControles()).coerceAtMost(2.5f)), false)
-                mapView.controller.setZoom(mapView.zoomLevelDouble.coerceAtMost(15.0))
-            }
-            mapView.invalidate()
-        }
-        if (mapView.width > 0) encuadrar() else mapView.addOnFirstLayoutListener { _, _, _, _, _ -> encuadrar() }
+        encuadrar(geo, animado = false)
     }
 
-    // --- centrar en el usuario a peticion (boton de recentrar)
-    // Se recuerda la ultima peticion atendida: al recomponer o recrear no se vuelve a centrar.
-    var peticionAtendida by remember { mutableIntStateOf(peticionCentrarUsuario) }
-    LaunchedEffect(peticionCentrarUsuario) {
-        if (peticionCentrarUsuario == peticionAtendida) return@LaunchedEffect
-        peticionAtendida = peticionCentrarUsuario
-        val u = usuarioActual ?: return@LaunchedEffect
-        mapView.controller.stopAnimation(false)
-        control.porUsuario = false
-        // Sin alejar si el usuario ya estaba mas cerca.
-        mapView.controller.animateTo(GeoPoint(u.first, u.second), maxOf(mapView.zoomLevelDouble, 14.5), null)
+    // --- movimientos a petición: recentrar, ir a un lugar o encuadrar los resultados de una búsqueda.
+    // Se recuerda la ultima peticion atendida: al recomponer o recrear no se vuelve a mover.
+    var peticionAtendida by remember { mutableIntStateOf(peticionCamara?.id ?: 0) }
+    LaunchedEffect(peticionCamara?.id) {
+        val p = peticionCamara ?: return@LaunchedEffect
+        if (p.id == peticionAtendida) return@LaunchedEffect
+        peticionAtendida = p.id
+        when {
+            // Solo los puntos: con el usuario, buscar otra ciudad alejaría hasta media España.
+            p.encuadrarPuntos -> encuadrar(puntos.map { GeoPoint(it.lat, it.lon) }, animado = true)
+            p.punto != null -> {
+                mapView.controller.stopAnimation(false)
+                control.porUsuario = false
+                mapView.controller.animateTo(GeoPoint(p.punto.lat, p.punto.lon), 13.5, null)
+            }
+            else -> {
+                val u = usuarioActual ?: return@LaunchedEffect
+                mapView.controller.stopAnimation(false)
+                control.porUsuario = false
+                // Sin alejar si el usuario ya estaba mas cerca.
+                mapView.controller.animateTo(GeoPoint(u.first, u.second), maxOf(mapView.zoomLevelDouble, 14.5), null)
+            }
+        }
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current

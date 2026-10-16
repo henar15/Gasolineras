@@ -1,5 +1,6 @@
 package com.example.gasolineras.ui.detail
 
+import com.example.gasolineras.domain.util.sinTildes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -617,6 +618,3 @@ private fun BarraAcciones(
         }
     }
 }
-
-private fun sinTildes(s: String): String = s.lowercase()
-    .replace('á', 'a').replace('é', 'e').replace('í', 'i').replace('ó', 'o').replace('ú', 'u')
