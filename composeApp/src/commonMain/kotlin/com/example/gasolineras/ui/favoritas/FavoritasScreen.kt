@@ -1,6 +1,8 @@
 package com.example.gasolineras.ui.favoritas
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
@@ -11,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
@@ -26,6 +30,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -37,9 +42,20 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.domain.util.EstadoApertura
+import com.example.gasolineras.domain.util.estadoApertura
+import com.example.gasolineras.domain.util.monogramaMarca
+import com.example.gasolineras.ui.componentes.rememberHaptica
+import com.example.gasolineras.ui.format.textoApertura
+import com.example.gasolineras.ui.theme.LocalColoresPrecio
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
@@ -202,27 +218,123 @@ private fun FilaFavorita(
 ) {
     val precio = gasolinera?.precios?.get(f.combustible)
     val umbral = f.umbral
+
+    val ahora = remember(gasolinera?.id, gasolinera?.horario) {
+        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+    }
+    val estadoAperturaActual = remember(gasolinera?.id, gasolinera?.horario) {
+        gasolinera?.horario?.let { estadoApertura(it, ahora) }
+    }
+    val etiquetaApertura = estadoAperturaActual?.let { textoApertura(it) } ?: if (gasolinera?.abre24h == true) "Abierta · 24 h" else null
+
+    val coloresPrecio = LocalColoresPrecio.current
+    val dotColor = when (estadoAperturaActual) {
+        EstadoApertura.Abierta24h -> coloresPrecio.barato
+        is EstadoApertura.Abierta -> {
+            val minActual = ahora.hour * 60 + ahora.minute
+            val diff = estadoAperturaActual.cierraMin - minActual
+            val minutosRestantes = if (diff <= 0) diff + 24 * 60 else diff
+            if (minutosRestantes in 1..60) Color(0xFFE65100) else coloresPrecio.barato
+        }
+        is EstadoApertura.Cerrada -> coloresPrecio.caro
+        null -> if (gasolinera?.abre24h == true) coloresPrecio.barato else null
+    }
+
     Card(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
-        Row(Modifier.padding(start = 14.dp, top = 10.dp, bottom = 10.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(f.nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Text(
-                    "${f.localidad.formatoTitulo()} · ${f.combustible.etiqueta}",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-                if (alertasDisponibles) {
+        Row(
+            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Surface(
+                modifier = Modifier.size(36.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     Text(
-                        if (umbral == null) "Sin aviso" else "Aviso si baja de ${formatearPrecio(umbral)}",
+                        text = monogramaMarca(f.nombre),
                         style = MaterialTheme.typography.labelMedium,
-                        color = if (umbral == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.Bold
                     )
                 }
             }
+
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    f.nombre,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    "${f.localidad.formatoTitulo()} · ${f.combustible.etiqueta}",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                val tieneBadges = (dotColor != null && etiquetaApertura != null) || (alertasDisponibles && umbral != null)
+                if (tieneBadges) {
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                        modifier = Modifier.padding(top = 4.dp)
+                    ) {
+                    if (dotColor != null && etiquetaApertura != null) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .background(dotColor, CircleShape)
+                                )
+                                Text(
+                                    text = etiquetaApertura,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    }
+                    if (alertasDisponibles && umbral != null) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.primaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Icon(Icons.Filled.Notifications, contentDescription = null, modifier = Modifier.size(12.dp))
+                                Text(
+                                    text = "< ${formatearPrecio(umbral)}",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                        }
+                    }
+                }
+                    }
+            }
+
             if (precio != null) {
                 val nivel = when {
                     umbral == null -> NivelPrecio.NORMAL
@@ -231,13 +343,26 @@ private fun FilaFavorita(
                 }
                 PildoraPrecio(precio = precio, nivel = nivel)
             }
-            if (alertasDisponibles) {
-                IconButton(onClick = onAlerta) {
-                    Icon(Icons.Filled.Notifications, contentDescription = "Aviso de precio de ${f.nombre}")
+
+            Row {
+                if (alertasDisponibles) {
+                    IconButton(onClick = onAlerta, modifier = Modifier.size(36.dp)) {
+                        Icon(
+                            Icons.Filled.Notifications,
+                            contentDescription = "Aviso de precio de ${f.nombre}",
+                            tint = if (umbral != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    }
                 }
-            }
-            IconButton(onClick = onBorrar) {
-                Icon(Icons.Filled.Delete, contentDescription = "Quitar ${f.nombre} de favoritas", Modifier.size(20.dp))
+                IconButton(onClick = onBorrar, modifier = Modifier.size(36.dp)) {
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = "Quitar ${f.nombre} de favoritas",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
             }
         }
     }
@@ -250,6 +375,7 @@ private fun DialogoAlerta(
     onGuardar: (Favorita) -> Unit,
     onCerrar: () -> Unit
 ) {
+    val haptica = rememberHaptica()
     var combustible by remember { mutableStateOf(f.combustible) }
     val actual = gasolinera?.precios?.get(combustible)
     // Por defecto, 2 centimos por debajo del precio de hoy.
@@ -281,6 +407,7 @@ private fun DialogoAlerta(
                     value = texto,
                     onValueChange = { texto = it },
                     label = { Text("Avísame si baja de (€/L)") },
+                    isError = texto.isNotEmpty() && umbral == null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
@@ -292,14 +419,23 @@ private fun DialogoAlerta(
             }
         },
         confirmButton = {
-            TextButton(enabled = umbral != null, onClick = { onGuardar(f.copy(combustible = combustible, umbral = umbral)) }) {
+            TextButton(
+                enabled = umbral != null,
+                onClick = {
+                    haptica.confirmar()
+                    onGuardar(f.copy(combustible = combustible, umbral = umbral))
+                }
+            ) {
                 Text("Guardar")
             }
         },
         dismissButton = {
             Row {
                 if (f.umbral != null) {
-                    TextButton(onClick = { onGuardar(f.copy(umbral = null)) }) { Text("Quitar aviso") }
+                    TextButton(onClick = {
+                        haptica.confirmar()
+                        onGuardar(f.copy(umbral = null))
+                    }) { Text("Quitar aviso") }
                 }
                 TextButton(onClick = onCerrar) { Text("Cancelar") }
             }
