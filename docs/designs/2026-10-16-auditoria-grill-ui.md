@@ -81,3 +81,21 @@ Pendiente:
 - Sin aviso cuando ningún resultado queda a la vista (p. ej. "repsol" + E10 → 2 en España, fuera del mapa). Decisión de producto: chip "Ver resultados" que reencuadre bajo demanda.
 - iOS: recentrar y "Buscar en esta zona" sin implementar en su mapa.
 - Accesibilidad: TalkBack recorre lo que hay detrás del scrim; sin acciones semánticas para expandir el sheet.
+
+## 5. Verificación fase 2 (emulador Pixel_9a, 2026-10-16)
+
+| # | Comprobación | Resultado |
+|---|---|---|
+| 1 | Lista en HALF | OK: unas 3,5 tarjetas (antes 2,5). Logo, precio grande, "Llenar 83 €", "4,9 km · ● 24 h" y ahorro en verde |
+| 2 | Marcas sin logo | OK: monograma (SU, PL…) |
+| 4 | Zoom ≥ 12 | OK: píldoras con logo y sin solapes; las baratas tienen prioridad |
+| 5 | Tocar píldora | OK: selecciona, enseña la tarjeta y encuadra al usuario y la estación; no sale la pill de zona |
+| 6 | Seleccionada | OK: más grande y con sombra |
+| 3, 7, 8 | Fuente al 200 %, oscuro, Favoritas/Ruta | No verificado en esta pasada |
+
+Pulido durante la verificación:
+- Las píldoras usan colores de contenedor; antes salían en marrón y oliva.
+- Los chips de combustible tienen fondo opaco sobre el mapa.
+- Velo bajo la barra de estado.
+
+Logos: aproximaciones propias. Los más flojos son ALCAMPO, REPSOL a 16 px y CEPSA, que recuerda a Pepsi. Si no convencen, sustituirlos por los SVG oficiales en `LogosMarca.kt`.

@@ -47,6 +47,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearWavyProgressIndicator
@@ -72,6 +73,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
@@ -362,6 +364,19 @@ fun GasolinerasScreen(
             },
             peticionCentrarUsuario = peticionCentrar,
             modifier = Modifier.fillMaxSize()
+        )
+
+        // Velo bajo la barra de estado: sin él, hora e iconos se pierden sobre el mapa y las píldoras.
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .fillMaxWidth()
+                .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 12.dp)
+                .background(
+                    Brush.verticalGradient(
+                        listOf(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), Color.Transparent)
+                    )
+                )
         )
 
         // 2. Controles Flotantes Superiores (Buscador cápsula y selector de combustibles)
@@ -855,7 +870,9 @@ internal fun FilaCombustibles(seleccionado: Combustible, onChange: (Combustible)
                 selected = combustible == seleccionado,
                 onClick = { onChange(combustible) },
                 label = { Text(combustible.etiqueta) },
-                shape = CircleShape
+                shape = CircleShape,
+                colors = coloresChipSobreMapa(),
+                elevation = FilterChipDefaults.filterChipElevation(elevation = 2.dp)
             )
         }
         Box {
@@ -863,7 +880,9 @@ internal fun FilaCombustibles(seleccionado: Combustible, onChange: (Combustible)
                 selected = !seleccionado.principal,
                 onClick = { menuAbierto = true },
                 label = { Text(if (seleccionado.principal) "Otros" else seleccionado.etiqueta) },
-                shape = CircleShape
+                shape = CircleShape,
+                colors = coloresChipSobreMapa(),
+                elevation = FilterChipDefaults.filterChipElevation(elevation = 2.dp)
             )
             DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
                 Combustible.entries.filter { !it.principal }.forEach { combustible ->
@@ -879,6 +898,12 @@ internal fun FilaCombustibles(seleccionado: Combustible, onChange: (Combustible)
         }
     }
 }
+
+/** Los chips flotan sobre el mapa: sin fondo opaco, las píldoras del mapa se leen a través. */
+@Composable
+private fun coloresChipSobreMapa() = FilterChipDefaults.filterChipColors(
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+)
 
 // -------------------------------------------------------------- estados
 

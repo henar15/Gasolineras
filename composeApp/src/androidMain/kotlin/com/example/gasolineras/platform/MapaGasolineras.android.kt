@@ -111,6 +111,11 @@ actual fun MapaGasolineras(
     val colorNormal = MaterialTheme.colorScheme.secondary.toArgb()
     val colorHalo = MaterialTheme.colorScheme.surface.toArgb()
     val colorTexto = MaterialTheme.colorScheme.onSurface.toArgb()
+    // Píldoras: colores de contenedor (los mismos que la píldora de la tarjeta), más claros y legibles
+    // que los de los puntos, que van saturados para verse pequeños.
+    val pildoraBarato = colores.baratoContainer.toArgb()
+    val pildoraNormal = MaterialTheme.colorScheme.surfaceContainerHighest.toArgb()
+    val pildoraCaro = colores.caroContainer.toArgb()
     val colorRuta = MaterialTheme.colorScheme.primary.toArgb()
     val alClick by rememberUpdatedState(onPuntoClick)
     val seleccionadoActual by rememberUpdatedState(seleccionado)
@@ -240,7 +245,7 @@ actual fun MapaGasolineras(
     val capas = remember { arrayOfNulls<SimpleFastPointOverlay>(2) }
     // Píldoras con logo y precio desde ZOOM_ETIQUETAS; van encima de capaPuntos.
     val capaPildoras = remember { arrayOfNulls<CapaPildoras>(1) }
-    LaunchedEffect(puntos, colorBarato, colorCaro, colorNormal, colorHalo, colorTexto) {
+    LaunchedEffect(puntos, colorBarato, colorCaro, colorNormal, colorHalo, colorTexto, pildoraBarato, pildoraNormal, pildoraCaro) {
         capas.forEach { mapView.overlays.remove(it) }
         capaPildoras[0]?.let { mapView.overlays.remove(it) }
         if (puntos.isEmpty()) {
@@ -315,7 +320,12 @@ actual fun MapaGasolineras(
         }
         // osmdroid reparte los toques de la capa superior a la inferior (overlaysReversed): las
         // píldoras lo ven primero y, si no aciertan, devuelven false y sigue a capaPuntos.
-        val pildoras = CapaPildoras(puntos, pinturas, colorTexto, dp) { alClick(it) }
+        val pinturasPildora = mapOf(
+            NivelPrecio.BARATO to relleno(pildoraBarato),
+            NivelPrecio.NORMAL to relleno(pildoraNormal),
+            NivelPrecio.CARO to relleno(pildoraCaro)
+        )
+        val pildoras = CapaPildoras(puntos, pinturasPildora, colorTexto, dp) { alClick(it) }
         pildoras.seleccionado = seleccionadoActual
         capas[0] = capaHalo
         capas[1] = capaPuntos
