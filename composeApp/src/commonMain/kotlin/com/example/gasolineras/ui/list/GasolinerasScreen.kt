@@ -187,8 +187,10 @@ fun GasolinerasScreen(
     var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
     var altoCabecera by remember { mutableStateOf(140.dp) }
     var altoTarjetaSeleccion by remember { mutableStateOf(0.dp) }
-    // Cada incremento pide al mapa centrarse en el usuario.
-    var peticionCentrar by rememberSaveable { mutableStateOf(0) }
+    // Cada incremento pide al mapa centrarse en el usuario (sin saveable: no se repite al recrear).
+    var peticionCentrar by remember { mutableIntStateOf(0) }
+    // El encuadre de todos los puntos sale una vez al llegar los primeros; los filtros no reencuadran.
+    var encuadreInicialHecho by rememberSaveable { mutableStateOf(false) }
     // Centro de la cámara tras un gesto, si está lo bastante lejos del centro de búsqueda actual.
     var zonaPendiente by remember { mutableStateOf<PuntoGeo?>(null) }
 
@@ -291,6 +293,10 @@ fun GasolinerasScreen(
         }
     }
 
+    LaunchedEffect(puntos.isNotEmpty()) {
+        if (puntos.isNotEmpty()) encuadreInicialHecho = true
+    }
+
     val insetNav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Borde inferior real de la cabecera flotante: barra de estado + padding superior + buscador y chips.
     val bordeCabecera = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp + altoCabecera
@@ -331,7 +337,7 @@ fun GasolinerasScreen(
                 coroutineScope.launch { sheetState.animateTo(AnclajeSheet.PEEK) }
             },
             // Solo al llegar los primeros datos (o la ubicación): filtros y búsqueda no reencuadran.
-            claveEncuadre = Pair(posicion != null, puntos.isNotEmpty()),
+            claveEncuadre = Pair(posicion != null, encuadreInicialHecho),
             contentPadding = PaddingValues(top = bordeCabecera + 8.dp, bottom = inferiorMapa),
             onCamaraMovidaPorUsuario = { camara ->
                 zonaPendiente = camara.takeIf { esZonaNueva(centroEfectivo(state.ubicacion, state.zona), it) }
@@ -434,6 +440,7 @@ fun GasolinerasScreen(
         ) {
             FilledTonalButton(
                 onClick = {
+                    haptica.seleccion()
                     zonaPendiente?.let(viewModel::onBuscarEnZona)
                     zonaPendiente = null
                     seleccionMapa = null
