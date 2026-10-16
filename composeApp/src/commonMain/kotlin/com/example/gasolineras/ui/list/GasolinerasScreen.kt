@@ -69,6 +69,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -78,6 +79,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -192,10 +194,30 @@ fun GasolinerasScreen(
     )
     val minutoActual = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
 
+    // Anclaje del sheet antes de que el menú lo bajara a PEEK; se recupera si se cierra sin elegir nada.
+    var anclajeAntesDelMenu by rememberSaveable { mutableStateOf<AnclajeSheet?>(null) }
+
+    fun abrirMenu() {
+        menuFabExpandido = true
+        // Con el sheet en HALF el menú no cabe hacia arriba: se baja el sheet antes.
+        if (sheetState.currentValue != AnclajeSheet.PEEK) {
+            anclajeAntesDelMenu = sheetState.currentValue
+            coroutineScope.launch { sheetState.animateTo(AnclajeSheet.PEEK) }
+        }
+    }
+
+    /** [restaurar] = false cuando se elige una acción: se navega fuera y el sheet se queda como está. */
+    fun cerrarMenu(restaurar: Boolean) {
+        menuFabExpandido = false
+        val previo = anclajeAntesDelMenu
+        anclajeAntesDelMenu = null
+        if (restaurar && previo != null) coroutineScope.launch { sheetState.animateTo(previo) }
+    }
+
     // Gestión escalonada de atrás estilo Google Maps
     ManejarAtras(activo = menuFabExpandido || verDetalleCompleto || sheetState.currentValue != AnclajeSheet.PEEK || seleccionMapa != null) {
         when {
-            menuFabExpandido -> menuFabExpandido = false
+            menuFabExpandido -> cerrarMenu(restaurar = true)
             verDetalleCompleto -> verDetalleCompleto = false
             sheetState.currentValue == AnclajeSheet.EXPANDED -> coroutineScope.launch { sheetState.animateTo(AnclajeSheet.HALF) }
             sheetState.currentValue == AnclajeSheet.HALF -> coroutineScope.launch { sheetState.animateTo(AnclajeSheet.PEEK) }
@@ -437,9 +459,18 @@ fun GasolinerasScreen(
         }
 
         // 5. Scrim y controles flotantes: por ENCIMA del sheet y siguiendo su borde superior.
-        ScrimMenu(visible = menuFabExpandido, onCerrar = { menuFabExpandido = false })
+        ScrimMenu(visible = menuFabExpandido, onCerrar = { cerrarMenu(restaurar = true) })
 
         val altoTotalPx = with(density) { altoTotal.toPx() }
+        val bordeCabeceraPx = with(density) { bordeCabecera.toPx() }
+        val insetNavPx = with(density) { insetNav.roundToPx() }
+        // Alto del bloque de controles (0 si está oculto); solo se lee en layout, desde el snackbar.
+        var altoControlesPx by remember { mutableIntStateOf(0) }
+        // Las acciones navegan fuera: se cierra el menú sin devolver el sheet a su anclaje.
+        fun accion(f: () -> Unit): () -> Unit = {
+            cerrarMenu(restaurar = false)
+            f()
+        }
         // Por encima de HALF los controles se esconden (como el botón de ubicación en Google Maps).
         val controlesVisibles by remember {
             derivedStateOf {
@@ -459,40 +490,56 @@ fun GasolinerasScreen(
                     val y = sheetState.offset
                     if (y.isNaN()) IntOffset.Zero else IntOffset(0, (y - altoTotalPx).roundToInt())
                 }
-                .padding(end = 16.dp, bottom = 16.dp)
+                // El scroll interno del menú solo se activa si supera maxHeight: se limita al hueco
+                // entre la cabecera y el borde del sheet para que no se salga por arriba.
+                .layout { medible, c ->
+                    val y = sheetState.offset
+                    val disp = if (y.isNaN()) c.maxHeight else (y - bordeCabeceraPx).roundToInt().coerceIn(0, c.maxHeight)
+                    val p = medible.measure(c.copy(minHeight = minOf(c.minHeight, disp), maxHeight = disp))
+                    layout(p.width, p.height) { p.place(0, 0) }
+                }
+                // Sin padding propio: FloatingActionButtonMenu ya deja 16 dp a la derecha y bajo el FAB.
+                .onSizeChanged { altoControlesPx = it.height }
         ) {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                AnimatedVisibility(visible = !menuFabExpandido) {
+                AnimatedVisibility(
+                    visible = !menuFabExpandido,
+                    enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.92f, animationSpec = motion.fastSpatialSpec()),
+                    exit = fadeOut(motion.fastEffectsSpec())
+                ) {
                     SmallFloatingActionButton(
                         onClick = ::recentrar,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        // Mismo margen que el menú aplica al FAB, para que queden alineados.
+                        modifier = Modifier.padding(end = 16.dp)
                     ) {
                         Icon(Iconos.MyLocation, contentDescription = "Centrar en mi ubicación")
                     }
                 }
                 MenuFabExpressive(
                     expandido = menuFabExpandido,
-                    onExpandidoChange = { abrir ->
-                        menuFabExpandido = abrir
-                        // Con el sheet en HALF el menú no cabe hacia arriba: se baja el sheet antes.
-                        if (abrir && sheetState.currentValue != AnclajeSheet.PEEK) {
-                            coroutineScope.launch { sheetState.animateTo(AnclajeSheet.PEEK) }
-                        }
-                    },
-                    onMiCoche = onMiCoche,
-                    onEnRuta = onEnRuta,
-                    onFavoritas = onFavoritas,
-                    onGlp = { onHerramienta(Herramienta.GLP) },
-                    onAjustes = { if (onAbrirAjustes != null) onAbrirAjustes() else mostrarAjustes = true }
+                    onExpandidoChange = { abrir -> if (abrir) abrirMenu() else cerrarMenu(restaurar = true) },
+                    onMiCoche = accion(onMiCoche),
+                    onEnRuta = accion(onEnRuta),
+                    onFavoritas = accion(onFavoritas),
+                    onGlp = accion { onHerramienta(Herramienta.GLP) },
+                    onAjustes = accion { if (onAbrirAjustes != null) onAbrirAjustes() else mostrarAjustes = true }
                 )
             }
         }
 
+        // Sigue el borde del sheet por encima de los controles; con ellos ocultos (sheet sobre HALF)
+        // baja al pie de la pantalla, sobre la lista, en vez de pegarse a la cabecera.
         SnackbarHost(
             hostState = snackbar,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = altoPeek + 8.dp)
+                .offset {
+                    val y = sheetState.offset
+                    if (y.isNaN() || altoControlesPx == 0) IntOffset(0, -insetNavPx)
+                    else IntOffset(0, (y - altoTotalPx).roundToInt() - altoControlesPx)
+                }
+                .padding(bottom = 8.dp)
         )
     }
 

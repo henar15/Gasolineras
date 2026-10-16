@@ -39,6 +39,7 @@ private data class AccionMenu(val etiqueta: String, val icono: ImageVector, val 
 /**
  * FAB de herramientas (M3 Expressive). La forma, el icono + → ×, el stagger y la semántica los pone
  * el componente. El atrás del sistema lo gestiona la pantalla (ManejarAtras en cascada).
+ * Las acciones NO cierran el menú: lo hace quien las pasa, para distinguir "elegir" de "cancelar".
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -89,10 +90,7 @@ fun MenuFabExpressive(
     ) {
         acciones.forEach { accion ->
             FloatingActionButtonMenuItem(
-                onClick = {
-                    onExpandidoChange(false)
-                    accion.onClick()
-                },
+                onClick = accion.onClick,
                 icon = { Icon(accion.icono, contentDescription = null) },
                 text = { Text(accion.etiqueta) }
             )
