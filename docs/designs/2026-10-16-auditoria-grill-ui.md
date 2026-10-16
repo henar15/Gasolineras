@@ -1,0 +1,53 @@
+# Auditoría UI + decisiones (grill) — GasolinerasKMP
+
+**Fecha:** 2026-10-16
+**Base:** rama `monolith-cottontail` @ 3c843fc (modelo Google Maps)
+**Método:** lectura de código (no verificado en dispositivo: el emulador tenía una build del 13/10 con otra firma).
+**Referencias:** GasofApp (coste de depósito por fila, logos, popup con todos los combustibles), GasBuddy (precio en pin, lista por precio), Google Maps (un combustible en el pin, aviso de precio antiguo, sheet que se ajusta a la tarjeta).
+
+---
+
+## 1. Fallos detectados
+
+| Prio | Antes | Después | Por qué |
+|---|---|---|---|
+| P0 | `onVerFicha` / `onGasolineraClick` abren la ficha en el sheet **y** navegan a `detalle/{id}` (`GasolinerasScreen.kt:373-401`, `App.kt` `abrirFicha`). En `DosPaneles`, ficha duplicada izquierda/derecha | La ficha vive solo en el sheet (móvil). `DetalleScreen` se queda para tablet y deeplink | Doble apertura, doble mapa nativo, atrás incoherente |
+| P0 | FAB compuesto antes que el sheet y a 16 dp del borde: queda tapado por el peek (110 dp). Scrim por debajo del sheet | FAB por encima del sheet, siguiendo su offset (`offset { }` leyendo `requireOffset()`) | Herramientas inaccesibles |
+| P0 | Sin `navigationBarsPadding` en sheet/FAB/snackbar con edge-to-edge | Insets de navegación en peek, FAB y snackbar | Peek bajo la barra de 3 botones |
+| P0 | Cabecera del sheet: título + 3 chips de orden + filtros en una `Row` | Un único chip de orden desplegable ("Barata ▾"); filtros solo en el buscador | Título aplastado a 360 dp |
+| P1 | Tocar pin no sube el sheet; tarjeta+botones (~140 dp) recortados en peek | Sheet sube al alto de la tarjeta seleccionada | Selección ilegible |
+| P1 | `claveEncuadre = filtros…` (incluye `busqueda`, `orden`, `vehiculo`) | Encuadre automático solo al abrir; luego píldora "Buscar en esta zona" | El mapa salta con cada letra |
+| P1 | Encuadre de selección con `zoomToBoundingBox(box, true, 0, …)` ignorando `contentPadding` | Usar alto real de cabecera + sheet visible | Estación tapada |
+| P1 | Sin botón de mi ubicación (`Iconos.MyLocation` sin uso) | FAB pequeño de recentrar sobre el sheet | Básico en un mapa |
+| P1 | En la mitad (HALF) el contenido mide `altoTotal`: el final de la lista queda fuera de pantalla | Alto del contenido = alto visible, o padding inferior dinámico | Últimos ítems inalcanzables |
+| P2 | `minutoActual` en `remember` sin tick | Tick por minuto a nivel de pantalla | Apertura desfasada |
+| P2 | `MotionScheme.expressive()` global (`Tema.kt`) | `standard()` global; expressive local en FAB menú, vacíos y éxito | Rebote en todo, contradice la spec |
+| P2 | FAB hecho a mano con `tween` + delays | `FloatingActionButtonMenu` + `ToggleFloatingActionButton` | Forma, semántica e interrupción gratis |
+| P2 | GLP inalcanzable desde el FAB; `DestinoNav` RUTA/COCHE/FAVORITAS sin barra | GLP en el menú; limpiar destinos muertos | Navegación incoherente |
+| P2 | Chip arcoíris de provincia en cada tarjeta | Fuera (solo en búsquedas "Toda España") | Ruido |
+| P2 | Error muestra la excepción cruda `(${state.error})` | Texto humano + Reintentar | — |
+
+## 2. Decisiones
+
+1. **Ficha:** dentro del sheet. Pin/tarjeta → sheet a HALF con la ficha; atrás → lista.
+2. **Herramientas:** se arregla y se prueba el **FAB menú** (encima del sheet, con GLP, `FloatingActionButtonMenu`). El sheet y los insets se diseñan con un `bottomInset` parametrizable para poder pasar luego a **barra inferior** (Explorar · Ruta · Mi coche · Favoritas) sin rehacer el sheet.
+3. **Mapa:** nunca salta solo. Encuadre inicial; tras mover el mapa, píldora "Buscar en esta zona".
+4. **Arranque:** sheet en **HALF** con la lista de las más baratas cerca.
+5. **Tarjeta** (primera versión, a revisar al verla):
+   - Izquierda: logo de marca, nombre, `0,8 km · ● Cierra 22:00` (apertura viva).
+   - Derecha: píldora `1,389 €/L` grande + `Llenar 52 €` pequeño debajo (litros del coche; sin coche, se omite).
+   - Ahorro vs media provincial como texto verde solo si ≥ 0,03 €/L (no chip).
+   - Sin chip de provincia.
+6. **Buscador:** lugares + gasolineras. Geocoding **nativo** (`android.location.Geocoder` / `CLGeocoder`, expect/actual): un lugar mueve el mapa; un texto de marca filtra. Sugerencias desplegables.
+7. **Movimiento:** `MotionScheme.standard()` global; expressive solo en FAB menú, estados vacíos y éxito de repostaje.
+8. **Pines:** píldora coloreada por nivel de precio con **logo pequeño** de la marca; puntos de color a zoom lejano; la seleccionada crece y se eleva.
+9. **Logos:** ~15 marcas como `ImageVector` propios simplificados con color corporativo; fallback monograma con color hash.
+
+## 3. Orden propuesto
+
+1. P0 (ficha única, FAB sobre sheet, insets, cabecera del sheet).
+2. P1 (sheet a la tarjeta, mapa sin saltos + "Buscar en esta zona", recentrar, alto de lista).
+3. Tema `standard()` + `FloatingActionButtonMenu`.
+4. Tarjeta nueva + logos + pines con logo.
+5. Buscador con geocoding nativo.
+6. Verificar en emulador: 360 dp, fuente 200 %, oscuro, 3 botones, sin ubicación, lista vacía.
