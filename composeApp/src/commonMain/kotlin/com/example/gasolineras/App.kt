@@ -226,7 +226,7 @@ private fun Navegacion(
                         DosPaneles(viewModel, deps, ajustes, ajustesViewModel, onAbrirAjustes, abrirHerramienta)
                     } else {
                         CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-                            Lista(viewModel, deps, ajustes, ajustesViewModel, abrirFicha, onAbrirAjustes, abrirHerramienta)
+                            Lista(viewModel, deps, ajustes, ajustesViewModel, abrirFicha, onAbrirAjustes, abrirHerramienta, fichaEnSheet = true)
                         }
                     }
                 }
@@ -333,7 +333,7 @@ private fun DosPaneles(
     var seleccion by rememberSaveable { mutableStateOf<String?>(null) }
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.weight(0.45f).fillMaxHeight()) {
-            Lista(viewModel, deps, ajustes, ajustesViewModel, { seleccion = it }, onAbrirAjustes, onHerramienta)
+            Lista(viewModel, deps, ajustes, ajustesViewModel, { seleccion = it }, onAbrirAjustes, onHerramienta, fichaEnSheet = false)
         }
         VerticalDivider()
         Box(Modifier.weight(0.55f).fillMaxHeight()) {
@@ -379,9 +379,11 @@ private fun Lista(
     ajustesViewModel: AjustesViewModel,
     onGasolineraClick: (String) -> Unit,
     onAbrirAjustes: () -> Unit,
-    onHerramienta: (Herramienta) -> Unit
+    onHerramienta: (Herramienta) -> Unit,
+    fichaEnSheet: Boolean
 ) {
     GasolinerasScreen(
+        fichaEnSheet = fichaEnSheet,
         viewModel = viewModel,
         ajustes = ajustes,
         historico = deps.historico,

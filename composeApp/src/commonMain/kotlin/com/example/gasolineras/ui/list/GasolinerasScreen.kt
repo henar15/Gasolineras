@@ -137,6 +137,8 @@ fun GasolinerasScreen(
     onAltoContrasteChange: (Boolean) -> Unit,
     onVehiculoChange: (Vehiculo) -> Unit,
     onGasolineraClick: (String) -> Unit,
+    /** true (móvil): la ficha se abre dentro del sheet. false (dos paneles): se delega en [onGasolineraClick]. */
+    fichaEnSheet: Boolean = true,
     onAbrirAjustes: (() -> Unit)? = null,
     onHerramienta: (Herramienta) -> Unit = {},
     onMiCoche: () -> Unit = { onHerramienta(Herramienta.REPOSTAJES) },
@@ -182,6 +184,18 @@ fun GasolinerasScreen(
     fun pedirUbicacion() {
         viewModel.onUbicacionSolicitada()
         ubicacionService.solicitar(viewModel::onUbicacionResultado)
+    }
+
+    fun abrirFicha(id: String) {
+        seleccionMapa = id
+        if (fichaEnSheet) {
+            verDetalleCompleto = true
+            coroutineScope.launch {
+                if (sheetState.currentValue == AnclajeSheet.PEEK) sheetState.animateTo(AnclajeSheet.HALF)
+            }
+        } else {
+            onGasolineraClick(id)
+        }
     }
 
     LaunchedEffect(Unit) {
@@ -373,16 +387,7 @@ fun GasolinerasScreen(
                         state = state,
                         seleccionadoId = seleccionMapa,
                         minutoActual = minutoActual,
-                        onVerFicha = { id ->
-                            seleccionMapa = id
-                            verDetalleCompleto = true
-                            onGasolineraClick(id)
-                            coroutineScope.launch {
-                                if (sheetState.currentValue == AnclajeSheet.PEEK) {
-                                    sheetState.animateTo(AnclajeSheet.HALF)
-                                }
-                            }
-                        },
+                        onVerFicha = ::abrirFicha,
                         onComoLlegar = { lat, lon, nom ->
                             navegador(lat, lon, nom)
                         },
@@ -392,16 +397,7 @@ fun GasolinerasScreen(
                             viewModel.onOrdenChange(it)
                         },
                         onAbrirFiltros = { mostrarFiltros = true },
-                        onGasolineraClick = { id ->
-                            seleccionMapa = id
-                            verDetalleCompleto = true
-                            onGasolineraClick(id)
-                            coroutineScope.launch {
-                                if (sheetState.currentValue == AnclajeSheet.PEEK) {
-                                    sheetState.animateTo(AnclajeSheet.HALF)
-                                }
-                            }
-                        },
+                        onGasolineraClick = ::abrirFicha,
                         onVerTodas = { viewModel.onRadioChange(null) },
                         onLimpiarFiltros = viewModel::limpiarFiltros,
                         onReintentar = { viewModel.cargar(forzar = true) }
