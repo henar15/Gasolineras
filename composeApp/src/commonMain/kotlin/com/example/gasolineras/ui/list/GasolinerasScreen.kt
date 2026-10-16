@@ -105,6 +105,14 @@ import com.example.gasolineras.ui.theme.coloresProvincia
 import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.hazeSource
 import dev.chrisbanes.haze.rememberHazeState
+import com.example.gasolineras.domain.util.EstadoApertura
+import com.example.gasolineras.domain.util.estadoApertura
+import com.example.gasolineras.domain.util.monogramaMarca
+import com.example.gasolineras.ui.format.textoApertura
+import com.example.gasolineras.ui.theme.LocalColoresPrecio
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 
 @Composable
 fun GasolinerasScreen(
@@ -222,6 +230,7 @@ fun GasolinerasScreen(
                     claveReinicio = state.filtros to (state.ubicacion is EstadoUbicacion.Disponible),
                     precioBarato = state.precioBarato,
                     precioCaro = state.precioCaro,
+                    mediasProvinciales = state.mediasProvinciales,
                     onGasolineraClick = onGasolineraClick,
                     contentPadding = padding,
                     modifier = Modifier.fillMaxSize()
@@ -690,6 +699,7 @@ private fun MapaResultados(
             GasolineraCard(
                 item = seleccionado,
                 nivel = nivelPrecio(seleccionado.precio, state.precioBarato, state.precioCaro),
+                mediaProvincial = state.mediasProvinciales[seleccionado.gasolinera.idProvincia],
                 onClick = { onGasolineraClick(seleccionado.gasolinera.id) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -783,6 +793,7 @@ private fun SinResultados(
 internal fun GasolineraCard(
     item: ItemGasolinera,
     nivel: NivelPrecio,
+    mediaProvincial: MediaProvincial? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -791,16 +802,44 @@ internal fun GasolineraCard(
     val direccion = remember(g.id) { g.direccion.formatoTitulo() }
     val localidad = remember(g.id) { g.localidad.formatoTitulo() }
     val provincia = remember(g.id) { g.provincia.formatoTitulo() }
+
+    val estadoAperturaActual = remember(g.id, g.horario) {
+        estadoApertura(g.horario, Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()))
+    }
+    val etiquetaApertura = estadoAperturaActual?.let { textoApertura(it) } ?: if (g.abre24h) "Abierta \u00b7 24 h" else null
+
+    val ahorro = mediaProvincial?.media?.let { it - item.precio }
+    val tieneAhorro = ahorro != null && ahorro >= 0.01
+    val textoAhorro = if (tieneAhorro) "${formatearDecimal(-ahorro, 2)} \u20ac/L vs media" else null
+
     // TalkBack lee la card como una sola frase util, en el orden en que se decide:
-    // nombre, precio, si es barata, distancia y donde esta.
+    // nombre, precio, si es barata, distancia, donde esta, apertura y ahorro.
     val descripcion = buildList {
         add(nombre)
         add(precioHablado(item.precio))
         nivel.hablado?.let(::add)
         item.distanciaKm?.let { add("a ${distanciaHablada(it)}") }
         add("$localidad, $provincia")
-        if (g.abre24h) add("abierta 24 horas")
+        etiquetaApertura?.let(::add)
+        if (tieneAhorro) add("${formatearDecimal(ahorro, 2)} euros por litro más barata que la media provincial")
     }.joinToString(", ")
+
+    val coloresPrecio = LocalColoresPrecio.current
+    val dotColor = when (estadoAperturaActual) {
+        EstadoApertura.Abierta24h -> coloresPrecio.barato
+        is EstadoApertura.Abierta -> {
+            val ahora = remember(g.id) { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
+            val minActual = ahora.hour * 60 + ahora.minute
+            val minutosRestantes = estadoAperturaActual.cierraMin - minActual
+            if (minutosRestantes in 1..60) {
+                Color(0xFFE65100)
+            } else {
+                coloresPrecio.barato
+            }
+        }
+        is EstadoApertura.Cerrada -> coloresPrecio.caro
+        null -> if (g.abre24h) coloresPrecio.barato else null
+    }
 
     Card(
         onClick = onClick,
@@ -815,6 +854,22 @@ internal fun GasolineraCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
+            // Avatar tonal de marca (34x34 dp, esquinas 10 dp)
+            Surface(
+                modifier = Modifier.size(34.dp),
+                shape = RoundedCornerShape(10.dp),
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = monogramaMarca(g.rotulo),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            }
+
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
                     text = nombre,
@@ -838,7 +893,47 @@ internal fun GasolineraCard(
                     val (fondo, texto) = coloresProvincia(g.idProvincia)
                     Etiqueta(provincia, fondo = fondo, contenido = texto)
                     item.distanciaKm?.let { Etiqueta(formatearDistancia(it), Icons.Filled.Place) }
-                    if (g.abre24h) Etiqueta("24 h")
+                    if (dotColor != null && etiquetaApertura != null) {
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(6.dp)
+                                        .background(dotColor, CircleShape)
+                                )
+                                Text(
+                                    text = etiquetaApertura,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    maxLines = 1
+                                )
+                            }
+                        }
+                    } else if (g.abre24h) {
+                        Etiqueta("24 h")
+                    }
+                    if (textoAhorro != null) {
+                        Surface(
+                            shape = CircleShape,
+                            color = coloresPrecio.baratoContainer,
+                            contentColor = coloresPrecio.onBaratoContainer
+                        ) {
+                            Text(
+                                text = textoAhorro,
+                                style = MaterialTheme.typography.labelSmall,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
                 }
             }
             PildoraPrecio(precio = item.precio, nivel = nivel)

@@ -49,6 +49,7 @@ fun ListaPaginada(
     claveReinicio: Any,
     precioBarato: Double?,
     precioCaro: Double?,
+    mediasProvinciales: Map<String, MediaProvincial> = emptyMap(),
     onGasolineraClick: (String) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier
@@ -86,6 +87,7 @@ fun ListaPaginada(
                     GasolineraCard(
                         item = item,
                         nivel = nivelPrecio(item.precio, precioBarato, precioCaro),
+                        mediaProvincial = mediasProvinciales[item.gasolinera.idProvincia],
                         onClick = { onGasolineraClick(item.gasolinera.id) },
                         // Reordenar (p. ej. al llegar la ubicacion fresca) se ve como movimiento, no como salto.
                         modifier = Modifier.animateItem()

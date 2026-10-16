@@ -1,5 +1,6 @@
 package com.example.gasolineras.ui.format
 
+import com.example.gasolineras.domain.util.monogramaMarca
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -33,5 +34,18 @@ class FormatosTest {
         assertEquals("1,659 euros por litro", precioHablado(1.659))
         assertEquals("850 metros", distanciaHablada(0.85))
         assertEquals("3,4 kil\u00f3metros", distanciaHablada(3.42))
+    }
+
+    @Test
+    fun monogramaMarcaExtraeInicialesRepresentativasDeMarca() {
+        assertEquals("PL", monogramaMarca("PLENOIL"))
+        assertEquals("RP", monogramaMarca("REPSOL"))
+        assertEquals("CE", monogramaMarca("CEPSA"))
+        assertEquals("CE", monogramaMarca("MOEVE"))
+        assertEquals("BA", monogramaMarca("BALLENOIL"))
+        assertEquals("BP", monogramaMarca("BP"))
+        assertEquals("SH", monogramaMarca("SHELL"))
+        assertEquals("GA", monogramaMarca("GALP"))
+        assertEquals("PX", monogramaMarca("PETROPRIX"))
     }
 }
