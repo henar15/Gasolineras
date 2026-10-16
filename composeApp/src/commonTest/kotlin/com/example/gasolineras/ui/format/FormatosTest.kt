@@ -51,4 +51,13 @@ class FormatosTest {
         assertEquals("AS", monogramaMarca("A"))
         assertEquals("GS", monogramaMarca("   "))
     }
+
+    @Test
+    fun deducirLitrosCalculaVolumenConImporteYPrecio() {
+        val litros = deducirLitros(importe = 50.0, precioLitro = 1.389)
+        assertEquals(36.00, litros, 0.01)
+        assertEquals(0.0, deducirLitros(0.0, 1.389), 1e-9)
+        assertEquals(0.0, deducirLitros(50.0, 0.0), 1e-9)
+        assertEquals(0.0, deducirLitros(-10.0, 1.389), 1e-9)
+    }
 }

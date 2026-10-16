@@ -11,23 +11,18 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -118,11 +113,10 @@ fun RepostajesScreen(
         } else {
             Combustible.entries.filter { it.principal }
         }
-        DialogoRepostaje(
+        NuevoRepostajeSheet(
             opciones = opciones,
             ultimo = repostajes.firstOrNull(),
             onGuardar = {
-                haptica.confirmar()
                 repositorio.anadir(it)
                 anadiendo = false
             },
@@ -210,83 +204,3 @@ private fun FilaRepostaje(r: Repostaje, onBorrar: () -> Unit) {
     }
 }
 
-@Composable
-private fun DialogoRepostaje(
-    opciones: List<Combustible>,
-    ultimo: Repostaje?,
-    onGuardar: (Repostaje) -> Unit,
-    onCerrar: () -> Unit
-) {
-    var combustible by remember { mutableStateOf(ultimo?.combustible?.takeIf { it in opciones } ?: opciones.first()) }
-    var litros by remember { mutableStateOf("") }
-    var precio by remember { mutableStateOf("") }
-    var km by remember { mutableStateOf("") }
-    var lleno by remember { mutableStateOf(true) }
-    val l = litros.aDecimal()?.takeIf { it > 0 }
-    val p = precio.aDecimal()?.takeIf { it > 0 }
-    val k = km.trim().toIntOrNull()
-    val valido = l != null && p != null && (km.isBlank() || k != null)
-
-    AlertDialog(
-        onDismissRequest = onCerrar,
-        title = { Text("Nuevo repostaje") },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    opciones.forEach { c ->
-                        FilterChip(selected = combustible == c, onClick = { combustible = c }, label = { Text(c.etiqueta) })
-                    }
-                }
-                OutlinedTextField(
-                    value = litros,
-                    onValueChange = { litros = it },
-                    label = { Text("Litros") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
-                )
-                OutlinedTextField(
-                    value = precio,
-                    onValueChange = { precio = it },
-                    label = { Text("Precio (€/L)") },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    supportingText = {
-                        if (l != null && p != null) Text("Total: ${formatearDecimal(l * p, 2)} €")
-                    }
-                )
-                OutlinedTextField(
-                    value = km,
-                    onValueChange = { km = it.filter(Char::isDigit) },
-                    label = { Text("Km del cuentakilómetros") },
-                    placeholder = { ultimo?.kmCuentakilometros?.let { Text("Último: $it") } },
-                    singleLine = true,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number)
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Depósito lleno", Modifier.weight(1f))
-                    Switch(checked = lleno, onCheckedChange = { lleno = it })
-                }
-            }
-        },
-        confirmButton = {
-            TextButton(
-                enabled = valido,
-                onClick = {
-                    val ahora = Clock.System.now().toEpochMilliseconds()
-                    onGuardar(
-                        Repostaje(
-                            id = ahora,
-                            fechaMs = ahora,
-                            combustible = combustible,
-                            litros = l ?: return@TextButton,
-                            precioLitro = p ?: return@TextButton,
-                            kmCuentakilometros = k,
-                            lleno = lleno
-                        )
-                    )
-                }
-            ) { Text("Guardar") }
-        },
-        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
-    )
-}
