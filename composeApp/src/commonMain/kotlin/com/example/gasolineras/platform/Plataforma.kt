@@ -56,8 +56,10 @@ data class PuntoMapa(
 
 /**
  * @param ruta vacia si no hay ruta que pintar.
- * @param claveEncuadre cuando cambia, el mapa vuelve a encuadrar todos los puntos (o la ruta). Entre
- *   medias se respeta el paneo y el zoom del usuario.
+ * @param claveEncuadre cuando cambia, el mapa encuadra todos los puntos (o la ruta). La pantalla
+ *   solo la cambia al llegar los primeros datos; filtros y búsqueda NO reencuadran.
+ * @param onCamaraMovidaPorUsuario centro de la cámara tras un gesto del usuario (no tras un encuadre).
+ * @param peticionCentrarUsuario cada incremento centra la cámara en [usuario].
  */
 @Composable
 expect fun MapaGasolineras(
@@ -69,6 +71,8 @@ expect fun MapaGasolineras(
     claveEncuadre: Any?,
     /** Zona tapada por la interfaz de encima (la atribucion del mapa se coloca dentro). */
     contentPadding: PaddingValues = PaddingValues(),
+    onCamaraMovidaPorUsuario: (PuntoGeo) -> Unit = {},
+    peticionCentrarUsuario: Int = 0,
     modifier: Modifier = Modifier
 )
 

@@ -1,7 +1,10 @@
 package com.example.gasolineras.platform
 
+import android.annotation.SuppressLint
 import android.graphics.Paint
 import android.graphics.Typeface
+import android.os.SystemClock
+import android.view.View
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -21,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -31,6 +35,10 @@ import com.example.gasolineras.ui.componentes.NivelPrecio
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
 import com.example.gasolineras.ui.theme.LocalTemaOscuro
 import org.osmdroid.api.IGeoPoint
+import org.osmdroid.events.DelayedMapListener
+import org.osmdroid.events.MapListener
+import org.osmdroid.events.ScrollEvent
+import org.osmdroid.events.ZoomEvent
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.CustomZoomButtonsController
@@ -44,6 +52,12 @@ import org.osmdroid.views.overlay.simplefastpoint.StyledLabelledGeoPoint
 
 /** A partir de este zoom se ven los precios junto a los puntos (antes serian una sopa de numeros). */
 private const val ZOOM_ETIQUETAS = 12
+
+/** Distingue gestos del usuario de los encuadres hechos por código (que también emiten scroll/zoom). */
+private class ControlCamara {
+    var ultimoToque = 0L
+    var ignorarHasta = 0L
+}
 
 /**
  * Muchas gasolineras con SimpleFastPointOverlay: dibuja directamente en el canvas y agrupa por
@@ -59,6 +73,8 @@ actual fun MapaGasolineras(
     onPuntoClick: (String) -> Unit,
     claveEncuadre: Any?,
     contentPadding: PaddingValues,
+    onCamaraMovidaPorUsuario: (PuntoGeo) -> Unit,
+    peticionCentrarUsuario: Int,
     modifier: Modifier
 ) {
     val context = LocalContext.current
@@ -85,6 +101,55 @@ actual fun MapaGasolineras(
             controller.setZoom(6.0)
             controller.setCenter(GeoPoint(40.2, -3.7))
         }
+    }
+
+    val control = remember { ControlCamara() }
+    val onCamara by rememberUpdatedState(onCamaraMovidaPorUsuario)
+    val usuarioActual by rememberUpdatedState(usuario)
+
+    DisposableEffect(mapView) {
+        @SuppressLint("ClickableViewAccessibility")
+        val tactil = View.OnTouchListener { _, _ ->
+            control.ultimoToque = SystemClock.uptimeMillis()
+            false // no consume: osmdroid sigue gestionando el gesto
+        }
+        mapView.setOnTouchListener(tactil)
+        val oyente = DelayedMapListener(object : MapListener {
+            override fun onScroll(event: ScrollEvent?): Boolean = avisar()
+            override fun onZoom(event: ZoomEvent?): Boolean = avisar()
+            private fun avisar(): Boolean {
+                val ahora = SystemClock.uptimeMillis()
+                if (ahora - control.ultimoToque < 3_000 && ahora > control.ignorarHasta) {
+                    val c = mapView.mapCenter
+                    onCamara(PuntoGeo(c.latitude, c.longitude))
+                }
+                return false
+            }
+        }, 400)
+        mapView.addMapListener(oyente)
+        onDispose {
+            mapView.removeMapListener(oyente)
+            mapView.setOnTouchListener(null)
+        }
+    }
+
+    // --- hueco visible entre la cabecera y el sheet
+    val density = LocalDensity.current
+    val supPx = with(density) { contentPadding.calculateTopPadding().roundToPx() }
+    val infPx = with(density) { contentPadding.calculateBottomPadding().roundToPx() }
+    // El "centro" del mapa pasa a ser el centro del hueco. En osmdroid, Projection.getScreenCenterY()
+    // = alto/2 + mMapCenterOffsetY y ahi se pinta mapCenter (y Y crece hacia abajo). El centro del hueco
+    // es (sup + alto - inf)/2 = alto/2 + (sup - inf)/2: con el sheet tapando mas que la cabecera el
+    // offset es negativo y el centro sube. zoomToBoundingBox y mapCenter tambien lo respetan.
+    LaunchedEffect(supPx, infPx) {
+        mapView.setMapCenterOffset(0, (supPx - infPx) / 2)
+        mapView.invalidate()
+    }
+    /** El encuadre debe caber en el hueco, no en toda la vista. */
+    fun escalaHueco(): Float {
+        val h = mapView.height.takeIf { it > 0 } ?: return 1f
+        val hueco = (h - supPx - infPx).coerceAtLeast(h / 4)
+        return (h.toFloat() / hueco).coerceIn(1f, 4f)
     }
 
     LaunchedEffect(oscuro) {
@@ -196,26 +261,29 @@ actual fun MapaGasolineras(
         mapView.invalidate()
     }
 
-    LaunchedEffect(seleccionado, usuario, puntos.isNotEmpty()) {
+    // La seleccion se encuadra al elegirla (o si cambia el hueco), no con cada lectura del GPS.
+    LaunchedEffect(seleccionado, puntos.isNotEmpty(), infPx) {
         val indice = puntos.indexOfFirst { it.id == seleccionado }
         capas[1]?.setSelectedPoint(indice.takeIf { it >= 0 })
-        if (indice >= 0) {
-            val p = puntos[indice]
-            val ptEstacion = GeoPoint(p.lat, p.lon)
-            val encuadrar = {
-                if (usuario != null) {
-                    val ptUsuario = GeoPoint(usuario.first, usuario.second)
-                    val box = BoundingBox.fromGeoPoints(listOf(ptEstacion, ptUsuario)).increaseByScale(1.4f)
-                    mapView.zoomToBoundingBox(box, true, 0, 16.0, null)
-                } else {
-                    mapView.controller.animateTo(ptEstacion, 15.5, null)
-                }
-                mapView.invalidate()
+        if (indice < 0) {
+            mapView.invalidate()
+            return@LaunchedEffect
+        }
+        val p = puntos[indice]
+        val ptEstacion = GeoPoint(p.lat, p.lon)
+        val encuadrar = {
+            control.ignorarHasta = SystemClock.uptimeMillis() + 2_000
+            val u = usuarioActual
+            if (u != null) {
+                val box = BoundingBox.fromGeoPoints(listOf(ptEstacion, GeoPoint(u.first, u.second)))
+                    .increaseByScale(1.4f * escalaHueco())
+                mapView.zoomToBoundingBox(box, true, 0, 16.0, null)
+            } else {
+                mapView.controller.animateTo(ptEstacion, 15.5, null)
             }
-            if (mapView.width > 0) encuadrar() else mapView.addOnFirstLayoutListener { _, _, _, _, _ -> encuadrar() }
-        } else {
             mapView.invalidate()
         }
+        if (mapView.width > 0) encuadrar() else mapView.addOnFirstLayoutListener { _, _, _, _, _ -> encuadrar() }
     }
 
     // --- usuario
@@ -245,16 +313,25 @@ actual fun MapaGasolineras(
         }
         if (geo.isEmpty()) return@LaunchedEffect
         val encuadrar = {
+            control.ignorarHasta = SystemClock.uptimeMillis() + 2_000
             if (geo.size == 1) {
                 mapView.controller.setZoom(14.0)
                 mapView.controller.setCenter(geo.single())
             } else {
-                mapView.zoomToBoundingBox(BoundingBox.fromGeoPoints(geo).increaseByScale(1.25f), false)
+                mapView.zoomToBoundingBox(BoundingBox.fromGeoPoints(geo).increaseByScale(1.25f * escalaHueco()), false)
                 mapView.controller.setZoom(mapView.zoomLevelDouble.coerceAtMost(15.0))
             }
             mapView.invalidate()
         }
         if (mapView.width > 0) encuadrar() else mapView.addOnFirstLayoutListener { _, _, _, _, _ -> encuadrar() }
+    }
+
+    // --- centrar en el usuario a peticion (boton de recentrar)
+    LaunchedEffect(peticionCentrarUsuario) {
+        val u = usuarioActual ?: return@LaunchedEffect
+        if (peticionCentrarUsuario == 0) return@LaunchedEffect
+        control.ignorarHasta = SystemClock.uptimeMillis() + 2_000
+        mapView.controller.animateTo(GeoPoint(u.first, u.second), 14.5, null)
     }
 
     val lifecycleOwner = LocalLifecycleOwner.current

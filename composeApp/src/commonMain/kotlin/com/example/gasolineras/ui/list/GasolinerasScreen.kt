@@ -44,6 +44,7 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -97,6 +98,7 @@ import com.example.gasolineras.data.local.ModoTema
 import com.example.gasolineras.data.repository.HistoricoRepository
 import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Vehiculo
+import com.example.gasolineras.domain.util.PuntoGeo
 import com.example.gasolineras.domain.util.EstadoApertura
 import com.example.gasolineras.domain.util.estadoApertura
 import com.example.gasolineras.domain.util.monogramaMarca
@@ -185,6 +187,10 @@ fun GasolinerasScreen(
     var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
     var altoCabecera by remember { mutableStateOf(140.dp) }
     var altoTarjetaSeleccion by remember { mutableStateOf(0.dp) }
+    // Cada incremento pide al mapa centrarse en el usuario.
+    var peticionCentrar by rememberSaveable { mutableStateOf(0) }
+    // Centro de la cámara tras un gesto, si está lo bastante lejos del centro de búsqueda actual.
+    var zonaPendiente by remember { mutableStateOf<PuntoGeo?>(null) }
 
     val motion = MaterialTheme.motionScheme
     // Arranque en HALF: la lista de las más baratas responde a "¿dónde echo?" sin tocar nada.
@@ -244,7 +250,9 @@ fun GasolinerasScreen(
 
     fun recentrar() {
         haptica.seleccion()
-        if (state.ubicacion !is EstadoUbicacion.Disponible) pedirUbicacion()
+        zonaPendiente = null
+        if (state.zona != null) viewModel.onVolverAMiUbicacion()
+        if (state.ubicacion is EstadoUbicacion.Disponible) peticionCentrar++ else pedirUbicacion()
     }
 
     LaunchedEffect(Unit) {
@@ -300,6 +308,15 @@ fun GasolinerasScreen(
             .background(MaterialTheme.colorScheme.surface)
     ) {
         val altoTotal = maxHeight
+        val altoTotalPx = with(density) { altoTotal.toPx() }
+        // Hueco que tapa el sheet en el anclaje al que va (cambia por anclaje, no por frame).
+        val inferiorMapa by remember(altoTotalPx, altoPeek) {
+            derivedStateOf {
+                val a = sheetState.anchors
+                if (a.size == 0) altoPeek
+                else with(density) { (altoTotalPx - a.positionOf(sheetState.targetValue)).toDp() }
+            }
+        }
 
         // 1. Lienzo Base: Mapa continuo a pantalla completa
         MapaGasolineras(
@@ -313,8 +330,13 @@ fun GasolinerasScreen(
                 haptica.seleccion()
                 coroutineScope.launch { sheetState.animateTo(AnclajeSheet.PEEK) }
             },
-            claveEncuadre = state.filtros to (posicion != null),
-            contentPadding = PaddingValues(top = bordeCabecera + 8.dp, bottom = 110.dp),
+            // Solo al llegar los primeros datos (o la ubicación): filtros y búsqueda no reencuadran.
+            claveEncuadre = Pair(posicion != null, puntos.isNotEmpty()),
+            contentPadding = PaddingValues(top = bordeCabecera + 8.dp, bottom = inferiorMapa),
+            onCamaraMovidaPorUsuario = { camara ->
+                zonaPendiente = camara.takeIf { esZonaNueva(centroEfectivo(state.ubicacion, state.zona), it) }
+            },
+            peticionCentrarUsuario = peticionCentrar,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -400,6 +422,32 @@ fun GasolinerasScreen(
             }
         }
 
+        // 3. "Buscar en esta zona": fuera de la cabecera medida para no alterar altoCabecera.
+        AnimatedVisibility(
+            visible = zonaPendiente != null,
+            enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.92f, animationSpec = motion.fastSpatialSpec()),
+            exit = fadeOut(motion.fastEffectsSpec()),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                // Bajo el indicador de progreso cuando está visible.
+                .padding(top = bordeCabecera + if (state.actualizando) 16.dp else 8.dp)
+        ) {
+            FilledTonalButton(
+                onClick = {
+                    zonaPendiente?.let(viewModel::onBuscarEnZona)
+                    zonaPendiente = null
+                    seleccionMapa = null
+                    verDetalleCompleto = false
+                },
+                shape = CircleShape,
+                elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 3.dp)
+            ) {
+                Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text("Buscar en esta zona")
+            }
+        }
+
         // 4. BottomSheet de 3 Anclajes (Peek / 50% / 100%)
         BottomSheet3Anclajes(
             estado = sheetState,
@@ -461,7 +509,6 @@ fun GasolinerasScreen(
         // 5. Scrim y controles flotantes: por ENCIMA del sheet y siguiendo su borde superior.
         ScrimMenu(visible = menuFabExpandido, onCerrar = { cerrarMenu(restaurar = true) })
 
-        val altoTotalPx = with(density) { altoTotal.toPx() }
         val bordeCabeceraPx = with(density) { bordeCabecera.toPx() }
         val insetNavPx = with(density) { insetNav.roundToPx() }
         // Alto del bloque de controles (0 si está oculto); solo se lee en layout, desde el snackbar.
