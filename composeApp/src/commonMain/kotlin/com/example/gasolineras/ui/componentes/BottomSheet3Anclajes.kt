@@ -60,6 +60,13 @@ fun calcularAnclajesSheet(
     }
 }
 
+/**
+ * El sheet mide (altoTotal - yExpanded) y se coloca pegado abajo; el offset de los anclajes se mide
+ * desde arriba de la pantalla, así que el desplazamiento visual es la diferencia.
+ */
+internal fun desplazamientoVisual(offsetAnclaje: Float, yExpanded: Float): Int =
+    (offsetAnclaje - yExpanded).roundToInt().coerceAtLeast(0)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun rememberBottomSheet3AnclajesState(
@@ -94,10 +101,9 @@ fun BottomSheet3Anclajes(
     val peekPx = with(density) { altoPeek.toPx() }
     val topBarPx = with(density) { altoTopBar.toPx() }
 
-    LaunchedEffect(totalPx, peekPx, topBarPx) {
-        val nuevosAnclajes = calcularAnclajesSheet(totalPx, peekPx, topBarPx)
-        estado.updateAnchors(nuevosAnclajes)
-    }
+    val anclajes = remember(totalPx, peekPx, topBarPx) { calcularAnclajesSheet(totalPx, peekPx, topBarPx) }
+    val yExpanded = anclajes.positionOf(AnclajeSheet.EXPANDED)
+    LaunchedEffect(anclajes) { estado.updateAnchors(anclajes) }
 
     val nestedScrollConnection = remember(estado) {
         object : NestedScrollConnection {
@@ -150,14 +156,11 @@ fun BottomSheet3Anclajes(
         shadowElevation = 8.dp,
         modifier = modifier
             .fillMaxWidth()
-            .height(altoTotal)
+            // Antes medía altoTotal: en EXPANDED los últimos yExpanded px quedaban fuera de pantalla.
+            .height(with(density) { (totalPx - yExpanded).toDp() })
             .offset {
-                val y = if (estado.anchors.size > 0) {
-                    estado.requireOffset()
-                } else {
-                    totalPx - peekPx
-                }
-                IntOffset(0, y.roundToInt().coerceAtLeast(0))
+                val y = if (estado.anchors.size > 0) estado.requireOffset() else totalPx - peekPx
+                IntOffset(0, desplazamientoVisual(y, yExpanded))
             }
             .anchoredDraggable(estado, Orientation.Vertical)
             .nestedScroll(nestedScrollConnection)

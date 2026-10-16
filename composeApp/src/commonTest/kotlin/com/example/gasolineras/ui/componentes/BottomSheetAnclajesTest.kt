@@ -37,4 +37,12 @@ class BottomSheetAnclajesTest {
         assertEquals(80f, yExpanded)
         assertEquals(80f, yHalf)
     }
+
+    @Test
+    fun desplazamientoVisualRestaLaZonaDeLaCabecera() {
+        // El sheet mide (altoTotal - yExpanded): en EXPANDED su borde superior queda en yExpanded.
+        assertEquals(0, desplazamientoVisual(offsetAnclaje = 150f, yExpanded = 150f))
+        assertEquals(350, desplazamientoVisual(offsetAnclaje = 500f, yExpanded = 150f))
+        assertEquals(0, desplazamientoVisual(offsetAnclaje = 100f, yExpanded = 150f))
+    }
 }

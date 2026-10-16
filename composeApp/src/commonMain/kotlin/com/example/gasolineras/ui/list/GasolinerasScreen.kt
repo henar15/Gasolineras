@@ -17,9 +17,12 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.asPaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -127,6 +130,11 @@ enum class Herramienta(val titulo: String) {
     FAVORITAS("Favoritas y alertas")
 }
 
+/** Asa del sheet: 10 dp + 4 dp + 10 dp. */
+private val ALTO_ASA = 24.dp
+/** Fila de resumen ("23 gasolineras cerca · Más barata …"). */
+private val ALTO_RESUMEN = 72.dp
+
 @Composable
 fun GasolinerasScreen(
     viewModel: GasolinerasViewModel,
@@ -161,6 +169,7 @@ fun GasolinerasScreen(
     var mostrarFiltros by rememberSaveable { mutableStateOf(false) }
     var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
     var altoCabecera by remember { mutableStateOf(140.dp) }
+    var altoTarjetaSeleccion by remember { mutableStateOf(0.dp) }
 
     val motion = MaterialTheme.motionScheme
     // Arranque en HALF: la lista de las más baratas responde a "¿dónde echo?" sin tocar nada.
@@ -234,6 +243,12 @@ fun GasolinerasScreen(
         }
     }
 
+    val insetNav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val mostrandoTarjeta = seleccionMapa != null && !verDetalleCompleto
+    // Con una estación seleccionada el peek crece hasta su tarjeta (como Google Maps): nada recortado.
+    val altoPeek = ALTO_ASA + insetNav +
+        if (mostrandoTarjeta && altoTarjetaSeleccion > 0.dp) altoTarjetaSeleccion else ALTO_RESUMEN
+
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
@@ -249,7 +264,9 @@ fun GasolinerasScreen(
             seleccionado = seleccionMapa,
             onPuntoClick = { id ->
                 seleccionMapa = id
+                verDetalleCompleto = false
                 haptica.seleccion()
+                coroutineScope.launch { sheetState.animateTo(AnclajeSheet.PEEK) }
             },
             claveEncuadre = state.filtros to (posicion != null),
             contentPadding = PaddingValues(top = altoCabecera + 16.dp, bottom = 110.dp),
@@ -353,7 +370,7 @@ fun GasolinerasScreen(
         BottomSheet3Anclajes(
             estado = sheetState,
             altoTotal = altoTotal,
-            altoPeek = 110.dp,
+            altoPeek = altoPeek,
             altoTopBar = altoCabecera + 16.dp,
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
@@ -400,7 +417,9 @@ fun GasolinerasScreen(
                         onGasolineraClick = ::abrirFicha,
                         onVerTodas = { viewModel.onRadioChange(null) },
                         onLimpiarFiltros = viewModel::limpiarFiltros,
-                        onReintentar = { viewModel.cargar(forzar = true) }
+                        onReintentar = { viewModel.cargar(forzar = true) },
+                        onAltoTarjeta = { altoTarjetaSeleccion = it },
+                        insetNav = insetNav
                     )
                 }
             }
@@ -410,7 +429,7 @@ fun GasolinerasScreen(
             hostState = snackbar,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
-                .padding(bottom = 120.dp)
+                .padding(bottom = altoPeek + 8.dp)
         )
     }
 
@@ -465,15 +484,20 @@ private fun ContenidoSheetGasolineras(
     onGasolineraClick: (String) -> Unit,
     onVerTodas: () -> Unit,
     onLimpiarFiltros: () -> Unit,
-    onReintentar: () -> Unit
+    onReintentar: () -> Unit,
+    onAltoTarjeta: (Dp) -> Unit,
+    insetNav: Dp
 ) {
     val seleccionado = state.resultados.firstOrNull { it.gasolinera.id == seleccionadoId }
+    val density = LocalDensity.current
 
     if (seleccionado != null) {
         // Modo Estación Seleccionada en el Sheet
         Column(
             modifier = Modifier
                 .fillMaxWidth()
+                // Se mide para que el peek crezca hasta la tarjeta y sus botones.
+                .onSizeChanged { onAltoTarjeta(with(density) { it.height.toDp() }) }
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
@@ -590,7 +614,7 @@ private fun ContenidoSheetGasolineras(
                     mediasProvinciales = state.mediasProvinciales,
                     minutoActual = minutoActual,
                     onGasolineraClick = onGasolineraClick,
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + insetNav),
                     modifier = Modifier.fillMaxSize()
                 )
             }
