@@ -1,6 +1,8 @@
 package com.example.gasolineras.ui.format
 
+import com.example.gasolineras.domain.util.EstadoApertura
 import com.example.gasolineras.domain.util.monogramaMarca
+import kotlinx.datetime.DayOfWeek
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -67,5 +69,20 @@ class FormatosTest {
         assertEquals("1 gasolinera cerca", resumenResultados(1, AmbitoResumen.CERCA))
         assertEquals("23 gasolineras en esta zona", resumenResultados(23, AmbitoResumen.ZONA))
         assertEquals("12.034 gasolineras en España", resumenResultados(12034, AmbitoResumen.ESPANA))
+    }
+
+    @Test
+    fun aperturaCortaCabeEnLaTarjeta() {
+        assertEquals("24 h", textoAperturaCorto(EstadoApertura.Abierta24h))
+        assertEquals("Cierra 22:00", textoAperturaCorto(EstadoApertura.Abierta(cierraMin = 22 * 60)))
+        assertEquals("Cierra 0:00", textoAperturaCorto(EstadoApertura.Abierta(cierraMin = 24 * 60)))
+        assertEquals("Abre 6:30", textoAperturaCorto(EstadoApertura.Cerrada(abreDia = null, abreMin = 6 * 60 + 30)))
+        assertEquals("Abre lun 6:00", textoAperturaCorto(EstadoApertura.Cerrada(abreDia = DayOfWeek.MONDAY, abreMin = 6 * 60)))
+    }
+
+    @Test
+    fun eurosSinDecimalesSiSonMasDeDiez() {
+        assertEquals("83 €", formatearEuros(82.95))
+        assertEquals("9,50 €", formatearEuros(9.5))
     }
 }

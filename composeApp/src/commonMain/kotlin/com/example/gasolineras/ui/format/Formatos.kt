@@ -119,6 +119,22 @@ fun textoApertura(estado: EstadoApertura): String = when (estado) {
     }
 }
 
+private val DIA_CORTO = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
+
+/** Versión para la tarjeta: "24 h", "Cierra 22:00", "Abre lun 6:00". */
+fun textoAperturaCorto(estado: EstadoApertura): String = when (estado) {
+    EstadoApertura.Abierta24h -> "24 h"
+    is EstadoApertura.Abierta -> "Cierra ${hora(estado.cierraMin)}"
+    is EstadoApertura.Cerrada -> {
+        val dia = estado.abreDia?.let { "${DIA_CORTO[it.ordinal]} " }.orEmpty()
+        "Abre $dia${hora(estado.abreMin)}"
+    }
+}
+
+/** "83 €" para importes de depósito; "9,50 €" para importes pequeños. */
+fun formatearEuros(importe: Double): String =
+    if (importe >= 10) "${importe.roundToInt()} €" else formatearDecimal(importe, 2) + " €"
+
 /** Ambito del resumen de la cabecera del sheet. */
 enum class AmbitoResumen(val texto: String) {
     CERCA("cerca"),
