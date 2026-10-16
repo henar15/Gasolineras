@@ -196,10 +196,26 @@ actual fun MapaGasolineras(
         mapView.invalidate()
     }
 
-    LaunchedEffect(seleccionado, puntos) {
+    LaunchedEffect(seleccionado, usuario) {
         val indice = puntos.indexOfFirst { it.id == seleccionado }
         capas[1]?.setSelectedPoint(indice.takeIf { it >= 0 })
-        mapView.invalidate()
+        if (indice >= 0) {
+            val p = puntos[indice]
+            val ptEstacion = GeoPoint(p.lat, p.lon)
+            val encuadrar = {
+                if (usuario != null) {
+                    val ptUsuario = GeoPoint(usuario.first, usuario.second)
+                    val box = BoundingBox.fromGeoPoints(listOf(ptEstacion, ptUsuario)).increaseByScale(1.4f)
+                    mapView.zoomToBoundingBox(box, true, 0, 16.0, null)
+                } else {
+                    mapView.controller.animateTo(ptEstacion, 15.5, null)
+                }
+                mapView.invalidate()
+            }
+            if (mapView.width > 0) encuadrar() else mapView.addOnFirstLayoutListener { _, _, _, _, _ -> encuadrar() }
+        } else {
+            mapView.invalidate()
+        }
     }
 
     // --- usuario

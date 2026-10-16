@@ -10,6 +10,7 @@ import com.example.gasolineras.domain.util.PuntoGeo
 import com.example.gasolineras.ui.theme.LocalTemaOscuro
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreLocation.CLLocationCoordinate2DMake
+import platform.MapKit.MKCoordinateRegionMakeWithDistance
 import platform.MapKit.MKMapView
 import platform.MapKit.MKPointAnnotation
 import platform.UIKit.UIUserInterfaceStyle
@@ -52,6 +53,21 @@ actual fun MapaGasolineras(
 
     LaunchedEffect(claveEncuadre) {
         mapa.showAnnotations(mapa.annotations, animated = false)
+    }
+
+    LaunchedEffect(seleccionado, usuario) {
+        val p = puntos.firstOrNull { it.id == seleccionado } ?: return@LaunchedEffect
+        val coordEstacion = CLLocationCoordinate2DMake(p.lat, p.lon)
+        if (usuario != null) {
+            val coordUsuario = CLLocationCoordinate2DMake(usuario.first, usuario.second)
+            val anotaciones = listOf(
+                MKPointAnnotation().apply { setCoordinate(coordEstacion) },
+                MKPointAnnotation().apply { setCoordinate(coordUsuario) }
+            )
+            mapa.showAnnotations(anotaciones, animated = true)
+        } else {
+            mapa.setRegion(MKCoordinateRegionMakeWithDistance(coordEstacion, 1200.0, 1200.0), animated = true)
+        }
     }
 
     LaunchedEffect(oscuro) {
