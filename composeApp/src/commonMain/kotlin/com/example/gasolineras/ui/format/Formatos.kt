@@ -29,6 +29,7 @@ fun formatearDiferencia(diferencia: Double): String {
 /** "850 m" o "3,4 km" */
 fun formatearDistancia(km: Double): String =
     if (km < 1.0) "${(km * 1000).roundToInt()} m" else formatearDecimal(km, 1) + " km"
+
 /** Calcula el volumen en litros a partir del importe total pagado y el precio por litro. */
 fun deducirLitros(importe: Double, precioLitro: Double): Double {
     if (precioLitro <= 0.0 || importe <= 0.0) return 0.0

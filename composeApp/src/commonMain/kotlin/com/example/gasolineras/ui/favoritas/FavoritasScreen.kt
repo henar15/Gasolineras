@@ -234,7 +234,7 @@ private fun FilaFavorita(
             val minActual = ahora.hour * 60 + ahora.minute
             val diff = estadoAperturaActual.cierraMin - minActual
             val minutosRestantes = if (diff <= 0) diff + 24 * 60 else diff
-            if (minutosRestantes in 1..60) Color(0xFFE65100) else coloresPrecio.barato
+            if (minutosRestantes in 1..60) coloresPrecio.aviso else coloresPrecio.barato
         }
         is EstadoApertura.Cerrada -> coloresPrecio.caro
         null -> if (gasolinera?.abre24h == true) coloresPrecio.barato else null

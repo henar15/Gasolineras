@@ -47,7 +47,11 @@ data class ColoresPrecio(
     val caro: Color,
     val onCaro: Color,
     val caroContainer: Color,
-    val onCaroContainer: Color
+    val onCaroContainer: Color,
+    val aviso: Color,
+    val onAviso: Color,
+    val avisoContainer: Color,
+    val onAvisoContainer: Color
 )
 
 val LocalColoresPrecio = staticCompositionLocalOf<ColoresPrecio> { error("Sin TemaGasolineras") }
@@ -120,19 +124,24 @@ private fun coloresPrecio(primary: Color, oscuro: Boolean): ColoresPrecio {
     fun tono(hue: Double, t: Double) = Hct.from(hue, croma, t).toColor().harmonize(primary)
     val verde = 145.0
     val rojo = 25.0
+    val ambar = 70.0
     return if (oscuro) {
         ColoresPrecio(
             barato = tono(verde, 80.0), onBarato = tono(verde, 20.0),
             baratoContainer = tono(verde, 30.0), onBaratoContainer = tono(verde, 90.0),
             caro = tono(rojo, 80.0), onCaro = tono(rojo, 20.0),
-            caroContainer = tono(rojo, 30.0), onCaroContainer = tono(rojo, 90.0)
+            caroContainer = tono(rojo, 30.0), onCaroContainer = tono(rojo, 90.0),
+            aviso = tono(ambar, 80.0), onAviso = tono(ambar, 20.0),
+            avisoContainer = tono(ambar, 30.0), onAvisoContainer = tono(ambar, 90.0)
         )
     } else {
         ColoresPrecio(
             barato = tono(verde, 40.0), onBarato = tono(verde, 100.0),
             baratoContainer = tono(verde, 90.0), onBaratoContainer = tono(verde, 10.0),
             caro = tono(rojo, 40.0), onCaro = tono(rojo, 100.0),
-            caroContainer = tono(rojo, 90.0), onCaroContainer = tono(rojo, 10.0)
+            caroContainer = tono(rojo, 90.0), onCaroContainer = tono(rojo, 10.0),
+            aviso = tono(ambar, 40.0), onAviso = tono(ambar, 100.0),
+            avisoContainer = tono(ambar, 90.0), onAvisoContainer = tono(ambar, 10.0)
         )
     }
 }

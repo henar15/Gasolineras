@@ -68,6 +68,7 @@ import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -120,6 +121,7 @@ import com.example.gasolineras.domain.util.estadoApertura
 import com.example.gasolineras.domain.util.monogramaMarca
 import com.example.gasolineras.ui.format.textoApertura
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
+import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
@@ -154,16 +156,24 @@ fun GasolinerasScreen(
     // La lista va a pantalla completa por detras de la cromeria glass: se reserva su alto.
     var altoCabecera by remember { mutableStateOf(0.dp) }
     var altoToolbar by remember { mutableStateOf(0.dp) }
+    var scrollAcumulado by remember { mutableFloatStateOf(0f) }
     var visiblePildora by rememberSaveable { mutableStateOf(true) }
     val nestedScrollConnection = remember {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
-                if (available.y < -12f && visiblePildora) visiblePildora = false
-                else if (available.y > 12f && !visiblePildora) visiblePildora = true
+                scrollAcumulado += available.y
+                if (scrollAcumulado < -36f && visiblePildora) {
+                    visiblePildora = false
+                    scrollAcumulado = 0f
+                } else if (scrollAcumulado > 36f && !visiblePildora) {
+                    visiblePildora = true
+                    scrollAcumulado = 0f
+                }
                 return Offset.Zero
             }
         }
     }
+    val minutoActual = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
     LaunchedEffect(state.filtros, state.cargando, state.resultados.isEmpty()) {
         visiblePildora = true
     }
@@ -256,6 +266,7 @@ fun GasolinerasScreen(
                     precioBarato = state.precioBarato,
                     precioCaro = state.precioCaro,
                     mediasProvinciales = state.mediasProvinciales,
+                    minutoActual = minutoActual,
                     onGasolineraClick = onGasolineraClick,
                     contentPadding = padding,
                     modifier = Modifier.fillMaxSize()
@@ -269,6 +280,7 @@ fun GasolinerasScreen(
                 seleccion = seleccionMapa,
                 onSeleccion = { seleccionMapa = it },
                 onGasolineraClick = onGasolineraClick,
+                minutoActual = minutoActual,
                 // Empieza bajo las esquinas redondeadas de la cabecera, que asi dejan ver el mapa.
                 arriba = (altoCabecera - 32.dp).coerceAtLeast(0.dp),
                 abajo = altoToolbar,
@@ -303,6 +315,7 @@ fun GasolinerasScreen(
             state = state,
             hazeState = hazeState,
             visible = modoMapa || visiblePildora,
+            onAltoToolbarChanged = { altoToolbar = it },
             onOrdenChange = {
                 haptica.seleccion()
                 viewModel.onOrdenChange(it)
@@ -310,13 +323,10 @@ fun GasolinerasScreen(
             onAbrirFiltros = { mostrarFiltros = true },
             modoMapa = modoMapa,
             onModoMapaChange = {
-                haptica.confirmar()
                 modoMapa = it
                 seleccionMapa = null
             },
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .onSizeChanged { if (it.height > 0) altoToolbar = with(density) { it.height.toDp() } }
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
 
         SnackbarHost(
@@ -573,6 +583,7 @@ private fun BarraOrden(
     state: GasolinerasUiState,
     hazeState: HazeState,
     visible: Boolean,
+    onAltoToolbarChanged: (Dp) -> Unit,
     onOrdenChange: (Orden) -> Unit,
     onAbrirFiltros: () -> Unit,
     modoMapa: Boolean,
@@ -583,16 +594,18 @@ private fun BarraOrden(
     // Sin ubicacion solo tiene sentido ordenar por precio.
     val efectivo = if (conUbicacion) state.filtros.orden else Orden.PRECIO
     val motion = MaterialTheme.motionScheme
+    val density = LocalDensity.current
     AnimatedVisibility(
         visible = visible,
-        enter = slideInVertically(animationSpec = motion.fastSpatialSpec()) { it } + fadeIn(animationSpec = motion.fastSpatialSpec()),
-        exit = slideOutVertically(animationSpec = motion.fastSpatialSpec()) { it } + fadeOut(animationSpec = motion.fastSpatialSpec()),
+        enter = slideInVertically(animationSpec = motion.fastSpatialSpec()) { it } + fadeIn(animationSpec = motion.fastEffectsSpec()),
+        exit = slideOutVertically(animationSpec = motion.fastSpatialSpec()) { it } + fadeOut(animationSpec = motion.fastEffectsSpec()),
         modifier = modifier
     ) {
         Box(
             Modifier
                 .navigationBarsPadding()
                 .padding(bottom = 16.dp)
+                .onSizeChanged { if (it.height > 0) onAltoToolbarChanged(with(density) { it.height.toDp() }) }
         ) {
             SuperficieGlass(hazeState, shape = CircleShape) {
                 HorizontalFloatingToolbar(
@@ -676,6 +689,7 @@ private fun MapaResultados(
     seleccion: String?,
     onSeleccion: (String?) -> Unit,
     onGasolineraClick: (String) -> Unit,
+    minutoActual: LocalDateTime,
     arriba: Dp,
     abajo: Dp,
     modifier: Modifier = Modifier
@@ -713,6 +727,7 @@ private fun MapaResultados(
                 item = seleccionado,
                 nivel = nivelPrecio(seleccionado.precio, state.precioBarato, state.precioCaro),
                 mediaProvincial = state.mediasProvinciales[seleccionado.gasolinera.idProvincia],
+                minutoActual = minutoActual,
                 onClick = { onGasolineraClick(seleccionado.gasolinera.id) },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
@@ -807,6 +822,7 @@ internal fun GasolineraCard(
     item: ItemGasolinera,
     nivel: NivelPrecio,
     mediaProvincial: MediaProvincial? = null,
+    minutoActual: LocalDateTime = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -816,13 +832,13 @@ internal fun GasolineraCard(
     val localidad = remember(g.id) { g.localidad.formatoTitulo() }
     val provincia = remember(g.id) { g.provincia.formatoTitulo() }
 
-    val estadoAperturaActual = remember(g.id, g.horario) {
-        estadoApertura(g.horario, Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()))
+    val estadoAperturaActual = remember(g.id, g.horario, minutoActual) {
+        estadoApertura(g.horario, minutoActual)
     }
-    val etiquetaApertura = estadoAperturaActual?.let { textoApertura(it) } ?: if (g.abre24h) "Abierta \u00b7 24 h" else null
+    val etiquetaApertura = estadoAperturaActual?.let { textoApertura(it) } ?: if (g.abre24h) "Abierta · 24 h" else null
 
     val ahorro = mediaProvincial?.media?.let { it - item.precio }
-    val tieneAhorro = ahorro != null && ahorro >= 0.01
+    val tieneAhorro = mediaProvincial != null && mediaProvincial.muestras >= 3 && ahorro != null && ahorro >= 0.01
     val textoAhorro = if (tieneAhorro) "${formatearDecimal(-ahorro, 2)} \u20ac/L vs media" else null
 
     // TalkBack lee la card como una sola frase util, en el orden en que se decide:
@@ -841,12 +857,11 @@ internal fun GasolineraCard(
     val dotColor = when (estadoAperturaActual) {
         EstadoApertura.Abierta24h -> coloresPrecio.barato
         is EstadoApertura.Abierta -> {
-            val ahora = remember(g.id, g.horario) { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
-            val minActual = ahora.hour * 60 + ahora.minute
+            val minActual = minutoActual.hour * 60 + minutoActual.minute
             val diff = estadoAperturaActual.cierraMin - minActual
             val minutosRestantes = if (diff <= 0) diff + 24 * 60 else diff
             if (minutosRestantes in 1..60) {
-                Color(0xFFE65100)
+                coloresPrecio.aviso
             } else {
                 coloresPrecio.barato
             }
