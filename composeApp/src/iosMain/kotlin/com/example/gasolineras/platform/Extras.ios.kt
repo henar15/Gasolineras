@@ -10,7 +10,10 @@ import com.example.gasolineras.domain.util.PuntoGeo
 import com.example.gasolineras.ui.theme.LocalTemaOscuro
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreLocation.CLLocationCoordinate2DMake
+import kotlin.math.abs
+import platform.MapKit.MKCoordinateRegionMake
 import platform.MapKit.MKCoordinateRegionMakeWithDistance
+import platform.MapKit.MKCoordinateSpanMake
 import platform.MapKit.MKMapView
 import platform.MapKit.MKPointAnnotation
 import platform.UIKit.UIUserInterfaceStyle
@@ -55,16 +58,19 @@ actual fun MapaGasolineras(
         mapa.showAnnotations(mapa.annotations, animated = false)
     }
 
-    LaunchedEffect(seleccionado, usuario) {
+    LaunchedEffect(seleccionado, usuario, puntos.isNotEmpty()) {
         val p = puntos.firstOrNull { it.id == seleccionado } ?: return@LaunchedEffect
         val coordEstacion = CLLocationCoordinate2DMake(p.lat, p.lon)
         if (usuario != null) {
-            val coordUsuario = CLLocationCoordinate2DMake(usuario.first, usuario.second)
-            val anotaciones = listOf(
-                MKPointAnnotation().apply { setCoordinate(coordEstacion) },
-                MKPointAnnotation().apply { setCoordinate(coordUsuario) }
+            val centerLat = (p.lat + usuario.first) / 2.0
+            val centerLon = (p.lon + usuario.second) / 2.0
+            val spanLat = (abs(p.lat - usuario.first) * 1.5 + 0.01).coerceAtLeast(0.01)
+            val spanLon = (abs(p.lon - usuario.second) * 1.5 + 0.01).coerceAtLeast(0.01)
+            val region = MKCoordinateRegionMake(
+                CLLocationCoordinate2DMake(centerLat, centerLon),
+                MKCoordinateSpanMake(spanLat, spanLon)
             )
-            mapa.showAnnotations(anotaciones, animated = true)
+            mapa.setRegion(region, animated = true)
         } else {
             mapa.setRegion(MKCoordinateRegionMakeWithDistance(coordEstacion, 1200.0, 1200.0), animated = true)
         }

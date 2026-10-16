@@ -196,7 +196,7 @@ actual fun MapaGasolineras(
         mapView.invalidate()
     }
 
-    LaunchedEffect(seleccionado, usuario) {
+    LaunchedEffect(seleccionado, usuario, puntos.isNotEmpty()) {
         val indice = puntos.indexOfFirst { it.id == seleccionado }
         capas[1]?.setSelectedPoint(indice.takeIf { it >= 0 })
         if (indice >= 0) {

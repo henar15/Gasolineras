@@ -14,3 +14,4 @@ keystore.properties
 admob.properties
 # APKs para compartir
 dist/
+gradle-daemon-jvm.properties

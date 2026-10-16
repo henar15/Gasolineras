@@ -134,7 +134,7 @@ fun ContenidoDetalleGasolinera(
         )
     }
 
-    val medias = remember(gasolinera.id, state.fecha, state.mediasProvinciales, state.filtros.combustible) {
+    val medias = remember(gasolinera.id, state.fecha, state.mediasProvinciales, state.filtros.combustible, mediaProvincia) {
         gasolinera.precios.keys.associateWith { provCombustible ->
             mediaProvincia?.invoke(gasolinera.provincia, provCombustible)
                 ?: if (provCombustible == state.filtros.combustible) {
