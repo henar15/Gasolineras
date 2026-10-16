@@ -344,6 +344,21 @@ internal fun construirUiState(
     // Cuartiles de precio de los resultados: para marcar en la lista lo barato y lo caro.
     val precios = resultados.map { it.precio }.sorted()
 
+    val acumulador = mutableMapOf<String, Pair<Double, Int>>()
+    for (g in d.gasolineras) {
+        val idProv = g.idProvincia.takeIf { it.isNotBlank() } ?: continue
+        val precio = g.precios[f.combustible] ?: continue
+        val actual = acumulador[idProv]
+        if (actual == null) {
+            acumulador[idProv] = Pair(precio, 1)
+        } else {
+            acumulador[idProv] = Pair(actual.first + precio, actual.second + 1)
+        }
+    }
+    val medias = acumulador.mapValues { (_, v) ->
+        MediaProvincial(media = v.first / v.second, muestras = v.second)
+    }
+
     return GasolinerasUiState(
         cargando = d.cargando,
         actualizando = d.actualizando,
@@ -357,6 +372,7 @@ internal fun construirUiState(
         resultados = resultados,
         ambito = describirAlcance(d.alcance),
         precioBarato = precios.getOrNull(precios.size / 4),
-        precioCaro = precios.getOrNull(precios.size * 3 / 4)
+        precioCaro = precios.getOrNull(precios.size * 3 / 4),
+        mediasProvinciales = medias
     )
 }

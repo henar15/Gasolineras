@@ -4,6 +4,7 @@ import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Gasolinera
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
 
 class ConstruirUiStateTest {
 
@@ -49,5 +50,19 @@ class ConstruirUiStateTest {
         val obsoletas = calcularDistancias(datos.gasolineras, otra)
         val estado = construirUiState(datos, Filtros(radioKm = 10), sol, obsoletas)
         assertEquals(2, estado.resultados.size)
+    }
+
+    @Test
+    fun uiStateIncluyeMapaDeMediasProvincialesParaElCombustibleSeleccionado() {
+        val g1 = gasolinera("1", 1.40, 0.01)
+        val g2 = gasolinera("2", 1.60, 0.02)
+        val estado = construirUiState(
+            Datos(gasolineras = listOf(g1, g2)),
+            Filtros(combustible = Combustible.GASOLINA_95_E5),
+            EstadoUbicacion.Desconocida
+        )
+        val media28 = estado.mediasProvinciales["28"]
+        assertNotNull(media28)
+        assertEquals(1.50, media28.media, 0.001)
     }
 }

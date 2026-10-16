@@ -61,5 +61,6 @@ data class GasolinerasUiState(
     val precioBarato: Double? = null,
     /** De donde salen los datos: "Avila", "Madrid y 3 mas", "toda Espana". */
     val ambito: String? = null,
-    val precioCaro: Double? = null
+    val precioCaro: Double? = null,
+    val mediasProvinciales: Map<String, MediaProvincial> = emptyMap()
 )
