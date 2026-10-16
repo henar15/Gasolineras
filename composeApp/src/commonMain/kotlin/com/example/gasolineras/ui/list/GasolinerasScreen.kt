@@ -117,6 +117,7 @@ import com.example.gasolineras.ui.componentes.ScrimMenu
 import com.example.gasolineras.ui.componentes.nivelPrecio
 import com.example.gasolineras.ui.componentes.rememberBottomSheet3AnclajesState
 import com.example.gasolineras.ui.componentes.rememberHaptica
+import com.example.gasolineras.ui.componentes.rememberMinutoActual
 import com.example.gasolineras.ui.detail.ContenidoDetalleGasolinera
 import com.example.gasolineras.ui.format.AmbitoResumen
 import com.example.gasolineras.ui.format.distanciaHablada
@@ -200,7 +201,7 @@ fun GasolinerasScreen(
         initialValue = AnclajeSheet.HALF,
         animationSpec = motion.defaultSpatialSpec()
     )
-    val minutoActual = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
+    val minutoActual = rememberMinutoActual()
 
     // Anclaje del sheet antes de que el menú lo bajara a PEEK; se recupera si se cierra sin elegir nada.
     var anclajeAntesDelMenu by rememberSaveable { mutableStateOf<AnclajeSheet?>(null) }
