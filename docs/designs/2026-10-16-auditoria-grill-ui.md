@@ -51,3 +51,33 @@
 4. Tarjeta nueva + logos + pines con logo.
 5. Buscador con geocoding nativo.
 6. Verificar en emulador: 360 dp, fuente 200 %, oscuro, 3 botones, sin ubicación, lista vacía.
+
+## 4. Verificación fase 1 (emulador Pixel_9a, 2026-10-16)
+
+Build `5ac03f9` instalada limpia (se desinstaló la del 13/10). Consentimiento de anuncios rechazado.
+
+| # | Comprobación | Resultado |
+|---|---|---|
+| 1 | Arranque | OK: sheet en HALF con la lista; FAB y recentrar sobre el borde del sheet |
+| 2 | Tocar tarjeta | OK: ficha en el sheet, sin pantalla nueva. Atrás → tarjeta → lista |
+| 3 | Tocar pin | OK: el peek crece hasta la tarjeta completa (Ver ficha / Cómo llegar / ×) |
+| 4 | FAB | OK: scrim sobre sheet y cabecera, + → ×, 5 acciones con GLP |
+| 5 | EXPANDED | OK: sheet bajo los chips (barra de estado contada), FAB oculto |
+| 6 | Buscar texto / cambiar combustible | OK: el mapa no se mueve |
+| 7 | Arrastrar mapa | OK: pill "Buscar en esta zona" → "198 gasolineras en esta zona" |
+| 8 | Recentrar | OK: vuelve a "cerca", centra al usuario en el hueco, quita la pill |
+| 9-11 | 3 botones + 360 dp + fuente 200 % + oscuro | OK tras arreglos (peek medido, "Desde X €/L") |
+
+`setMapCenterOffset`: el signo `(sup - inf) / 2` es correcto (verificado en fuentes y a ojo). El salto del peek al cambiar de alto no se aprecia.
+
+Arreglado durante la verificación (`5ac03f9`):
+- "Más barata" mostraba el percentil 25, no el mínimo.
+- El peek fijo no cabía con fuente grande.
+- La búsqueda por texto decía "cerca".
+- La estación quedaba detrás del FAB.
+- La pill tapaba la atribución.
+
+Pendiente:
+- Sin aviso cuando ningún resultado queda a la vista (p. ej. "repsol" + E10 → 2 en España, fuera del mapa). Decisión de producto: chip "Ver resultados" que reencuadre bajo demanda.
+- iOS: recentrar y "Buscar en esta zona" sin implementar en su mapa.
+- Accesibilidad: TalkBack recorre lo que hay detrás del scrim; sin acciones semánticas para expandir el sheet.
