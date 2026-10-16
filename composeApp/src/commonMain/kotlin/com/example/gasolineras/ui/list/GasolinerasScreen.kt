@@ -87,9 +87,6 @@ import com.example.gasolineras.ui.format.formatearDistancia
 import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.SuperficieGlass
 import androidx.compose.material.icons.automirrored.filled.List
-import androidx.compose.material.icons.filled.Create
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription

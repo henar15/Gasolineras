@@ -187,26 +187,15 @@ fun App(
                             )
                         }
                     }
-) { padding ->
-                    if (dosPaneles && mostrarBarraInferior) {
-                        Row(Modifier.fillMaxSize().padding(padding)) {
+                ) { padding ->
+                    Row(Modifier.fillMaxSize().padding(padding)) {
+                        if (dosPaneles && mostrarBarraInferior) {
                             RailNavegacionApp(
                                 destinoActual = destinoActual,
                                 onNavegar = navegarDestino
                             )
                             VerticalDivider()
-                            Navegacion(
-                                navController = navController,
-                                deps = deps,
-                                viewModel = viewModel,
-                                ajustes = ajustes,
-                                ajustesViewModel = ajustesViewModel,
-                                dosPaneles = dosPaneles,
-                                onAbrirAjustes = { mostrarAjustes = true },
-                                modifier = Modifier.weight(1f)
-                            )
                         }
-                    } else {
                         Navegacion(
                             navController = navController,
                             deps = deps,
@@ -215,7 +204,7 @@ fun App(
                             ajustesViewModel = ajustesViewModel,
                             dosPaneles = dosPaneles,
                             onAbrirAjustes = { mostrarAjustes = true },
-                            modifier = Modifier.padding(padding)
+                            modifier = Modifier.weight(1f)
                         )
                     }
                 }
