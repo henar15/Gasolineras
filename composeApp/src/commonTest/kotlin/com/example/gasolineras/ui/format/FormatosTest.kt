@@ -60,4 +60,12 @@ class FormatosTest {
         assertEquals(0.0, deducirLitros(50.0, 0.0), 1e-9)
         assertEquals(0.0, deducirLitros(-10.0, 1.389), 1e-9)
     }
+
+    @Test
+    fun resumenResultadosConcuerdaEnNumeroYUsaMiles() {
+        assertEquals("Sin gasolineras cerca", resumenResultados(0, AmbitoResumen.CERCA))
+        assertEquals("1 gasolinera cerca", resumenResultados(1, AmbitoResumen.CERCA))
+        assertEquals("23 gasolineras en esta zona", resumenResultados(23, AmbitoResumen.ZONA))
+        assertEquals("12.034 gasolineras en España", resumenResultados(12034, AmbitoResumen.ESPANA))
+    }
 }

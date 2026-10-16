@@ -118,3 +118,19 @@ fun textoApertura(estado: EstadoApertura): String = when (estado) {
         "Cerrada \u00b7 abre ${cuando}a las ${hora(estado.abreMin)}"
     }
 }
+
+/** Ambito del resumen de la cabecera del sheet. */
+enum class AmbitoResumen(val texto: String) {
+    CERCA("cerca"),
+    ZONA("en esta zona"),
+    ESPANA("en España")
+}
+
+/** "1 gasolinera cerca", "12.034 gasolineras en España". */
+fun resumenResultados(n: Int, ambito: AmbitoResumen): String = when (n) {
+    0 -> "Sin gasolineras ${ambito.texto}"
+    1 -> "1 gasolinera ${ambito.texto}"
+    else -> "${conMiles(n)} gasolineras ${ambito.texto}"
+}
+
+private fun conMiles(n: Int): String = n.toString().reversed().chunked(3).joinToString(".").reversed()

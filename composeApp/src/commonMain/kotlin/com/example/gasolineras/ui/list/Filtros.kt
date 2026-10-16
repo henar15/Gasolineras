@@ -3,6 +3,7 @@ package com.example.gasolineras.ui.list
 import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Gasolinera
 import com.example.gasolineras.domain.model.Vehiculo
+import com.example.gasolineras.domain.util.PuntoGeo
 
 const val RADIO_POR_DEFECTO_KM = 10
 
@@ -62,5 +63,7 @@ data class GasolinerasUiState(
     /** De donde salen los datos: "Avila", "Madrid y 3 mas", "toda Espana". */
     val ambito: String? = null,
     val precioCaro: Double? = null,
-    val mediasProvinciales: Map<String, MediaProvincial> = emptyMap()
+    val mediasProvinciales: Map<String, MediaProvincial> = emptyMap(),
+    /** Centro elegido con "Buscar en esta zona"; null = alrededor del usuario. */
+    val zona: PuntoGeo? = null
 )

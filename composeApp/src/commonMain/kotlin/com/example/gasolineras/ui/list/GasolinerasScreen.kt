@@ -33,6 +33,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
@@ -46,7 +48,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,6 +78,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
@@ -106,6 +108,7 @@ import com.example.gasolineras.ui.componentes.nivelPrecio
 import com.example.gasolineras.ui.componentes.rememberBottomSheet3AnclajesState
 import com.example.gasolineras.ui.componentes.rememberHaptica
 import com.example.gasolineras.ui.detail.ContenidoDetalleGasolinera
+import com.example.gasolineras.ui.format.AmbitoResumen
 import com.example.gasolineras.ui.format.distanciaHablada
 import com.example.gasolineras.ui.format.fechaCorta
 import com.example.gasolineras.ui.format.formatearDecimal
@@ -113,6 +116,7 @@ import com.example.gasolineras.ui.format.formatearDistancia
 import com.example.gasolineras.ui.format.formatearPrecio
 import com.example.gasolineras.ui.format.formatoTitulo
 import com.example.gasolineras.ui.format.precioHablado
+import com.example.gasolineras.ui.format.resumenResultados
 import com.example.gasolineras.ui.format.textoApertura
 import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
@@ -422,7 +426,6 @@ fun GasolinerasScreen(
                             haptica.seleccion()
                             viewModel.onOrdenChange(it)
                         },
-                        onAbrirFiltros = { mostrarFiltros = true },
                         onGasolineraClick = ::abrirFicha,
                         onVerTodas = { viewModel.onRadioChange(null) },
                         onLimpiarFiltros = viewModel::limpiarFiltros,
@@ -489,7 +492,6 @@ private fun ContenidoSheetGasolineras(
     onComoLlegar: (Double, Double, String) -> Unit,
     onDesmarcar: () -> Unit,
     onOrdenChange: (Orden) -> Unit,
-    onAbrirFiltros: () -> Unit,
     onGasolineraClick: (String) -> Unit,
     onVerTodas: () -> Unit,
     onLimpiarFiltros: () -> Unit,
@@ -551,55 +553,35 @@ private fun ContenidoSheetGasolineras(
     } else {
         // Modo Lista / Resumen General
         Column(Modifier.fillMaxSize()) {
-            // Cabecera compacta del Sheet con resumen de zona
+            // Cabecera compacta del Sheet: resumen de la zona y selector de orden.
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 Column(Modifier.weight(1f)) {
+                    val ambito = when {
+                        state.zona != null -> AmbitoResumen.ZONA
+                        state.ubicacion is EstadoUbicacion.Disponible -> AmbitoResumen.CERCA
+                        else -> AmbitoResumen.ESPANA
+                    }
                     Text(
-                        "${state.resultados.size} gasolineras cerca",
+                        resumenResultados(state.resultados.size, ambito),
                         style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     state.precioBarato?.let {
                         Text(
                             "Más barata: ${formatearPrecio(it)}",
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            maxLines = 1
                         )
                     }
                 }
-
-                // Selector de orden rápido y filtros
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Orden.entries.forEach { orden ->
-                        val activo = orden == state.filtros.orden
-                        FilterChip(
-                            selected = activo,
-                            onClick = { onOrdenChange(orden) },
-                            label = { Text(orden.etiqueta) },
-                            shape = CircleShape
-                        )
-                    }
-                    BadgedBox(
-                        badge = {
-                            if (state.filtrosActivos > 0) Badge { Text("${state.filtrosActivos}") }
-                        }
-                    ) {
-                        FilledTonalIconButton(
-                            onClick = onAbrirFiltros,
-                            modifier = Modifier.size(32.dp)
-                        ) {
-                            Icon(Iconos.Tune, contentDescription = "Filtros", modifier = Modifier.size(16.dp))
-                        }
-                    }
-                }
+                SelectorOrden(orden = state.filtros.orden, onOrdenChange = onOrdenChange)
             }
 
             when {
@@ -627,6 +609,36 @@ private fun ContenidoSheetGasolineras(
                     onGasolineraClick = onGasolineraClick,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + insetNav),
                     modifier = Modifier.fillMaxSize()
+                )
+            }
+        }
+    }
+}
+
+// --------------------------------------------------------------- orden
+
+/** Chip desplegable con el criterio de orden actual; sustituye a los tres chips sueltos. */
+@Composable
+private fun SelectorOrden(orden: Orden, onOrdenChange: (Orden) -> Unit) {
+    var abierto by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = false,
+            onClick = { abierto = true },
+            label = { Text(orden.etiqueta) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(18.dp)) },
+            shape = CircleShape,
+            modifier = Modifier.semantics { contentDescription = "Ordenar: ${orden.etiqueta}" }
+        )
+        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
+            Orden.entries.forEach { o ->
+                DropdownMenuItem(
+                    text = { Text(o.etiqueta) },
+                    leadingIcon = { if (o == orden) Icon(Icons.Filled.Check, contentDescription = null) },
+                    onClick = {
+                        abierto = false
+                        if (o != orden) onOrdenChange(o)
+                    }
                 )
             }
         }
