@@ -1,5 +1,7 @@
 package com.example.gasolineras.ui.theme
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.compositeOver
 import com.materialkolor.ktx.toHct
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -43,6 +45,21 @@ class TemaTest {
             val p = coloresPrecioPara(SEMILLA_HUE, oscuro)
             listOf(p.barato, p.caro, p.aviso).forEach { c ->
                 assertTrue(c.toHct().chroma <= 37.0, "precio demasiado saturado (oscuro=$oscuro): ${c.toHct().chroma}")
+            }
+        }
+    }
+
+    @Test
+    fun vidrioLegibleSobreElPeorFondoDeMapa() {
+        // Peor caso de mapa: claro = negro y blanco; oscuro = #202020 y blanco.
+        listOf(false, true).forEach { oscuro ->
+            val vidrio = superficiesNeutras(SEMILLA_HUE, oscuro).getValue("surfaceContainerLowest")
+            val (onSurface, onSurfaceVariant) = textoSobreSuperficie(SEMILLA_HUE, oscuro)
+            val fondos = if (oscuro) listOf(Color(0xFF202020), Color.White) else listOf(Color.Black, Color.White)
+            fondos.forEach { mapa ->
+                val mezcla = vidrio.copy(alpha = alfaVidrio(oscuro, false)).compositeOver(mapa)
+                assertTrue(contraste(onSurface, mezcla) >= 4.5, "onSurface sobre vidrio (oscuro=$oscuro, mapa=$mapa)")
+                assertTrue(contraste(onSurfaceVariant, mezcla) >= 4.5, "onSurfaceVariant sobre vidrio (oscuro=$oscuro, mapa=$mapa)")
             }
         }
     }

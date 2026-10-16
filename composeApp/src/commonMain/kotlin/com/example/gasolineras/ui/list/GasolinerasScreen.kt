@@ -48,8 +48,10 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SmallFloatingActionButton
@@ -60,6 +62,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -133,6 +136,7 @@ import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
 import com.example.gasolineras.ui.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.ui.theme.LocalSharedTransitionScope
+import com.example.gasolineras.ui.theme.vidrioFlotante
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
@@ -388,12 +392,9 @@ fun GasolinerasScreen(
         ) {
             // Solo se miden buscador y chips: el indicador animado cambiaría el alto (y los anclajes) cada frame.
             Column(Modifier.onSizeChanged { altoCabecera = with(density) { it.height.toDp() } }) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    shadowElevation = 4.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
+                // Vidrio sobre el mapa: el contenido hereda onSurface (Surface lo hacia antes).
+                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+                Box(Modifier.fillMaxWidth().vidrioFlotante(CircleShape)) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
@@ -440,6 +441,7 @@ fun GasolinerasScreen(
                         }
                     }
                 }
+                }
 
                 Spacer(Modifier.height(8.dp))
 
@@ -480,7 +482,12 @@ fun GasolinerasScreen(
                     verDetalleCompleto = false
                 },
                 shape = CircleShape,
-                elevation = ButtonDefaults.filledTonalButtonElevation(defaultElevation = 3.dp)
+                colors = ButtonDefaults.filledTonalButtonColors(
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurface
+                ),
+                elevation = ButtonDefaults.filledTonalButtonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
+                modifier = Modifier.vidrioFlotante(CircleShape, 3.dp)
             ) {
                 Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
@@ -603,9 +610,12 @@ fun GasolinerasScreen(
                 ) {
                     SmallFloatingActionButton(
                         onClick = ::recentrar,
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        shape = MaterialTheme.shapes.medium,
+                        containerColor = Color.Transparent,
+                        contentColor = MaterialTheme.colorScheme.onSurface,
+                        elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
                         // Mismo margen que el menú aplica al FAB, para que queden alineados.
-                        modifier = Modifier.padding(end = 16.dp)
+                        modifier = Modifier.padding(end = 16.dp).vidrioFlotante(MaterialTheme.shapes.medium)
                     ) {
                         Icon(Iconos.MyLocation, contentDescription = "Centrar en mi ubicación")
                     }
