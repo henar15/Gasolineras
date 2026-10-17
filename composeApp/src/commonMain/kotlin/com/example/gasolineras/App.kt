@@ -44,10 +44,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import com.example.gasolineras.data.local.Ajustes
 import com.example.gasolineras.data.local.AjustesRepositorio
 import com.example.gasolineras.data.local.CacheEstaciones
@@ -103,7 +105,7 @@ private const val RUTA_RUTA_PARAMETRIZADA = "ruta/{combustible}"
 private const val RUTA_GLP = "glp"
 private const val RUTA_REPOSTAJES = "repostajes"
 private const val RUTA_PERFIL_NUEVO = "perfil/nuevo"
-private const val RUTA_PERFIL = "perfil/{id}"
+private const val RUTA_PERFIL = "perfil/{id}?bifuel={bifuel}"
 /** A partir de este ancho caben lista y detalle a la vez (tablet, plegable abierto, horizontal). */
 private val ANCHO_DOS_PANELES = 840.dp
 private val ANCHO_DOS_PANELES_HORIZONTAL = 600.dp
@@ -326,8 +328,12 @@ private fun Navegacion(
                         onBack = volver
                     )
                 }
-                composable(RUTA_PERFIL) { entrada ->
+                composable(
+                    RUTA_PERFIL,
+                    arguments = listOf(navArgument("bifuel") { type = NavType.BoolType; defaultValue = false })
+                ) { entrada ->
                     val id = entrada.arguments?.getString("id").orEmpty()
+                    val activarBifuel = entrada.arguments?.getBoolean("bifuel") ?: false
                     val perfiles by deps.perfiles.perfiles.collectAsStateWithLifecycle()
                     // Se fija al entrar: al borrarlo, la pantalla sigue pintando el suyo mientras sale.
                     val perfil = remember(id) { deps.perfiles.perfiles.value.lista.firstOrNull { it.id == id } }
@@ -336,6 +342,7 @@ private fun Navegacion(
                     } else {
                         EditorPerfilScreen(
                             perfil = perfil,
+                            bifuelInicial = activarBifuel,
                             puedeBorrar = perfiles.lista.size > 1,
                             onGuardar = deps.perfiles::actualizar,
                             onBorrar = {
@@ -373,9 +380,9 @@ private fun Navegacion(
                             ubicacionService.solicitar(viewModel::onUbicacionResultado)
                         },
                         onEditarCoche = { editarPerfil(perfilActivo.id) },
+                        // No se guarda nada: el editor nace con el bifuel como cambio pendiente.
                         onActivarBifuel = {
-                            deps.perfiles.actualizar(perfilActivo.copy(vehiculo = perfilActivo.vehiculo.copy(bifuelGlp = true)))
-                            editarPerfil(perfilActivo.id)
+                            navController.navigate("perfil/${perfilActivo.id}?bifuel=true") { launchSingleTop = true }
                         },
                         onPlanificarRuta = { navController.navigate("ruta/${Combustible.GLP.name}") },
                         onGasolineraClick = abrirFicha,

@@ -64,6 +64,7 @@ private val SaverPerfil: Saver<PerfilCoche, String> = Saver(
 @Composable
 fun EditorPerfilScreen(
     perfil: PerfilCoche?,
+    bifuelInicial: Boolean = false,
     puedeBorrar: Boolean,
     onGuardar: (PerfilCoche) -> Unit,
     onBorrar: () -> Unit,
@@ -71,7 +72,10 @@ fun EditorPerfilScreen(
 ) {
     val haptica = rememberHaptica()
     val original = remember { perfil ?: perfilInicial(Vehiculo(), "").copy(nombre = "") }
-    var borrador by rememberSaveable(stateSaver = SaverPerfil) { mutableStateOf(original) }
+    var borrador by rememberSaveable(stateSaver = SaverPerfil) { mutableStateOf(
+            if (bifuelInicial) original.copy(vehiculo = original.vehiculo.copy(bifuelGlp = true)) else original
+        )
+    }
     var confirmarDescartar by rememberSaveable { mutableStateOf(false) }
     var confirmarBorrar by rememberSaveable { mutableStateOf(false) }
 
