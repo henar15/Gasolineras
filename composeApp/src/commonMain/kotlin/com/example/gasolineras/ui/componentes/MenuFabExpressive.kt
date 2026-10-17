@@ -1,5 +1,9 @@
 package com.example.gasolineras.ui.componentes
 
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Row
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -91,8 +95,15 @@ fun MenuFabExpressive(
         acciones.forEach { accion ->
             FloatingActionButtonMenuItem(
                 onClick = accion.onClick,
-                icon = { Icon(accion.icono, contentDescription = null) },
-                text = { Text(accion.etiqueta) }
+                // Icono al final: con los ítems alineados a la derecha, los iconos quedan en columna.
+                // El componente siempre pinta `icon` antes del texto, así que va dentro de `text`.
+                icon = {},
+                text = {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(accion.etiqueta)
+                        Icon(accion.icono, contentDescription = null)
+                    }
+                }
             )
         }
     }
