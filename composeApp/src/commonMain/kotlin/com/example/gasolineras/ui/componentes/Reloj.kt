@@ -9,7 +9,8 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
-private fun ahoraLocal(): LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
+/** Hora local actual (zona del sistema). */
+internal fun ahoraLocal(): LocalDateTime = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
 
 /** Hora local que cambia al empezar cada minuto: un solo tick por pantalla para "Abierta / Cierra pronto". */
 @Composable

@@ -71,6 +71,7 @@ import com.example.gasolineras.platform.rememberUbicacionService
 import com.example.gasolineras.ui.ajustes.AjustesSheet
 import com.example.gasolineras.ui.ajustes.AjustesViewModel
 import com.example.gasolineras.ui.coche.MiCocheScreen
+import com.example.gasolineras.ui.componentes.rememberMinutoActual
 import com.example.gasolineras.ui.detail.DetalleScreen
 import com.example.gasolineras.ui.favoritas.FavoritasScreen
 import com.example.gasolineras.ui.favoritas.FavoritasViewModel
@@ -157,6 +158,12 @@ fun App(
         // (el efecto se relanza con el mismo perfil) no hace nada. Va antes de peticionMasBarata para que
         // el acceso directo gane al arrancar.
         LaunchedEffect(perfilActivo) { viewModel.sincronizarPerfil(perfilActivo) }
+
+        // Orden Mejor: los repostajes dan los litros tipicos y el minuto decide que estaciones estan cerradas.
+        val repostajesRegistrados by deps.repostajes.items.collectAsStateWithLifecycle()
+        LaunchedEffect(repostajesRegistrados) { viewModel.onRepostajes(repostajesRegistrados) }
+        val minuto = rememberMinutoActual()
+        LaunchedEffect(minuto) { viewModel.onMinuto(minuto) }
 
         // Vuelta al perfil: tras UMBRAL_VUELTA_PERFIL_MS o mas fuera, Explorar regresa al perfil activo.
         // Aqui (fuera del NavHost) el ciclo de vida es el de la actividad, no el de cada destino.

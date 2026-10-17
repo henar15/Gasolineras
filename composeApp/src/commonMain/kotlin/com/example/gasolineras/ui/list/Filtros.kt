@@ -48,7 +48,15 @@ data class ItemGasolinera(
     /** Precio del combustible seleccionado en los filtros. */
     val precio: Double,
     /** null si no hay ubicacion o la estacion no tiene coordenadas. */
-    val distanciaKm: Double?
+    val distanciaKm: Double?,
+    /** Cerrada a la hora del calculo (segun su horario); si el horario no se entiende, se da por abierta. */
+    val cerrada: Boolean = false,
+    /** Repostaje tipico + combustible del desvio de ida y vuelta; null sin distancia. */
+    val costeReal: Double? = null,
+    /** Ahorro (positivo) o sobrecoste (negativo) frente a la referencia; null si no llega al umbral. */
+    val ahorro: Double? = null,
+    /** La abierta mas cercana: contra ella se calcula el ahorro de las demas. */
+    val esReferencia: Boolean = false
 )
 
 data class MediaProvincial(val media: Double, val muestras: Int)

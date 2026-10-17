@@ -9,15 +9,22 @@ import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Gasolinera
 import com.example.gasolineras.domain.model.PerfilCoche
 import com.example.gasolineras.domain.model.PreferenciasBusqueda
+import com.example.gasolineras.domain.model.Repostaje
 import com.example.gasolineras.domain.model.Vehiculo
 import com.example.gasolineras.domain.util.MARCA_OTRAS
+import com.example.gasolineras.domain.util.EstadoApertura
 import com.example.gasolineras.domain.util.PuntoGeo
+import com.example.gasolineras.domain.util.ahorroFrente
+import com.example.gasolineras.domain.util.costeReal
 import com.example.gasolineras.domain.util.distanciaKm
 import com.example.gasolineras.domain.util.estaEnEspana
+import com.example.gasolineras.domain.util.estadoApertura
+import com.example.gasolineras.domain.util.litrosTipicos
 import com.example.gasolineras.domain.util.nombreProvincia
 import com.example.gasolineras.domain.util.provinciasEnRadio
 import com.example.gasolineras.domain.util.sinTildes
 import com.example.gasolineras.platform.UbicacionResultado
+import com.example.gasolineras.ui.componentes.ahoraLocal
 import com.example.gasolineras.ui.format.formatoTitulo
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -39,6 +46,7 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.datetime.LocalDateTime
 
 internal data class Datos(
     /** true solo si no hay nada que mostrar todavia. */
@@ -61,6 +69,9 @@ private const val UMBRAL_MOVIMIENTO_KM = 0.3
 
 /** Espera antes de preguntar a Photon: servidor publico, sin una peticion por tecla. */
 private const val ESPERA_LUGARES_MS = 350L
+
+/** Lo que el orden necesita ademas de datos y filtros: litros de un repostaje tipico y la hora (cerradas). */
+private data class Contexto(val litros: Double, val ahora: LocalDateTime)
 
 private data class LugaresBuscados(val lugares: List<Lugar> = emptyList(), val buscando: Boolean = false)
 
@@ -91,6 +102,19 @@ class GasolinerasViewModel(
         combine(datos, centro) { d, c -> calcularDistancias(d.gasolineras, c) }
             .flowOn(Dispatchers.Default)
 
+    /** Repostajes registrados: su media de litros es el repostaje tipico del orden Mejor. */
+    private val repostajes = MutableStateFlow<List<Repostaje>>(emptyList())
+
+    /** Hora local, al minuto: decide que estaciones estan cerradas. */
+    private val minuto = MutableStateFlow(ahoraLocal())
+
+    /** Se recalcula al cambiar los repostajes o el deposito del coche (cambio de vehiculo o de perfil). */
+    private val litros = combine(repostajes, filtros.map { it.vehiculo.litrosDeposito }.distinctUntilChanged()) { r, dep ->
+        litrosTipicos(r, dep)
+    }.distinctUntilChanged()
+
+    private val contexto = combine(litros, minuto) { l, m -> Contexto(l, m) }.distinctUntilChanged()
+
     private val busquedaDebounced = _busqueda
         .debounce { if (it.isEmpty()) 0L else DEBOUNCE_BUSQUEDA_MS }
         .distinctUntilChanged()
@@ -100,8 +124,10 @@ class GasolinerasViewModel(
      * y solo cuando cambian los datos, los filtros o la ubicacion (no en cada recomposicion).
      */
     val uiState: StateFlow<GasolinerasUiState> =
-        combine(datos, filtros, busquedaDebounced, centro, distancias) { d, f, b, c, dist ->
-            construirUiState(d, f.copy(busqueda = b), c, dist)
+        combine(
+            datos, filtros, busquedaDebounced, centro, combine(distancias, contexto) { dist, ctx -> dist to ctx }
+        ) { d, f, b, c, (dist, ctx) ->
+            construirUiState(d, f.copy(busqueda = b), c, dist, ctx.litros, ctx.ahora)
         }
             // La UI pinta al usuario en su posicion real, no en el centro de la zona.
             .combine(combine(ubicacion, zona) { u, z -> u to z }) { s, (u, z) -> s.copy(ubicacion = u, zona = z) }
@@ -237,6 +263,15 @@ class GasolinerasViewModel(
     fun onOrdenChange(orden: Orden) = filtros.update { it.copy(orden = orden) }
 
     fun onVehiculoChange(vehiculo: Vehiculo) = filtros.update { it.copy(vehiculo = vehiculo) }
+
+    /** Los litros tipicos salen de aqui y del deposito del coche actual (se recalculan al cambiar cualquiera). */
+    fun onRepostajes(lista: List<Repostaje>) {
+        repostajes.value = lista
+    }
+
+    fun onMinuto(ahora: LocalDateTime) {
+        minuto.value = ahora
+    }
 
     fun onRadioChange(radioKm: Int?) = filtros.update { it.copy(radioKm = radioKm) }
 
@@ -438,7 +473,9 @@ internal fun construirUiState(
     d: Datos,
     f: Filtros,
     u: EstadoUbicacion,
-    dist: Distancias = calcularDistancias(d.gasolineras, u)
+    dist: Distancias = calcularDistancias(d.gasolineras, u),
+    litrosTipicos: Double,
+    ahora: LocalDateTime
 ): GasolinerasUiState {
     val posicion = u as? EstadoUbicacion.Disponible
     // combine puede entregar distancias de una emision anterior: solo valen si cuadran.
@@ -448,6 +485,11 @@ internal fun construirUiState(
     // Si el usuario busca por texto, el radio no se aplica (puede estar buscando otra ciudad).
     val radio = if (posicion != null && texto.isEmpty()) f.radioKm?.toDouble() else null
     val precioMax = f.precioMax
+
+    val consumo = f.vehiculo.consumoL100
+    // Muchas estaciones comparten horario ("L-D: 24H", "L-D: 06:00-22:00"...): se parsea una vez por texto
+    // distinto y solo para las que pasan los filtros, no 12.000 regex por recalculo.
+    val cerradaPorHorario = HashMap<String, Boolean>()
 
     val resultados = ArrayList<ItemGasolinera>()
     d.gasolineras.forEachIndexed { i, g ->
@@ -472,7 +514,25 @@ internal fun construirUiState(
         }
         if (radio != null && (distancia == null || distancia > radio)) return@forEachIndexed
 
-        resultados.add(ItemGasolinera(g, precio, distancia))
+        val cerrada = cerradaPorHorario.getOrPut(g.horario) {
+            estadoApertura(g.horario, ahora) is EstadoApertura.Cerrada
+        }
+        val coste = distancia?.let { costeReal(precio, it, litrosTipicos, consumo) }
+        resultados.add(ItemGasolinera(g, precio, distancia, cerrada = cerrada, costeReal = coste))
+    }
+
+    // Referencia: la abierta mas cercana con coste. Contra ella se mide el ahorro de las demas.
+    val referencia = resultados.filter { !it.cerrada && it.costeReal != null }.minByOrNull { it.distanciaKm!! }
+    if (referencia != null) {
+        val costeRef = referencia.costeReal!!
+        for (i in resultados.indices) {
+            val it = resultados[i]
+            resultados[i] = when {
+                it === referencia -> it.copy(esReferencia = true)
+                it.costeReal != null -> it.copy(ahorro = ahorroFrente(costeRef, it.costeReal))
+                else -> it
+            }
+        }
     }
 
     // Sin ubicacion no se puede ordenar por distancia: se cae a precio.
@@ -487,12 +547,11 @@ internal fun construirUiState(
         )
 
         Orden.MEJOR -> resultados.sortWith(
-            compareBy<ItemGasolinera> {
-                val v = f.vehiculo
-                it.precio * (v.litrosDeposito + v.litrosPorKmIdaVuelta * (it.distanciaKm ?: 0.0))
-            }
+            compareBy<ItemGasolinera>({ it.costeReal ?: Double.MAX_VALUE }, { it.distanciaKm ?: Double.MAX_VALUE })
         )
     }
+    // Cerradas al final, conservando el orden de cada grupo (sortWith es estable).
+    resultados.sortWith(compareBy { it.cerrada })
 
     var activos = 0
     if (f.precioMax != null) activos++
