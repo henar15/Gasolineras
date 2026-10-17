@@ -221,7 +221,9 @@ fun GasolinerasScreen(
     onMiCoche: () -> Unit = { onHerramienta(Herramienta.REPOSTAJES) },
     onEnRuta: () -> Unit = { onHerramienta(Herramienta.RUTA) },
     onFavoritas: () -> Unit = { onHerramienta(Herramienta.FAVORITAS) },
-    onPrivacidadAnuncios: (() -> Unit)? = null
+    onPrivacidadAnuncios: (() -> Unit)? = null,
+    /** Cada incremento (vuelta al perfil tras un rato fuera) cierra ficha, selección, zona pendiente y teclado. */
+    peticionVolverAlPerfil: Int = 0
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val busqueda by viewModel.busqueda.collectAsStateWithLifecycle()
@@ -271,6 +273,20 @@ fun GasolinerasScreen(
     var altoContenedorPx by remember { mutableIntStateOf(0) }
     var altoFilaBuscadorPx by remember { mutableIntStateOf(0) }
     val contenedorCrecido by remember { derivedStateOf { altoContenedorPx > altoFilaBuscadorPx + 1 } }
+
+    // Saveable y comparando con la última atendida: al volver a Explorar desde otra pantalla el efecto
+    // se relanza con el mismo valor y no debe cerrar la ficha que el usuario acaba de abrir.
+    var peticionAtendida by rememberSaveable { mutableIntStateOf(0) }
+    LaunchedEffect(peticionVolverAlPerfil) {
+        if (peticionVolverAlPerfil > peticionAtendida) {
+            peticionAtendida = peticionVolverAlPerfil
+            verDetalleCompleto = false
+            seleccionMapa = null
+            zonaPendiente = null
+            buscandoZona = false
+            focusManager.clearFocus()
+        }
+    }
 
     val motion = MaterialTheme.motionScheme
     // Arranque en HALF: la lista de las más baratas responde a "¿dónde echo?" sin tocar nada.

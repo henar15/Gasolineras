@@ -7,6 +7,7 @@ import com.example.gasolineras.data.repository.Alcance
 import com.example.gasolineras.data.repository.GasolineraRepository
 import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Gasolinera
+import com.example.gasolineras.domain.model.PerfilCoche
 import com.example.gasolineras.domain.model.Vehiculo
 import com.example.gasolineras.domain.util.MARCA_OTRAS
 import com.example.gasolineras.domain.util.PuntoGeo
@@ -258,6 +259,38 @@ class GasolinerasViewModel(
         onBuscarEnZona(lugar.punto)
     }
 
+    /** Ultimo perfil aplicado: vive en el ViewModel para que rotar no reaplique el perfil y borre lo explorado. */
+    private var perfilAplicado: PerfilCoche? = null
+
+    /** Vuelve al perfil: filtros por defecto con su combustible, orden, radio, marcas y coche; sin texto ni zona. */
+    fun aplicarPerfil(perfil: PerfilCoche) {
+        perfilAplicado = perfil
+        _busqueda.value = ""
+        zona.value = null
+        filtros.value = Filtros(
+            combustible = perfil.busqueda.combustible,
+            orden = perfil.busqueda.orden,
+            radioKm = perfil.busqueda.radioKm,
+            marcas = perfil.busqueda.marcas,
+            vehiculo = perfil.vehiculo
+        )
+    }
+
+    /**
+     * Sigue al perfil activo: si cambia de perfil o sus preferencias, se aplica entero; si solo cambia el
+     * coche, se actualiza el coche sin tocar lo que el usuario este explorando.
+     */
+    fun sincronizarPerfil(perfil: PerfilCoche) {
+        when (cambioDePerfil(perfilAplicado, perfil)) {
+            CambioPerfil.APLICAR -> aplicarPerfil(perfil)
+            CambioPerfil.SOLO_VEHICULO -> {
+                perfilAplicado = perfil
+                onVehiculoChange(perfil.vehiculo)
+            }
+            CambioPerfil.NINGUNO -> perfilAplicado = perfil
+        }
+    }
+
     /** Restablece los filtros, conservando combustible y orden. */
     fun limpiarFiltros() {
         _busqueda.value = ""
@@ -299,6 +332,15 @@ class GasolinerasViewModel(
             UbicacionResultado.NoDisponible -> actual ?: EstadoUbicacion.NoDisponible
         }
     }
+}
+
+internal enum class CambioPerfil { APLICAR, SOLO_VEHICULO, NINGUNO }
+
+/** Que hacer al llegar [nuevo] habiendo aplicado [previo] (por igualdad: el repositorio puede reemitir copias). */
+internal fun cambioDePerfil(previo: PerfilCoche?, nuevo: PerfilCoche): CambioPerfil = when {
+    previo == null || previo.id != nuevo.id || previo.busqueda != nuevo.busqueda -> CambioPerfil.APLICAR
+    previo.vehiculo != nuevo.vehiculo -> CambioPerfil.SOLO_VEHICULO
+    else -> CambioPerfil.NINGUNO
 }
 
 private fun calcularMarcas(gasolineras: List<Gasolinera>): List<String> {

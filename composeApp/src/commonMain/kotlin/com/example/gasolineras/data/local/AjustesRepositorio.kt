@@ -14,6 +14,7 @@ data class Ajustes(
     val modoTema: ModoTema = ModoTema.SISTEMA,
     /** Esquema de mas contraste y superficies opacas en vez de "cristal". */
     val altoContraste: Boolean = false,
+    /** Legado: el coche vive ahora en los perfiles. Solo se lee para migrarlo a perfiles.json; ya no se guarda. */
     val vehiculo: Vehiculo = Vehiculo()
 )
 
@@ -56,14 +57,8 @@ class AjustesRepositorio(directorio: String) {
                 it.writeString(
                     listOf(
                         "modoTema=${ajustes.modoTema.name}",
-                        "altoContraste=${ajustes.altoContraste}",
-                        "litrosDeposito=${ajustes.vehiculo.litrosDeposito}",
-                        "consumoL100=${ajustes.vehiculo.consumoL100}",
-                        "bifuelGlp=${ajustes.vehiculo.bifuelGlp}",
-                        "combustibleBase=${ajustes.vehiculo.combustibleBase.name}",
-                        "sustitucionDiesel=${ajustes.vehiculo.sustitucionDiesel}",
-                        "litrosDepositoGlp=${ajustes.vehiculo.litrosDepositoGlp}",
-                        "consumoGlpL100=${ajustes.vehiculo.consumoGlpL100}"
+                        // Las lineas del coche (legado) ya no se escriben: el coche esta en perfiles.json.
+                        "altoContraste=${ajustes.altoContraste}"
                     ).joinToString(separator = "\n", postfix = "\n")
                 )
             }

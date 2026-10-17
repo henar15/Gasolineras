@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.example.gasolineras.data.local.Ajustes
 import com.example.gasolineras.data.local.AjustesRepositorio
 import com.example.gasolineras.data.local.ModoTema
-import com.example.gasolineras.domain.model.Vehiculo
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -23,8 +22,6 @@ class AjustesViewModel(private val repositorio: AjustesRepositorio) : ViewModel(
     fun onModoTemaChange(modo: ModoTema) = cambiar { it.copy(modoTema = modo) }
 
     fun onAltoContrasteChange(activo: Boolean) = cambiar { it.copy(altoContraste = activo) }
-
-    fun onVehiculoChange(vehiculo: Vehiculo) = cambiar { it.copy(vehiculo = vehiculo) }
 
     private fun cambiar(cambio: (Ajustes) -> Ajustes) {
         _ajustes.update(cambio)
