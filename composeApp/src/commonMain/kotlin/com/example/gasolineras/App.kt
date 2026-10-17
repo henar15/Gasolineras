@@ -251,6 +251,9 @@ private fun Navegacion(
         }
     }
 
+    // Task 5: abrira el editor ("perfil/nuevo" o "perfil/{id}"); mientras tanto, Mi coche.
+    val editarPerfil: (String?) -> Unit = { _ -> navController.navigate(DestinoNav.COCHE.ruta) { launchSingleTop = true } }
+
     SharedTransitionLayout(modifier = modifier) {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
             NavHost(
@@ -259,10 +262,10 @@ private fun Navegacion(
             ) {
                 composable(DestinoNav.EXPLORAR.ruta) {
                     if (dosPaneles) {
-                        DosPaneles(viewModel, deps, ajustes, ajustesViewModel, onAbrirAjustes, abrirHerramienta)
+                        DosPaneles(viewModel, deps, ajustes, ajustesViewModel, onAbrirAjustes, abrirHerramienta, editarPerfil)
                     } else {
                         CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-                            Lista(viewModel, deps, ajustes, ajustesViewModel, abrirFicha, onAbrirAjustes, abrirHerramienta, fichaEnSheet = true)
+                            Lista(viewModel, deps, ajustes, ajustesViewModel, abrirFicha, onAbrirAjustes, abrirHerramienta, fichaEnSheet = true, onEditarPerfil = editarPerfil)
                         }
                     }
                 }
@@ -365,7 +368,8 @@ private fun DosPaneles(
     ajustes: Ajustes,
     ajustesViewModel: AjustesViewModel,
     onAbrirAjustes: () -> Unit,
-    onHerramienta: (Herramienta) -> Unit
+    onHerramienta: (Herramienta) -> Unit,
+    onEditarPerfil: (String?) -> Unit
 ) {
     var seleccion by rememberSaveable { mutableStateOf<String?>(null) }
     // Igual que en GasolinerasScreen: cada perfil aplicado de verdad cierra la ficha del panel derecho.
@@ -379,7 +383,7 @@ private fun DosPaneles(
     }
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.weight(0.45f).fillMaxHeight()) {
-            Lista(viewModel, deps, ajustes, ajustesViewModel, { seleccion = it }, onAbrirAjustes, onHerramienta, fichaEnSheet = false)
+            Lista(viewModel, deps, ajustes, ajustesViewModel, { seleccion = it }, onAbrirAjustes, onHerramienta, fichaEnSheet = false, onEditarPerfil = onEditarPerfil)
         }
         VerticalDivider()
         Box(Modifier.weight(0.55f).fillMaxHeight()) {
@@ -427,8 +431,10 @@ private fun Lista(
     onGasolineraClick: (String) -> Unit,
     onAbrirAjustes: () -> Unit,
     onHerramienta: (Herramienta) -> Unit,
-    fichaEnSheet: Boolean
+    fichaEnSheet: Boolean,
+    onEditarPerfil: (String?) -> Unit
 ) {
+    val perfiles by deps.perfiles.perfiles.collectAsStateWithLifecycle()
     GasolinerasScreen(
         fichaEnSheet = fichaEnSheet,
         viewModel = viewModel,
@@ -441,6 +447,19 @@ private fun Lista(
         onGasolineraClick = onGasolineraClick,
         onAbrirAjustes = onAbrirAjustes,
         onHerramienta = onHerramienta,
-        onPrivacidadAnuncios = rememberPrivacidadAnuncios()
+        onPrivacidadAnuncios = rememberPrivacidadAnuncios(),
+        perfiles = perfiles,
+        onActivarPerfil = deps.perfiles::activar,
+        onGuardarEnPerfil = { id, busqueda ->
+            deps.perfiles.perfiles.value.lista.firstOrNull { it.id == id }?.let { perfil ->
+                deps.perfiles.actualizar(perfil.copy(busqueda = busqueda))
+                deps.perfiles.activar(id)
+            }
+        },
+        onGuardarComoNuevo = { nombre, tipo, busqueda ->
+            val vehiculo = deps.perfiles.perfiles.value.activo.vehiculo
+            deps.perfiles.activar(deps.perfiles.crear(nombre, tipo, vehiculo, busqueda))
+        },
+        onEditarPerfil = onEditarPerfil
     )
 }

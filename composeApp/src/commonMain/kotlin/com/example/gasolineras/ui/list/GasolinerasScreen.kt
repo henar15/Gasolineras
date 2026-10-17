@@ -130,6 +130,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.data.local.Ajustes
+import com.example.gasolineras.domain.model.PerfilCoche
+import com.example.gasolineras.domain.model.Perfiles
+import com.example.gasolineras.domain.model.PreferenciasBusqueda
+import com.example.gasolineras.domain.model.TipoVehiculo
+import com.example.gasolineras.domain.model.estaModificado
+import com.example.gasolineras.domain.model.preferenciasDe
+import com.example.gasolineras.ui.perfil.BarraCambiosPerfil
+import com.example.gasolineras.ui.perfil.ChipPerfil
+import com.example.gasolineras.ui.perfil.SelectorPerfilSheet
 import com.example.gasolineras.data.remote.Lugar
 import com.example.gasolineras.data.local.FavoritasRepositorio
 import com.example.gasolineras.data.local.ModoTema
@@ -221,7 +230,15 @@ fun GasolinerasScreen(
     onMiCoche: () -> Unit = { onHerramienta(Herramienta.REPOSTAJES) },
     onEnRuta: () -> Unit = { onHerramienta(Herramienta.RUTA) },
     onFavoritas: () -> Unit = { onHerramienta(Herramienta.FAVORITAS) },
-    onPrivacidadAnuncios: (() -> Unit)? = null
+    onPrivacidadAnuncios: (() -> Unit)? = null,
+    perfiles: Perfiles? = null,
+    onActivarPerfil: (String) -> Unit = {},
+    /** Guarda la búsqueda en ese perfil y lo activa. */
+    onGuardarEnPerfil: (id: String, busqueda: PreferenciasBusqueda) -> Unit = { _, _ -> },
+    /** Crea un perfil con el coche del activo y esta búsqueda, y lo activa. */
+    onGuardarComoNuevo: (nombre: String, tipo: TipoVehiculo, busqueda: PreferenciasBusqueda) -> Unit = { _, _, _ -> },
+    /** null = perfil nuevo. */
+    onEditarPerfil: (id: String?) -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val reseteos by viewModel.reseteos.collectAsStateWithLifecycle()
@@ -244,6 +261,8 @@ fun GasolinerasScreen(
     var menuFabExpandido by remember { mutableStateOf(false) }
     var mostrarFiltros by rememberSaveable { mutableStateOf(false) }
     var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
+    var mostrarSelectorPerfil by rememberSaveable { mutableStateOf(false) }
+    val perfilModificado = perfiles != null && estaModificado(perfiles.activo, state.filtros)
     // Buscador y chips se miden por separado (no su contenedor): el panel de sugerencias ocupa el
     // sitio de los chips, pero ni su tamaño ni su animación deben mover el mapa ni los anclajes.
     var altoBuscador by remember { mutableStateOf(56.dp) }
@@ -575,6 +594,9 @@ fun GasolinerasScreen(
                         if (!panelAbierto) altoBuscador = with(density) { px.toDp() }
                     },
                     onAltoContenedor = { altoContenedorPx = it },
+                    perfil = perfiles?.activo,
+                    perfilModificado = perfilModificado,
+                    onPerfil = { mostrarSelectorPerfil = true },
                     sugerencias = sugerencias,
                     onMarca = { m -> elegirSugerencia { viewModel.onSugerenciaMarca(m) } },
                     onGasolinera = { id -> elegirSugerencia { abrirFicha(id) } },
@@ -599,6 +621,33 @@ fun GasolinerasScreen(
             if (state.actualizando && !buscandoZona && !panelAbierto) 8.dp else 0.dp,
             motion.fastSpatialSpec()
         )
+        // 3a. Barra "Cambios sin guardar": mismo patrón que la pill (overlay, no toca altoCabecera).
+        // Si coinciden, la barra va arriba y la pill baja su alto más 8 dp.
+        val barraVisible = perfiles != null && perfilModificado && !panelAbierto
+        var altoBarra by remember { mutableStateOf(48.dp) }
+        val huecoBarra by animateDpAsState(
+            if (barraVisible) altoBarra + 8.dp else 0.dp,
+            motion.fastSpatialSpec()
+        )
+        if (perfiles != null) {
+            BarraCambiosPerfil(
+                visible = barraVisible,
+                activo = perfiles.activo,
+                otros = perfiles.lista.filter { it.id != perfiles.activoId },
+                onRestaurar = {
+                    // Reactivar el mismo id no relanza el efecto de App: se aplica directo.
+                    onActivarPerfil(perfiles.activoId)
+                    viewModel.aplicarPerfil(perfiles.activo)
+                },
+                onActualizar = { id -> onGuardarEnPerfil(id, preferenciasDe(state.filtros)) },
+                onGuardarComoNuevo = { nombre, tipo -> onGuardarComoNuevo(nombre, tipo, preferenciasDe(state.filtros)) },
+                modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .padding(top = bordeCabecera + 8.dp)
+                    .offset { IntOffset(0, margenPill.roundToPx()) }
+                    .onSizeChanged { if (it.height > 0) altoBarra = with(density) { it.height.toDp() } }
+            )
+        }
         AnimatedVisibility(
             visible = (zonaPendiente != null || buscandoZona) && !panelAbierto,
             enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.92f, animationSpec = motion.fastSpatialSpec()),
@@ -607,7 +656,7 @@ fun GasolinerasScreen(
                 .align(Alignment.TopCenter)
                 .padding(top = bordeCabecera + 8.dp)
                 // Se lee en layout: el hueco animado no recompone la pantalla.
-                .offset { IntOffset(0, margenPill.roundToPx()) }
+                .offset { IntOffset(0, (margenPill + huecoBarra).roundToPx()) }
         ) {
             PildoraBuscarZona(
                 // Sin zona pendiente la pill solo puede estar saliendo: se va compacta, sin volver
@@ -850,6 +899,16 @@ fun GasolinerasScreen(
             onVehiculoChange = onVehiculoChange,
             onCerrar = { mostrarAjustes = false },
             onPrivacidadAnuncios = onPrivacidadAnuncios
+        )
+    }
+
+    if (mostrarSelectorPerfil && perfiles != null) {
+        SelectorPerfilSheet(
+            perfiles = perfiles,
+            onElegir = onActivarPerfil,
+            onEditar = { onEditarPerfil(it) },
+            onAnadir = { onEditarPerfil(null) },
+            onCerrar = { mostrarSelectorPerfil = false }
         )
     }
 }
@@ -1108,6 +1167,9 @@ private fun BuscadorConPanel(
     onFiltros: () -> Unit,
     onAltoFila: (Int) -> Unit,
     onAltoContenedor: (Int) -> Unit,
+    perfil: PerfilCoche?,
+    perfilModificado: Boolean,
+    onPerfil: () -> Unit,
     sugerencias: Sugerencias,
     onMarca: (String) -> Unit,
     onGasolinera: (String) -> Unit,
@@ -1152,6 +1214,11 @@ private fun BuscadorConPanel(
                     }
                     .padding(horizontal = 12.dp, vertical = 2.dp)
             ) {
+                // 32 dp dentro de una fila de 60: no cambia su alto.
+                if (perfil != null) {
+                    ChipPerfil(perfil = perfil, modificado = perfilModificado, onClick = onPerfil)
+                    Spacer(Modifier.width(8.dp))
+                }
                 Icon(
                     Icons.Filled.Search,
                     contentDescription = null,
