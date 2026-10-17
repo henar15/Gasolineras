@@ -1,6 +1,7 @@
 package com.example.gasolineras.platform
 
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
@@ -11,8 +12,11 @@ import android.graphics.Typeface
 import android.view.MotionEvent
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.vector.PathParser
+import com.example.gasolineras.resources.Res
 import com.example.gasolineras.ui.componentes.NivelPrecio
 import com.example.gasolineras.ui.theme.logoDe
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Overlay
@@ -26,12 +30,70 @@ private const val PIQUITO_DP = 5f
 private const val MAX_PILDORAS = 120
 private const val ESCALA_SELECCION = 1.2f
 
-/** Pinta el logo común (24×24) en un bitmap circular de [ladoPx]; cacheado por marca (también los null). */
-internal class CacheLogos(private val ladoPx: Int, private val dp: Float) {
+/** Lado en px del bitmap circular de un logo oficial: a la escala de la seleccionada para que no se pixele. */
+internal fun ladoLogoPx(dp: Float): Int = (LOGO_DP * dp * ESCALA_SELECCION).toInt().coerceAtLeast(1)
+
+/**
+ * Lee los PNG oficiales de las [marcas] que lo tengan (recursos de CMP) y los deja recortados en
+ * círculo sobre su color de fondo. Las ya presentes en [cache] no se vuelven a leer; el resultado
+ * se añade a [cache] y se devuelve. Las marcas sin logo oficial no aparecen: van por el vector.
+ */
+internal suspend fun cargarLogosPines(
+    marcas: Set<String>,
+    dp: Float,
+    cache: MutableMap<String, Bitmap>
+): Map<String, Bitmap> = withContext(Dispatchers.Default) {
+    val lado = ladoLogoPx(dp)
+    for (marca in marcas) {
+        if (marca in cache) continue
+        val logo = logoDe(marca) ?: continue
+        val archivo = logo.archivo ?: continue
+        val bytes = runCatching { Res.readBytes(archivo) }.getOrNull() ?: continue
+        val png = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: continue
+        cache[marca] = circular(png, logo.fondo.toInt(), lado, dp)
+        png.recycle()
+    }
+    HashMap(cache)
+}
+
+/** El [png] dentro de un círculo de [fondo]; algo metido hacia dentro para que el borde no muerda el símbolo. */
+private fun circular(png: Bitmap, fondo: Int, lado: Int, dp: Float): Bitmap {
+    val bmp = Bitmap.createBitmap(lado, lado, Bitmap.Config.ARGB_8888)
+    val c = Canvas(bmp)
+    val r = lado / 2f
+    c.drawCircle(r, r, r, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = fondo })
+    val circulo = Path().apply { addCircle(r, r, r, Path.Direction.CW) }
+    c.save()
+    c.clipPath(circulo)
+    val inset = lado * 0.06f
+    c.drawBitmap(png, null, RectF(inset, inset, lado - inset, lado - inset), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
+    c.restore()
+    // 1 dp una vez escalado al lado real del pin (el bitmap se hace a la escala de la seleccionada).
+    bordeSiClaro(c, r, fondo, lado / LOGO_DP)
+    return bmp
+}
+
+/** Fondo claro: un borde gris fino para que el círculo no se pierda sobre píldoras claras. */
+private fun bordeSiClaro(c: Canvas, r: Float, fondo: Int, trazo: Float) {
+    if (luminancia(fondo) > 0.85) {
+        c.drawCircle(r, r, r - trazo / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            style = Paint.Style.STROKE
+            strokeWidth = trazo
+            color = 0xFF9E9E9E.toInt()
+        })
+    }
+}
+
+/**
+ * Bitmap circular del logo de cada marca, cacheado (también los null): el oficial ya resuelto en
+ * [oficiales] o, si la marca no lo tiene, su aproximación vectorial (24×24) pintada en [ladoPx].
+ */
+internal class CacheLogos(private val ladoPx: Int, private val dp: Float, private val oficiales: Map<String, Bitmap>) {
     private val cache = HashMap<String, Bitmap?>()
 
     fun de(marca: String): Bitmap? {
         if (marca.isEmpty()) return null
+        oficiales[marca]?.let { return it }
         // getOrPut trata null como ausente: con containsKey las marcas sin logo tampoco se recalculan.
         if (cache.containsKey(marca)) return cache[marca]
         val bmp = crear(marca)
@@ -41,6 +103,7 @@ internal class CacheLogos(private val ladoPx: Int, private val dp: Float) {
 
     private fun crear(marca: String): Bitmap? {
         val logo = logoDe(marca) ?: return null
+        if (logo.trazos.isEmpty()) return null
         val bmp = Bitmap.createBitmap(ladoPx, ladoPx, Bitmap.Config.ARGB_8888)
         val c = Canvas(bmp)
         val r = ladoPx / 2f
@@ -57,15 +120,7 @@ internal class CacheLogos(private val ladoPx: Int, private val dp: Float) {
             c.drawPath(path, pintura)
         }
         c.restore()
-        // Fondo blanco: un borde gris fino para que el círculo no se pierda sobre píldoras claras.
-        if (luminancia(fondo) > 0.85) {
-            val trazo = 1f * dp
-            c.drawCircle(r, r, r - trazo / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                style = Paint.Style.STROKE
-                strokeWidth = trazo
-                color = 0xFF9E9E9E.toInt()
-            })
-        }
+        bordeSiClaro(c, r, fondo, 1f * dp)
         return bmp
     }
 }
@@ -90,6 +145,7 @@ internal class CapaPildoras(
     pinturasNivel: Map<NivelPrecio, Paint>,
     colorTexto: Int,
     private val dp: Float,
+    logosOficiales: Map<String, Bitmap>,
     private val alClick: (String) -> Unit
 ) : Overlay() {
 
@@ -109,7 +165,7 @@ internal class CapaPildoras(
         }
     }
 
-    private val logos = CacheLogos((LOGO_DP * dp).toInt().coerceAtLeast(1), dp)
+    private val logos = CacheLogos((LOGO_DP * dp).toInt().coerceAtLeast(1), dp, logosOficiales)
 
     // Reservados para no crear objetos en draw.
     private val fondo = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }

@@ -1,6 +1,7 @@
 package com.example.gasolineras.platform
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
 import android.graphics.Paint
 import android.graphics.Typeface
 import android.view.MotionEvent
@@ -245,7 +246,11 @@ actual fun MapaGasolineras(
     val capas = remember { arrayOfNulls<SimpleFastPointOverlay>(2) }
     // Píldoras con logo y precio desde ZOOM_ETIQUETAS; van encima de capaPuntos.
     val capaPildoras = remember { arrayOfNulls<CapaPildoras>(1) }
+    // Logos oficiales ya recortados en círculo, por marca: se leen una vez y se reutilizan.
+    val cacheLogosPines = remember { java.util.concurrent.ConcurrentHashMap<String, Bitmap>() }
     LaunchedEffect(puntos, colorBarato, colorCaro, colorNormal, colorHalo, colorTexto, pildoraBarato, pildoraNormal, pildoraCaro) {
+        // Antes de quitar las capas viejas: mientras se leen los PNG el mapa sigue mostrando puntos.
+        val logosPines = cargarLogosPines(puntos.mapTo(HashSet()) { it.marca }, dp, cacheLogosPines)
         capas.forEach { mapView.overlays.remove(it) }
         capaPildoras[0]?.let { mapView.overlays.remove(it) }
         if (puntos.isEmpty()) {
@@ -325,7 +330,7 @@ actual fun MapaGasolineras(
             NivelPrecio.NORMAL to relleno(pildoraNormal),
             NivelPrecio.CARO to relleno(pildoraCaro)
         )
-        val pildoras = CapaPildoras(puntos, pinturasPildora, colorTexto, dp) { alClick(it) }
+        val pildoras = CapaPildoras(puntos, pinturasPildora, colorTexto, dp, logosPines) { alClick(it) }
         pildoras.seleccionado = seleccionadoActual
         capas[0] = capaHalo
         capas[1] = capaPuntos

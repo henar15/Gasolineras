@@ -126,7 +126,25 @@ fun AjustesSheet(
                     Text("Privacidad de anuncios")
                 }
             }
+
+            SeccionCreditos()
         }
+    }
+}
+
+/** Atribución de los logos de marca (los de Commons con CC BY-SA 4.0 la exigen). */
+@Composable
+private fun SeccionCreditos() {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Text("Créditos", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+        Text(
+            "Logos de marcas: propiedad de sus titulares; se muestran solo para identificar cada " +
+                "gasolinera. Plenoil, Ballenoil, Petroprix y Agla: Wikimedia Commons, CC BY-SA 4.0. " +
+                "Repsol, Cepsa, Moeve, Galp, Q8, Avia, DISA, Eroski y Tamoil: Wikimedia Commons. " +
+                "Shell, Alcampo, Petronor y Plenergy: logo de su web oficial.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
     }
 }
 
