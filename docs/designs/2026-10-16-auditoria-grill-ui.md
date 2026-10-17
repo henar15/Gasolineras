@@ -145,6 +145,6 @@ Auditoría de pantallas, aplicada:
 Logos: 17 de 22 oficiales (13 de Wikimedia Commons, 4 de las webs de las marcas), recortados al símbolo, con créditos en Ajustes. Siguen con la aproximación BP y Carrefour (sus webs bloquean bots), Campsa (el dominio no resuelve), Esclatoil (sin logo en su web) y Valcarce (dominio aparcado).
 
 Pendiente:
-- Al abrir el menú FAB, el sheet baja y con él el FAB, justo bajo el dedo.
+- ~~Al abrir el menú FAB, el sheet baja y con él el FAB, justo bajo el dedo.~~ Resuelto: el sheet ya no se mueve y el menú crece hasta la barra de estado (con scroll interno en pantallas muy bajas).
 - Probar con TalkBack.
 - iOS no se ha compilado.

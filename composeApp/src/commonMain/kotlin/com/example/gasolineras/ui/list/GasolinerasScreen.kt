@@ -280,31 +280,21 @@ fun GasolinerasScreen(
     )
     val minutoActual = rememberMinutoActual()
 
-    // Anclaje del sheet antes de que el menú lo bajara a PEEK; se recupera si se cierra sin elegir nada.
-    var anclajeAntesDelMenu by remember { mutableStateOf<AnclajeSheet?>(null) }
-
+    // El menú no mueve el sheet: el FAB se queda bajo el dedo y los ítems crecen hacia arriba
+    // (por encima de la cabecera si hace falta, que queda bajo el scrim).
     fun abrirMenu() {
         menuFabExpandido = true
-        // Con el sheet en HALF el menú no cabe hacia arriba: se baja el sheet antes.
-        if (sheetState.currentValue != AnclajeSheet.PEEK) {
-            anclajeAntesDelMenu = sheetState.currentValue
-            coroutineScope.launch { sheetState.animateTo(AnclajeSheet.PEEK) }
-        }
     }
 
-    /** [restaurar] = false cuando se elige una acción: se navega fuera y el sheet se queda como está. */
-    fun cerrarMenu(restaurar: Boolean) {
+    fun cerrarMenu() {
         menuFabExpandido = false
-        val previo = anclajeAntesDelMenu
-        anclajeAntesDelMenu = null
-        if (restaurar && previo != null) coroutineScope.launch { sheetState.animateTo(previo) }
     }
 
     // Gestión escalonada de atrás estilo Google Maps
     ManejarAtras(activo = panelAbierto || menuFabExpandido || verDetalleCompleto || sheetState.currentValue != AnclajeSheet.PEEK || seleccionMapa != null) {
         when {
             panelAbierto -> focusManager.clearFocus()
-            menuFabExpandido -> cerrarMenu(restaurar = true)
+            menuFabExpandido -> cerrarMenu()
             verDetalleCompleto -> verDetalleCompleto = false
             sheetState.currentValue == AnclajeSheet.EXPANDED -> coroutineScope.launch { sheetState.animateTo(AnclajeSheet.HALF) }
             sheetState.currentValue == AnclajeSheet.HALF -> coroutineScope.launch { sheetState.animateTo(AnclajeSheet.PEEK) }
@@ -701,15 +691,16 @@ fun GasolinerasScreen(
         }
 
         // 5. Scrim y controles flotantes: por ENCIMA del sheet y siguiendo su borde superior.
-        ScrimMenu(visible = menuFabExpandido, onCerrar = { cerrarMenu(restaurar = true) })
+        ScrimMenu(visible = menuFabExpandido, onCerrar = { cerrarMenu() })
 
-        val bordeCabeceraPx = with(density) { bordeCabecera.toPx() }
+        // Techo del menú: la barra de estado (no la cabecera, que con el menú abierto queda bajo el scrim).
+        val techoMenuPx = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp).toPx() }
         val insetNavPx = with(density) { insetNav.roundToPx() }
         // Último alto medido del bloque de controles (no vuelve a 0 al ocultarse); solo se lee en layout, desde el snackbar.
         var altoControlesPx by remember { mutableIntStateOf(0) }
-        // Las acciones navegan fuera: se cierra el menú sin devolver el sheet a su anclaje.
+        // Cada acción cierra el menú antes de navegar.
         fun accion(f: () -> Unit): () -> Unit = {
-            cerrarMenu(restaurar = false)
+            cerrarMenu()
             f()
         }
         // Por encima de HALF los controles se esconden (como el botón de ubicación en Google Maps).
@@ -732,10 +723,11 @@ fun GasolinerasScreen(
                     if (y.isNaN()) IntOffset.Zero else IntOffset(0, (y - altoTotalPx).roundToInt())
                 }
                 // El scroll interno del menú solo se activa si supera maxHeight: se limita al hueco
-                // entre la cabecera y el borde del sheet para que no se salga por arriba.
+                // entre la barra de estado y el borde del sheet. En HALF caben los 5 ítems; en
+                // pantallas muy bajas el menú hace scroll en vez de mover el sheet.
                 .layout { medible, c ->
                     val y = sheetState.offset
-                    val disp = if (y.isNaN()) c.maxHeight else (y - bordeCabeceraPx).roundToInt().coerceIn(0, c.maxHeight)
+                    val disp = if (y.isNaN()) c.maxHeight else (y - techoMenuPx).roundToInt().coerceIn(0, c.maxHeight)
                     val p = medible.measure(c.copy(minHeight = minOf(c.minHeight, disp), maxHeight = disp))
                     layout(p.width, p.height) { p.place(0, 0) }
                 }
@@ -779,7 +771,7 @@ fun GasolinerasScreen(
                 }
                 MenuFabExpressive(
                     expandido = menuFabExpandido,
-                    onExpandidoChange = { abrir -> if (abrir) abrirMenu() else cerrarMenu(restaurar = true) },
+                    onExpandidoChange = { abrir -> if (abrir) abrirMenu() else cerrarMenu() },
                     onMiCoche = accion(onMiCoche),
                     onEnRuta = accion(onEnRuta),
                     onFavoritas = accion(onFavoritas),
