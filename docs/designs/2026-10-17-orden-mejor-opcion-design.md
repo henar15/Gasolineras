@@ -123,3 +123,25 @@ Cálculo:
 - Valor del tiempo.
 - Repostajes por perfil.
 - Tarjeta destacada.
+
+## Verificación (emulador Pixel_9a, 2026-10-17)
+
+| # | Comprobación | Resultado |
+|---|---|---|
+| 1 | Abrir la app | OK: "Mejor" seleccionado; el perfil migrado pasa de Barata a Mejor |
+| 2 | Primera tarjeta en Mejor | OK: Alcampo a 4,9 km, "ahorras 3,29 € frente a la más cercana" (desvío descontado) |
+| 3-4 | Barata / Cerca | OK: en Cerca la primera es "Más cercana" y el resto muestra "Ahorras" o "+X €" |
+| 5 | Cerradas | OK: al final, atenuadas, con "Abre lun 7:00" |
+| 6 | Sin ubicación | OK: solo "Barata" activa; "Mejor" y "Cerca" con "Activa la ubicación" |
+| 7-8 | Escala 0 y perfil guardado en Cerca | Cubierto por los tests de migración; no se ha mirado a mano |
+
+Ajustes tras la verificación:
+- "La más cercana" pasa a "Más cercana", porque se cortaba.
+- Durante la primera carga, la cabecera dice "Buscando gasolineras…" en lugar de "Sin gasolineras cerca".
+
+Comprobado, no es fallo:
+- El emulador está en GMT con reloj de 12 h: "3:16" eran las 15:16, así que "Cierra 22:00" era correcto.
+
+Pendiente:
+- Los horarios del Ministerio están en hora peninsular y la app los compara con la zona horaria del móvil. Un móvil en Canarias (que va una hora por detrás) o de viaje vería mal "abierta/cerrada". Mejora: usar Europe/Madrid, y Atlantic/Canary para las provincias 35 y 38.
+- Cambiar el orden marca el perfil como modificado (es lo diseñado: el orden forma parte del perfil).

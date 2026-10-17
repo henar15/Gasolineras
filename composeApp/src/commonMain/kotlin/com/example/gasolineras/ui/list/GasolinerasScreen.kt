@@ -1013,7 +1013,8 @@ private fun ContenidoSheetGasolineras(
                 // El mínimo real, no precioBarato (percentil 25, solo para colorear).
                 val desde = state.precioMinimo?.let { " · desde ${formatearPrecio(it)}" }.orEmpty()
                 Text(
-                    resumenResultados(state.resultados.size, ambito) + desde,
+                    // Durante la primera carga no hay "0 gasolineras": aún no se sabe cuántas hay.
+                    if (state.cargando) "Buscando gasolineras…" else resumenResultados(state.resultados.size, ambito) + desde,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -1596,7 +1597,7 @@ internal fun GasolineraCard(
     // Frente a la abierta más cercana (la referencia); null si no llega al umbral.
     val ahorro = item.ahorro
     val textoAhorro = when {
-        item.esReferencia -> "La más cercana"
+        item.esReferencia -> "Más cercana"
         ahorro == null -> null
         ahorro > 0 -> "Ahorras ${formatearDecimal(ahorro, 2)} €"
         ahorro < 0 -> "+${formatearDecimal(-ahorro, 2)} €"
