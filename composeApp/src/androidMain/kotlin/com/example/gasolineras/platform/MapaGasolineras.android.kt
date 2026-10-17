@@ -252,7 +252,8 @@ actual fun MapaGasolineras(
         // Antes de quitar las capas viejas: mientras se leen los PNG el mapa sigue mostrando puntos.
         val logosPines = cargarLogosPines(puntos.mapTo(HashSet()) { it.marca }, dp, cacheLogosPines)
         capas.forEach { mapView.overlays.remove(it) }
-        capaPildoras[0]?.let { mapView.overlays.remove(it) }
+        // remove() no llama a onDetach: se avisa a mano para que la capa cancele su animador.
+        capaPildoras[0]?.let { mapView.overlays.remove(it); it.onDetach(mapView) }
         if (puntos.isEmpty()) {
             capas.fill(null)
             capaPildoras[0] = null
@@ -331,7 +332,7 @@ actual fun MapaGasolineras(
             NivelPrecio.CARO to relleno(pildoraCaro)
         )
         val pildoras = CapaPildoras(puntos, pinturasPildora, colorTexto, dp, logosPines) { alClick(it) }
-        pildoras.seleccionado = seleccionadoActual
+        pildoras.seleccionar(seleccionadoActual, mapView, animar = false)
         capas[0] = capaHalo
         capas[1] = capaPuntos
         capaPildoras[0] = pildoras
@@ -349,7 +350,7 @@ actual fun MapaGasolineras(
     LaunchedEffect(seleccionado, puntos.isNotEmpty()) {
         val indice = puntos.indexOfFirst { it.id == seleccionado }
         capas[1]?.setSelectedPoint(indice.takeIf { it >= 0 })
-        capaPildoras[0]?.seleccionado = seleccionado
+        capaPildoras[0]?.seleccionar(seleccionado, mapView)
         if (indice < 0) {
             mapView.invalidate()
             return@LaunchedEffect

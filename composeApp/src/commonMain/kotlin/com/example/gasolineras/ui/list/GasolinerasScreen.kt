@@ -59,8 +59,6 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.foundation.relocation.BringIntoViewRequester
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
@@ -109,7 +107,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.input.ImeAction
@@ -182,8 +179,7 @@ import com.example.gasolineras.ui.format.textoAperturaCorto
 import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.LocalAltoContraste
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
-import com.example.gasolineras.ui.theme.LocalTemaOscuro
-import com.example.gasolineras.ui.theme.alfaVidrio
+import com.example.gasolineras.ui.componentes.ChipCombustible
 import com.example.gasolineras.ui.theme.vidrioFlotante
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -1397,12 +1393,18 @@ private fun FilaPanel(
 // ----------------------------------------------------------------- combustibles
 
 @Composable
-internal fun FilaCombustibles(seleccionado: Combustible, onChange: (Combustible) -> Unit) {
+internal fun FilaCombustibles(
+    seleccionado: Combustible,
+    onChange: (Combustible) -> Unit,
+    sobreMapa: Boolean = true,
+    margen: Dp = 0.dp
+) {
     var menuAbierto by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
+            .padding(horizontal = margen)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1411,6 +1413,7 @@ internal fun FilaCombustibles(seleccionado: Combustible, onChange: (Combustible)
             ChipCombustible(
                 texto = combustible.etiqueta,
                 seleccionado = combustible == seleccionado,
+                sobreMapa = sobreMapa,
                 // Repetir el ya elegido no cambia nada: ni recarga ni háptica.
                 onClick = { if (combustible != seleccionado) onChange(combustible) }
             )
@@ -1421,6 +1424,7 @@ internal fun FilaCombustibles(seleccionado: Combustible, onChange: (Combustible)
                 texto = if (seleccionado.principal) "Otros" else seleccionado.etiqueta,
                 seleccionado = !seleccionado.principal,
                 rol = Role.DropdownList,
+                sobreMapa = sobreMapa,
                 onClick = { menuAbierto = true }
             )
             DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
@@ -1437,90 +1441,6 @@ internal fun FilaCombustibles(seleccionado: Combustible, onChange: (Combustible)
         }
     }
 }
-
-/**
- * Chip de combustible sobre el mapa. Sin marcar es una píldora de vidrio; al marcarse cambia de
- * forma a cuadrado redondeado con relleno de acento y un check a la izquierda.
- *
- * No usa ToggleButton de M3: su morph toma el motionScheme del tema (standard, sin rebote), el
- * color salta sin animar y fuerza Role.Checkbox ("casilla marcada" en TalkBack).
- * Todo va con animate*AsState (interrumpible) y depende solo de [seleccionado]: con
- * "Quitar animaciones" salta directamente al estado final (relleno, check y forma).
- */
-@Composable
-private fun ChipCombustible(
-    texto: String,
-    seleccionado: Boolean,
-    onClick: () -> Unit,
-    rol: Role = Role.RadioButton
-) {
-    val expressive = remember { MotionScheme.expressive() }
-    val esquema = MaterialTheme.colorScheme
-    val alto = LocalAltoContraste.current
-
-    // Forma: spring espacial expressive (rebote leve). Se interpola en dp y no en %, porque por
-    // encima del 50 % el radio se recorta y el rebote no se vería.
-    val progreso by animateFloatAsState(
-        targetValue = if (seleccionado) 1f else 0f,
-        animationSpec = expressive.fastSpatialSpec()
-    )
-    val forma = RoundedCornerShape(lerp(AltoChip / 2, 10.dp, progreso).coerceAtLeast(0.dp))
-
-    // Color: effects, sin rebote.
-    val fondoVidrio = esquema.surfaceContainerLowest.copy(alpha = alfaVidrio(LocalTemaOscuro.current, alto))
-    val bordeVidrio = if (alto) esquema.outline else esquema.outlineVariant
-    val fondo by animateColorAsState(
-        if (seleccionado) esquema.primaryContainer else fondoVidrio,
-        expressive.fastEffectsSpec()
-    )
-    val contenido by animateColorAsState(
-        if (seleccionado) esquema.onPrimaryContainer else esquema.onSurface,
-        expressive.fastEffectsSpec()
-    )
-    val borde by animateColorAsState(
-        if (seleccionado) bordeVidrio.copy(alpha = 0f) else bordeVidrio,
-        expressive.fastEffectsSpec()
-    )
-
-    // El elegido siempre a la vista: al marcarse crece (check) y la fila puede tenerlo medio fuera.
-    // Se sigue también mientras crece, para que el check no quede cortado.
-    val aLaVista = remember { BringIntoViewRequester() }
-    val scope = rememberCoroutineScope()
-    Row(
-        modifier = Modifier
-            .bringIntoViewRequester(aLaVista)
-            .onSizeChanged { if (seleccionado) scope.launch { aLaVista.bringIntoView() } }
-            .minimumInteractiveComponentSize()
-            .height(AltoChip)
-            .shadow(2.dp, forma)
-            .clip(forma)
-            .background(fondo)
-            .border(1.dp, borde, forma)
-            .selectable(selected = seleccionado, role = rol, onClick = onClick)
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        CompositionLocalProvider(LocalContentColor provides contenido) {
-            // Alto fijo del chip: el check solo cambia el ancho, nunca la altura de la fila.
-            AnimatedVisibility(
-                visible = seleccionado,
-                enter = fadeIn(expressive.fastEffectsSpec()) +
-                    expandHorizontally(expressive.fastSpatialSpec(), expandFrom = Alignment.Start),
-                exit = fadeOut(expressive.fastEffectsSpec()) +
-                    shrinkHorizontally(expressive.fastSpatialSpec(), shrinkTowards = Alignment.Start)
-            ) {
-                Icon(
-                    Icons.Filled.Check,
-                    contentDescription = null,
-                    modifier = Modifier.padding(end = 6.dp).size(18.dp)
-                )
-            }
-            Text(texto, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-        }
-    }
-}
-
-private val AltoChip = 36.dp
 
 // -------------------------------------------------------------- estados
 

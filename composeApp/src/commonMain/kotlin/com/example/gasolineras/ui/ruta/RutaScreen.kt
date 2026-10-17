@@ -2,6 +2,9 @@ package com.example.gasolineras.ui.ruta
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -29,7 +32,6 @@ import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -37,10 +39,16 @@ import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextFieldLabelPosition
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.foundation.text.input.TextFieldLineLimits
+import androidx.compose.foundation.text.input.rememberTextFieldState
+import androidx.compose.foundation.text.input.setTextAndPlaceCursorAtEnd
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,7 +61,9 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.data.remote.Lugar
@@ -64,7 +74,10 @@ import com.example.gasolineras.domain.util.PuntoGeo
 import com.example.gasolineras.domain.util.TramoSinEstacion
 import com.example.gasolineras.platform.MapaGasolineras
 import com.example.gasolineras.platform.PuntoMapa
+import com.example.gasolineras.ui.componentes.ChipCombustible
 import com.example.gasolineras.ui.componentes.NivelPrecio
+import com.example.gasolineras.ui.componentes.rememberHaptica
+import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.componentes.PantallaHerramienta
 import com.example.gasolineras.ui.componentes.PildoraPrecio
 import com.example.gasolineras.ui.componentes.nivelPrecio
@@ -99,6 +112,8 @@ fun RutaScreen(
     val posicion = ubicacion as? EstadoUbicacion.Disponible
     LaunchedEffect(posicion) { viewModel.onUbicacion(posicion?.let { PuntoGeo(it.latitud, it.longitud) }) }
 
+    val haptica = rememberHaptica()
+
     PantallaHerramienta(titulo = "Gasolineras en mi ruta", onBack = onBack) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -106,6 +121,8 @@ fun RutaScreen(
                     etiqueta = "Desde",
                     texto = state.textoOrigen,
                     vacio = if (posicion != null) "Tu ubicación" else "Elige el origen",
+                    // Origen null = salir desde la ubicación: se dice con el icono, no solo con texto.
+                    iconoVacio = if (posicion != null && state.origen == null) Iconos.MyLocation else null,
                     onTexto = { viewModel.onTexto(Extremo.ORIGEN, it) },
                     onFoco = { viewModel.onEditar(Extremo.ORIGEN) },
                     onBorrar = { viewModel.onElegir(Extremo.ORIGEN, null) }
@@ -132,19 +149,36 @@ fun RutaScreen(
             }
 
             Spacer(Modifier.height(8.dp))
-            FilaCombustibles(seleccionado = state.combustible, onChange = viewModel::onCombustible)
+            FilaCombustibles(
+                seleccionado = state.combustible,
+                onChange = {
+                    haptica.seleccion()
+                    viewModel.onCombustible(it)
+                },
+                sobreMapa = false,
+                margen = 16.dp
+            )
             Row(
-                Modifier.padding(horizontal = 16.dp),
+                Modifier
+                    .fillMaxWidth()
+                    .horizontalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp)
+                    .selectableGroup(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("A menos de", style = MaterialTheme.typography.labelLarge)
                 DESVIOS_KM.forEach { km ->
-                    FilterChip(
-                        selected = state.desvioKm == km,
-                        onClick = { viewModel.onDesvio(km) },
-                        label = { Text("${km.roundToInt()} km") },
-                        shape = CircleShape
+                    ChipCombustible(
+                        texto = "${km.roundToInt()} km",
+                        seleccionado = state.desvioKm == km,
+                        onClick = {
+                            if (state.desvioKm != km) {
+                                haptica.seleccion()
+                                viewModel.onDesvio(km)
+                            }
+                        },
+                        sobreMapa = false
                     )
                 }
             }
@@ -168,13 +202,30 @@ fun RutaScreen(
                     Text(error, style = MaterialTheme.typography.bodyLarge)
                     Button(onClick = viewModel::calcular) { Text("Reintentar") }
                 }
-                ruta == null -> Text(
-                    "Elige el destino y te enseño las gasolineras del combustible que eches a lo largo del " +
-                        "camino, dónde está la más barata y los tramos sin ninguna (útil con GLP).",
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(24.dp)
-                )
+                ruta == null -> Column(
+                    Modifier.fillMaxSize().padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+                ) {
+                    Icon(
+                        Iconos.Directions,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(48.dp)
+                    )
+                    Text(
+                        "Planifica tu ruta",
+                        style = MaterialTheme.typography.titleMedium,
+                        textAlign = TextAlign.Center
+                    )
+                    Text(
+                        "Elige el destino y te enseño las gasolineras del combustible que eches a lo largo del " +
+                            "camino, dónde está la más barata y los tramos sin ninguna (útil con GLP).",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center
+                    )
+                }
                 else -> ResultadoRuta(state, posicion, vehiculo, onGasolineraClick)
             }
         }
@@ -186,16 +237,53 @@ private fun CampoLugar(
     etiqueta: String,
     texto: String,
     vacio: String,
+    iconoVacio: ImageVector? = null,
     onTexto: (String) -> Unit,
     onFoco: () -> Unit,
     onBorrar: () -> Unit
 ) {
+    // Con TextFieldState para poder dejar la etiqueta siempre arriba (alwaysMinimize): así el texto
+    // de ayuda («Tu ubicación») se ve sin enfocar. El ViewModel sigue mandando: si cambia el texto
+    // desde fuera (elegir sugerencia, borrar) se copia aquí; lo que se teclea se le envía.
+    // Los valores enviados aún sin eco: al volver del ViewModel no deben pisar lo tecleado después
+    // (con escritura rápida el eco de "Tol" llega cuando el campo ya dice "Tole").
+    val estado = rememberTextFieldState(texto)
+    val enviados = remember { ArrayDeque<String>() }
+    // Lo que ha puesto el ViewModel (o el valor inicial): no se le devuelve como si fuera tecleado.
+    val externo = remember { arrayOf<String?>(texto) }
+    val alTeclear by rememberUpdatedState(onTexto)
+    LaunchedEffect(texto) {
+        val eco = enviados.indexOf(texto)
+        if (eco >= 0) {
+            repeat(eco + 1) { enviados.removeFirst() }
+        } else if (estado.text.toString() != texto) {
+            enviados.clear()
+            externo[0] = texto
+            estado.setTextAndPlaceCursorAtEnd(texto)
+        }
+    }
+    LaunchedEffect(estado) {
+        snapshotFlow { estado.text.toString() }.collect {
+            if (it == externo[0]) {
+                externo[0] = null
+            } else {
+                externo[0] = null
+                enviados.addLast(it)
+                alTeclear(it)
+            }
+        }
+    }
     OutlinedTextField(
-        value = texto,
-        onValueChange = onTexto,
+        state = estado,
         label = { Text(etiqueta) },
+        labelPosition = TextFieldLabelPosition.Attached(alwaysMinimize = true),
         placeholder = { Text(vacio, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        singleLine = true,
+        leadingIcon = if (iconoVacio != null && texto.isEmpty()) {
+            { Icon(iconoVacio, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+        } else {
+            null
+        },
+        lineLimits = TextFieldLineLimits.SingleLine,
         trailingIcon = {
             if (texto.isNotEmpty()) {
                 IconButton(onClick = onBorrar) { Icon(Icons.Filled.Clear, contentDescription = "Borrar $etiqueta") }

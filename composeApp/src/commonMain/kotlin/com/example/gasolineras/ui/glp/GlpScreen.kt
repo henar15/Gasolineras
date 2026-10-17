@@ -95,7 +95,7 @@ fun GlpScreen(
                     texto = "Para comparar necesito saber si es gasolina bifuel o diésel dual-fuel, cuánto " +
                         "gasta con cada combustible y el tamaño del depósito de GLP."
                 ) {
-                    Button(onClick = onActivarBifuel) { Text("Lleva GLP: configurar") }
+                    Button(onClick = onActivarBifuel) { Text("Configurar coche con GLP") }
                 }
                 return@Column
             }

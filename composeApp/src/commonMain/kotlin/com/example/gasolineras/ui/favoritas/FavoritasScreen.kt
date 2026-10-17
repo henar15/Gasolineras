@@ -18,10 +18,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.domain.util.EstadoApertura
@@ -137,21 +140,16 @@ fun FavoritasScreen(
     PantallaHerramienta(titulo = "Favoritas y alertas", onBack = onBack) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (state.cargando) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            if (lista.isEmpty()) {
+                SinFavoritas(onExplorar = onBack, modifier = Modifier.weight(1f))
+                SnackbarHost(snackbar)
+                return@Column
+            }
             LazyColumn(
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                if (lista.isEmpty()) {
-                    item {
-                        Text(
-                            "Aún no tienes favoritas. Toca el corazón en la ficha de una gasolinera para " +
-                                "seguir su precio y, si quieres, recibir un aviso cuando baje del precio que elijas.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
                 if (state.error) {
                     item {
                         Text(
@@ -204,6 +202,38 @@ fun FavoritasScreen(
             },
             onCerrar = { editando = null }
         )
+    }
+}
+
+/** Estado vacío: qué es esto y cómo empezar (las favoritas se marcan en la ficha). */
+@Composable
+private fun SinFavoritas(onExplorar: () -> Unit, modifier: Modifier = Modifier) {
+    Column(
+        modifier.fillMaxWidth().padding(32.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+    ) {
+        Icon(
+            Icons.Filled.FavoriteBorder,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.primary,
+            modifier = Modifier.size(48.dp)
+        )
+        Text(
+            "Aún no tienes favoritas",
+            style = MaterialTheme.typography.titleMedium,
+            textAlign = TextAlign.Center
+        )
+        Text(
+            "Toca el corazón en la ficha de una gasolinera para seguir su precio y, si quieres, " +
+                "recibir un aviso cuando baje del precio que elijas.",
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+        FilledTonalButton(onClick = onExplorar, modifier = Modifier.padding(top = 8.dp)) {
+            Text("Explorar gasolineras")
+        }
     }
 }
 

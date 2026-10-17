@@ -1,5 +1,6 @@
 package com.example.gasolineras.platform
 
+import android.animation.ValueAnimator
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
@@ -9,7 +10,10 @@ import android.graphics.Path
 import android.graphics.Point
 import android.graphics.RectF
 import android.graphics.Typeface
+import android.os.Build
+import android.provider.Settings
 import android.view.MotionEvent
+import android.view.animation.OvershootInterpolator
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.vector.PathParser
 import com.example.gasolineras.resources.Res
@@ -29,6 +33,8 @@ private const val ALTO_DP = 24f
 private const val PIQUITO_DP = 5f
 private const val MAX_PILDORAS = 120
 private const val ESCALA_SELECCION = 1.2f
+/** Crecimiento de la seleccionada: corto, con un rebote leve (spatial). */
+private const val DURACION_SELECCION_MS = 220L
 
 /** Lado en px del bitmap circular de un logo oficial: a la escala de la seleccionada para que no se pixele. */
 internal fun ladoLogoPx(dp: Float): Int = (LOGO_DP * dp * ESCALA_SELECCION).toInt().coerceAtLeast(1)
@@ -149,7 +155,83 @@ internal class CapaPildoras(
     private val alClick: (String) -> Unit
 ) : Overlay() {
 
+    /** Píldora seleccionada; asígnala con [seleccionar] para que crezca animada. */
     var seleccionado: String? = null
+        private set
+
+    /** Progreso 0..1 de la seleccionada hacia [ESCALA_SELECCION]. */
+    private var progresoSel = 1f
+    /** La anterior, de vuelta a 1,0× mientras [progresoAnt] baja a 0. */
+    private var anterior: String? = null
+    private var progresoAnt = 0f
+    private var animEntrada: ValueAnimator? = null
+    private var animSalida: ValueAnimator? = null
+
+    /**
+     * Cambia la seleccionada: la nueva crece de 1,0× a 1,2× y la anterior vuelve por el camino
+     * inverso desde donde estuviera (interrumpible). Con las animaciones del sistema desactivadas
+     * salta al estado final. [animar] = false para el valor inicial al crear la capa.
+     */
+    fun seleccionar(id: String?, mapView: MapView, animar: Boolean = true) {
+        if (id == seleccionado) return
+        animEntrada?.cancel()
+        animSalida?.cancel()
+        val previo = seleccionado
+        val progresoPrevio = progresoSel
+        seleccionado = id
+        if (!animar || !animacionesActivas(mapView)) {
+            progresoSel = 1f
+            anterior = null
+            progresoAnt = 0f
+            mapView.invalidate()
+            return
+        }
+        // Si la nueva es la que estaba volviendo, sigue desde su escala actual.
+        val desde = if (id != null && id == anterior) progresoAnt else 0f
+        anterior = previo
+        progresoAnt = if (previo != null) progresoPrevio else 0f
+        progresoSel = desde
+        if (previo != null) {
+            animSalida = ValueAnimator.ofFloat(progresoAnt, 0f).apply {
+                duration = DURACION_SELECCION_MS
+                interpolator = OvershootInterpolator(1.2f)
+                addUpdateListener {
+                    progresoAnt = it.animatedValue as Float
+                    mapView.invalidate()
+                }
+                start()
+            }
+        }
+        if (id != null) {
+            animEntrada = ValueAnimator.ofFloat(desde, 1f).apply {
+                duration = DURACION_SELECCION_MS
+                interpolator = OvershootInterpolator(1.2f)
+                addUpdateListener {
+                    progresoSel = it.animatedValue as Float
+                    mapView.invalidate()
+                }
+                start()
+            }
+        }
+        mapView.invalidate()
+    }
+
+    private fun animacionesActivas(mapView: MapView): Boolean =
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            ValueAnimator.areAnimatorsEnabled()
+        } else {
+            Settings.Global.getFloat(mapView.context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f
+        }
+
+    private fun escalaDe(progreso: Float) = 1f + (ESCALA_SELECCION - 1f) * progreso
+
+    override fun onDetach(mapView: MapView?) {
+        animEntrada?.cancel()
+        animSalida?.cancel()
+        animEntrada = null
+        animSalida = null
+        super.onDetach(mapView)
+    }
 
     /** Índices de [puntos] ordenados por precio: se calcula una vez, no en cada frame. */
     private val orden: IntArray = puntos.indices.sortedBy { puntos[it].precio }.toIntArray()
@@ -199,16 +281,26 @@ internal class CapaPildoras(
         val caja = mapView.boundingBox
 
         // La seleccionada reserva su hueco primero (las demás la esquivan) y se pinta al final.
+        // Se mide a 1,0× y se escala alrededor de la punta del piquito: crece hacia arriba.
         var indiceSel = -1
         val sel = seleccionado
         if (sel != null) {
             indiceSel = puntos.indexOfFirst { it.id == sel }
         }
+        val escalaSel = escalaDe(progresoSel)
         var rectSel: RectF? = null
+        var puntaSelX = 0f
+        var puntaSelY = 0f
         if (indiceSel >= 0) {
             proyeccion.toPixels(geo[indiceSel], pixel)
-            rectSel = siguienteRect(0).also { medir(puntos[indiceSel], pixel, ESCALA_SELECCION, it) }
+            puntaSelX = pixel.x.toFloat()
+            puntaSelY = pixel.y.toFloat()
+            rectSel = siguienteRect(0).also { medir(puntos[indiceSel], pixel, 1f, it) }
         }
+        // La anterior, mientras vuelve a 1,0×, también se dibuja escalada.
+        val ant = anterior.takeIf { progresoAnt != 0f }
+        val escalaAnt = escalaDe(progresoAnt)
+        val selVisto = rectSel?.let { escalado(it, puntaSelX, puntaSelY, escalaSel) }
 
         var n = 0
         for (i in orden) {
@@ -218,21 +310,55 @@ internal class CapaPildoras(
             if (!caja.contains(p.lat, p.lon)) continue
             proyeccion.toPixels(geo[i], pixel)
             medir(p, pixel, 1f, rect)
-            if (rectSel != null && RectF.intersects(rect, rectSel)) continue
-            if (dibujadas.any { RectF.intersects(it, rect) }) continue
-            pintar(canvas, p, rect, 1f, fondo)
+            val escala = if (ant != null && p.id == ant) escalaAnt else 1f
+            val px = pixel.x.toFloat()
+            val py = pixel.y.toFloat()
             val guardado = siguienteRect(dibujadas.size + 1)
-            guardado.set(rect)
+            escalarDesde(rect, px, py, escala, guardado)
+            if (selVisto != null && RectF.intersects(guardado, selVisto)) continue
+            if (dibujadas.any { RectF.intersects(it, guardado) }) continue
+            pintarEscalada(canvas, p, rect, px, py, escala, if (escala != 1f) fondoSombra else fondo)
             dibujadas.add(guardado)
             ids.add(p.id)
             n++
         }
 
         if (rectSel != null) {
-            pintar(canvas, puntos[indiceSel], rectSel, ESCALA_SELECCION, fondoSombra)
+            pintarEscalada(canvas, puntos[indiceSel], rectSel, puntaSelX, puntaSelY, escalaSel, fondoSombra)
+            // Para el toque, el rect tal como se ve.
+            escalarDesde(rectSel, puntaSelX, puntaSelY, escalaSel, rectSel)
             dibujadas.add(rectSel)
             ids.add(puntos[indiceSel].id)
         }
+    }
+
+    private val rectTmp = RectF()
+
+    /** [r] escalado alrededor de ([cx], [cy]) en un rect temporal (no guardar). */
+    private fun escalado(r: RectF, cx: Float, cy: Float, e: Float): RectF {
+        escalarDesde(r, cx, cy, e, rectTmp)
+        return rectTmp
+    }
+
+    private fun escalarDesde(r: RectF, cx: Float, cy: Float, e: Float, out: RectF) {
+        out.set(
+            cx + (r.left - cx) * e,
+            cy + (r.top - cy) * e,
+            cx + (r.right - cx) * e,
+            cy + (r.bottom - cy) * e
+        )
+    }
+
+    /** Pinta a 1,0× con el lienzo escalado [e] alrededor de la punta ([cx], [cy]). */
+    private fun pintarEscalada(canvas: Canvas, p: PuntoMapa, r: RectF, cx: Float, cy: Float, e: Float, pintura: Paint) {
+        if (e == 1f) {
+            pintar(canvas, p, r, 1f, pintura)
+            return
+        }
+        val guardado = canvas.save()
+        canvas.scale(e, e, cx, cy)
+        pintar(canvas, p, r, 1f, pintura)
+        canvas.restoreToCount(guardado)
     }
 
     /** RectF del pool en la posición [i] (0 = la seleccionada); crece solo la primera vez. */
