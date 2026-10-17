@@ -69,10 +69,20 @@ internal fun alfaVidrio(oscuro: Boolean, altoContraste: Boolean): Float =
 internal const val ALFA_VIDRIO_PANEL = 0.96f
 
 @Composable
-fun Modifier.vidrioFlotante(shape: Shape, elevacion: Dp = 6.dp, opaco: Boolean = false): Modifier {
+fun Modifier.vidrioFlotante(shape: Shape, elevacion: Dp = 6.dp, opaco: Boolean = false): Modifier =
+    vidrioFlotante(shape, elevacion, progresoOpaco = if (opaco) 1f else 0f)
+
+/**
+ * Igual que la de arriba, con la opacidad graduable: [progresoOpaco] va de 0 (vidrio normal) a 1
+ * (panel). Sirve para animar el paso con un spec de effects en un contenedor que se transforma.
+ */
+@Composable
+fun Modifier.vidrioFlotante(shape: Shape, elevacion: Dp = 6.dp, progresoOpaco: Float): Modifier {
     val alto = LocalAltoContraste.current
     val oscuro = LocalTemaOscuro.current
-    val fondo = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = if (opaco) maxOf(ALFA_VIDRIO_PANEL, alfaVidrio(oscuro, alto)) else alfaVidrio(oscuro, alto))
+    val base = alfaVidrio(oscuro, alto)
+    val panel = maxOf(ALFA_VIDRIO_PANEL, base)
+    val fondo = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = base + (panel - base) * progresoOpaco.coerceIn(0f, 1f))
     val filo = if (alto) MaterialTheme.colorScheme.outline else Color.White.copy(alpha = if (oscuro) 0.10f else 0.65f)
     return this
         .shadow(elevacion, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.18f))

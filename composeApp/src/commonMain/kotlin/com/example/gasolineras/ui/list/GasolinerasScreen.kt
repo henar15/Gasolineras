@@ -1,6 +1,19 @@
 package com.example.gasolineras.ui.list
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedContentTransitionScope
+import androidx.compose.animation.ContentTransform
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.scaleOut
+import androidx.compose.material3.LoadingIndicator
+import androidx.compose.runtime.State
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import kotlinx.coroutines.delay
+import kotlin.time.TimeMark
+import kotlin.time.TimeSource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateContentSize
@@ -247,6 +260,16 @@ fun GasolinerasScreen(
     var encuadreInicialHecho by rememberSaveable { mutableStateOf(false) }
     // Centro de la cámara tras un gesto, si está lo bastante lejos del centro de búsqueda actual.
     var zonaPendiente by remember { mutableStateOf<PuntoGeo?>(null) }
+    // Tras pulsar "Buscar en esta zona": la pill sigue visible (compacta, con indicador) hasta que
+    // termina la carga que provoca. zonaPendiente ya es null en ese momento.
+    var buscandoZona by remember { mutableStateOf(false) }
+    // La carga en curso la ha pedido la pill: su háptica la da la pill, no los avisos generales.
+    var cargaDeZona by remember { mutableStateOf(false) }
+    // Alto del contenedor del buscador frente al de su fila: si es mayor, el panel está abierto o
+    // cerrándose y la cabecera debe seguir por encima del sheet.
+    var altoContenedorPx by remember { mutableIntStateOf(0) }
+    var altoFilaBuscadorPx by remember { mutableIntStateOf(0) }
+    val contenedorCrecido by remember { derivedStateOf { altoContenedorPx > altoFilaBuscadorPx + 1 } }
 
     val motion = MaterialTheme.motionScheme
     // Arranque en HALF: la lista de las más baratas responde a "¿dónde echo?" sin tocar nada.
@@ -360,9 +383,16 @@ fun GasolinerasScreen(
 
     val error = state.error
     val hayDatos = state.fecha.isNotEmpty()
+    val ocupado = state.actualizando || state.cargando
+    // Cada carga que empieza se marca como de la pill o no; la marca se toma al arrancar, así no
+    // depende del orden en que se reanuden los efectos al terminar.
+    LaunchedEffect(ocupado) {
+        if (ocupado) cargaDeZona = buscandoZona
+    }
+
     LaunchedEffect(error, hayDatos) {
         if (error != null && hayDatos) {
-            haptica.error()
+            if (!cargaDeZona) haptica.error()
             snackbar.showSnackbar("No se pudieron actualizar los precios")
             viewModel.errorMostrado()
         }
@@ -370,9 +400,27 @@ fun GasolinerasScreen(
 
     var estabaActualizando by remember { mutableStateOf(false) }
     LaunchedEffect(state.actualizando) {
-        if (estabaActualizando && !state.actualizando && state.error == null) haptica.confirmar()
+        if (estabaActualizando && !state.actualizando && state.error == null && !cargaDeZona) haptica.confirmar()
         estabaActualizando = state.actualizando
     }
+
+    val cargaZonaVisible = rememberCargaVisible(buscandoZona && ocupado)
+    // Solo decide el estado (cuándo acaba la búsqueda de zona); la animación la llevan los specs.
+    LaunchedEffect(buscandoZona) {
+        if (!buscandoZona) return@LaunchedEffect
+        val ocupadoAhora = snapshotFlow { state.actualizando || state.cargando }
+        // Si la zona cae dentro de lo ya descargado no hay recarga: solo se refiltra.
+        val empezo = withTimeoutOrNull(VENTANA_ARRANQUE_CARGA_MS) { ocupadoAhora.first { it } } != null
+        if (empezo) ocupadoAhora.first { !it }
+        // Se lee al terminar: el aviso de error lo limpia después de enseñar el snackbar.
+        val fallo = empezo && state.error != null
+        // El indicador, si llegó a verse, cumple su mínimo antes de que la pill se vaya.
+        snapshotFlow { cargaZonaVisible.value }.first { !it }
+        if (fallo || state.resultados.isEmpty()) haptica.error() else haptica.confirmar()
+        buscandoZona = false
+    }
+
+    val cargandoUbicacion by rememberCargaVisible(state.ubicacion is EstadoUbicacion.Solicitando)
 
     val posicion = state.ubicacion as? EstadoUbicacion.Disponible
     val puntos = remember(state.resultados, state.precioBarato, state.precioCaro) {
@@ -468,112 +516,67 @@ fun GasolinerasScreen(
                 )
         )
 
-        // 2. Controles Flotantes Superiores (Buscador cápsula y selector de combustibles)
+        // 2. Controles flotantes superiores: el buscador (que se convierte en el panel de sugerencias)
+        // y, debajo, el selector de combustibles.
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                // Con el panel abierto, por encima del sheet; si no, el scrim del menú debe taparla.
-                .zIndex(if (panelAbierto) 1f else 0f)
+                // Abierto o cerrándose, por encima del sheet; si no, el scrim del menú debe taparla.
+                .zIndex(if (panelAbierto || contenedorCrecido) 1f else 0f)
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
-            // Solo se miden buscador y chips: el indicador animado o el panel cambiarían el alto (y los
-            // anclajes) cada frame.
-            Column {
-                // Vidrio sobre el mapa: el contenido hereda onSurface (Surface lo hacia antes).
-                CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
-                Box(
-                    Modifier
-                        .fillMaxWidth()
-                        .onSizeChanged { altoBuscador = with(density) { it.height.toDp() } }
-                        .vidrioFlotante(CircleShape)
-                ) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp)
+            Box {
+                // Capa del estado cerrado: hueco del buscador y chips. Solo se miden la fila del
+                // buscador y los chips, que no cambian al abrir el panel: el contenedor crece por
+                // encima sin mover el mapa ni los anclajes del sheet.
+                Column {
+                    Spacer(Modifier.height(altoBuscador + 8.dp))
+                    val alfaChips by animateFloatAsState(
+                        if (panelAbierto) 0f else 1f,
+                        motion.fastEffectsSpec()
+                    )
+                    Box(
+                        Modifier
+                            .onSizeChanged { if (!panelAbierto) altoChips = with(density) { it.height.toDp() } }
+                            .graphicsLayer { alpha = alfaChips }
+                            // Ocultos bajo el panel: ni toques ni TalkBack.
+                            .then(if (panelAbierto) Modifier.clearAndSetSemantics {}.bloquearToques() else Modifier)
                     ) {
-                        Icon(
-                            Icons.Filled.Search,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.size(20.dp)
+                        FilaCombustibles(
+                            seleccionado = state.filtros.combustible,
+                            onChange = {
+                                haptica.seleccion()
+                                viewModel.onCombustibleChange(it)
+                            }
                         )
-                        Spacer(Modifier.width(8.dp))
-                        TextField(
-                            value = busqueda,
-                            onValueChange = viewModel::onBusquedaChange,
-                            placeholder = {
-                                Text(
-                                    "Buscar gasolinera o ciudad...",
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            },
-                            singleLine = true,
-                            keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                            keyboardActions = KeyboardActions(onSearch = { buscarConTeclado() }),
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent,
-                                unfocusedContainerColor = Color.Transparent,
-                                focusedIndicatorColor = Color.Transparent,
-                                unfocusedIndicatorColor = Color.Transparent
-                            ),
-                            modifier = Modifier
-                                .weight(1f)
-                                .onFocusChanged { buscadorConFoco = it.isFocused }
-                        )
-                        if (busqueda.isNotEmpty()) {
-                            IconButton(onClick = { viewModel.onBusquedaChange("") }) {
-                                Icon(Icons.Filled.Clear, contentDescription = "Borrar búsqueda")
-                            }
-                        }
-                        BadgedBox(
-                            badge = {
-                                if (state.filtrosActivos > 0) Badge { Text("${state.filtrosActivos}") }
-                            }
-                        ) {
-                            IconButton(onClick = { mostrarFiltros = true }) {
-                                Icon(Iconos.Tune, contentDescription = "Filtros")
-                            }
-                        }
                     }
                 }
-                }
-
-                Spacer(Modifier.height(8.dp))
 
                 // Abrir el panel no lleva háptica: lo provoca el teclado.
-                AnimatedContent(
-                    targetState = panelAbierto,
-                    transitionSpec = {
-                        fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) using
-                            // Sin recorte: la sombra del vidrio sale del contenedor.
-                            SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() }
-                    }
-                ) { abierto ->
-                    if (abierto) {
-                        PanelSugerencias(
-                            sugerencias = sugerencias,
-                            onMarca = { m -> elegirSugerencia { viewModel.onSugerenciaMarca(m) } },
-                            onGasolinera = { id -> elegirSugerencia { abrirFicha(id) } },
-                            onLugar = ::elegirLugar
-                        )
-                    } else {
-                        Box(Modifier.onSizeChanged { altoChips = with(density) { it.height.toDp() } }) {
-                            FilaCombustibles(
-                                seleccionado = state.filtros.combustible,
-                                onChange = {
-                                    haptica.seleccion()
-                                    viewModel.onCombustibleChange(it)
-                                }
-                            )
-                        }
-                    }
-                }
+                BuscadorConPanel(
+                    panelAbierto = panelAbierto,
+                    busqueda = busqueda,
+                    onBusquedaChange = viewModel::onBusquedaChange,
+                    onBuscar = ::buscarConTeclado,
+                    onFoco = { buscadorConFoco = it },
+                    filtrosActivos = state.filtrosActivos,
+                    onFiltros = { mostrarFiltros = true },
+                    onAltoFila = { px ->
+                        altoFilaBuscadorPx = px
+                        if (!panelAbierto) altoBuscador = with(density) { px.toDp() }
+                    },
+                    onAltoContenedor = { altoContenedorPx = it },
+                    sugerencias = sugerencias,
+                    onMarca = { m -> elegirSugerencia { viewModel.onSugerenciaMarca(m) } },
+                    onGasolinera = { id -> elegirSugerencia { abrirFicha(id) } },
+                    onLugar = ::elegirLugar
+                )
             }
 
-            // Con el panel abierto caería bajo él, encima del sheet.
-            AnimatedVisibility(visible = state.actualizando && !panelAbierto) {
+            // Con el panel abierto caería bajo él, encima del sheet. Durante "Buscar en esta zona" la
+            // carga ya se ve en la pill.
+            AnimatedVisibility(visible = state.actualizando && !panelAbierto && !buscandoZona) {
                 LinearWavyProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -583,35 +586,39 @@ fun GasolinerasScreen(
         }
 
         // 3. "Buscar en esta zona": fuera de la cabecera medida para no alterar altoCabecera.
+        // Bajo el indicador de progreso cuando está visible; el hueco se anima para no dar saltos.
+        val margenPill by animateDpAsState(
+            if (state.actualizando && !buscandoZona && !panelAbierto) 8.dp else 0.dp,
+            motion.fastSpatialSpec()
+        )
         AnimatedVisibility(
-            visible = zonaPendiente != null && !panelAbierto,
+            visible = (zonaPendiente != null || buscandoZona) && !panelAbierto,
             enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.92f, animationSpec = motion.fastSpatialSpec()),
             exit = fadeOut(motion.fastEffectsSpec()),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                // Bajo el indicador de progreso cuando está visible.
-                .padding(top = bordeCabecera + if (state.actualizando) 16.dp else 8.dp)
+                .padding(top = bordeCabecera + 8.dp)
+                // Se lee en layout: el hueco animado no recompone la pantalla.
+                .offset { IntOffset(0, margenPill.roundToPx()) }
         ) {
-            FilledTonalButton(
+            PildoraBuscarZona(
+                // Sin zona pendiente la pill solo puede estar saliendo: se va compacta, sin volver
+                // a desplegar el texto mientras se desvanece.
+                compacta = buscandoZona || zonaPendiente == null,
+                cargando = cargaZonaVisible.value,
                 onClick = {
-                    haptica.seleccion()
-                    zonaPendiente?.let(viewModel::onBuscarEnZona)
-                    zonaPendiente = null
-                    seleccionMapa = null
-                    verDetalleCompleto = false
-                },
-                shape = CircleShape,
-                colors = ButtonDefaults.filledTonalButtonColors(
-                    containerColor = Color.Transparent,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ),
-                elevation = ButtonDefaults.filledTonalButtonElevation(0.dp, 0.dp, 0.dp, 0.dp, 0.dp),
-                modifier = Modifier.vidrioFlotante(CircleShape, 3.dp)
-            ) {
-                Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text("Buscar en esta zona")
-            }
+                    val zona = zonaPendiente
+                    if (!buscandoZona && zona != null) {
+                        haptica.seleccion()
+                        buscandoZona = true
+                        cargaDeZona = true
+                        viewModel.onBuscarEnZona(zona)
+                        zonaPendiente = null
+                        seleccionMapa = null
+                        verDetalleCompleto = false
+                    }
+                }
+            )
         }
 
         // 4. BottomSheet de 3 Anclajes (Peek / 50% / 100%)
@@ -736,7 +743,24 @@ fun GasolinerasScreen(
                         // Mismo margen que el menú aplica al FAB, para que queden alineados.
                         modifier = Modifier.padding(end = 16.dp).vidrioFlotante(MaterialTheme.shapes.medium)
                     ) {
-                        Icon(Iconos.MyLocation, contentDescription = "Centrar en mi ubicación")
+                        // Mismo botón: el icono se transforma en el indicador mientras se pide la
+                        // ubicación y vuelve por el camino inverso.
+                        val expressive = remember { MotionScheme.expressive() }
+                        AnimatedContent(
+                            targetState = cargandoUbicacion,
+                            transitionSpec = { cruceIconoCarga(expressive) },
+                            contentAlignment = Alignment.Center
+                        ) { cargando ->
+                            if (cargando) {
+                                LoadingIndicator(
+                                    Modifier
+                                        .size(24.dp)
+                                        .semantics { contentDescription = "Buscando tu ubicación" }
+                                )
+                            } else {
+                                Icon(Iconos.MyLocation, contentDescription = "Centrar en mi ubicación")
+                            }
+                        }
                     }
                 }
                 MenuFabExpressive(
@@ -985,30 +1009,256 @@ private fun SelectorOrden(orden: Orden, onOrdenChange: (Orden) -> Unit) {
 
 // --------------------------------------------------------------- sugerencias
 
-/** Ocupa el sitio de los chips mientras se escribe: marcas, gasolineras cargadas y lugares (Photon). */
+/** Radio del contenedor del buscador cuando ya es el panel de sugerencias. */
+private val RADIO_PANEL = 24.dp
+
+/** Margen para que la carga empiece tras pulsar la pill; si no empieza, no había nada que bajar. */
+private const val VENTANA_ARRANQUE_CARGA_MS = 300L
+/** Una carga más corta no enseña indicador. */
+private const val RETRASO_INDICADOR_MS = 300L
+/** Un indicador que llega a verse se queda al menos esto, para que no parpadee. */
+private const val MINIMO_INDICADOR_MS = 500L
+
+/**
+ * true solo si [ocupado] dura más de [RETRASO_INDICADOR_MS]; una vez visible se mantiene al menos
+ * [MINIMO_INDICADOR_MS]. El efecto solo decide el estado (reloj de corrutinas); la animación del
+ * indicador la llevan los specs del MotionScheme, así que sigue siendo interrumpible.
+ */
 @Composable
-private fun PanelSugerencias(
+private fun rememberCargaVisible(ocupado: Boolean): State<Boolean> {
+    val visible = remember { mutableStateOf(false) }
+    var desde by remember { mutableStateOf<TimeMark?>(null) }
+    LaunchedEffect(ocupado) {
+        if (ocupado) {
+            if (!visible.value) {
+                delay(RETRASO_INDICADOR_MS)
+                desde = TimeSource.Monotonic.markNow()
+                visible.value = true
+            }
+        } else if (visible.value) {
+            val visto = desde?.elapsedNow()?.inWholeMilliseconds ?: MINIMO_INDICADOR_MS
+            if (visto < MINIMO_INDICADOR_MS) delay(MINIMO_INDICADOR_MS - visto)
+            visible.value = false
+        }
+    }
+    return visible
+}
+
+/** Icono ⇄ indicador de carga en el mismo hueco: crossfade con escala desde 0,9 (nunca desde 0). */
+private fun <S> AnimatedContentTransitionScope<S>.cruceIconoCarga(expressive: MotionScheme): ContentTransform =
+    (fadeIn(expressive.fastEffectsSpec()) + scaleIn(expressive.fastSpatialSpec(), initialScale = 0.9f)) togetherWith
+        (fadeOut(expressive.fastEffectsSpec()) + scaleOut(expressive.fastSpatialSpec(), targetScale = 0.9f)) using
+        SizeTransform(clip = false)
+
+/** Se come los toques de lo que está oculto debajo (chips desvanecidos bajo el panel). */
+private fun Modifier.bloquearToques(): Modifier = pointerInput(Unit) {
+    awaitPointerEventScope {
+        while (true) {
+            awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
+        }
+    }
+}
+
+/**
+ * Un solo contenedor de vidrio: arriba el campo de búsqueda y, con el panel abierto, las
+ * sugerencias debajo. Al abrirse pasa de píldora a tarjeta (radio interpolado en dp con spring
+ * expressive), crece con animateContentSize y se vuelve opaco con effects; el contenido entra con
+ * fade cuando el contenedor ya casi ha crecido y, al cerrar, sale el primero.
+ *
+ * El campo de texto ocupa siempre el mismo sitio en el árbol: cambiarlo de rama le quitaría el
+ * foco y cerraría el panel.
+ */
+@Composable
+private fun BuscadorConPanel(
+    panelAbierto: Boolean,
+    busqueda: String,
+    onBusquedaChange: (String) -> Unit,
+    onBuscar: () -> Unit,
+    onFoco: (Boolean) -> Unit,
+    filtrosActivos: Int,
+    onFiltros: () -> Unit,
+    onAltoFila: (Int) -> Unit,
+    onAltoContenedor: (Int) -> Unit,
     sugerencias: Sugerencias,
     onMarca: (String) -> Unit,
     onGasolinera: (String) -> Unit,
     onLugar: (Lugar) -> Unit
 ) {
+    val expressive = remember { MotionScheme.expressive() }
+    val density = LocalDensity.current
+    var altoFila by remember { mutableStateOf(56.dp) }
+
+    val progreso by animateFloatAsState(
+        if (panelAbierto) 1f else 0f,
+        expressive.defaultSpatialSpec()
+    )
+    // Píldora (radio = alto / 2) → tarjeta. En dp y no en %, para que el rebote se vea.
+    val forma = RoundedCornerShape(lerp(altoFila / 2, RADIO_PANEL, progreso).coerceAtLeast(0.dp))
+    val opaco by animateFloatAsState(if (panelAbierto) 1f else 0f, expressive.defaultEffectsSpec())
+    val casiCrecido by remember { derivedStateOf { progreso > 0.7f } }
+    val alfaPanel by animateFloatAsState(
+        if (panelAbierto && casiCrecido) 1f else 0f,
+        if (panelAbierto) expressive.defaultEffectsSpec() else expressive.fastEffectsSpec()
+    )
+    // Sigue compuesto mientras se desvanece; al quitarse, el contenedor encoge (camino inverso).
+    val panelCompuesto by remember(panelAbierto) { derivedStateOf { panelAbierto || alfaPanel > 0f } }
+
+    // Vidrio sobre el mapa: el contenido hereda onSurface (Surface lo hacia antes).
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .onSizeChanged { onAltoContenedor(it.height) }
+                // Antes que animateContentSize: el vidrio toma el tamaño animado y su sombra no se recorta.
+                .vidrioFlotante(forma, progresoOpaco = opaco)
+                .animateContentSize(expressive.defaultSpatialSpec())
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged {
+                        altoFila = with(density) { it.height.toDp() }
+                        onAltoFila(it.height)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 2.dp)
+            ) {
+                Icon(
+                    Icons.Filled.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                TextField(
+                    value = busqueda,
+                    onValueChange = onBusquedaChange,
+                    placeholder = {
+                        Text(
+                            "Buscar gasolinera o ciudad...",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onBuscar() }),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .onFocusChanged { onFoco(it.isFocused) }
+                )
+                if (busqueda.isNotEmpty()) {
+                    IconButton(onClick = { onBusquedaChange("") }) {
+                        Icon(Icons.Filled.Clear, contentDescription = "Borrar búsqueda")
+                    }
+                }
+                BadgedBox(
+                    badge = {
+                        if (filtrosActivos > 0) Badge { Text("$filtrosActivos") }
+                    }
+                ) {
+                    IconButton(onClick = onFiltros) {
+                        Icon(Iconos.Tune, contentDescription = "Filtros")
+                    }
+                }
+            }
+            if (panelCompuesto) {
+                PanelSugerencias(
+                    sugerencias = sugerencias,
+                    // Mientras se desvanece al cerrar ya no se puede elegir otra vez.
+                    activo = panelAbierto,
+                    onMarca = onMarca,
+                    onGasolinera = onGasolinera,
+                    onLugar = onLugar,
+                    modifier = Modifier.graphicsLayer { alpha = alfaPanel }
+                )
+            }
+        }
+    }
+}
+
+/**
+ * "Buscar en esta zona" como botón asíncrono: al pulsarse el texto se desvanece y la pill se
+ * compacta a un círculo; si la carga se alarga, la lupa se transforma en un LoadingIndicator.
+ */
+@Composable
+private fun PildoraBuscarZona(compacta: Boolean, cargando: Boolean, onClick: () -> Unit) {
+    val expressive = remember { MotionScheme.expressive() }
+    // 40 dp de alto: con 8 dp a cada lado del hueco de 24 dp queda un círculo exacto.
+    val inicio by animateDpAsState(if (compacta) 8.dp else 12.dp, expressive.fastSpatialSpec())
+    val fin by animateDpAsState(if (compacta) 8.dp else 16.dp, expressive.fastSpatialSpec())
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier
+                .minimumInteractiveComponentSize()
+                .height(40.dp)
+                .vidrioFlotante(CircleShape, 3.dp)
+                .clickable(enabled = !compacta, role = Role.Button, onClick = onClick)
+                .semantics { if (compacta) contentDescription = "Buscando en esta zona" }
+                .padding(start = inicio, end = fin)
+        ) {
+            Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
+                AnimatedContent(
+                    targetState = cargando,
+                    transitionSpec = { cruceIconoCarga(expressive) },
+                    contentAlignment = Alignment.Center
+                ) { c ->
+                    if (c) {
+                        LoadingIndicator(Modifier.size(24.dp))
+                    } else {
+                        Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                    }
+                }
+            }
+            AnimatedVisibility(
+                visible = !compacta,
+                enter = fadeIn(expressive.defaultEffectsSpec()) +
+                    expandHorizontally(expressive.fastSpatialSpec(), expandFrom = Alignment.Start),
+                exit = fadeOut(expressive.fastEffectsSpec()) +
+                    shrinkHorizontally(expressive.fastSpatialSpec(), shrinkTowards = Alignment.Start)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(6.dp))
+                    Text("Buscar en esta zona", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                }
+            }
+        }
+    }
+}
+
+/** Contenido del panel del buscador: marcas, lugares (Photon) y gasolineras cargadas. */
+@Composable
+private fun PanelSugerencias(
+    sugerencias: Sugerencias,
+    activo: Boolean,
+    onMarca: (String) -> Unit,
+    onGasolinera: (String) -> Unit,
+    onLugar: (Lugar) -> Unit,
+    modifier: Modifier = Modifier
+) {
     Column(
-        Modifier
+        modifier
             .fillMaxWidth()
-            .vidrioFlotante(MaterialTheme.shapes.large, opaco = true)
-            // Los lugares llegan después: el panel crece sin salto (es corto, no pesa).
-            .animateContentSize(MaterialTheme.motionScheme.defaultSpatialSpec())
             .heightIn(max = 360.dp)
             .verticalScroll(rememberScrollState())
-            .padding(vertical = 4.dp)
+            .padding(bottom = 4.dp)
     ) {
+        // Separa el campo de las sugerencias dentro del mismo contenedor.
+        HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
+        Spacer(Modifier.height(4.dp))
         val hayMarcas = sugerencias.marcas.isNotEmpty()
         val hayGasolineras = sugerencias.gasolineras.isNotEmpty()
         val hayLugares = sugerencias.lugares.isNotEmpty() || sugerencias.buscandoLugares
         if (hayMarcas) {
             sugerencias.marcas.forEach { marca ->
-                FilaPanel(onClick = { onMarca(marca) }, inicio = {
+                FilaPanel(activo = activo, onClick = { onMarca(marca) }, inicio = {
                     Icon(Iconos.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }) {
                     Text("Solo ${marca.formatoTitulo()}", style = MaterialTheme.typography.bodyLarge)
@@ -1026,7 +1276,7 @@ private fun PanelSugerencias(
                 )
             }
             sugerencias.lugares.forEach { lugar ->
-                FilaPanel(onClick = { onLugar(lugar) }, inicio = {
+                FilaPanel(activo = activo, onClick = { onLugar(lugar) }, inicio = {
                     Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }) {
                     Text(
@@ -1052,6 +1302,7 @@ private fun PanelSugerencias(
             sugerencias.gasolineras.forEach { item ->
                 val g = item.gasolinera
                 FilaPanel(
+                    activo = activo,
                     onClick = { onGasolinera(g.id) },
                     inicio = { LogoMarca(g.rotulo, size = 28.dp) },
                     fin = {
@@ -1096,6 +1347,7 @@ private fun SeparadorPanel() {
 
 @Composable
 private fun FilaPanel(
+    activo: Boolean,
     onClick: () -> Unit,
     inicio: @Composable () -> Unit,
     fin: (@Composable () -> Unit)? = null,
@@ -1104,7 +1356,7 @@ private fun FilaPanel(
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(onClick = onClick)
+            .clickable(enabled = activo, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -1318,7 +1570,8 @@ private fun SinResultados(
         modifier = modifier
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (state.filtros.radioKm != null) {
+            // Con texto ya se busca en toda España: el botón no cambiaría nada.
+            if (state.filtros.radioKm != null && state.filtros.busqueda.isBlank()) {
                 Button(onClick = onVerTodas) { Text("Ver toda España") }
             }
             if (hayFiltros) {
