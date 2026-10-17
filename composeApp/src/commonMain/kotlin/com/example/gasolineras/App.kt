@@ -110,8 +110,10 @@ private const val RUTA_PERFIL = "perfil/{id}?bifuel={bifuel}"
 private val ANCHO_DOS_PANELES = 840.dp
 private val ANCHO_DOS_PANELES_HORIZONTAL = 600.dp
 
-/** Dependencias compartidas por todas las pantallas (DI manual: suficiente para esta app). */
-/** @param cocheHeredado el coche que había en Ajustes: solo se usa para migrarlo al primer perfil. */
+/**
+ * Dependencias compartidas por todas las pantallas (DI manual: suficiente para esta app).
+ * @param cocheHeredado el coche que había en Ajustes: solo se usa para migrarlo al primer perfil.
+ */
 private class Dependencias(cacheDir: String, ajustesDir: String, cocheHeredado: Vehiculo) {
     private val http = createHttpClient()
     val repository = GasolineraRepository(

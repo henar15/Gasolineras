@@ -100,7 +100,7 @@ internal fun ChipPerfil(perfil: PerfilCoche, modificado: Boolean, onClick: () ->
             .height(32.dp)
             .clip(CircleShape)
             .background(esquema.secondaryContainer)
-            .clickable(onClick = onClick)
+            .clickable(onClickLabel = "Cambiar de coche", onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = descripcion
                 role = Role.Button

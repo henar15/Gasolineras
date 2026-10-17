@@ -8,7 +8,9 @@ import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
+import kotlinx.io.readString
 import kotlinx.io.writeString
+import com.example.gasolineras.platform.moverReemplazando
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -72,9 +74,81 @@ class PerfilesRepositorioTest {
     fun jsonCorruptoSeApartaYSeEmpiezaDeCero() {
         val dir = dirNuevo()
         escribir(dir, "perfiles.json", "{esto no es json")
-        val repo = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" })
+        val repo = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" }, ahoraMs = { 1234L })
         assertEquals(1, repo.perfiles.value.lista.size)
-        assertTrue(existe(dir, "perfiles.json.corrupto"))
+        assertTrue(existe(dir, "perfiles.json.corrupto-1234"))
+    }
+
+    @Test
+    fun unCorruptoNuevoNoPisaAlAnterior() {
+        val dir = dirNuevo()
+        escribir(dir, "perfiles.json.corrupto-1", "viejo")
+        escribir(dir, "perfiles.json", "{roto")
+        PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" }, ahoraMs = { 2L })
+        assertTrue(existe(dir, "perfiles.json.corrupto-1"))
+        assertTrue(existe(dir, "perfiles.json.corrupto-2"))
+    }
+
+    @Test
+    fun unPerfilConCombustibleDesconocidoNoTiraLosDemas() {
+        val dir = dirNuevo()
+        escribir(
+            dir, "perfiles.json",
+            """{"lista":[""" +
+                """{"id":"a","nombre":"Bueno","vehiculo":{},"busqueda":{"combustible":"GASOLEO_A"}},""" +
+                """{"id":"b","nombre":"Raro","vehiculo":{},"busqueda":{"combustible":"INVENTADO"}}""" +
+                """],"activoId":"b","otraCosa":1}"""
+        )
+        val p = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" }).perfiles.value
+        assertEquals(listOf("a"), p.lista.map { it.id })
+        assertEquals("a", p.activoId)
+        assertTrue(SystemFileSystem.list(Path(dir)).none { it.name.startsWith("perfiles.json.corrupto") })
+    }
+
+    @Test
+    fun enumsConValorPorDefectoSeCorrigen() {
+        val dir = dirNuevo()
+        escribir(
+            dir, "perfiles.json",
+            """{"lista":[{"id":"a","nombre":"X","tipo":"TRACTOR","vehiculo":{},""" +
+                """"busqueda":{"combustible":"GLP","orden":"RARO"}}],"activoId":"a"}"""
+        )
+        val p = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" }).perfiles.value
+        assertEquals(TipoVehiculo.COCHE, p.activo.tipo)
+        assertEquals(Combustible.GLP, p.activo.busqueda.combustible)
+    }
+
+    @Test
+    fun todosLosPerfilesInvalidosCuentaComoCorrupto() {
+        val dir = dirNuevo()
+        escribir(
+            dir, "perfiles.json",
+            """{"lista":[{"id":"b","nombre":"Raro","vehiculo":{},"busqueda":{"combustible":"INVENTADO"}}],"activoId":"b"}"""
+        )
+        val repo = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" }, ahoraMs = { 7L })
+        assertEquals(listOf("n"), repo.perfiles.value.lista.map { it.id })
+        assertTrue(existe(dir, "perfiles.json.corrupto-7"))
+    }
+
+    @Test
+    fun seEscribenLosValoresPorDefecto() {
+        val dir = dirNuevo()
+        PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" })
+        val texto = SystemFileSystem.source(Path(dir, "perfiles.json")).buffered().use { it.readString() }
+        assertTrue("\"radioKm\"" in texto, texto)
+        assertTrue("\"orden\"" in texto, texto)
+        assertTrue("\"litrosDeposito\"" in texto, texto)
+        assertFalse(existe(dir, "perfiles.json.tmp"))
+    }
+
+    @Test
+    fun moverReemplazandoSobrescribeElDestino() {
+        val dir = dirNuevo()
+        escribir(dir, "a", "nuevo")
+        escribir(dir, "b", "viejo")
+        moverReemplazando(Path(dir, "a").toString(), Path(dir, "b").toString())
+        assertFalse(existe(dir, "a"))
+        assertEquals("nuevo", SystemFileSystem.source(Path(dir, "b")).buffered().use { it.readString() })
     }
 
     @Test

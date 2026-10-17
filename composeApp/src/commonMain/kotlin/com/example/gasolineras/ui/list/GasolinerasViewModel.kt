@@ -9,7 +9,6 @@ import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Gasolinera
 import com.example.gasolineras.domain.model.PerfilCoche
 import com.example.gasolineras.domain.model.PreferenciasBusqueda
-import com.example.gasolineras.domain.model.preferenciasDe
 import com.example.gasolineras.domain.model.Vehiculo
 import com.example.gasolineras.domain.util.MARCA_OTRAS
 import com.example.gasolineras.domain.util.PuntoGeo
@@ -275,6 +274,7 @@ class GasolinerasViewModel(
     /** Vuelve al perfil: filtros por defecto con su combustible, orden, radio, marcas y coche; sin texto ni zona. */
     fun aplicarPerfil(perfil: PerfilCoche) {
         perfilAplicado = perfil
+        guardadoPendiente = null
         _reseteos.update { it + 1 }
         _busqueda.value = ""
         zona.value = null
@@ -287,13 +287,29 @@ class GasolinerasViewModel(
         )
     }
 
+    /** Lo que la barra "Cambios sin guardar" acaba de guardar; lo consume el siguiente [sincronizarPerfil]. */
+    private var guardadoPendiente: GuardadoPendiente? = null
+
     /**
-     * Sigue al perfil activo: si cambia de perfil o sus preferencias, se aplica entero; si solo cambia el
-     * coche, o si el perfil ya coincide con lo que hay puesto (se acaba de guardar la busqueda actual), se
-     * actualiza el coche sin tocar lo que el usuario este explorando.
+     * Avisa de que se va a guardar [busqueda] en el perfil [id] (null = uno nuevo, cuyo id aún no se sabe)
+     * y a activarlo. Llamarlo ANTES de escribir en el repositorio: así el cambio de perfil que llega
+     * después solo actualiza el coche y no borra lo que el usuario está explorando.
+     */
+    fun marcarGuardado(id: String?, busqueda: PreferenciasBusqueda) {
+        guardadoPendiente = GuardadoPendiente(id, busqueda)
+    }
+
+    /**
+     * Sigue al perfil activo: si cambia de perfil o sus preferencias, se aplica entero (texto, zona y
+     * ficha incluidos); si solo cambia el coche, o si viene de un guardado de la barra ([marcarGuardado]),
+     * se actualiza el coche sin tocar lo que el usuario este explorando.
      */
     fun sincronizarPerfil(perfil: PerfilCoche) {
-        when (cambioDePerfil(perfilAplicado, perfil, preferenciasDe(filtros.value))) {
+        val marca = guardadoPendiente
+        // Se consume siempre: una marca que no casa (p. ej. un guardado que no cambió nada y no emitió)
+        // no debe colarse en un cambio de perfil posterior.
+        guardadoPendiente = null
+        when (cambioDePerfil(perfilAplicado, perfil, marca)) {
             CambioPerfil.APLICAR -> aplicarPerfil(perfil)
             CambioPerfil.SOLO_VEHICULO -> {
                 perfilAplicado = perfil
@@ -348,15 +364,23 @@ class GasolinerasViewModel(
 
 internal enum class CambioPerfil { APLICAR, SOLO_VEHICULO, NINGUNO }
 
+/** Guardado desde la barra: [id] null = perfil nuevo (el id lo genera el repositorio). */
+internal data class GuardadoPendiente(val id: String?, val busqueda: PreferenciasBusqueda)
+
 /**
  * Que hacer al llegar [nuevo] habiendo aplicado [previo] (por igualdad: el repositorio puede reemitir copias).
- * [actuales] son las preferencias puestas en Explorar: si el perfil nuevo ya las tiene (se acaba de guardar
- * la busqueda en el actual o en uno nuevo), no se aplica, para no borrar texto, zona, precio maximo ni 24 h.
+ * Cambiar de perfil o de preferencias aplica siempre, aunque las preferencias coincidan con las de Explorar,
+ * salvo que venga de un [guardado] de la barra: entonces solo se actualiza el coche, para no borrar texto,
+ * zona, precio maximo ni 24 h. La marca casa si su búsqueda es la del perfil nuevo y su id es el suyo, o es
+ * null (perfil nuevo) y el perfil es otro distinto del aplicado.
  */
-internal fun cambioDePerfil(previo: PerfilCoche?, nuevo: PerfilCoche, actuales: PreferenciasBusqueda): CambioPerfil = when {
+internal fun cambioDePerfil(previo: PerfilCoche?, nuevo: PerfilCoche, guardado: GuardadoPendiente?): CambioPerfil = when {
     previo == null -> CambioPerfil.APLICAR
-    previo.id != nuevo.id || previo.busqueda != nuevo.busqueda ->
-        if (nuevo.busqueda == actuales) CambioPerfil.SOLO_VEHICULO else CambioPerfil.APLICAR
+    previo.id != nuevo.id || previo.busqueda != nuevo.busqueda -> {
+        val casa = guardado != null && guardado.busqueda == nuevo.busqueda &&
+            (guardado.id == nuevo.id || (guardado.id == null && nuevo.id != previo.id))
+        if (casa) CambioPerfil.SOLO_VEHICULO else CambioPerfil.APLICAR
+    }
     previo.vehiculo != nuevo.vehiculo -> CambioPerfil.SOLO_VEHICULO
     else -> CambioPerfil.NINGUNO
 }

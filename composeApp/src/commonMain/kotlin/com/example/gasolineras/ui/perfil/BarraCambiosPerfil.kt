@@ -17,14 +17,13 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +42,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
@@ -51,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.domain.model.LONGITUD_MAX_NOMBRE_PERFIL
 import com.example.gasolineras.domain.model.PerfilCoche
 import com.example.gasolineras.domain.model.TipoVehiculo
+import com.example.gasolineras.ui.componentes.ChipCombustible
 import com.example.gasolineras.ui.componentes.rememberHaptica
 import com.example.gasolineras.ui.theme.vidrioFlotante
 
@@ -75,12 +78,12 @@ fun BarraCambiosPerfil(
     var dialogoOtro by rememberSaveable { mutableStateOf(false) }
     var dialogoNuevo by rememberSaveable { mutableStateOf(false) }
 
+    Box(modifier) {
     // Entra y sale por arriba (de debajo de los chips): spatial expressive al entrar, effects rápidos al salir.
     AnimatedVisibility(
         visible = visible,
         enter = slideInVertically(expressive.fastSpatialSpec()) { -it } + fadeIn(expressive.defaultEffectsSpec()),
-        exit = slideOutVertically(expressive.fastEffectsSpec()) { -it } + fadeOut(expressive.fastEffectsSpec()),
-        modifier = modifier
+        exit = slideOutVertically(expressive.fastEffectsSpec()) { -it } + fadeOut(expressive.fastEffectsSpec())
     ) {
         CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
             Row(
@@ -98,7 +101,8 @@ fun BarraCambiosPerfil(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f, fill = false)
-                        .semantics { liveRegion = LiveRegionMode.Polite }
+                        // Lo lee el aviso de abajo: aquí se repetiría.
+                        .clearAndSetSemantics {}
                 )
                 Spacer(Modifier.width(4.dp))
                 TextButton(onClick = {
@@ -106,7 +110,10 @@ fun BarraCambiosPerfil(
                     onRestaurar()
                 }) { Text("Restaurar", maxLines = 1) }
                 Box {
-                    FilledTonalButton(onClick = { menuAbierto = true }) { Text("Guardar", maxLines = 1) }
+                    FilledTonalButton(
+                        onClick = { menuAbierto = true },
+                        modifier = Modifier.semantics { onClick(label = "Elegir cómo guardar", action = null) }
+                    ) { Text("Guardar", maxLines = 1) }
                     DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
                         DropdownMenuItem(
                             text = { Text("Actualizar «${activo.nombre}»") },
@@ -137,6 +144,18 @@ fun BarraCambiosPerfil(
             }
         }
     }
+    // Aviso para TalkBack: un nodo que siempre está compuesto (y con tamaño, o el árbol de accesibilidad
+    // lo descarta) y cuyo texto cambia al aparecer la barra. Una liveRegion dentro del AnimatedVisibility
+    // nace con la barra y no se anuncia.
+    Box(
+        Modifier
+            .size(1.dp)
+            .semantics {
+                liveRegion = LiveRegionMode.Polite
+                contentDescription = if (visible) "Cambios sin guardar" else ""
+            }
+    )
+    }
 
     if (dialogoOtro) {
         AlertDialog(
@@ -157,6 +176,8 @@ fun BarraCambiosPerfil(
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                                 .clickable(role = Role.Button) {
+                                    // Un segundo toque mientras el diálogo se cierra no guarda dos veces.
+                                    if (!dialogoOtro) return@clickable
                                     dialogoOtro = false
                                     haptica.confirmar()
                                     onActualizar(p.id)
@@ -179,6 +200,8 @@ fun BarraCambiosPerfil(
         DialogoPerfilNuevo(
             tipoInicial = activo.tipo,
             onGuardar = { nombre, tipo ->
+                // Un segundo toque mientras el diálogo se cierra no crea otro perfil.
+                if (!dialogoNuevo) return@DialogoPerfilNuevo
                 dialogoNuevo = false
                 haptica.confirmar()
                 onGuardarComoNuevo(nombre, tipo)
@@ -210,15 +233,18 @@ private fun DialogoPerfilNuevo(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                 )
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                // Como en el editor: elección única (RadioButton dentro de un grupo para TalkBack).
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    modifier = Modifier.selectableGroup()
+                ) {
                     TipoVehiculo.entries.forEach { t ->
-                        FilterChip(
-                            selected = tipo == t,
-                            onClick = { tipo = t },
-                            label = { Text(etiquetaDe(t)) },
-                            leadingIcon = {
-                                Icon(iconoDe(t), contentDescription = null, modifier = Modifier.size(FilterChipDefaults.IconSize))
-                            }
+                        ChipCombustible(
+                            texto = etiquetaDe(t),
+                            seleccionado = tipo == t,
+                            sobreMapa = false,
+                            seguirAlMarcarse = false,
+                            onClick = { tipo = t }
                         )
                     }
                 }

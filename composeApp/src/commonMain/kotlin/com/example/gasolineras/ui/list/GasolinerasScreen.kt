@@ -632,18 +632,26 @@ fun GasolinerasScreen(
                 visible = barraVisible,
                 activo = perfiles.activo,
                 otros = perfiles.lista.filter { it.id != perfiles.activoId },
-                onRestaurar = {
-                    // Reactivar el mismo id no relanza el efecto de App: se aplica directo.
-                    onActivarPerfil(perfiles.activoId)
-                    viewModel.aplicarPerfil(perfiles.activo)
+                // El perfil activo no cambia: basta con volver a aplicarlo (sin escribir en disco).
+                onRestaurar = { viewModel.aplicarPerfil(perfiles.activo) },
+                // marcarGuardado va antes de escribir: el cambio de perfil que provoca el guardado
+                // solo actualiza el coche y no borra el texto ni la zona que se están explorando.
+                onActualizar = { id ->
+                    val busqueda = preferenciasDe(state.filtros)
+                    viewModel.marcarGuardado(id, busqueda)
+                    onGuardarEnPerfil(id, busqueda)
                 },
-                onActualizar = { id -> onGuardarEnPerfil(id, preferenciasDe(state.filtros)) },
-                onGuardarComoNuevo = { nombre, tipo -> onGuardarComoNuevo(nombre, tipo, preferenciasDe(state.filtros)) },
+                onGuardarComoNuevo = { nombre, tipo ->
+                    val busqueda = preferenciasDe(state.filtros)
+                    viewModel.marcarGuardado(null, busqueda)
+                    onGuardarComoNuevo(nombre, tipo, busqueda)
+                },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = bordeCabecera + 8.dp)
                     .offset { IntOffset(0, margenPill.roundToPx()) }
-                    .onSizeChanged { if (it.height > 0) altoBarra = with(density) { it.height.toDp() } }
+                    // Oculta solo mide el aviso de accesibilidad (1 dp): no cuenta como alto de la barra.
+                    .onSizeChanged { if (barraVisible && it.height > 0) altoBarra = with(density) { it.height.toDp() } }
             )
         }
         AnimatedVisibility(

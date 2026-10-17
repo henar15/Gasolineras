@@ -81,7 +81,15 @@ fun EditorPerfilScreen(
 
     val hayCambios = borrador != original
     val nombreValido = borrador.nombre.isNotBlank()
-    val salir = { if (hayCambios) confirmarDescartar = true else onBack() }
+    // Guardar, borrar y salir se atienden una sola vez: un doble toque rápido crearía dos perfiles y
+    // haría popBackStack dos veces (sacando también la pantalla de debajo).
+    var hecho by remember { mutableStateOf(false) }
+    fun unaVez(accion: () -> Unit) {
+        if (hecho) return
+        hecho = true
+        accion()
+    }
+    val salir = { if (hayCambios) confirmarDescartar = true else unaVez(onBack) }
     ManejarAtras(activo = hayCambios) { confirmarDescartar = true }
 
     PantallaHerramienta(
@@ -91,9 +99,11 @@ fun EditorPerfilScreen(
             TextButton(
                 enabled = nombreValido,
                 onClick = {
-                    haptica.confirmar()
-                    onGuardar(borrador.copy(nombre = borrador.nombre.trim()))
-                    onBack()
+                    unaVez {
+                        haptica.confirmar()
+                        onGuardar(borrador.copy(nombre = borrador.nombre.trim()))
+                        onBack()
+                    }
                 }
             ) { Text("Guardar") }
         }
@@ -113,6 +123,7 @@ fun EditorPerfilScreen(
                 label = { Text("Nombre") },
                 placeholder = { Text("Por ejemplo, Furgo") },
                 singleLine = true,
+                isError = !nombreValido,
                 supportingText = {
                     Row(Modifier.fillMaxWidth()) {
                         Text(
@@ -250,7 +261,7 @@ fun EditorPerfilScreen(
             confirmButton = {
                 TextButton(onClick = {
                     confirmarDescartar = false
-                    onBack()
+                    unaVez(onBack)
                 }) { Text("Descartar") }
             },
             dismissButton = {
@@ -268,8 +279,10 @@ fun EditorPerfilScreen(
                 TextButton(
                     onClick = {
                         confirmarBorrar = false
-                        haptica.confirmar()
-                        onBorrar()
+                        unaVez {
+                            haptica.confirmar()
+                            onBorrar()
+                        }
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) { Text("Borrar") }
