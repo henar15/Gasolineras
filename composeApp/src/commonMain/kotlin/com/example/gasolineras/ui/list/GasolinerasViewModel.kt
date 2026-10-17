@@ -8,6 +8,8 @@ import com.example.gasolineras.data.repository.GasolineraRepository
 import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Gasolinera
 import com.example.gasolineras.domain.model.PerfilCoche
+import com.example.gasolineras.domain.model.PreferenciasBusqueda
+import com.example.gasolineras.domain.model.preferenciasDe
 import com.example.gasolineras.domain.model.Vehiculo
 import com.example.gasolineras.domain.util.MARCA_OTRAS
 import com.example.gasolineras.domain.util.PuntoGeo
@@ -262,9 +264,18 @@ class GasolinerasViewModel(
     /** Ultimo perfil aplicado: vive en el ViewModel para que rotar no reaplique el perfil y borre lo explorado. */
     private var perfilAplicado: PerfilCoche? = null
 
+    private val _reseteos = MutableStateFlow(0)
+
+    /**
+     * Sube en cada [aplicarPerfil] (cambio de perfil, de sus preferencias o vuelta tras un rato fuera). La
+     * pantalla lo observa para cerrar ficha, selección y zona pendiente, también tras la muerte del proceso.
+     */
+    val reseteos: StateFlow<Int> = _reseteos.asStateFlow()
+
     /** Vuelve al perfil: filtros por defecto con su combustible, orden, radio, marcas y coche; sin texto ni zona. */
     fun aplicarPerfil(perfil: PerfilCoche) {
         perfilAplicado = perfil
+        _reseteos.update { it + 1 }
         _busqueda.value = ""
         zona.value = null
         filtros.value = Filtros(
@@ -278,10 +289,11 @@ class GasolinerasViewModel(
 
     /**
      * Sigue al perfil activo: si cambia de perfil o sus preferencias, se aplica entero; si solo cambia el
-     * coche, se actualiza el coche sin tocar lo que el usuario este explorando.
+     * coche, o si el perfil ya coincide con lo que hay puesto (se acaba de guardar la busqueda actual), se
+     * actualiza el coche sin tocar lo que el usuario este explorando.
      */
     fun sincronizarPerfil(perfil: PerfilCoche) {
-        when (cambioDePerfil(perfilAplicado, perfil)) {
+        when (cambioDePerfil(perfilAplicado, perfil, preferenciasDe(filtros.value))) {
             CambioPerfil.APLICAR -> aplicarPerfil(perfil)
             CambioPerfil.SOLO_VEHICULO -> {
                 perfilAplicado = perfil
@@ -336,9 +348,15 @@ class GasolinerasViewModel(
 
 internal enum class CambioPerfil { APLICAR, SOLO_VEHICULO, NINGUNO }
 
-/** Que hacer al llegar [nuevo] habiendo aplicado [previo] (por igualdad: el repositorio puede reemitir copias). */
-internal fun cambioDePerfil(previo: PerfilCoche?, nuevo: PerfilCoche): CambioPerfil = when {
-    previo == null || previo.id != nuevo.id || previo.busqueda != nuevo.busqueda -> CambioPerfil.APLICAR
+/**
+ * Que hacer al llegar [nuevo] habiendo aplicado [previo] (por igualdad: el repositorio puede reemitir copias).
+ * [actuales] son las preferencias puestas en Explorar: si el perfil nuevo ya las tiene (se acaba de guardar
+ * la busqueda en el actual o en uno nuevo), no se aplica, para no borrar texto, zona, precio maximo ni 24 h.
+ */
+internal fun cambioDePerfil(previo: PerfilCoche?, nuevo: PerfilCoche, actuales: PreferenciasBusqueda): CambioPerfil = when {
+    previo == null -> CambioPerfil.APLICAR
+    previo.id != nuevo.id || previo.busqueda != nuevo.busqueda ->
+        if (nuevo.busqueda == actuales) CambioPerfil.SOLO_VEHICULO else CambioPerfil.APLICAR
     previo.vehiculo != nuevo.vehiculo -> CambioPerfil.SOLO_VEHICULO
     else -> CambioPerfil.NINGUNO
 }

@@ -221,11 +221,10 @@ fun GasolinerasScreen(
     onMiCoche: () -> Unit = { onHerramienta(Herramienta.REPOSTAJES) },
     onEnRuta: () -> Unit = { onHerramienta(Herramienta.RUTA) },
     onFavoritas: () -> Unit = { onHerramienta(Herramienta.FAVORITAS) },
-    onPrivacidadAnuncios: (() -> Unit)? = null,
-    /** Cada incremento (vuelta al perfil tras un rato fuera) cierra ficha, selección, zona pendiente y teclado. */
-    peticionVolverAlPerfil: Int = 0
+    onPrivacidadAnuncios: (() -> Unit)? = null
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val reseteos by viewModel.reseteos.collectAsStateWithLifecycle()
     val busqueda by viewModel.busqueda.collectAsStateWithLifecycle()
     val sugerencias by viewModel.sugerencias.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
@@ -274,12 +273,14 @@ fun GasolinerasScreen(
     var altoFilaBuscadorPx by remember { mutableIntStateOf(0) }
     val contenedorCrecido by remember { derivedStateOf { altoContenedorPx > altoFilaBuscadorPx + 1 } }
 
-    // Saveable y comparando con la última atendida: al volver a Explorar desde otra pantalla el efecto
-    // se relanza con el mismo valor y no debe cerrar la ficha que el usuario acaba de abrir.
-    var peticionAtendida by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(peticionVolverAlPerfil) {
-        if (peticionVolverAlPerfil > peticionAtendida) {
-            peticionAtendida = peticionVolverAlPerfil
+    // Cada perfil aplicado de verdad (cambio, nuevas preferencias o vuelta tras un rato fuera) cierra
+    // ficha, selección, zona pendiente y teclado. Se compara con la última atendida (saveable, empieza en
+    // el valor actual): volver a Explorar o rotar no lo repite. Tras la muerte del proceso el ViewModel es
+    // otro y su contador no coincide con el guardado, así que la ficha restaurada también se cierra.
+    var reseteoAtendido by rememberSaveable { mutableIntStateOf(reseteos) }
+    LaunchedEffect(reseteos) {
+        if (reseteos != reseteoAtendido) {
+            reseteoAtendido = reseteos
             verDetalleCompleto = false
             seleccionMapa = null
             zonaPendiente = null

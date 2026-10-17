@@ -160,13 +160,12 @@ fun App(
 
         // Vuelta al perfil: tras UMBRAL_VUELTA_PERFIL_MS o mas fuera, Explorar regresa al perfil activo.
         // Aqui (fuera del NavHost) el ciclo de vida es el de la actividad, no el de cada destino.
+        // La pantalla se entera por viewModel.reseteos y cierra ficha y selección.
         var salidaMs by rememberSaveable { mutableStateOf<Long?>(null) }
-        var peticionVolverAlPerfil by rememberSaveable { mutableIntStateOf(0) }
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) { salidaMs = Clock.System.now().toEpochMilliseconds() }
         LifecycleEventEffect(Lifecycle.Event.ON_START) {
             if (debeVolverAlPerfil(salidaMs, Clock.System.now().toEpochMilliseconds())) {
                 viewModel.aplicarPerfil(deps.perfiles.perfiles.value.activo)
-                peticionVolverAlPerfil++
             }
             salidaMs = null
         }
@@ -207,7 +206,6 @@ fun App(
                     perfilActivo = perfilActivo,
                     ajustesViewModel = ajustesViewModel,
                     dosPaneles = dosPaneles,
-                    peticionVolverAlPerfil = peticionVolverAlPerfil,
                     onAbrirAjustes = { mostrarAjustes = true },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -238,7 +236,6 @@ private fun Navegacion(
     perfilActivo: PerfilCoche,
     ajustesViewModel: AjustesViewModel,
     dosPaneles: Boolean,
-    peticionVolverAlPerfil: Int,
     onAbrirAjustes: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -262,10 +259,10 @@ private fun Navegacion(
             ) {
                 composable(DestinoNav.EXPLORAR.ruta) {
                     if (dosPaneles) {
-                        DosPaneles(viewModel, deps, ajustes, ajustesViewModel, onAbrirAjustes, abrirHerramienta, peticionVolverAlPerfil)
+                        DosPaneles(viewModel, deps, ajustes, ajustesViewModel, onAbrirAjustes, abrirHerramienta)
                     } else {
                         CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-                            Lista(viewModel, deps, ajustes, ajustesViewModel, abrirFicha, onAbrirAjustes, abrirHerramienta, fichaEnSheet = true, peticionVolverAlPerfil = peticionVolverAlPerfil)
+                            Lista(viewModel, deps, ajustes, ajustesViewModel, abrirFicha, onAbrirAjustes, abrirHerramienta, fichaEnSheet = true)
                         }
                     }
                 }
@@ -348,7 +345,7 @@ private fun Navegacion(
                         onActivarBifuel = {
                             deps.perfiles.actualizar(perfilActivo.copy(vehiculo = perfilActivo.vehiculo.copy(bifuelGlp = true)))
                             // Task 5: abrira el editor del perfil activo; mientras tanto, Mi coche.
-                            navController.navigate(DestinoNav.COCHE.ruta)
+                            navController.navigate(DestinoNav.COCHE.ruta) { launchSingleTop = true }
                         },
                         onPlanificarRuta = { navController.navigate("ruta/${Combustible.GLP.name}") },
                         onGasolineraClick = abrirFicha,
@@ -368,21 +365,21 @@ private fun DosPaneles(
     ajustes: Ajustes,
     ajustesViewModel: AjustesViewModel,
     onAbrirAjustes: () -> Unit,
-    onHerramienta: (Herramienta) -> Unit,
-    peticionVolverAlPerfil: Int
+    onHerramienta: (Herramienta) -> Unit
 ) {
     var seleccion by rememberSaveable { mutableStateOf<String?>(null) }
-    // Igual que en GasolinerasScreen: solo las peticiones nuevas cierran la ficha del panel derecho.
-    var peticionAtendida by rememberSaveable { mutableIntStateOf(0) }
-    LaunchedEffect(peticionVolverAlPerfil) {
-        if (peticionVolverAlPerfil > peticionAtendida) {
-            peticionAtendida = peticionVolverAlPerfil
+    // Igual que en GasolinerasScreen: cada perfil aplicado de verdad cierra la ficha del panel derecho.
+    val reseteos by viewModel.reseteos.collectAsStateWithLifecycle()
+    var reseteoAtendido by rememberSaveable { mutableIntStateOf(reseteos) }
+    LaunchedEffect(reseteos) {
+        if (reseteos != reseteoAtendido) {
+            reseteoAtendido = reseteos
             seleccion = null
         }
     }
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.weight(0.45f).fillMaxHeight()) {
-            Lista(viewModel, deps, ajustes, ajustesViewModel, { seleccion = it }, onAbrirAjustes, onHerramienta, fichaEnSheet = false, peticionVolverAlPerfil = peticionVolverAlPerfil)
+            Lista(viewModel, deps, ajustes, ajustesViewModel, { seleccion = it }, onAbrirAjustes, onHerramienta, fichaEnSheet = false)
         }
         VerticalDivider()
         Box(Modifier.weight(0.55f).fillMaxHeight()) {
@@ -430,8 +427,7 @@ private fun Lista(
     onGasolineraClick: (String) -> Unit,
     onAbrirAjustes: () -> Unit,
     onHerramienta: (Herramienta) -> Unit,
-    fichaEnSheet: Boolean,
-    peticionVolverAlPerfil: Int
+    fichaEnSheet: Boolean
 ) {
     GasolinerasScreen(
         fichaEnSheet = fichaEnSheet,
@@ -445,7 +441,6 @@ private fun Lista(
         onGasolineraClick = onGasolineraClick,
         onAbrirAjustes = onAbrirAjustes,
         onHerramienta = onHerramienta,
-        onPrivacidadAnuncios = rememberPrivacidadAnuncios(),
-        peticionVolverAlPerfil = peticionVolverAlPerfil
+        onPrivacidadAnuncios = rememberPrivacidadAnuncios()
     )
 }
