@@ -129,3 +129,35 @@ Todo es interrumpible. Con "Quitar animaciones", el estado final se sigue viendo
 ## Pendiente anotado por el usuario
 
 - Revisar el criterio de orden "Barata / Cercana / Equilibrada", en un grill aparte después de los perfiles.
+
+## Verificación (emulador Pixel_9a API 36, 2026-10-17)
+
+| # | Comprobación | Resultado |
+|---|---|---|
+| 1 | Instalar encima de la versión anterior | OK: chip "Mi coche" con el coche que ya había |
+| 2 | Cambiar el combustible o el orden | OK: punto en el chip y la barra "Cambios sin guardar" |
+| 3 | Restaurar | OK |
+| 4 | Guardar como nuevo "Furgo" (furgoneta) | OK: chip "Furgo", se conserva lo explorado y la barra sale |
+| 5 | Cambiar de perfil en el selector | OK: el nombre se anima y la búsqueda se limpia aunque las preferencias coincidan |
+| 6 | Orden "Cercana", app 5,5 min en segundo plano y volver | OK: vuelve a "Barata" y sin barra |
+| 8 | Editor: renombrar, cambiar depósito, crear, borrar (no el último), descartar con atrás | OK |
+| 9 | Ajustes sin "Tu coche" | OK |
+| — | GLP → "Configurar coche con GLP" | OK: abre el editor con bifuel ya marcado; descartar no guarda nada |
+| — | Doble toque en Guardar o Borrar | OK: una sola acción |
+| 7, 10 | Volver tras 1 min; escala de animación 0 | No verificado en esta pasada |
+
+Arreglado tras la revisión final:
+- Escritura compatible con Android 7.0/7.1: `atomicMove` de kotlinx-io requiere API 26, así que en Android se usa `File.renameTo`.
+- Un cambio de perfil siempre se aplica; solo guardar conserva lo explorado.
+- Doble toque.
+- JSON robusto (perfil a perfil, valores por defecto escritos, fichero corrupto con marca de tiempo).
+- Accesibilidad de la barra y de los chips.
+
+Desviaciones aceptadas respecto al diseño:
+- En Mi coche, tocar una fila activa el perfil y el lápiz lo edita.
+- `Ajustes.vehiculo` se sigue escribiendo como respaldo de la migración.
+
+Pendiente:
+- Probarlo en un dispositivo real con API 24-25.
+- Compilar iOS.
+- Revisar "Barata / Cercana / Equilibrada" (petición del usuario).
