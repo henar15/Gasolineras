@@ -62,7 +62,9 @@ internal fun ChipCombustible(
     seleccionado: Boolean,
     onClick: () -> Unit,
     rol: Role = Role.RadioButton,
-    sobreMapa: Boolean = true
+    sobreMapa: Boolean = true,
+    /** false en filas que no se desplazan (FlowRow): si no, el bringIntoView movería el scroll de la pantalla. */
+    seguirAlMarcarse: Boolean = true
 ) {
     val expressive = remember { MotionScheme.expressive() }
     val esquema = MaterialTheme.colorScheme
@@ -103,7 +105,7 @@ internal fun ChipCombustible(
     Row(
         modifier = Modifier
             .bringIntoViewRequester(aLaVista)
-            .onSizeChanged { if (seleccionado) scope.launch { aLaVista.bringIntoView() } }
+            .onSizeChanged { if (seleccionado && seguirAlMarcarse) scope.launch { aLaVista.bringIntoView() } }
             .minimumInteractiveComponentSize()
             .height(AltoChip)
             .then(if (sobreMapa) Modifier.shadow(2.dp, forma) else Modifier)

@@ -144,7 +144,6 @@ import com.example.gasolineras.data.local.FavoritasRepositorio
 import com.example.gasolineras.data.local.ModoTema
 import com.example.gasolineras.data.repository.HistoricoRepository
 import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Vehiculo
 import com.example.gasolineras.domain.util.PuntoGeo
 import com.example.gasolineras.domain.util.EstadoApertura
 import com.example.gasolineras.domain.util.ahorroVisible
@@ -220,7 +219,6 @@ fun GasolinerasScreen(
     favoritas: FavoritasRepositorio? = null,
     onModoTemaChange: (ModoTema) -> Unit,
     onAltoContrasteChange: (Boolean) -> Unit,
-    onVehiculoChange: (Vehiculo) -> Unit,
     /** Solo se usa en modo dos paneles (fichaEnSheet = false): abre la ficha en el panel derecho. */
     onGasolineraClick: (String) -> Unit,
     /** true (móvil): la ficha se abre dentro del sheet. false (dos paneles): se delega en [onGasolineraClick]. */
@@ -896,7 +894,6 @@ fun GasolinerasScreen(
             ajustes = ajustes,
             onModoTemaChange = onModoTemaChange,
             onAltoContrasteChange = onAltoContrasteChange,
-            onVehiculoChange = onVehiculoChange,
             onCerrar = { mostrarAjustes = false },
             onPrivacidadAnuncios = onPrivacidadAnuncios
         )
@@ -1231,7 +1228,8 @@ private fun BuscadorConPanel(
                     onValueChange = onBusquedaChange,
                     placeholder = {
                         Text(
-                            "Buscar gasolinera o ciudad...",
+                            // Con el chip de perfil al lado no cabe la frase entera.
+                            if (perfil != null) "Buscar…" else "Buscar gasolinera o ciudad...",
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )

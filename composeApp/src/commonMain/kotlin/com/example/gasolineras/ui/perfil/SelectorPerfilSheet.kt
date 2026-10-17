@@ -76,10 +76,10 @@ internal fun etiquetaDe(tipo: TipoVehiculo): String = when (tipo) {
     TipoVehiculo.FURGONETA -> "Furgoneta"
 }
 
-/** "Diésel A · 50 L · 6,0 L/100", con " · GLP" si es bifuel. */
+/** "Gasóleo A · 50 L · 6,0 L/100", con " · GLP" si es bifuel. El combustible es el de búsqueda: el que se aplica. */
 internal fun resumenPerfil(perfil: PerfilCoche): String {
     val v = perfil.vehiculo
-    val base = "${v.combustibleBase.etiqueta} · ${v.litrosDeposito} L · ${formatearDecimal(v.consumoL100, 1)} L/100"
+    val base = "${perfil.busqueda.combustible.etiqueta} · ${v.litrosDeposito} L · ${formatearDecimal(v.consumoL100, 1)} L/100"
     return if (v.bifuelGlp) "$base · GLP" else base
 }
 

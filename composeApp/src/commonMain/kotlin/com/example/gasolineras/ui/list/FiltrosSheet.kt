@@ -36,7 +36,7 @@ import com.example.gasolineras.ui.format.formatearDecimal
 import kotlin.math.roundToInt
 
 private const val PRECIO_TOPE = 2.5f
-private val RADIOS_KM: List<Int?> = listOf(5, 10, 25, 50, null)
+internal val RADIOS_KM: List<Int?> = listOf(5, 10, 25, 50, null)
 
 @Composable
 fun FiltrosSheet(

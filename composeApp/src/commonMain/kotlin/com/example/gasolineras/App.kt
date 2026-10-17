@@ -79,6 +79,7 @@ import com.example.gasolineras.ui.list.GasolinerasUiState
 import com.example.gasolineras.ui.list.GasolinerasViewModel
 import com.example.gasolineras.ui.list.Herramienta
 import com.example.gasolineras.ui.list.Orden
+import com.example.gasolineras.ui.perfil.EditorPerfilScreen
 import com.example.gasolineras.ui.repostajes.RepostajesScreen
 import com.example.gasolineras.ui.ruta.RutaScreen
 import com.example.gasolineras.ui.ruta.RutaViewModel
@@ -101,6 +102,8 @@ private const val RUTA_DETALLE = "detalle"
 private const val RUTA_RUTA_PARAMETRIZADA = "ruta/{combustible}"
 private const val RUTA_GLP = "glp"
 private const val RUTA_REPOSTAJES = "repostajes"
+private const val RUTA_PERFIL_NUEVO = "perfil/nuevo"
+private const val RUTA_PERFIL = "perfil/{id}"
 /** A partir de este ancho caben lista y detalle a la vez (tablet, plegable abierto, horizontal). */
 private val ANCHO_DOS_PANELES = 840.dp
 private val ANCHO_DOS_PANELES_HORIZONTAL = 600.dp
@@ -118,11 +121,6 @@ private class Dependencias(cacheDir: String, ajustesDir: String, cocheHeredado: 
     val favoritas = FavoritasRepositorio(ajustesDir)
     val repostajes = RepostajesRepositorio(ajustesDir)
     val perfiles = PerfilesRepositorio(ajustesDir, cocheHeredado)
-
-    /** Mientras AjustesSheet edite el coche (hasta el editor de perfiles), sus cambios van al perfil activo. */
-    fun actualizarVehiculoActivo(vehiculo: Vehiculo) {
-        perfiles.actualizar(perfiles.perfiles.value.activo.copy(vehiculo = vehiculo))
-    }
 }
 
 /**
@@ -155,8 +153,6 @@ fun App(
         // (el efecto se relanza con el mismo perfil) no hace nada. Va antes de peticionMasBarata para que
         // el acceso directo gane al arrancar.
         LaunchedEffect(perfilActivo) { viewModel.sincronizarPerfil(perfilActivo) }
-        // La sheet de ajustes aun pinta y edita el coche: que vea el del perfil activo.
-        val ajustesConPerfil = ajustes.copy(vehiculo = perfilActivo.vehiculo)
 
         // Vuelta al perfil: tras UMBRAL_VUELTA_PERFIL_MS o mas fuera, Explorar regresa al perfil activo.
         // Aqui (fuera del NavHost) el ciclo de vida es el de la actividad, no el de cada destino.
@@ -202,7 +198,7 @@ fun App(
                     navController = navController,
                     deps = deps,
                     viewModel = viewModel,
-                    ajustes = ajustesConPerfil,
+                    ajustes = ajustes,
                     perfilActivo = perfilActivo,
                     ajustesViewModel = ajustesViewModel,
                     dosPaneles = dosPaneles,
@@ -214,10 +210,9 @@ fun App(
 
         if (mostrarAjustes) {
             AjustesSheet(
-                ajustes = ajustesConPerfil,
+                ajustes = ajustes,
                 onModoTemaChange = ajustesViewModel::onModoTemaChange,
                 onAltoContrasteChange = ajustesViewModel::onAltoContrasteChange,
-                onVehiculoChange = deps::actualizarVehiculoActivo,
                 onCerrar = { mostrarAjustes = false },
                 onPrivacidadAnuncios = rememberPrivacidadAnuncios()
             )
@@ -251,8 +246,10 @@ private fun Navegacion(
         }
     }
 
-    // Task 5: abrira el editor ("perfil/nuevo" o "perfil/{id}"); mientras tanto, Mi coche.
-    val editarPerfil: (String?) -> Unit = { _ -> navController.navigate(DestinoNav.COCHE.ruta) { launchSingleTop = true } }
+    /** null = coche nuevo. */
+    val editarPerfil: (String?) -> Unit = { id ->
+        navController.navigate(if (id == null) RUTA_PERFIL_NUEVO else "perfil/$id") { launchSingleTop = true }
+    }
 
     SharedTransitionLayout(modifier = modifier) {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
@@ -309,14 +306,45 @@ private fun Navegacion(
                 }
                 composable(DestinoNav.COCHE.ruta) {
                     val repostajes by deps.repostajes.items.collectAsStateWithLifecycle()
+                    val perfiles by deps.perfiles.perfiles.collectAsStateWithLifecycle()
                     MiCocheScreen(
-                        vehiculo = perfilActivo.vehiculo,
+                        perfiles = perfiles,
                         repostajes = repostajes,
-                        onEditarCoche = onAbrirAjustes,
+                        onActivar = deps.perfiles::activar,
+                        onEditar = editarPerfil,
                         onVerRepostajes = { navController.navigate(RUTA_REPOSTAJES) },
                         onVerGlp = { navController.navigate(RUTA_GLP) },
                         onBack = volver
                     )
+                }
+                composable(RUTA_PERFIL_NUEVO) {
+                    EditorPerfilScreen(
+                        perfil = null,
+                        puedeBorrar = false,
+                        onGuardar = { deps.perfiles.activar(deps.perfiles.crear(it.nombre, it.tipo, it.vehiculo, it.busqueda)) },
+                        onBorrar = {},
+                        onBack = volver
+                    )
+                }
+                composable(RUTA_PERFIL) { entrada ->
+                    val id = entrada.arguments?.getString("id").orEmpty()
+                    val perfiles by deps.perfiles.perfiles.collectAsStateWithLifecycle()
+                    // Se fija al entrar: al borrarlo, la pantalla sigue pintando el suyo mientras sale.
+                    val perfil = remember(id) { deps.perfiles.perfiles.value.lista.firstOrNull { it.id == id } }
+                    if (perfil == null) {
+                        LaunchedEffect(Unit) { navController.popBackStack() }
+                    } else {
+                        EditorPerfilScreen(
+                            perfil = perfil,
+                            puedeBorrar = perfiles.lista.size > 1,
+                            onGuardar = deps.perfiles::actualizar,
+                            onBorrar = {
+                                deps.perfiles.borrar(id)
+                                navController.popBackStack()
+                            },
+                            onBack = volver
+                        )
+                    }
                 }
                 composable(RUTA_REPOSTAJES) {
                     RepostajesScreen(repositorio = deps.repostajes, vehiculo = perfilActivo.vehiculo, onBack = volver)
@@ -344,11 +372,10 @@ private fun Navegacion(
                             viewModel.onUbicacionSolicitada()
                             ubicacionService.solicitar(viewModel::onUbicacionResultado)
                         },
-                        onEditarCoche = onAbrirAjustes,
+                        onEditarCoche = { editarPerfil(perfilActivo.id) },
                         onActivarBifuel = {
                             deps.perfiles.actualizar(perfilActivo.copy(vehiculo = perfilActivo.vehiculo.copy(bifuelGlp = true)))
-                            // Task 5: abrira el editor del perfil activo; mientras tanto, Mi coche.
-                            navController.navigate(DestinoNav.COCHE.ruta) { launchSingleTop = true }
+                            editarPerfil(perfilActivo.id)
                         },
                         onPlanificarRuta = { navController.navigate("ruta/${Combustible.GLP.name}") },
                         onGasolineraClick = abrirFicha,
@@ -443,7 +470,6 @@ private fun Lista(
         favoritas = deps.favoritas,
         onModoTemaChange = ajustesViewModel::onModoTemaChange,
         onAltoContrasteChange = ajustesViewModel::onAltoContrasteChange,
-        onVehiculoChange = deps::actualizarVehiculoActivo,
         onGasolineraClick = onGasolineraClick,
         onAbrirAjustes = onAbrirAjustes,
         onHerramienta = onHerramienta,
