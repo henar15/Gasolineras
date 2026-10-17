@@ -117,3 +117,34 @@ Arreglado durante la verificación:
 - El zoom al elegir un lugar era 13,5 y se veían pocas estaciones: ahora es 12,5.
 
 Ruido del entorno (no es de la app): el validador de anuncios nativos de AdMob en modo prueba aparece a veces sobre la cabecera.
+
+## 7. Pulido: morphing, auditoría de pantallas y logos oficiales (2026-10-17)
+
+Verificación pendiente de la fase 3: OK en tema oscuro, sin animaciones, buscar con el teclado (encuadra resultados; sin resultados muestra snackbar y vibra con error) y atrás (primero cierra el teclado, luego el panel).
+
+Morphs (criterio compose-ui-feel §4):
+
+| Antes | Después | Por qué |
+|---|---|---|
+| Buscador y panel eran dos piezas | El buscador se convierte en el panel (forma y alto con spring expressive; contenido con effects a mitad) | Mismo objeto cambiando de rol |
+| Tarjeta → ficha con fundido | Container transform: tarjeta → cabecera de la ficha (logo y precio compartidos) | Continuidad espacial |
+| "Buscar en esta zona" desaparecía al pulsarla | Se compacta en un LoadingIndicator (reglas de 300/500 ms) | Patrón de botón asíncrono |
+| Recentrar no mostraba que esperaba al GPS | Icono → LoadingIndicator en el mismo botón | Feedback de estado |
+| Favorita: solo cambiaba el icono | Círculo → cuadrado, relleno y háptica ToggleOn/Off | Toggle con feedback |
+| Asa del sheet fija | Se ensancha y oscurece al arrastrar | Indica qué se manipula |
+| La píldora seleccionada saltaba a 1,2× | Crece con overshoot de 220 ms y la anterior vuelve | Nada aparece de golpe |
+| Menú FAB | Ya era el de M3 (stagger, + → ×, vuelve en orden inverso); verificado a 10× | — |
+
+Auditoría de pantallas, aplicada:
+- Ficha: X en lugar de "Volver a la lista", cabecera con logo y dirección limpia, todos los precios antes que la gráfica, mejor día automático y horario solo si no es 24 h.
+- Ruta: chips con morph, "Tu ubicación" visible y estado vacío con icono.
+- Favoritas: estado vacío con un botón para ir a Explorar.
+- GLP: texto del botón más claro.
+- Mi coche: sin cambios (correcta).
+
+Logos: 17 de 22 oficiales (13 de Wikimedia Commons, 4 de las webs de las marcas), recortados al símbolo, con créditos en Ajustes. Siguen con la aproximación BP y Carrefour (sus webs bloquean bots), Campsa (el dominio no resuelve), Esclatoil (sin logo en su web) y Valcarce (dominio aparcado).
+
+Pendiente:
+- Al abrir el menú FAB, el sheet baja y con él el FAB, justo bajo el dedo.
+- Probar con TalkBack.
+- iOS no se ha compilado.
