@@ -1,6 +1,25 @@
 package com.example.gasolineras.ui.detail
 
-import com.example.gasolineras.domain.util.sinTildes
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material3.MotionScheme
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.lerp
+import com.example.gasolineras.ui.componentes.LocalSheetAnimatedScope
+import com.example.gasolineras.ui.componentes.LogoMarca
+import com.example.gasolineras.ui.componentes.elementoCompartido
+import com.example.gasolineras.ui.componentes.limitesCompartidos
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -23,7 +42,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.DateRange
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
@@ -33,7 +51,6 @@ import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconToggleButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -89,13 +106,15 @@ import com.example.gasolineras.ui.list.ItemGasolinera
 import com.example.gasolineras.ui.list.MediaProvincial
 import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
-import com.example.gasolineras.ui.theme.coloresProvincia
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
 import kotlin.time.Clock
 
 private const val TOLERANCIA = 0.005
+
+/** Lo que devuelve [horarioLegible] para "L-D: 24H". */
+private const val HORARIO_24H = "Abierto 24 h"
 
 /**
  * Ficha completa de detalle de una gasolinera.
@@ -119,7 +138,8 @@ fun ContenidoDetalleGasolinera(
     val lat = gasolinera.latitud
     val lon = gasolinera.longitud
     val nombre = gasolinera.rotulo.ifBlank { "Gasolinera" }
-    val direccion = gasolinera.direccion.formatoTitulo()
+    // Sin la coma final que trae a veces el Ministerio ("CALLE JOSE PAULETE,").
+    val direccion = gasolinera.direccion.trim().trimEnd(',').trim().formatoTitulo()
     val posicion = state.ubicacion as? EstadoUbicacion.Disponible
     val distancia = if (posicion != null && lat != null && lon != null) {
         distanciaKm(posicion.latitud, posicion.longitud, lat, lon)
@@ -155,22 +175,18 @@ fun ContenidoDetalleGasolinera(
                 .padding(top = 24.dp, bottom = altoBarra + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (mostrarAccionVolver && onBack != null) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Volver a la lista")
-                    }
-                    Text("Volver a la lista", style = MaterialTheme.typography.labelLarge)
-                }
-            }
             val comparacion = rememberComparacion(gasolinera, combustible, medias[combustible], state)
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Cabecera(gasolinera, nombre, direccion, distancia, Modifier.weight(1f))
-                TarjetaPrecio(combustible, comparacion, Modifier.widthIn(min = 120.dp, max = 168.dp))
-            }
+            // Orden por utilidad: lo que se busca al abrir la ficha (precio, ¿compensa?, los demás
+            // combustibles) antes que la evolución y el análisis por días.
+            Cabecera(
+                gasolinera = gasolinera,
+                nombre = nombre,
+                direccion = direccion,
+                distancia = distancia,
+                combustible = combustible,
+                comparacion = comparacion,
+                onCerrar = onBack.takeIf { mostrarAccionVolver }
+            )
             LineaComparacion(
                 gasolinera = gasolinera,
                 c = comparacion,
@@ -178,14 +194,14 @@ fun ContenidoDetalleGasolinera(
                 litrosDeposito = state.filtros.vehiculo.litrosDeposito,
                 onGasolineraClick = onGasolineraClick
             )
-            Evolucion(gasolinera, combustible, historico)
-            MejorDia(gasolinera, combustible, historico)
             TablaPrecios(
                 gasolinera = gasolinera,
                 seleccionado = combustible,
                 medias = medias,
                 onSeleccion = { combustible = it }
             )
+            Evolucion(gasolinera, combustible, historico)
+            MejorDia(gasolinera, combustible, historico)
             InfoReferencia(gasolinera, state.fecha)
             AnuncioBanner()
         }
@@ -208,49 +224,87 @@ fun ContenidoDetalleGasolinera(
 
 // ------------------------------------------------------------------ cabecera
 
+/**
+ * Logo, nombre y dirección arriba (con la X a la derecha en el sheet, como Google Maps); debajo los
+ * chips y la tarjeta de precio. En el sheet es el destino del container transform de la tarjeta.
+ */
 @Composable
 private fun Cabecera(
     gasolinera: Gasolinera,
     nombre: String,
     direccion: String,
     distancia: Double?,
-    modifier: Modifier = Modifier
+    combustible: Combustible,
+    comparacion: Comparacion,
+    onCerrar: (() -> Unit)?
 ) {
-    val provincia = gasolinera.provincia.formatoTitulo()
+    val ambito = LocalSheetAnimatedScope.current
     val localidad = gasolinera.localidad.formatoTitulo()
+    val lugar = listOf(gasolinera.codigoPostal.trim(), localidad).filter { it.isNotBlank() }.joinToString(" ")
+    val lineaDireccion = listOf(direccion, lugar).filter { it.isNotBlank() }.joinToString(" · ")
     val apertura = remember(gasolinera.id) {
         estadoApertura(gasolinera.horario, Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()))
     }
 
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(
-            nombre,
-            style = MaterialTheme.typography.headlineSmall,
-            fontWeight = FontWeight.Black,
-            modifier = Modifier.semantics { heading() }
-        )
-        FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
-        ) {
-            apertura?.let { ChipApertura(it) }
-            distancia?.let { Chip(formatearDistancia(it), Icons.Filled.Place) }
-            when (gasolinera.margen) {
-                "D" -> Chip("Margen derecho")
-                "I" -> Chip("Margen izquierdo")
+    Column(
+        // Solo en el sheet: en DetalleScreen la pantalla entera ya es el destino de "card-id".
+        modifier = Modifier
+            .fillMaxWidth()
+            .limitesCompartidos("card-${gasolinera.id}", ambito, MaterialTheme.shapes.medium),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            LogoMarca(
+                rotulo = gasolinera.rotulo,
+                size = 44.dp,
+                modifier = Modifier.elementoCompartido("logo-${gasolinera.id}", ambito)
+            )
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    nombre,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                )
+                if (lineaDireccion.isNotBlank()) {
+                    Text(
+                        lineaDireccion,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+            if (onCerrar != null) {
+                // Se come el margen del botón: la X queda alineada con el borde y con el nombre.
+                IconButton(onClick = onCerrar, modifier = Modifier.offset(x = 8.dp, y = (-4).dp)) {
+                    Icon(Icons.Filled.Close, contentDescription = "Cerrar ficha")
+                }
             }
         }
-        Text(direccion, style = MaterialTheme.typography.bodyMedium)
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            val cp = if (sinTildes(localidad) == sinTildes(provincia)) {
-                gasolinera.codigoPostal
-            } else {
-                "${gasolinera.codigoPostal} $localidad"
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            FlowRow(
+                modifier = Modifier.weight(1f),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                apertura?.let { ChipApertura(it) }
+                distancia?.let { Chip(formatearDistancia(it), Icons.Filled.Place) }
+                when (gasolinera.margen) {
+                    "D" -> Chip("Margen derecho")
+                    "I" -> Chip("Margen izquierdo")
+                }
             }
-            Text(cp, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(8.dp))
-            val (fondo, texto) = coloresProvincia(gasolinera.idProvincia)
-            Chip(provincia, fondo = fondo, contenido = texto)
+            TarjetaPrecio(
+                combustible,
+                comparacion,
+                Modifier
+                    .widthIn(min = 120.dp, max = 168.dp)
+                    .limitesCompartidos("precio-${gasolinera.id}", ambito, MaterialTheme.shapes.large)
+            )
         }
     }
 }
@@ -382,13 +436,16 @@ private fun LineaComparacion(
         if (media != null) {
             val dif = precio - media.media
             val provincia = gasolinera.provincia.formatoTitulo()
+            val p = LocalColoresPrecio.current
+            val (texto, color) = when {
+                abs(dif) < TOLERANCIA -> "En la media de $provincia" to MaterialTheme.colorScheme.onSurface
+                dif < 0 -> "${formatearDecimal(-dif, 2)} € menos que la media de $provincia" to p.barato
+                else -> "${formatearDecimal(dif, 2)} € más que la media de $provincia" to p.caro
+            }
+            Text(texto, style = MaterialTheme.typography.labelLarge, color = color)
             Text(
-                when {
-                    abs(dif) < TOLERANCIA -> "En la media de $provincia"
-                    dif < 0 -> "${formatearDecimal(-dif, 3)} €/L por debajo de la media de $provincia"
-                    else -> "${formatearDecimal(dif, 3)} €/L por encima de la media de $provincia"
-                } + " (${formatearPrecio(media.media)}, ${media.muestras} estaciones)",
-                style = MaterialTheme.typography.labelMedium,
+                "Media ${formatearPrecio(media.media)} · ${media.muestras} estaciones",
+                style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
@@ -544,9 +601,14 @@ private fun TablaPrecios(
 
 @Composable
 private fun InfoReferencia(gasolinera: Gasolinera, fecha: String) {
+    // "Abierto 24 h" ya lo dice el chip de la cabecera. Comparación exacta (L-D:24H): un horario
+    // con algún tramo de 24 h sigue teniendo detalle que mostrar.
+    val horario = horarioLegible(gasolinera.horario)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("Horario", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-        Text(horarioLegible(gasolinera.horario), style = MaterialTheme.typography.bodyMedium)
+        if (horario != HORARIO_24H) {
+            Text("Horario", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(horario, style = MaterialTheme.typography.bodyMedium)
+        }
         Text(
             "Datos del Ministerio para la Transición Ecológica · $fecha",
             style = MaterialTheme.typography.labelSmall,
@@ -602,19 +664,66 @@ private fun BarraAcciones(
             ) {
                 Icon(Icons.Filled.Share, contentDescription = "Compartir")
             }
-            FilledTonalIconToggleButton(
-                checked = esFavorita,
-                onCheckedChange = {
-                    haptica.alternar(it)
+            BotonFavorita(
+                esFavorita = esFavorita,
+                onCambio = { nuevo ->
+                    haptica.alternar(nuevo)
                     onFavorita()
-                },
-                modifier = Modifier.size(56.dp)
-            ) {
-                Icon(
-                    if (esFavorita) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
-                    contentDescription = if (esFavorita) "Quitar de favoritas" else "Añadir a favoritas"
-                )
-            }
+                }
+            )
         }
     }
 }
+
+/**
+ * Favorita con morph, mismo patrón que ChipCombustible (y por lo mismo sin ToggleButton de M3: su
+ * forma no rebota, el color salta y se anuncia como casilla). Círculo → cuadrado redondeado con
+ * spring expressive; color con effects; el corazón cruza y crece de 0,8 a 1. Todo depende solo de
+ * [esFavorita]: con "Quitar animaciones" salta al estado final.
+ */
+@Composable
+private fun BotonFavorita(esFavorita: Boolean, onCambio: (Boolean) -> Unit) {
+    val expressive = remember { MotionScheme.expressive() }
+    val esquema = MaterialTheme.colorScheme
+    val progreso by animateFloatAsState(if (esFavorita) 1f else 0f, expressive.fastSpatialSpec())
+    // En dp y no en %: por encima del 50 % el radio se recorta y el rebote no se vería.
+    val forma = RoundedCornerShape(lerp(ALTO_BOTON / 2, 16.dp, progreso).coerceAtLeast(0.dp))
+    val fondo by animateColorAsState(
+        if (esFavorita) esquema.primaryContainer else esquema.surfaceContainerHighest,
+        expressive.fastEffectsSpec()
+    )
+    val contenido by animateColorAsState(
+        if (esFavorita) esquema.onPrimaryContainer else esquema.onSurfaceVariant,
+        expressive.fastEffectsSpec()
+    )
+    Box(
+        contentAlignment = Alignment.Center,
+        modifier = Modifier
+            .size(ALTO_BOTON)
+            .clip(forma)
+            .background(fondo)
+            // La descripción en el mismo nodo que el toggle: un solo elemento para TalkBack.
+            .semantics {
+                contentDescription = "Favorita"
+                stateDescription = if (esFavorita) "En favoritas" else "No está en favoritas"
+            }
+            .toggleable(value = esFavorita, role = Role.Switch, onValueChange = onCambio)
+    ) {
+        AnimatedContent(
+            targetState = esFavorita,
+            transitionSpec = {
+                (fadeIn(expressive.fastEffectsSpec()) + scaleIn(expressive.fastSpatialSpec(), initialScale = 0.8f)) togetherWith
+                    fadeOut(expressive.fastEffectsSpec())
+            },
+            contentAlignment = Alignment.Center
+        ) { marcada ->
+            Icon(
+                if (marcada) Icons.Filled.Favorite else Icons.Filled.FavoriteBorder,
+                contentDescription = null,
+                tint = contenido
+            )
+        }
+    }
+}
+
+private val ALTO_BOTON = 56.dp

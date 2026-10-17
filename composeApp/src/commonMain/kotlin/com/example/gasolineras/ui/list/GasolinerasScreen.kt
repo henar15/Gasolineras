@@ -22,6 +22,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.shrinkHorizontally
 import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
@@ -153,6 +154,11 @@ import com.example.gasolineras.ui.ajustes.AjustesSheet
 import com.example.gasolineras.ui.componentes.AnclajeSheet
 import com.example.gasolineras.ui.componentes.BottomSheet3Anclajes
 import com.example.gasolineras.ui.componentes.LogoMarca
+import com.example.gasolineras.ui.componentes.AmbitoCompartido
+import com.example.gasolineras.ui.componentes.LocalSheetAnimatedScope
+import com.example.gasolineras.ui.componentes.ambitoNavegacion
+import com.example.gasolineras.ui.componentes.elementoCompartido
+import com.example.gasolineras.ui.componentes.limitesCompartidos
 import com.example.gasolineras.ui.componentes.MenuFabExpressive
 import com.example.gasolineras.ui.componentes.NivelPrecio
 import com.example.gasolineras.ui.componentes.PildoraPrecio
@@ -176,8 +182,6 @@ import com.example.gasolineras.ui.format.textoAperturaCorto
 import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.LocalAltoContraste
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
-import com.example.gasolineras.ui.theme.LocalNavAnimatedVisibilityScope
-import com.example.gasolineras.ui.theme.LocalSharedTransitionScope
 import com.example.gasolineras.ui.theme.LocalTemaOscuro
 import com.example.gasolineras.ui.theme.alfaVidrio
 import com.example.gasolineras.ui.theme.vidrioFlotante
@@ -202,6 +206,7 @@ private val ALTO_ASA = 24.dp
 /** Alto mínimo de la fila de resumen ("23 gasolineras cerca · Desde …"); con fuente grande se mide y crece. */
 private val ALTO_RESUMEN = 72.dp
 
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun GasolinerasScreen(
     viewModel: GasolinerasViewModel,
@@ -629,59 +634,72 @@ fun GasolinerasScreen(
             altoTopBar = bordeCabecera + 8.dp,
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            val contenidoLista: @Composable () -> Unit = {
-                ContenidoSheetGasolineras(
-                    state = state,
-                    seleccionadoId = seleccionMapa,
-                    minutoActual = minutoActual,
-                    onVerFicha = ::abrirFicha,
-                    onComoLlegar = { lat, lon, nom ->
-                        navegador(lat, lon, nom)
-                    },
-                    onDesmarcar = { seleccionMapa = null },
-                    onOrdenChange = {
-                        haptica.seleccion()
-                        viewModel.onOrdenChange(it)
-                    },
-                    onGasolineraClick = ::abrirFicha,
-                    onVerTodas = { viewModel.onRadioChange(null) },
-                    onLimpiarFiltros = viewModel::limpiarFiltros,
-                    onReintentar = { viewModel.cargar(forzar = true) },
-                    onAltoTarjeta = { altoTarjetaSeleccion = it },
-                    onAltoResumen = { altoResumen = maxOf(ALTO_RESUMEN, it) },
-                    insetNav = insetNav
-                )
+            // El destino es una foto del estado: la lista que sale conserva la selección que tenía.
+            // Si leyera seleccionMapa en vivo, al abrir la ficha desde una fila pasaría a "tarjeta
+            // seleccionada" mientras se va y el morph saldría de ahí, no de la fila tocada.
+            val vistaSheet: VistaSheet = seleccionMapa.let { id ->
+                if (verDetalleCompleto && id != null) VistaSheet.Ficha(id) else VistaSheet.Lista(id)
             }
-            AnimatedContent(
-                targetState = (verDetalleCompleto && seleccionMapa != null),
-                transitionSpec = {
-                    fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
-                }
-            ) { mostrandoDetalle ->
-                val idSeleccion = seleccionMapa
-                val gSeleccionada = if (mostrandoDetalle && idSeleccion != null) {
-                    state.resultados.firstOrNull { it.gasolinera.id == idSeleccion }?.gasolinera
-                        ?: viewModel.gasolineraPorId(idSeleccion)
-                } else null
-                if (gSeleccionada != null && historico != null && favoritas != null) {
-                    ContenidoDetalleGasolinera(
-                        gasolinera = gSeleccionada,
-                        state = state,
-                        historico = historico,
-                        favoritas = favoritas,
-                        onBack = { verDetalleCompleto = false },
-                        onGasolineraClick = { id ->
-                            seleccionMapa = id
-                            verDetalleCompleto = true
-                        },
-                        mediaProvincia = viewModel::mediaProvincia,
-                        mostrarAccionVolver = true,
-                        modifier = Modifier.fillMaxSize()
-                    )
-                } else {
-                    // También si la ficha no se puede pintar (p. ej. tras la muerte del proceso, antes
-                    // de que lleguen los datos): mejor la lista que un sheet en blanco.
-                    contenidoLista()
+            // Layout propio: el overlay del morph queda dentro del sheet (bajo buscador, FAB y scrim).
+            SharedTransitionLayout(Modifier.fillMaxSize()) {
+                val transicion = this
+                AnimatedContent(
+                    targetState = vistaSheet,
+                    // Elegir otro pin o "Ver" dentro de la ficha no transforma el contenedor.
+                    contentKey = { it is VistaSheet.Ficha },
+                    transitionSpec = {
+                        fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
+                    }
+                ) { vista ->
+                    val ambito = remember(transicion, this) { AmbitoCompartido(transicion, this) }
+                    CompositionLocalProvider(LocalSheetAnimatedScope provides ambito) {
+                        val gSeleccionada = (vista as? VistaSheet.Ficha)?.let { f ->
+                            state.resultados.firstOrNull { it.gasolinera.id == f.id }?.gasolinera
+                                ?: viewModel.gasolineraPorId(f.id)
+                        }
+                        if (gSeleccionada != null && historico != null && favoritas != null) {
+                            ContenidoDetalleGasolinera(
+                                gasolinera = gSeleccionada,
+                                state = state,
+                                historico = historico,
+                                favoritas = favoritas,
+                                onBack = { verDetalleCompleto = false },
+                                onGasolineraClick = { id ->
+                                    seleccionMapa = id
+                                    verDetalleCompleto = true
+                                },
+                                mediaProvincia = viewModel::mediaProvincia,
+                                mostrarAccionVolver = true,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                        } else {
+                            // También si la ficha no se puede pintar (p. ej. tras la muerte del proceso,
+                            // antes de que lleguen los datos): mejor la lista que un sheet en blanco.
+                            ContenidoSheetGasolineras(
+                                state = state,
+                                // La de su propio destino, aunque sea null: con "?: seleccionMapa" la lista que sale
+                                // volvería a leer la selección en vivo.
+                                seleccionadoId = if (vista is VistaSheet.Lista) vista.seleccion else seleccionMapa,
+                                minutoActual = minutoActual,
+                                onVerFicha = ::abrirFicha,
+                                onComoLlegar = { lat, lon, nom ->
+                                    navegador(lat, lon, nom)
+                                },
+                                onDesmarcar = { seleccionMapa = null },
+                                onOrdenChange = {
+                                    haptica.seleccion()
+                                    viewModel.onOrdenChange(it)
+                                },
+                                onGasolineraClick = ::abrirFicha,
+                                onVerTodas = { viewModel.onRadioChange(null) },
+                                onLimpiarFiltros = viewModel::limpiarFiltros,
+                                onReintentar = { viewModel.cargar(forzar = true) },
+                                onAltoTarjeta = { altoTarjetaSeleccion = it },
+                                onAltoResumen = { altoResumen = maxOf(ALTO_RESUMEN, it) },
+                                insetNav = insetNav
+                            )
+                        }
+                    }
                 }
             }
         }
@@ -829,6 +847,12 @@ fun GasolinerasScreen(
             onPrivacidadAnuncios = onPrivacidadAnuncios
         )
     }
+}
+
+/** Lo que enseña el sheet. La lista lleva la selección con la que se pintó. */
+private sealed interface VistaSheet {
+    data class Lista(val seleccion: String?) : VistaSheet
+    data class Ficha(val id: String) : VistaSheet
 }
 
 @Composable
@@ -1595,7 +1619,7 @@ internal fun GasolineraCard(
 ) {
     val g = item.gasolinera
     val nombre = g.rotulo.ifBlank { "Gasolinera" }
-    val direccion = remember(g.id) { g.direccion.formatoTitulo() }
+    val direccion = remember(g.id) { g.direccion.trim().trimEnd(',').trim().formatoTitulo() }
     val localidad = remember(g.id) { g.localidad.formatoTitulo() }
 
     val estadoAperturaActual = remember(g.id, g.horario, minutoActual) {
@@ -1636,25 +1660,14 @@ internal fun GasolineraCard(
         null -> if (g.abre24h) coloresPrecio.barato else null
     }
 
-    val sharedScope = LocalSharedTransitionScope.current
-    val animScope = LocalNavAnimatedVisibilityScope.current
-    val motion = MaterialTheme.motionScheme
-    @OptIn(ExperimentalSharedTransitionApi::class)
-    val sharedCardModifier = if (sharedScope != null && animScope != null) {
-        with(sharedScope) {
-            Modifier.sharedBounds(
-                sharedContentState = rememberSharedContentState(key = "card-${g.id}"),
-                animatedVisibilityScope = animScope,
-                boundsTransform = { _, _ -> motion.fastSpatialSpec() }
-            )
-        }
-    } else {
-        Modifier
-    }
+    // Dentro del sheet, el ámbito de su AnimatedContent (tarjeta → cabecera de la ficha, con logo y
+    // precio). Fuera, el de navegación: la tarjeta entera → DetalleScreen.
+    val ambitoSheet = LocalSheetAnimatedScope.current
+    val ambito = ambitoSheet ?: ambitoNavegacion()
 
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().then(sharedCardModifier),
+        modifier = modifier.fillMaxWidth().limitesCompartidos("card-${g.id}", ambito, MaterialTheme.shapes.medium),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
@@ -1665,7 +1678,7 @@ internal fun GasolineraCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            LogoMarca(rotulo = g.rotulo, size = 36.dp)
+            LogoMarca(rotulo = g.rotulo, size = 36.dp, modifier = Modifier.elementoCompartido("logo-${g.id}", ambitoSheet))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
@@ -1701,7 +1714,12 @@ internal fun GasolineraCard(
                 }
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                PildoraPrecio(precio = item.precio, nivel = nivel, enLinea = true)
+                PildoraPrecio(
+                    precio = item.precio,
+                    nivel = nivel,
+                    enLinea = true,
+                    modifier = Modifier.limitesCompartidos("precio-${g.id}", ambitoSheet, MaterialTheme.shapes.small)
+                )
                 if (coste != null) {
                     Text("Llenar ${formatearEuros(coste)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
