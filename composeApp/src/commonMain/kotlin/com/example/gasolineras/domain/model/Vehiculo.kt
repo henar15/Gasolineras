@@ -1,8 +1,10 @@
 package com.example.gasolineras.domain.model
 
 import kotlin.math.roundToInt
+import kotlinx.serialization.Serializable
 
 /** Datos del coche del usuario: el ahorro por deposito y el orden "Equilibrada" dependen de ellos. */
+@Serializable
 data class Vehiculo(
     val litrosDeposito: Int = 50,
     /** Consumo solo con el combustible principal (gasolina o gasoleo). */
