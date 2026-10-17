@@ -302,12 +302,12 @@ private fun Seccion(titulo: String, contenido: @Composable () -> Unit) {
     }
 }
 
-/** Depósito y consumo. Se usan para el ahorro por depósito y el orden «Equilibrada». */
+/** Depósito y consumo. Se usan para el ahorro por depósito y el orden «Mejor». */
 @Composable
 internal fun SeccionVehiculo(vehiculo: Vehiculo, onChange: (Vehiculo) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            "Se usa para calcular el ahorro por depósito y el orden «Equilibrada».",
+            "Se usa para calcular el ahorro por depósito y el orden «Mejor».",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )

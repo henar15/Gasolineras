@@ -12,7 +12,7 @@ enum class TipoVehiculo { COCHE, MOTO, FURGONETA }
 @Serializable
 data class PreferenciasBusqueda(
     val combustible: Combustible,
-    val orden: Orden = Orden.PRECIO,
+    val orden: Orden = Orden.MEJOR,
     val radioKm: Int? = RADIO_POR_DEFECTO_KM,
     /** Vacío = todas las marcas. */
     val marcas: Set<String> = emptySet()
@@ -27,9 +27,9 @@ data class PerfilCoche(
     val busqueda: PreferenciasBusqueda
 )
 
-/** Siempre al menos un perfil; [activoId] existe en [lista] (lo garantiza el repositorio). */
+/** [version]: esquema del fichero (1 = anterior al orden Mejor; los ficheros antiguos no lo tienen). Siempre al menos un perfil; [activoId] existe en [lista] (lo garantiza el repositorio). */
 @Serializable
-data class Perfiles(val lista: List<PerfilCoche>, val activoId: String) {
+data class Perfiles(val lista: List<PerfilCoche>, val activoId: String, val version: Int = 1) {
     val activo: PerfilCoche get() = lista.firstOrNull { it.id == activoId } ?: lista.first()
 }
 

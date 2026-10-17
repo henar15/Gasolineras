@@ -486,7 +486,7 @@ internal fun construirUiState(
             compareBy<ItemGasolinera>({ it.distanciaKm ?: Double.MAX_VALUE }, { it.precio })
         )
 
-        Orden.EQUILIBRADA -> resultados.sortWith(
+        Orden.MEJOR -> resultados.sortWith(
             compareBy<ItemGasolinera> {
                 val v = f.vehiculo
                 it.precio * (v.litrosDeposito + v.litrosPorKmIdaVuelta * (it.distanciaKm ?: 0.0))

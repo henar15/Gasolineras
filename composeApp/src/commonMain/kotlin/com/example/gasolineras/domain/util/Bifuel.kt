@@ -13,7 +13,7 @@ data class OpcionRepostaje(
 
 /**
  * La que sale mas barata llenando [litros] y contando el desvio de ida y vuelta, igual que el orden
- * "Equilibrada" de la lista. Una gasolinera barata a 20 km puede no compensar frente a una cercana.
+ * "Mejor" de la lista. Una gasolinera barata a 20 km puede no compensar frente a una cercana.
  */
 fun mejorOpcion(opciones: List<OpcionRepostaje>, litros: Double, consumoL100: Double): OpcionRepostaje? =
     opciones.minByOrNull { costeLlenado(it, litros, consumoL100) }

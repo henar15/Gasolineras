@@ -3,6 +3,7 @@ package com.example.gasolineras.data.local
 import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.PreferenciasBusqueda
 import com.example.gasolineras.domain.model.TipoVehiculo
+import com.example.gasolineras.ui.list.Orden
 import com.example.gasolineras.domain.model.Vehiculo
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
@@ -157,5 +158,57 @@ class PerfilesRepositorioTest {
         val repo = PerfilesRepositorio(dirNuevo(), Vehiculo(), nuevoId = { "q${n++}" })
         val id = repo.crear("   " + "x".repeat(40) + "  ", TipoVehiculo.COCHE, Vehiculo(), PreferenciasBusqueda(Combustible.GLP))
         assertEquals(24, repo.perfiles.value.lista.first { it.id == id }.nombre.length)
+    }
+
+    private val jsonVersionUnoConTresOrdenes =
+        """{"lista":[""" +
+            """{"id":"a","nombre":"A","tipo":"COCHE","vehiculo":{},"busqueda":{"combustible":"GASOLEO_A","orden":"EQUILIBRADA","radioKm":10,"marcas":[]}},""" +
+            """{"id":"b","nombre":"B","tipo":"COCHE","vehiculo":{},"busqueda":{"combustible":"GASOLEO_A","orden":"PRECIO","radioKm":10,"marcas":[]}},""" +
+            """{"id":"c","nombre":"C","tipo":"COCHE","vehiculo":{},"busqueda":{"combustible":"GASOLEO_A","orden":"DISTANCIA","radioKm":10,"marcas":[]}}""" +
+            """],"activoId":"a"}"""
+
+    @Test
+    fun migraOrdenesDeLaVersionUno() {
+        val dir = dirNuevo()
+        escribir(dir, "perfiles.json", jsonVersionUnoConTresOrdenes)
+        val p = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "x" }).perfiles.value
+        assertEquals(listOf(Orden.MEJOR, Orden.MEJOR, Orden.DISTANCIA), p.lista.map { it.busqueda.orden })
+        assertEquals(2, p.version)
+    }
+
+    @Test
+    fun laMigracionSeGuardaYNoSeRepite() {
+        val dir = dirNuevo()
+        escribir(dir, "perfiles.json", jsonVersionUnoConTresOrdenes)
+        val repo = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "x" })
+        // El usuario elige Barata a proposito tras la migracion: no debe volver a MEJOR al releer.
+        val primero = repo.perfiles.value.lista.first()
+        repo.actualizar(primero.copy(busqueda = primero.busqueda.copy(orden = Orden.PRECIO)))
+        val releido = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "x" }).perfiles.value
+        assertEquals(Orden.PRECIO, releido.lista.first().busqueda.orden)
+    }
+
+    @Test
+    fun laMigracionQuedaEscritaEnDisco() {
+        val dir = dirNuevo()
+        escribir(dir, "perfiles.json", jsonVersionUnoConTresOrdenes)
+        PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "x" })
+        val texto = SystemFileSystem.source(Path(dir, "perfiles.json")).buffered().use { it.readString() }
+        assertTrue("\"version\":2" in texto, texto)
+        assertFalse("EQUILIBRADA" in texto, texto)
+    }
+
+    @Test
+    fun losPerfilesNuevosNacenEnLaVersionDos() {
+        val p = PerfilesRepositorio(dirNuevo(), Vehiculo(), nuevoId = { "x" }).perfiles.value
+        assertEquals(2, p.version)
+        assertEquals(Orden.MEJOR, p.activo.busqueda.orden)
+    }
+
+    @Test
+    fun jsonNamesLeeEquilibradaComoMejorSinRecurrirAlValorPorDefecto() {
+        // Json estricto (sin coerceInputValues): si @JsonNames no valiera para constantes de enum, lanzaria.
+        val leido = kotlinx.serialization.json.Json.decodeFromString(Orden.serializer(), "\"EQUILIBRADA\"")
+        assertEquals(Orden.MEJOR, leido)
     }
 }

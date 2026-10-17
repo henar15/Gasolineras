@@ -8,6 +8,7 @@ import com.example.gasolineras.domain.model.PreferenciasBusqueda
 import com.example.gasolineras.domain.model.TipoVehiculo
 import com.example.gasolineras.domain.model.Vehiculo
 import com.example.gasolineras.domain.model.perfilInicial
+import com.example.gasolineras.ui.list.Orden
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +22,7 @@ import com.example.gasolineras.platform.moverReemplazando
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
 import kotlin.random.Random
 import kotlin.time.Clock
@@ -85,13 +87,27 @@ class PerfilesRepositorio(
         if (SystemFileSystem.exists(fichero)) {
             val leido = runCatching { decodificar(SystemFileSystem.source(fichero).buffered().use { it.readString() }) }.getOrNull()
             if (leido != null && leido.lista.isNotEmpty()) {
-                return if (leido.lista.any { it.id == leido.activoId }) leido else leido.copy(activoId = leido.lista.first().id)
+                val valido = if (leido.lista.any { it.id == leido.activoId }) leido else leido.copy(activoId = leido.lista.first().id)
+                return migrar(valido)
             }
             // Corrupto o vacío: se aparta (no se pierde en silencio, ni pisa uno apartado antes) y se empieza de cero.
             runCatching { moverReemplazando(fichero.toString(), Path(dir, "perfiles.json.corrupto-${ahoraMs()}").toString()) }
         }
         val inicial = perfilInicial(heredado, nuevoId())
-        return Perfiles(listOf(inicial), inicial.id).also { guardar(it) }
+        return Perfiles(listOf(inicial), inicial.id, VERSION_ACTUAL).also { guardar(it) }
+    }
+
+    /** v1 -> v2: "Barata" era el orden por defecto y pasa a serlo "Mejor"; quien lo tenia sin elegir lo recibe. */
+    private fun migrar(leido: Perfiles): Perfiles {
+        if (leido.version >= VERSION_ACTUAL) return leido
+        val migrado = leido.copy(
+            lista = leido.lista.map {
+                if (it.busqueda.orden == Orden.PRECIO) it.copy(busqueda = it.busqueda.copy(orden = Orden.MEJOR)) else it
+            },
+            version = VERSION_ACTUAL
+        )
+        guardar(migrado)
+        return migrado
     }
 
     private fun guardar(valor: Perfiles) {
@@ -102,6 +118,8 @@ class PerfilesRepositorio(
     }
 
     private companion object {
+        const val VERSION_ACTUAL = 2
+
         /** encodeDefaults: lo guardado no cambia si mañana cambian los valores por defecto del código. */
         val json = Json {
             ignoreUnknownKeys = true
@@ -116,7 +134,8 @@ class PerfilesRepositorio(
                 runCatching { json.decodeFromJsonElement(PerfilCoche.serializer(), elemento) }.getOrNull()
             }
             val activoId = (raiz["activoId"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
-            return Perfiles(lista, activoId)
+            val version = (raiz["version"] as? JsonPrimitive)?.intOrNull ?: 1
+            return Perfiles(lista, activoId, version)
         }
     }
 }
