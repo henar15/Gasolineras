@@ -41,6 +41,7 @@ import com.example.gasolineras.domain.model.Vehiculo
 import com.example.gasolineras.domain.model.perfilInicial
 import com.example.gasolineras.platform.ManejarAtras
 import com.example.gasolineras.ui.ajustes.FilaInterruptor
+import com.example.gasolineras.ui.componentes.BotonesConectados
 import com.example.gasolineras.ui.componentes.ChipCombustible
 import com.example.gasolineras.ui.componentes.PantallaHerramienta
 import com.example.gasolineras.ui.componentes.rememberHaptica
@@ -189,25 +190,17 @@ fun EditorPerfilScreen(
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Al abrir la app", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
                 Seccion("Orden") {
-                    FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        modifier = Modifier.selectableGroup()
-                    ) {
-                        Orden.entries.forEach { orden ->
-                            ChipCombustible(
-                                texto = orden.etiqueta,
-                                seleccionado = borrador.busqueda.orden == orden,
-                                sobreMapa = false,
-                                seguirAlMarcarse = false,
-                                onClick = {
-                                    if (borrador.busqueda.orden != orden) {
-                                        haptica.seleccion()
-                                        borrador = borrador.copy(busqueda = borrador.busqueda.copy(orden = orden))
-                                    }
-                                }
-                            )
+                    BotonesConectados(
+                        opciones = Orden.entries,
+                        seleccionada = borrador.busqueda.orden,
+                        etiqueta = { it.etiqueta },
+                        onSeleccion = { orden ->
+                            if (borrador.busqueda.orden != orden) {
+                                haptica.seleccion()
+                                borrador = borrador.copy(busqueda = borrador.busqueda.copy(orden = orden))
+                            }
                         }
-                    }
+                    )
                 }
                 Seccion("Distancia máxima") {
                     FlowRow(

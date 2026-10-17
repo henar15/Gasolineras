@@ -61,12 +61,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowDropDown
-import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -106,6 +103,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalFocusManager
@@ -146,7 +144,6 @@ import com.example.gasolineras.data.repository.HistoricoRepository
 import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.util.PuntoGeo
 import com.example.gasolineras.domain.util.EstadoApertura
-import com.example.gasolineras.domain.util.ahorroVisible
 import com.example.gasolineras.domain.util.costeDeposito
 import com.example.gasolineras.domain.util.estadoApertura
 import com.example.gasolineras.platform.ManejarAtras
@@ -187,6 +184,7 @@ import com.example.gasolineras.ui.format.textoAperturaCorto
 import com.example.gasolineras.ui.theme.Iconos
 import com.example.gasolineras.ui.theme.LocalAltoContraste
 import com.example.gasolineras.ui.theme.LocalColoresPrecio
+import com.example.gasolineras.ui.componentes.BotonesConectados
 import com.example.gasolineras.ui.componentes.ChipCombustible
 import com.example.gasolineras.ui.theme.vidrioFlotante
 import kotlinx.coroutines.flow.first
@@ -207,7 +205,7 @@ enum class Herramienta(val titulo: String) {
 
 /** Asa del sheet: 10 dp + 4 dp + 10 dp. */
 private val ALTO_ASA = 24.dp
-/** Alto mínimo de la fila de resumen ("23 gasolineras cerca · Desde …"); con fuente grande se mide y crece. */
+/** Alto mínimo de la cabecera de resumen (resumen + botones de orden); se mide y crece hasta que quepa. */
 private val ALTO_RESUMEN = 72.dp
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -959,7 +957,6 @@ private fun ContenidoSheetGasolineras(
             GasolineraCard(
                 item = seleccionado,
                 nivel = nivelPrecio(seleccionado.precio, state.precioBarato, state.precioCaro),
-                mediaProvincial = state.mediasProvinciales[seleccionado.gasolinera.idProvincia],
                 minutoActual = minutoActual,
                 litrosDeposito = state.filtros.vehiculo.litrosDeposito,
                 onClick = { onVerFicha(seleccionado.gasolinera.id) }
@@ -996,43 +993,42 @@ private fun ContenidoSheetGasolineras(
     } else {
         // Modo Lista / Resumen General
         Column(Modifier.fillMaxSize()) {
-            // Cabecera compacta del Sheet: resumen de la zona y selector de orden.
-            // Se mide solo esta fila (no la lista): con fuente grande el peek crece hasta que quepa.
+            // Cabecera del Sheet en dos líneas: resumen de la zona y orden (botones conectados).
+            // Se mide solo esta cabecera (no la lista): con fuente grande el peek crece hasta que quepa.
             // Su alto no depende del sheet, así que no hay bucle medida → anclajes → medida.
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .onSizeChanged { onAltoResumen(with(density) { it.height.toDp() }) }
-                    .padding(horizontal = 16.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Column(Modifier.weight(1f)) {
-                    val ambito = when {
-                        // Con texto se busca en toda España y sin radio: no es "cerca" ni "en esta zona".
-                        state.filtros.busqueda.isNotBlank() -> AmbitoResumen.ESPANA
-                        state.zona != null -> AmbitoResumen.ZONA
-                        state.ubicacion is EstadoUbicacion.Disponible -> AmbitoResumen.CERCA
-                        else -> AmbitoResumen.ESPANA
-                    }
-                    Text(
-                        resumenResultados(state.resultados.size, ambito),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                    // El mínimo real, no precioBarato (percentil 25, solo para colorear).
-                    state.precioMinimo?.let {
-                        Text(
-                            "Desde ${formatearPrecio(it)}",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1
-                        )
-                    }
+                val ambito = when {
+                    // Con texto se busca en toda España y sin radio: no es "cerca" ni "en esta zona".
+                    state.filtros.busqueda.isNotBlank() -> AmbitoResumen.ESPANA
+                    state.zona != null -> AmbitoResumen.ZONA
+                    state.ubicacion is EstadoUbicacion.Disponible -> AmbitoResumen.CERCA
+                    else -> AmbitoResumen.ESPANA
                 }
-                SelectorOrden(orden = state.filtros.orden, onOrdenChange = onOrdenChange)
+                // El mínimo real, no precioBarato (percentil 25, solo para colorear).
+                val desde = state.precioMinimo?.let { " · desde ${formatearPrecio(it)}" }.orEmpty()
+                Text(
+                    resumenResultados(state.resultados.size, ambito) + desde,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                // Sin ubicación solo tiene sentido ordenar por precio: Mejor y Cerca necesitan distancia.
+                val conUbicacion = state.ubicacion is EstadoUbicacion.Disponible
+                BotonesConectados(
+                    opciones = Orden.entries,
+                    seleccionada = state.filtros.orden,
+                    etiqueta = { it.etiqueta },
+                    onSeleccion = { if (it != state.filtros.orden) onOrdenChange(it) },
+                    habilitada = { conUbicacion || it == Orden.PRECIO },
+                    descripcionDeshabilitada = if (conUbicacion) null else "Activa la ubicación"
+                )
             }
 
             when {
@@ -1055,45 +1051,11 @@ private fun ContenidoSheetGasolineras(
                     claveReinicio = state.filtros to (state.ubicacion is EstadoUbicacion.Disponible),
                     precioBarato = state.precioBarato,
                     precioCaro = state.precioCaro,
-                    mediasProvinciales = state.mediasProvinciales,
                     minutoActual = minutoActual,
                     litrosDeposito = state.filtros.vehiculo.litrosDeposito,
                     onGasolineraClick = onGasolineraClick,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + insetNav),
                     modifier = Modifier.fillMaxSize()
-                )
-            }
-        }
-    }
-}
-
-// --------------------------------------------------------------- orden
-
-/** Chip desplegable con el criterio de orden actual; sustituye a los tres chips sueltos. */
-@Composable
-private fun SelectorOrden(orden: Orden, onOrdenChange: (Orden) -> Unit) {
-    var abierto by remember { mutableStateOf(false) }
-    Box {
-        // AssistChip y no FilterChip(selected = false): TalkBack lo anunciaba como casilla sin marcar.
-        AssistChip(
-            onClick = { abierto = true },
-            label = { Text(orden.etiqueta) },
-            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, contentDescription = null, Modifier.size(18.dp)) },
-            shape = CircleShape,
-            modifier = Modifier.semantics {
-                contentDescription = "Ordenar: ${orden.etiqueta}"
-                role = Role.DropdownList
-            }
-        )
-        DropdownMenu(expanded = abierto, onDismissRequest = { abierto = false }) {
-            Orden.entries.forEach { o ->
-                DropdownMenuItem(
-                    text = { Text(o.etiqueta) },
-                    leadingIcon = { if (o == orden) Icon(Icons.Filled.Check, contentDescription = null) },
-                    onClick = {
-                        abierto = false
-                        if (o != orden) onOrdenChange(o)
-                    }
                 )
             }
         }
@@ -1501,7 +1463,7 @@ internal fun FilaCombustibles(
             )
         }
         Box {
-            // "Otros" abre un menú, no selecciona: se anuncia como desplegable (como SelectorOrden).
+            // "Otros" abre un menú, no selecciona: se anuncia como desplegable.
             ChipCombustible(
                 texto = if (seleccionado.principal) "Otros" else seleccionado.etiqueta,
                 seleccionado = !seleccionado.principal,
@@ -1613,7 +1575,6 @@ private fun SinResultados(
 internal fun GasolineraCard(
     item: ItemGasolinera,
     nivel: NivelPrecio,
-    mediaProvincial: MediaProvincial? = null,
     minutoActual: LocalDateTime = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
     litrosDeposito: Int = 0,
     onClick: () -> Unit,
@@ -1632,7 +1593,15 @@ internal fun GasolineraCard(
     val apertura = estadoAperturaActual?.let { textoAperturaCorto(it) } ?: if (g.abre24h) "24 h" else null
 
     val coste = costeDeposito(item.precio, litrosDeposito)
-    val ahorro = mediaProvincial?.let { ahorroVisible(item.precio, it.media, it.muestras) }
+    // Frente a la abierta más cercana (la referencia); null si no llega al umbral.
+    val ahorro = item.ahorro
+    val textoAhorro = when {
+        item.esReferencia -> "La más cercana"
+        ahorro == null -> null
+        ahorro > 0 -> "Ahorras ${formatearDecimal(ahorro, 2)} €"
+        ahorro < 0 -> "+${formatearDecimal(-ahorro, 2)} €"
+        else -> null
+    }
 
     val descripcion = buildList {
         add(nombre)
@@ -1641,12 +1610,18 @@ internal fun GasolineraCard(
         item.distanciaKm?.let { add("a ${distanciaHablada(it)}") }
         if (localidad.isNotBlank()) add(localidad)
         aperturaHablada?.let(::add)
-        ahorro?.let { add("${formatearDecimal(it, 2)} euros por litro más barata que la media provincial") }
+        if (item.cerrada) add("cerrada ahora")
+        when {
+            item.esReferencia -> add("es la más cercana")
+            ahorro == null -> Unit
+            ahorro > 0 -> add("ahorras ${formatearDecimal(ahorro, 2)} euros frente a la más cercana")
+            ahorro < 0 -> add("${formatearDecimal(-ahorro, 2)} euros más que la más cercana")
+        }
         coste?.let { add("llenar el depósito, ${formatearDecimal(it, 0)} euros") }
     }.joinToString(", ")
 
     val coloresPrecio = LocalColoresPrecio.current
-    val dotColor = when (estadoAperturaActual) {
+    val dotColor = if (item.cerrada) coloresPrecio.caro else when (estadoAperturaActual) {
         EstadoApertura.Abierta24h -> coloresPrecio.barato
         is EstadoApertura.Abierta -> {
             val minActual = minutoActual.hour * 60 + minutoActual.minute
@@ -1680,8 +1655,14 @@ internal fun GasolineraCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            LogoMarca(rotulo = g.rotulo, size = 36.dp, modifier = Modifier.elementoCompartido("logo-${g.id}", ambitoSheet))
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+            // Cerrada: se atenúa el contenido, no la píldora de precio (el precio se sigue leyendo).
+            val alfaContenido = if (item.cerrada) ALFA_CERRADA else 1f
+            LogoMarca(
+                rotulo = g.rotulo,
+                size = 36.dp,
+                modifier = Modifier.alpha(alfaContenido).elementoCompartido("logo-${g.id}", ambitoSheet)
+            )
+            Column(Modifier.weight(1f).alpha(alfaContenido), verticalArrangement = Arrangement.spacedBy(1.dp)) {
                 Text(nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
                     if (localidad.isNotBlank()) "$direccion · $localidad" else direccion,
@@ -1703,11 +1684,14 @@ internal fun GasolineraCard(
                         Text(apertura, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                     // Va al final; si no cabe se recorta el ahorro (con elipsis), nunca la apertura.
-                    if (ahorro != null) {
+                    if (textoAhorro != null) {
+                        if (item.distanciaKm != null || apertura != null) {
+                            Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                         Text(
-                            "−${formatearDecimal(ahorro, 2)} €",
+                            textoAhorro,
                             style = MaterialTheme.typography.labelMedium,
-                            color = coloresPrecio.barato,
+                            color = if (ahorro != null && ahorro > 0 && !item.esReferencia) coloresPrecio.barato else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
@@ -1729,3 +1713,6 @@ internal fun GasolineraCard(
         }
     }
 }
+
+/** Alfa del contenido de una tarjeta cerrada ahora. */
+private const val ALFA_CERRADA = 0.6f

@@ -53,7 +53,6 @@ fun ListaPaginada(
     claveReinicio: Any,
     precioBarato: Double?,
     precioCaro: Double?,
-    mediasProvinciales: Map<String, MediaProvincial> = emptyMap(),
     minutoActual: LocalDateTime = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
     litrosDeposito: Int,
     onGasolineraClick: (String) -> Unit,
@@ -93,7 +92,6 @@ fun ListaPaginada(
                     GasolineraCard(
                         item = item,
                         nivel = nivelPrecio(item.precio, precioBarato, precioCaro),
-                        mediaProvincial = mediasProvinciales[item.gasolinera.idProvincia],
                         minutoActual = minutoActual,
                         litrosDeposito = litrosDeposito,
                         onClick = { onGasolineraClick(item.gasolinera.id) },
