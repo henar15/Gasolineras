@@ -63,7 +63,7 @@ import com.example.gasolineras.core.domain.shouldReturnToProfile
 import com.example.gasolineras.core.platform.rememberAdsPrivacy
 import com.example.gasolineras.core.platform.rememberAlertsControl
 import com.example.gasolineras.core.platform.rememberLocationService
-import com.example.gasolineras.core.settings.AppSettings
+import com.example.gasolineras.core.domain.UserPreferences
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.GasolinerasTheme
 import com.example.gasolineras.core.theme.GlassSurface
@@ -215,7 +215,7 @@ private fun AppNavigation(
     navController: NavHostController,
     deps: AppDependencies,
     viewModel: ExploreViewModel,
-    settings: AppSettings,
+    settings: UserPreferences,
     activeProfile: VehicleProfile,
     settingsViewModel: SettingsViewModel,
     twoPanes: Boolean,
@@ -385,7 +385,7 @@ private fun AppNavigation(
 private fun TwoPanes(
     viewModel: ExploreViewModel,
     deps: AppDependencies,
-    settings: AppSettings,
+    settings: UserPreferences,
     settingsViewModel: SettingsViewModel,
     onOpenSettings: () -> Unit,
     onTool: (Tool) -> Unit,
@@ -448,7 +448,7 @@ private fun TwoPanes(
 private fun StationList(
     viewModel: ExploreViewModel,
     deps: AppDependencies,
-    settings: AppSettings,
+    settings: UserPreferences,
     settingsViewModel: SettingsViewModel,
     onStationClick: (String) -> Unit,
     onOpenSettings: () -> Unit,

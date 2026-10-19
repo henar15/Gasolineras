@@ -23,8 +23,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.core.settings.AppSettings
-import com.example.gasolineras.core.settings.ThemeMode
+import com.example.gasolineras.core.domain.UserPreferences
+import com.example.gasolineras.core.domain.ThemeMode
 import com.example.gasolineras.core.theme.components.rememberHaptics
 
 private val LABELS = mapOf(
@@ -35,7 +35,7 @@ private val LABELS = mapOf(
 
 @Composable
 fun SettingsSheet(
-    settings: AppSettings,
+    settings: UserPreferences,
     onThemeModeChange: (ThemeMode) -> Unit,
     onHighContrastChange: (Boolean) -> Unit,
     onClose: () -> Unit,

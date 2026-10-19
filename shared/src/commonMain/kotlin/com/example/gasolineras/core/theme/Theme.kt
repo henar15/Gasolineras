@@ -18,7 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.platform.ApplySystemBars
-import com.example.gasolineras.core.settings.ThemeMode
+import com.example.gasolineras.core.domain.ThemeMode
 import com.materialkolor.Contrast
 import com.materialkolor.DynamicMaterialExpressiveTheme
 import com.materialkolor.PaletteStyle

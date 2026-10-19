@@ -174,8 +174,6 @@ class ArchitectureTest {
             "catch:core/data/PersistentList.kt: runCatching",
             "catch:core/data/PersistentList.kt: runCatching",
             "catch:core/data/StationCache.kt: runCatching",
-            "catch:core/settings/SettingsRepository.kt: runCatching",
-            "catch:core/settings/SettingsRepository.kt: runCatching",
             "catch:features/garage/data/ProfilesRepositoryImpl.kt: runCatching",
             "catch:features/garage/data/ProfilesRepositoryImpl.kt: runCatching",
             "catch:features/garage/data/ProfilesRepositoryImpl.kt: runCatching",

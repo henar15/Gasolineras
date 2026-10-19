@@ -297,7 +297,5 @@
     <ID>ViewModelForwarding:App.kt:StationList(viewModel, deps, settings, settingsViewModel, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)</ID>
     <ID>ViewModelForwarding:App.kt:StationList(viewModel, deps, settings, settingsViewModel, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)</ID>
     <ID>ViewModelForwarding:App.kt:TwoPanes(viewModel, deps, settings, settingsViewModel, onOpenSettings, openTool, editProfile)</ID>
-    <ID>ViewModelInjection:App.kt:val settingsViewModel = viewModel { SettingsViewModel(SettingsRepository(settingsDir)) }</ID>
-    <ID>ViewModelInjection:App.kt:val viewModel = viewModel { ExploreViewModel(deps.repository, deps.routes::searchPlaces) }</ID>
   </CurrentIssues>
 </SmellBaseline>

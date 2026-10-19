@@ -143,8 +143,8 @@ import com.example.gasolineras.core.platform.MapPoint
 import com.example.gasolineras.core.platform.StationsMap
 import com.example.gasolineras.core.platform.rememberBrowser
 import com.example.gasolineras.core.platform.rememberLocationService
-import com.example.gasolineras.core.settings.AppSettings
-import com.example.gasolineras.core.settings.ThemeMode
+import com.example.gasolineras.core.domain.UserPreferences
+import com.example.gasolineras.core.domain.ThemeMode
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.LocalHighContrast
 import com.example.gasolineras.core.theme.LocalPriceColors
@@ -214,7 +214,7 @@ private val SUMMARY_HEIGHT = 72.dp
 @Composable
 fun ExploreScreen(
     viewModel: ExploreViewModel,
-    settings: AppSettings,
+    settings: UserPreferences,
     history: HistoryRepository? = null,
     favorites: FavoritesRepository? = null,
     onThemeModeChange: (ThemeMode) -> Unit,

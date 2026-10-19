@@ -78,6 +78,9 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             implementation(libs.ktor.client.core)
             implementation(libs.koin.core)
+            implementation(libs.datastore.core)
+            implementation(libs.datastore.preferences.core)
+            implementation(libs.kermit)
             implementation(libs.koin.compose.viewmodel)
         }
         commonTest.dependencies {
