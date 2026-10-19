@@ -12,6 +12,7 @@ import platform.CoreLocation.kCLAuthorizationStatusNotDetermined
 import platform.CoreLocation.kCLAuthorizationStatusRestricted
 import platform.CoreLocation.kCLLocationAccuracyHundredMeters
 import platform.Foundation.NSError
+import platform.Foundation.timeIntervalSinceNow
 import platform.darwin.NSObject
 
 /** Edad maxima de la ultima posicion conocida para usarla como primera respuesta. */
@@ -22,13 +23,39 @@ actual fun rememberUbicacionService(): UbicacionService = remember { IosUbicacio
 
 // Requiere la clave NSLocationWhenInUseUsageDescription en el Info.plist de la app iOS.
 @OptIn(ExperimentalForeignApi::class)
-private class IosUbicacionService : NSObject(), CLLocationManagerDelegateProtocol, UbicacionService {
+private class IosUbicacionService : UbicacionService {
 
     private val manager = CLLocationManager()
     private var callback: ((UbicacionResultado) -> Unit)? = null
 
+    // Kotlin/Native no permite mezclar un supertipo Objective-C (NSObject) con una interfaz Kotlin: el delegado
+    // es un objeto aparte. CLLocationManager lo guarda con referencia debil, asi que este campo lo mantiene vivo.
+    private val delegado = object : NSObject(), CLLocationManagerDelegateProtocol {
+
+        override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
+            if (callback != null && manager.authorizationStatus != kCLAuthorizationStatusNotDetermined) {
+                procesarEstado()
+            }
+        }
+
+        override fun locationManager(manager: CLLocationManager, didUpdateLocations: List<*>) {
+            val ubicacion = didUpdateLocations.lastOrNull() as? CLLocation
+            if (ubicacion == null) {
+                entregar(UbicacionResultado.NoDisponible)
+                return
+            }
+            ubicacion.coordinate.useContents {
+                entregar(UbicacionResultado.Ok(latitude, longitude))
+            }
+        }
+
+        override fun locationManager(manager: CLLocationManager, didFailWithError: NSError) {
+            entregar(UbicacionResultado.NoDisponible)
+        }
+    }
+
     init {
-        manager.delegate = this
+        manager.delegate = delegado
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
     }
 
@@ -56,26 +83,5 @@ private class IosUbicacionService : NSObject(), CLLocationManagerDelegateProtoco
         val cb = callback
         callback = null
         cb?.invoke(resultado)
-    }
-
-    override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
-        if (callback != null && manager.authorizationStatus != kCLAuthorizationStatusNotDetermined) {
-            procesarEstado()
-        }
-    }
-
-    override fun locationManager(manager: CLLocationManager, didUpdateLocations: List<*>) {
-        val ubicacion = didUpdateLocations.lastOrNull() as? CLLocation
-        if (ubicacion == null) {
-            entregar(UbicacionResultado.NoDisponible)
-            return
-        }
-        ubicacion.coordinate.useContents {
-            entregar(UbicacionResultado.Ok(latitude, longitude))
-        }
-    }
-
-    override fun locationManager(manager: CLLocationManager, didFailWithError: NSError) {
-        entregar(UbicacionResultado.NoDisponible)
     }
 }

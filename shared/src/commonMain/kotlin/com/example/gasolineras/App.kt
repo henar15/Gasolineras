@@ -50,6 +50,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import androidx.savedstate.read
 import com.example.gasolineras.data.local.Ajustes
 import com.example.gasolineras.data.local.AjustesRepositorio
 import com.example.gasolineras.data.local.CacheEstaciones
@@ -286,7 +287,7 @@ private fun Navegacion(
                         DetalleScreen(
                             viewModel = viewModel,
                             historico = deps.historico,
-                            gasolineraId = entrada.arguments?.getString("id").orEmpty(),
+                            gasolineraId = entrada.arguments?.read { getStringOrNull("id") }.orEmpty(),
                             favoritas = deps.favoritas,
                             onBack = volver,
                             onGasolineraClick = abrirFicha
@@ -294,7 +295,7 @@ private fun Navegacion(
                     }
                 }
                 composable(RUTA_RUTA_PARAMETRIZADA) { entrada ->
-                    val inicial = Combustible.entries.firstOrNull { it.name == entrada.arguments?.getString("combustible") }
+                    val inicial = Combustible.entries.firstOrNull { it.name == entrada.arguments?.read { getStringOrNull("combustible") } }
                         ?: state.filtros.combustible
                     val rutaViewModel = viewModel { RutaViewModel(deps.repository, deps.rutas, inicial) }
                     RutaScreen(
@@ -341,8 +342,8 @@ private fun Navegacion(
                     RUTA_PERFIL,
                     arguments = listOf(navArgument("bifuel") { type = NavType.BoolType; defaultValue = false })
                 ) { entrada ->
-                    val id = entrada.arguments?.getString("id").orEmpty()
-                    val activarBifuel = entrada.arguments?.getBoolean("bifuel") ?: false
+                    val id = entrada.arguments?.read { getStringOrNull("id") }.orEmpty()
+                    val activarBifuel = entrada.arguments?.read { getBooleanOrNull("bifuel") } ?: false
                     val perfiles by deps.perfiles.perfiles.collectAsStateWithLifecycle()
                     // Se fija al entrar: al borrarlo, la pantalla sigue pintando el suyo mientras sale.
                     val perfil = remember(id) { deps.perfiles.perfiles.value.lista.firstOrNull { it.id == id } }
