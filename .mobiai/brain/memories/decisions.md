@@ -378,3 +378,17 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion A), alineada con IoTInventoryApp, con investigacion posterior de practica actual y guia oficial para validarla. Cada ViewModel expone un uiState: StateFlow y una unica fun onEvent(event: XEvent) con interfaz sellada por pantalla; sin mutadores publicos; eventos puntuales como estado consumible, nunca Channel/SharedFlow; sin trabajo asincrono en init. Pantalla = XScreen (con ViewModel) + XScreenContent sin estado (state hoisting). Sustituye a D6 (MVI ligero solo en Explorar y Ruta). La logica de negocio sigue saliendo de los ViewModels a clases/casos de uso puros.
+
+## D15 validada: onEvent es minoria pero escala; guardas de uso
+
+- id: d15-validada-onevent-es-minoria-pero-escala-guardas-de-uso-20261019-115227
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: presentation
+- date: 2026-10-19
+
+2026-10-19. Muestreo de ViewModels en 11 repos (detalle en docs/refactor/04-investigacion-eventos-viewmodel.md): 9 de 11 usan una funcion publica por accion (incluidas las muestras oficiales de Google y JetBrains, con VMs pequenos: mediana 2-4 funs, max 6-10); Bitwarden usa handleAction en 30 de 30 VMs; en proyectos con funciones por accion los VMs crecen sin freno (Pocket Casts 21, Wikipedia 15, DuckDuckGo BrowserTabViewModel 181). La guia oficial no recomienda ni prohibe un manejador unico y no dice nada de VMs grandes. D15=A se mantiene con guardas: when sin logica (~3 lineas por rama) delegando a funciones privadas o clases, eventos nombrados por lo que ocurre en la UI, ArchitectureTest que impide funciones publicas en ViewModels salvo onEvent, onEvent como referencia estable, sin trabajo asincrono en init.
+
+### Files
+- docs/refactor/04-investigacion-eventos-viewmodel.md
