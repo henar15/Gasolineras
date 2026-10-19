@@ -1,7 +1,7 @@
 [versions]
-agp = "9.1.1"
+agp = "9.4.1"
 kotlin = "2.4.21"
-compose-multiplatform = "1.12.1"
+compose-multiplatform = "1.12.2"
 # material3 va desacoplado de CMP; la alpha trae los componentes Expressive.
 compose-material3 = "1.12.0-alpha03"
 compose-material-icons = "1.7.3"
@@ -14,7 +14,7 @@ kotlinx-io = "0.9.1"
 kotlinx-datetime = "0.7.1"
 glance = "1.2.0"
 ktor = "3.6.0"
-play-services-location = "21.3.0"
+play-services-location = "21.4.0"
 osmdroid = "6.1.20"
 materialkolor = "5.0.1"
 haze = "2.0.1"
