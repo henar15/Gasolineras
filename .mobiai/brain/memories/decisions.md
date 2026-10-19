@@ -105,3 +105,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19: monolith-cottontail ya esta mergeada en origin/master (PR #2, bfe0015). El refactor vive en refactor/arquitectura-kmp (worktree refactor-arquitectura), basada en origin/master. No se trabaja en monolith-cottontail. Decision del usuario. Sin push ni PR hasta que lo pida.
+
+## D2: modulos Gradle = :androidApp + :composeApp con paquetes por feature y test de arquitectura
+
+- id: d2-modulos-gradle-androidapp-composeapp-con-paquetes-por-fea-20261019-103728
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: architecture
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion A del grill-me). :androidApp (com.android.application, entrada Android, manifest, widget, worker) + :composeApp (com.android.kotlin.multiplatform.library; commonMain/androidMain/iosMain) con vertical slices como paquetes, no como modulos Gradle. Los limites de capa (domain no depende de ui/data/platform; data no depende de ui) se hacen cumplir con un test de arquitectura (p. ej. Konsist). Descartados: :shared extra (B) y un modulo por feature (C); reevaluar si el proyecto crece mucho. Pendiente de la AGP 9 migration: namespace distinto entre app y libreria, androidRuntimeClasspath en vez de debugImplementation.
