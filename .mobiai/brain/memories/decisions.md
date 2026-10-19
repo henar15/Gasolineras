@@ -116,3 +116,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion A del grill-me). :androidApp (com.android.application, entrada Android, manifest, widget, worker) + :composeApp (com.android.kotlin.multiplatform.library; commonMain/androidMain/iosMain) con vertical slices como paquetes, no como modulos Gradle. Los limites de capa (domain no depende de ui/data/platform; data no depende de ui) se hacen cumplir con un test de arquitectura (p. ej. Konsist). Descartados: :shared extra (B) y un modulo por feature (C); reevaluar si el proyecto crece mucho. Pendiente de la AGP 9 migration: namespace distinto entre app y libreria, androidRuntimeClasspath en vez de debugImplementation.
+
+## D3: DI con Koin 4.2.x, un modulo por funcionalidad y test de verificacion del grafo
+
+- id: d3-di-con-koin-4-2-x-un-modulo-por-funcionalidad-y-test-de-v-20261019-103956
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: dependency_injection
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion B del grill-me; primero marco A y luego aclaro que queria Koin). Koin en commonMain, un modulo Koin por vertical slice, y un test que verifica el grafo (cubre lo que no se puede ejecutar en iOS desde Windows). Motivo del riesgo: Koin resuelve en tiempo de ejecucion, una dependencia que falte rompe el arranque. Descartados: DI manual (A) y Metro (C, plugin de compilador sin verificar con Kotlin 2.4.21). Pendiente: comprobar si el plugin de compilador de Koin valida el grafo al compilar y como se integra con CMP/ViewModel.
