@@ -194,3 +194,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion C del grill-me). MVVM con StateFlow<UiState> por defecto (Ajustes, Favoritas, GLP, Repostajes...). MVI ligero (Action sealed + onAction unico) solo si hay >~8 acciones o estado derivado de >=3 fuentes: hoy Explorar y Ruta. La logica sale de los ViewModels a clases normales y testeables: construirUiState -> caso de uso puro de dominio (filtrar, ordenar, coste real, ahorro); sugerencias y lugares del buscador, sincronizacion de perfil y estado de ubicacion -> clases propias; el ViewModel solo coordina. State hoisting: cada pantalla = contenedor con estado (obtiene el ViewModel) + contenido sin estado (solo datos y callbacks). Eventos puntuales como estado consumible, no como canal. El criterio de eleccion MVVM/MVI va en AGENTS.md.
+
+## Requisito: componentizar la UI (sin monolitos, componentes reutilizables)
+
+- id: requisito-componentizar-la-ui-sin-monolitos-componentes-reut-20261019-104532
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: ui_components
+- date: 2026-10-19
+
+2026-10-19, indicacion del usuario durante el grill-me. Medido: GasolinerasScreen 1719 lineas con 17 composables en un fichero y firma de ~20 parametros (recibe ViewModel y repositorios Favoritas/Historico); ContenidoDetalleGasolinera 729, RutaScreen 643, MiCocheScreen 498, FavoritasScreen 461, EditorPerfilScreen 432, GlpScreen 429. Ya hay ui/componentes (BotonesConectados, BottomSheet3Anclajes, ChipCombustible, LogoMarca, MenuFabExpressive, Pantalla, Precio...), usados por 2-7 ficheros. Regla propuesta (por cerrar en el grill-me, D8): contenedor con estado + contenido sin estado por pantalla; un componente que usan >=2 funcionalidades sube a un design system compartido, el resto vive en su feature; limite orientativo de tamano por fichero/composable; previews. Los componentes no reciben ViewModels ni repositorios.
