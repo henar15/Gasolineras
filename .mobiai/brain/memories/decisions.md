@@ -1,0 +1,96 @@
+# Decisions
+
+<!--
+Architecture decisions specific to this project.
+Append entries with: mobiai brain save decision (coming in Phase 2).
+Each entry should record: title, status (active|deprecated), platform,
+area, date, decision, reason, files.
+-->
+
+## Un unico modulo composeApp con KMP + com.android.application (AGP 9 en modo legado)
+
+- id: un-unico-modulo-composeapp-con-kmp-com-android-application-a-20261019-102552
+- type: architecture_decision
+- status: temporary
+- platform: kmp
+- area: build
+- date: 2026-10-19
+- review_after: 2026-12-31
+
+Estado al 2026-10-19: un solo modulo :composeApp mezcla commonMain/androidMain/iosMain y la app Android. Funciona con android.builtInKotlin=false y android.newDsl=false. AGP 9 hace incompatible el plugin KMP con com.android.application/library en el mismo modulo; la guia oficial exige extraer :androidApp y usar com.android.kotlin.multiplatform.library en el modulo compartido. Temporal: se resuelve en el refactor de arquitectura (rama refactor/arquitectura-kmp).
+
+### Files
+- composeApp/build.gradle.kts
+- gradle.properties
+
+## MVVM + StateFlow, ViewModels construidos a mano con viewModel{} y DI manual
+
+- id: mvvm-stateflow-viewmodels-construidos-a-mano-con-viewmodel-y-20261019-102553
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: architecture
+- date: 2026-10-19
+
+Estado al 2026-10-19: ViewModels (GasolinerasViewModel, RutaViewModel, GlpViewModel, FavoritasViewModel, AjustesViewModel) exponen StateFlow. App.kt crea una clase privada Dependencias (HttpClient, repositorios) con remember{} y la pasa por parametros a las pantallas. Un GasolinerasViewModel compartido entre lista y detalle. Sin framework de DI. Problema: App.kt (507 lineas) es raiz de composicion, navegacion y logica; varias pantallas reciben repositorios directamente (FavoritasRepositorio, HistoricoRepository).
+
+### Files
+- composeApp/src/commonMain/kotlin/com/example/gasolineras/App.kt
+
+## Persistencia en ficheros con kotlinx-io (JSON, clave=valor, ProtoBuf); sin base de datos
+
+- id: persistencia-en-ficheros-con-kotlinx-io-json-clave-valor-pro-20261019-102553
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: persistence
+- date: 2026-10-19
+
+Estado al 2026-10-19: perfiles.json (escritura atomica via expect/actual moverReemplazando), favoritas.json y repostajes.json (ListaPersistente), ajustes.txt (clave=valor), cache de precios en ProtoBuf con TTL 30 min. Dos carpetas: cacheDir (descartable) y ajustesDir (usuario). Lectura sincrona en el arranque. SystemFileSystem de kotlinx-io no existe en wasmJs: para web hace falta abstraer la persistencia detras de interfaces.
+
+### Files
+- composeApp/src/commonMain/kotlin/com/example/gasolineras/data/local
+
+## Red con Ktor 3 (OkHttp/Darwin); respuestas parseadas como String en el repositorio
+
+- id: red-con-ktor-3-okhttp-darwin-respuestas-parseadas-como-strin-20261019-102553
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: networking
+- date: 2026-10-19
+
+Estado al 2026-10-19: GasolineraApi devuelve bodyAsText() y el repositorio parsea con kotlinx-serialization. APIs: Minetur (precios, ~12 MB sin gzip), Photon (lugares) y OSRM (rutas), estas dos publicas sin clave. HttpClient con expectSuccess=true y timeouts de 90 s. No hay tipo de error de dominio: se usa runCatching/Result y e.message llega a la UI.
+
+### Files
+- composeApp/src/commonMain/kotlin/com/example/gasolineras/data/remote
+
+## Navigation Compose 2.x con rutas string; plataforma via expect/actual composables
+
+- id: navigation-compose-2-x-con-rutas-string-plataforma-via-expec-20261019-102553
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: navigation
+- date: 2026-10-19
+
+Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2 con constantes de ruta string. Lo especifico de plataforma (ubicacion, mapas, anuncios, alertas, atras, compartir) son expect fun @Composable rememberX(). Android: osmdroid, AdMob/UMP, WorkManager, Glance (widget); iOS: CoreLocation y MapKit sin verificar en Mac. CMP 1.12.x trae Navigation 2.10 y Navigation3 1.2 (rc).
+
+### Files
+- composeApp/src/commonMain/kotlin/com/example/gasolineras/App.kt
+- composeApp/src/commonMain/kotlin/com/example/gasolineras/platform/Plataforma.kt
+
+## Violaciones de capas detectadas en el analisis de arquitectura
+
+- id: violaciones-de-capas-detectadas-en-el-analisis-de-arquitectu-20261019-102553
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: architecture
+- date: 2026-10-19
+
+2026-10-19: (1) domain/model/Perfil.kt importa ui.list.Filtros, Orden y RADIO_POR_DEFECTO_KM; (2) data/local/PerfilesRepositorio importa ui.list.Orden y platform.moverReemplazando; (3) 15 ficheros de ui importan data directamente; (4) GasolinerasViewModel (597 lineas) mezcla filtrado, ordenacion, descarga, perfiles y ubicacion; construirUiState es logica de dominio dentro de ui; (5) GasolinerasScreen.kt 1719 lineas; (6) el worker de alertas Android construye su propio HttpClient y repositorio fuera de App; (7) errores: 25 runCatching/catch ad hoc y mensajes de excepcion mostrados al usuario. Base de tests: 117 tests commonTest en verde, sin tests de ViewModel ni UI.
+
+### Files
+- composeApp/src/commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt
+- composeApp/src/commonMain/kotlin/com/example/gasolineras/data/local/PerfilesRepositorio.kt

@@ -15,3 +15,6 @@ admob.properties
 # APKs para compartir
 dist/
 gradle-daemon-jvm.properties
+
+# MobiAI Graph: indice regenerable (mobiai graph init), no se versiona
+.mobiai/graph/
