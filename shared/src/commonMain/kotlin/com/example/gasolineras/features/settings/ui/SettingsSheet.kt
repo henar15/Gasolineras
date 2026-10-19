@@ -39,7 +39,7 @@ fun SettingsSheet(
     onThemeModeChange: (ThemeMode) -> Unit,
     onHighContrastChange: (Boolean) -> Unit,
     onClose: () -> Unit,
-    /** null si el formulario de consentimiento no exige ofrecer esta opcion (o no hay anuncios). */
+    /** null if the consent form does not require offering this option (or there are no ads). */
     onAdsPrivacy: (() -> Unit)? = null
 ) {
     val haptics = rememberHaptics()
@@ -106,7 +106,7 @@ fun SettingsSheet(
     }
 }
 
-/** Atribución de los logos de marca (los de Commons con CC BY-SA 4.0 la exigen). */
+/** Attribution of the brand logos (the Commons ones with CC BY-SA 4.0 require it). */
 @Composable
 private fun CreditsSection() {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -122,7 +122,7 @@ private fun CreditsSection() {
     }
 }
 
-/** Toda la fila es pulsable (objetivo tactil grande) y TalkBack la anuncia como un interruptor. */
+/** The whole row is tappable (large touch target) and TalkBack announces it as a switch. */
 @Composable
 internal fun SwitchRow(title: String, description: String, active: Boolean, onChange: (Boolean) -> Unit) {
     Row(

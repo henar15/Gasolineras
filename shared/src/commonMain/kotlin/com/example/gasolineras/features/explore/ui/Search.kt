@@ -4,7 +4,7 @@ import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.network.Place
 import com.example.gasolineras.core.utils.withoutAccents
 
-/** Lo que se ofrece mientras se escribe en el buscador. */
+/** What is offered while typing in the search field. */
 data class Suggestions(
     val brands: List<String> = emptyList(),
     val stations: List<StationItem> = emptyList(),
@@ -15,14 +15,14 @@ data class Suggestions(
 }
 
 internal const val MIN_SUGGESTION_CHARS = 2
-/** Photon con dos letras devuelve ruido: se espera a la tercera. */
+/** Photon with two letters returns noise: it waits for the third. */
 internal const val MIN_PLACE_CHARS = 3
 
-/** Marcas por prefijo y gasolineras por rótulo, dirección o localidad (sin tildes ni mayúsculas). */
+/** Brands by prefix and stations by label, address or locality (no accents or uppercase). */
 internal fun localSuggestions(text: String, items: List<StationItem>, brands: List<String>): Suggestions {
     val q = withoutAccents(text.trim())
     if (q.length < MIN_SUGGESTION_CHARS) return Suggestions()
-    // "Otras" no es una marca que alguien busque por nombre.
+    // "Otras" is not a brand anyone searches for by name.
     val m = brands.filter { it != BRAND_OTHERS && withoutAccents(it).startsWith(q) }.take(2)
     val g = items.asSequence()
         .filter {

@@ -85,11 +85,11 @@ import kotlin.time.Clock
 data class FavoritesUiState(
     val loading: Boolean = false,
     val error: Boolean = false,
-    /** Ficha actual de cada favorita (precios de hoy), por id. */
+    /** Current detail of each favorite (today's prices), by id. */
     val stations: Map<String, Station> = emptyMap()
 )
 
-/** Descarga solo las provincias de las favoritas para mostrar su precio de hoy. */
+/** Downloads only the provinces of the favorites to show their price today. */
 class FavoritesViewModel(
     private val repository: StationRepository,
     private val favorites: FavoritesRepository
@@ -98,7 +98,7 @@ class FavoritesViewModel(
     val state: StateFlow<FavoritesUiState> = _state.asStateFlow()
 
     fun load() {
-        // El trabajo en segundo plano ha podido marcar avisos: se relee el fichero.
+        // The background job may have marked notices: the file is re-read.
         favorites.reload()
         val provinces = favorites.items.value.map { it.provinceId }.toSet()
         if (provinces.isEmpty()) return
@@ -134,7 +134,7 @@ fun FavoritesScreen(
     var editing by remember { mutableStateOf<Favorite?>(null) }
 
     LaunchedEffect(Unit) { viewModel.load() }
-    // La comprobacion en segundo plano solo existe mientras haya alguna favorita con umbral.
+    // The background check only exists while there is some favorite with a threshold.
     LaunchedEffect(items) { alerts.scheduleWork(items.any { it.threshold != null }) }
 
     ToolScreen(title = "Favoritas y alertas", onBack = onBack) { padding ->
@@ -205,7 +205,7 @@ fun FavoritesScreen(
     }
 }
 
-/** Estado vacío: qué es esto y cómo empezar (las favoritas se marcan en la ficha). */
+/** Empty state: what this is and how to start (favorites are marked in the detail). */
 @Composable
 private fun NoFavorites(onExplore: () -> Unit, modifier: Modifier = Modifier) {
     Column(
@@ -395,7 +395,7 @@ private fun AlertsDialog(
     val haptics = rememberHaptics()
     var fuel by remember { mutableStateOf(f.fuel) }
     val actual = station?.prices?.get(fuel)
-    // Por defecto, 2 centimos por debajo del precio de hoy.
+    // By default, 2 cents below today's price.
     var text by remember(fuel) {
         mutableStateOf(
             f.threshold?.takeIf { fuel == f.fuel }?.let { formatDecimal(it, 3) }

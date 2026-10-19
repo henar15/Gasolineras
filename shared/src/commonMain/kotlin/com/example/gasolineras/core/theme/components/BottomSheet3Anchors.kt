@@ -52,7 +52,7 @@ enum class SheetAnchor {
     PEEK
 }
 
-/** Calcula los valores de coordenada Y (offset en px desde el borde superior) para cada anclaje. */
+/** Computes the Y coordinate values (offset in px from the top edge) for each anchor. */
 @OptIn(ExperimentalFoundationApi::class)
 fun computeSheetAnchors(
     totalHeight: Float,
@@ -70,8 +70,8 @@ fun computeSheetAnchors(
 }
 
 /**
- * El sheet mide (altoTotal - yExpanded) y se coloca pegado abajo; el offset de los anclajes se mide
- * desde arriba de la pantalla, así que el desplazamiento visual es la diferencia.
+ * The sheet measures (totalHeight - yExpanded) and sits flush at the bottom; the anchor offset is measured from the
+ * top of the screen, so the visual offset is the difference.
  */
 internal fun visualOffset(anchorOffset: Float, yExpanded: Float): Int =
     (anchorOffset - yExpanded).roundToInt().coerceAtLeast(0)
@@ -112,11 +112,11 @@ fun BottomSheet3Anclajes(
 
     val sheetAnchors = remember(totalPx, peekPx, topBarPx) { computeSheetAnchors(totalPx, peekPx, topBarPx) }
     val yExpanded = sheetAnchors.positionOf(SheetAnchor.EXPANDED)
-    // Conservar el destino: por defecto se toma el ancla más cercana y una animación a PEEK en curso
-    // (al tocar un pin) se redirigiría a HALF cuando el peek cambia de alto.
+    // Keep the destination: by default the nearest anchor is taken and an ongoing animation to PEEK (when tapping a
+    // pin) would be redirected to HALF when the peek changes height.
     LaunchedEffect(sheetAnchors) { state.updateAnchors(sheetAnchors, state.targetValue) }
 
-    // Arrastre del sheet por sus dos vías: el propio sheet (asa, cabecera) y la lista anidada.
+    // Sheet drag through its two paths: the sheet itself (handle, header) and the nested list.
     val dragInteraction = remember { MutableInteractionSource() }
     val directDrag by dragInteraction.collectIsDraggedAsState()
     var nestedDrag by remember { mutableStateOf(false) }
@@ -151,7 +151,7 @@ fun BottomSheet3Anclajes(
             }
 
             override suspend fun onPreFling(available: Velocity): Velocity {
-                // El dedo se ha levantado: el asa vuelve aunque el fling se cancele.
+                // The finger has been lifted: the handle goes back even if the fling is cancelled.
                 nestedDrag = false
                 val toFling = available.y
                 val yExpanded = if (state.anchors.size > 0) state.anchors.positionOf(SheetAnchor.EXPANDED) else 0f
@@ -182,7 +182,7 @@ fun BottomSheet3Anclajes(
         shadowElevation = 8.dp,
         modifier = modifier
             .fillMaxWidth()
-            // Antes medía altoTotal: en EXPANDED los últimos yExpanded px quedaban fuera de pantalla.
+            // It used to measure totalHeight: in EXPANDED the last yExpanded px were left off screen.
             .height(with(density) { (totalPx - yExpanded).toDp() })
             .offset {
                 val y = if (state.anchors.size > 0) state.requireOffset() else sheetAnchors.positionOf(state.currentValue)
@@ -192,9 +192,9 @@ fun BottomSheet3Anclajes(
             .nestedScroll(nestedScrollConnection)
     ) {
         Column(Modifier.fillMaxWidth()) {
-            // Asa M3 expresiva: mientras se arrastra crece y se oscurece; al soltar vuelve.
-            // Ancho y alto con spring fast spatial (expressive), color con effects. El hueco es fijo
-            // (24 dp, como ALTO_ASA): el asa crece dentro sin mover el contenido.
+            // Expressive M3 handle: it grows and darkens while dragged; it goes back on release. Width and height
+            // with fast spatial spring (expressive), color with effects. The gap is fixed (24 dp, like
+            // HANDLE_HEIGHT): the handle grows inside without moving the content.
             val expressive = remember { MotionScheme.expressive() }
             val handleWidth by animateDpAsState(if (dragging) 48.dp else 36.dp, expressive.fastSpatialSpec())
             val handleHeight by animateDpAsState(if (dragging) 5.dp else 4.dp, expressive.fastSpatialSpec())

@@ -27,9 +27,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Characterizes what GasolinerasViewModel does today (Phase 4 safety net): the tests freeze current behavior so the
- * later split of the ViewModel cannot change it unnoticed. Every station is open 24 h and the clock is fixed, so
- * nothing depends on the time of day.
+ * Characterizes what ExploreViewModel does today (Phase 4 safety net): the tests freeze current behavior so the later
+ * split of the ViewModel cannot change it unnoticed. Every station is open 24 h and the clock is fixed, so nothing
+ * depends on the time of day.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 class ExploreViewModelCharacterizationTest {

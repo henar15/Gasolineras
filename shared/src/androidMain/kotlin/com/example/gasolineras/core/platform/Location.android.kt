@@ -59,17 +59,17 @@ private fun hasPermission(context: Context): Boolean =
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
         PackageManager.PERMISSION_GRANTED
 
-/** Edad maxima de la ultima posicion conocida para usarla como primera respuesta. */
+/** Maximum age of the last known position to use it as the first answer. */
 private const val MAX_AGE_MS = 10 * 60 * 1000L
 
 /**
- * Dos pasos para no hacer esperar al usuario: la ultima posicion conocida (instantanea) si es
- * reciente, y despues una lectura fresca. El ViewModel ignora la segunda si apenas se ha movido.
+ * Two steps so the user does not have to wait: the last known position (instant) if it is recent, and then a fresh
+ * reading. The ViewModel ignores the second one if the user has barely moved.
  */
 @SuppressLint("MissingPermission")
 private fun getLocation(context: Context, onResult: (LocationResult) -> Unit) {
     val httpClient = LocationServices.getFusedLocationProviderClient(context)
-    var freshDelivered = false // ambos listeners corren en el hilo principal
+    var freshDelivered = false // both listeners run on the main thread
     httpClient.lastLocation.addOnSuccessListener { latest ->
         if (!freshDelivered && latest != null && System.currentTimeMillis() - latest.time < MAX_AGE_MS) {
             onResult(LocationResult.Ok(latest.latitude, latest.longitude))

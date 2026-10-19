@@ -10,11 +10,11 @@ private val KNOWN_BRANDS = setOf(
 
 private val SEPARATOR = Regex("[^A-Z0-9]+")
 
-/** Normaliza el rotulo libre del Ministerio a una marca conocida, o "OTRAS". */
+/** Normalizes the free-form Ministry label to a known brand, or "OTRAS". */
 fun brandOf(brandLabel: String): String =
     brandLabel.uppercase().split(SEPARATOR).firstOrNull { it in KNOWN_BRANDS } ?: BRAND_OTHERS
 
-/** Devuelve un monograma de dos letras representativo de la marca para el avatar. */
+/** Returns a representative two-letter monogram of the brand for the avatar. */
 fun brandMonogram(brandLabel: String): String {
     val clean = brandLabel.trim().uppercase()
     return when {

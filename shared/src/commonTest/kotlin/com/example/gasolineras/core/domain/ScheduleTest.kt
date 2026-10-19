@@ -8,7 +8,7 @@ import kotlin.test.assertNull
 
 class ScheduleTest {
 
-    // 2026-10-13 es martes.
+    // 2026-10-13 is a Tuesday.
     private fun tuesday(h: Int, m: Int = 0) = LocalDateTime(2026, 10, 13, h, m)
     private fun saturday(h: Int, m: Int = 0) = LocalDateTime(2026, 10, 17, h, m)
 
@@ -21,7 +21,7 @@ class ScheduleTest {
     fun `given a simple schedule when checking then it is open and closed at the right times`() {
         assertEquals(OpeningStatus.Open(22 * 60), openingStatus("L-D: 06:00-22:00", tuesday(12)))
         assertEquals(OpeningStatus.Closed(null, 6 * 60), openingStatus("L-D: 06:00-22:00", tuesday(5)))
-        // Pasadas las 22:00 abre al dia siguiente.
+        // After 22:00 it opens the next day.
         assertEquals(
             OpeningStatus.Closed(DayOfWeek.WEDNESDAY, 6 * 60),
             openingStatus("L-D: 06:00-22:00", tuesday(23))
@@ -33,7 +33,7 @@ class ScheduleTest {
         val h = "L-V: 7:00-14:00 y 16:00-20:00; S: 09:00-14:00"
         assertEquals(OpeningStatus.Closed(null, 16 * 60), openingStatus(h, tuesday(15)))
         assertEquals(OpeningStatus.Open(14 * 60), openingStatus(h, saturday(10)))
-        // Sabado por la tarde: el domingo cierra, abre el lunes.
+        // Saturday afternoon: it closes on Sunday, opens on Monday.
         assertEquals(OpeningStatus.Closed(DayOfWeek.MONDAY, 7 * 60), openingStatus(h, saturday(18)))
     }
 

@@ -50,7 +50,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
 import kotlin.time.Clock
 
-/** Por debajo de esto (0,3 cent/L) el dia de la semana no importa. */
+/** Below this (0.3 cent/L) the day of the week does not matter. */
 private const val RELEVANT_DIFFERENCE = 0.003
 
 private val NAMES = mapOf(
@@ -64,7 +64,7 @@ private val INITIALS = mapOf(
 )
 
 private sealed interface BestDayState {
-    /** Aún no se ha visto la sección: se pinta el skeleton, pero no se pide nada. */
+    /** The section has not been seen yet: the skeleton is painted, but nothing is requested. */
     data object Initial : BestDayState
     data object Loading : BestDayState
     data object Error : BestDayState
@@ -72,16 +72,16 @@ private sealed interface BestDayState {
 }
 
 /**
- * Se calcula solo cuando la sección entra en pantalla: son 28 peticiones pequeñas (una por día) y
- * la ficha es un Column con scroll, así que componerla no basta para saber que se va a ver.
- * Compara cada día con la media de su propia semana, para que una subida general no lo enturbie.
+ * Computed only when the section enters the screen: it is 28 small requests (one per day) and the detail is a
+ * scrolling Column, so composing it is not enough to know it will be seen. Compares each day with the average of its
+ * own week, so a general rise does not blur it.
  */
 @Composable
 internal fun BestDay(station: Station, fuel: FuelType, history: HistoryRepository) {
     var state by remember(station.id, fuel) { mutableStateOf<BestDayState>(BestDayState.Initial) }
     var retries by remember(station.id, fuel) { mutableIntStateOf(0) }
-    // De ida: una vez vista, cambiar de combustible recalcula aunque la sección no se mueva (si se
-    // reiniciara, onGloballyPositioned podría no volver a llamarse y el skeleton se quedaría).
+    // One-way: once seen, changing the fuel recomputes even if the section does not move (if it were reset,
+    // onGloballyPositioned might not be called again and the skeleton would stay).
     var view by remember(station.id) { mutableStateOf(false) }
     LaunchedEffect(station.id, fuel, retries, view) {
         if (!view) return@LaunchedEffect
@@ -97,7 +97,7 @@ internal fun BestDay(station: Station, fuel: FuelType, history: HistoryRepositor
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.large,
-        // boundsInWindow recorta con los padres: fuera del scroll visible el alto es 0.
+        // boundsInWindow clips with the parents: outside the visible scroll the height is 0.
         modifier = Modifier.onGloballyPositioned { if (!view && it.boundsInWindow().height > 0f) view = true }
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -109,7 +109,7 @@ internal fun BestDay(station: Station, fuel: FuelType, history: HistoryRepositor
             )
             AnimatedContent(
                 targetState = state,
-                // Inicial y Cargando son el mismo skeleton: pasar de uno a otro no cruza nada.
+                // Initial and Loading are the same skeleton: going from one to the other crosses nothing.
                 contentKey = { if (it is BestDayState.Initial) BestDayState.Loading else it },
                 transitionSpec = {
                     (fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()))
@@ -135,7 +135,7 @@ internal fun BestDay(station: Station, fuel: FuelType, history: HistoryRepositor
     }
 }
 
-/** Misma forma que [ResultadoMejorDia]: dos líneas de texto y las siete barras con su inicial. */
+/** Same shape as [BestDayResult]: two lines of text and the seven bars with their initial. */
 @Composable
 private fun BestDaySkeleton() {
     val bone = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -191,7 +191,7 @@ private fun BestDayResult(byDay: Map<DayOfWeek, Double>) {
             "El más caro, el ${NAMES.getValue(worst.key)}.",
         style = MaterialTheme.typography.bodyMedium
     )
-    // Barras centradas en la media: hacia abajo lo barato, hacia arriba lo caro.
+    // Bars centered on the average: cheap downwards, expensive upwards.
     val p = LocalPriceColors.current
     val maximum = byDay.values.maxOf { abs(it) }.takeIf { it > 0 } ?: 1.0
     Row(

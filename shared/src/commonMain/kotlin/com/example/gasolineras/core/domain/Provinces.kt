@@ -4,9 +4,9 @@ import kotlin.math.PI
 import kotlin.math.cos
 
 /**
- * Provincia con el recuadro (lat/lon min/max) que ocupan sus gasolineras. Generada el 2026-10-13
- * desde el listado completo del Ministerio (docs/plans/2026-10-13-provincias-tema-haptica-ux.md).
- * Sirve para decidir que provincias descargar segun la ubicacion y el radio, sin geocodificar.
+ * Province with the bounding box (lat/lon min/max) occupied by its stations. Generated on 2026-10-13 from the full
+ * Ministry listing (docs/plans/2026-10-13-provincias-tema-haptica-ux.md). Used to decide which provinces to download
+ * according to the location and radius, without geocoding.
  */
 data class Province(
     val id: String,
@@ -75,9 +75,8 @@ val PROVINCES: List<Province> = listOf(
 private const val KM_PER_DEGREE_LAT = 111.32
 
 /**
- * Provincias cuyo recuadro toca el circulo de [radioKm] alrededor de la posicion. Es un
- * superconjunto (los recuadros son rectangulos): mejor descargar una provincia de mas que
- * perder gasolineras junto a una frontera provincial.
+ * Provinces whose box touches the circle of [radiusKm] around the position. It is a superset (the boxes are
+ * rectangles): better to download one province too many than to lose stations next to a provincial border.
  */
 fun provincesInRadius(lat: Double, lon: Double, radiusKm: Double): Set<String> {
     val dLat = radiusKm / KM_PER_DEGREE_LAT

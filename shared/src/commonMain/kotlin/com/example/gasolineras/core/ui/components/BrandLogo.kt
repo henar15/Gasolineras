@@ -29,8 +29,8 @@ import org.jetbrains.compose.resources.painterResource
 private const val WHITE_BACKGROUND = 0xFFFFFFFF
 
 /**
- * Logo de la marca del [rotulo]: el oficial (PNG de recursos) si lo hay, si no la aproximación
- * vectorial de respaldo y, sin ninguna de las dos, su monograma sobre primaryContainer.
+ * Logo of the brand of [brandLabel]: the official one (PNG resource) if there is one, otherwise the fallback vector
+ * approximation and, with neither, its monogram over primaryContainer.
  */
 @Composable
 fun BrandLogo(brandLabel: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
@@ -41,21 +41,21 @@ fun BrandLogo(brandLabel: String, modifier: Modifier = Modifier, size: Dp = 40.d
         shape = RoundedCornerShape(size * 0.28f),
         color = logo?.let { Color(it.background) } ?: MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-        // Fondos blancos: sin borde se pierden sobre la superficie clara.
+        // White backgrounds: without a border they get lost on the light surface.
         border = if (logo?.background == WHITE_BACKGROUND) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
     ) {
         Box(contentAlignment = Alignment.Center) {
             val resource = logo?.resource
             when {
-                // El PNG ya trae su margen interior del 8 %: ocupa todo el badge.
+                // The PNG already carries its 8 % inner margin: it fills the whole badge.
                 resource != null -> Image(
                     painterResource(resource),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize()
                 )
-                // tint = Unspecified: los trazos llevan su propio color. fillMaxSize para que el
-                // vector ocupe todo el hueco y no se quede en sus 24 dp intrínsecos.
+                // tint = Unspecified: the strokes carry their own color. fillMaxSize so the vector fills the whole
+                // gap and does not stay at its intrinsic 24 dp.
                 vector != null -> Icon(
                     vector,
                     contentDescription = null,

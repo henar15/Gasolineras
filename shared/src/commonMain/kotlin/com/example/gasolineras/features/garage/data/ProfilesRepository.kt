@@ -26,16 +26,15 @@ import kotlin.random.Random
 import kotlin.time.Clock
 
 /**
- * Perfiles de coche en perfiles.json (carpeta de ajustes: sobrevive a "borrar caché").
+ * Car profiles in perfiles.json (settings folder: survives "clear cache").
  *
- * Escritura atómica: se escribe perfiles.json.tmp y se mueve encima con [moverReemplazando] (Android:
- * rename(2) vía File.renameTo, que también funciona en API 24-25; iOS: rename(2) de kotlinx-io). Si
- * falla, el fichero anterior queda intacto.
+ * Atomic write: perfiles.json.tmp is written and moved on top with [moveReplacing] (Android: rename(2) via
+ * File.renameTo, which also works on API 24-25; iOS: rename(2) from kotlinx-io). If it fails, the previous file stays
+ * intact.
  *
- * Lectura tolerante: claves desconocidas se ignoran, enums desconocidos con valor por defecto se
- * corrigen, y un perfil que no se puede leer (p. ej. un combustible que esta versión no conoce) se
- * descarta sin tirar los demás. Si no queda ninguno, el fichero se aparta como
- * perfiles.json.corrupto-<epochMs> y se empieza de cero.
+ * Tolerant reading: unknown keys are ignored, unknown enums with a default value are coerced, and a profile that
+ * cannot be read (e.g. a fuel this version does not know) is dropped without taking the others down. If none is left,
+ * the file is set aside as perfiles.json.corrupto-<epochMs> and a fresh start is made.
  */
 class ProfilesRepository(
     directoryPath: String,
@@ -60,7 +59,7 @@ class ProfilesRepository(
         ps.copy(items = ps.items.map { if (it.id == profile.id) profile.copy(name = sanitizeName(profile.name)) else it })
     }
 
-    /** false si es el último (siempre tiene que quedar uno). */
+    /** false if it is the last one (one must always remain). */
     fun delete(id: String): Boolean {
         val ps = _profiles.value
         if (ps.items.size <= 1 || ps.items.none { it.id == id }) return false
@@ -86,7 +85,8 @@ class ProfilesRepository(
                 val valid = if (readValue.items.any { it.id == readValue.activeId }) readValue else readValue.copy(activeId = readValue.items.first().id)
                 return valid
             }
-            // Corrupto o vacío: se aparta (no se pierde en silencio, ni pisa uno apartado antes) y se empieza de cero.
+            // Corrupt or empty: set aside (not lost silently, nor does it overwrite one set aside before) and a fresh
+            // start is made.
             runCatching { moveReplacing(fileRef.toString(), Path(dir, "perfiles.json.corrupto-${nowMs()}").toString()) }
         }
         val initial = initialProfile(Vehicle(), newId())
@@ -101,14 +101,16 @@ class ProfilesRepository(
     }
 
     private companion object {
-        /** encodeDefaults: lo guardado no cambia si mañana cambian los valores por defecto del código. */
+        /** encodeDefaults: what is stored does not change if the code default values change tomorrow. */
         val json = Json {
             ignoreUnknownKeys = true
             coerceInputValues = true
             encodeDefaults = true
         }
 
-        /** Perfil a perfil: uno ilegible se descarta. Sin lista o sin ninguno legible, Perfiles vacío. */
+        /**
+         * Profile by profile: an unreadable one is dropped. Without a list or with none readable, empty Profiles.
+         */
         fun decode(text: String): Profiles {
             val root = json.parseToJsonElement(text).jsonObject
             val items = (root["items"] as? JsonArray).orEmpty().mapNotNull { element ->

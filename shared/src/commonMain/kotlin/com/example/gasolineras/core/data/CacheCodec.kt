@@ -14,9 +14,9 @@ import kotlinx.serialization.protobuf.ProtoNumber
 import kotlinx.serialization.protobuf.ProtoPacked
 
 /*
- * Formato de la cache: ProtoBuf con solo lo que usa la app. Frente al JSON del Ministerio
- * (12 MB, 30 campos de texto por estacion casi todos vacios) ocupa una fraccion y se lee
- * varias veces mas rapido; ademas evita repetir la normalizacion (marcas, precios).
+ * Cache format: ProtoBuf with only what the app uses. Compared with the Ministry JSON (12 MB, 30 text fields per
+ * station, almost all empty) it takes a fraction and reads several times faster; it also avoids repeating the
+ * normalization (brands, prices).
  */
 
 @Serializable
@@ -36,10 +36,10 @@ private class CachedStation(
     @ProtoNumber(7) val municipality: String,
     @ProtoNumber(8) val province: String,
     @ProtoNumber(9) val schedule: String,
-    /** NaN = sin coordenadas. */
+    /** NaN = no coordinates. */
     @ProtoNumber(10) val latitude: Double,
     @ProtoNumber(11) val longitude: Double,
-    /** Ordinales de [Combustible] (paralelo a [precios]). El nombre del fichero lleva version. */
+    /** Ordinals of [FuelType] (parallel to [prices]). The file name carries a version. */
     @ProtoNumber(12) @ProtoPacked val fuels: List<Int>,
     @ProtoNumber(13) @ProtoPacked val prices: List<Double>,
     @ProtoNumber(14) val provinceId: String,

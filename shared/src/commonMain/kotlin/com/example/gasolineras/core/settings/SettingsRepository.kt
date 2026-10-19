@@ -10,11 +10,11 @@ enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    /** Esquema de mas contraste y superficies opacas en vez de "cristal". */
+    /** Higher-contrast scheme and opaque surfaces instead of "glass". */
     val highContrast: Boolean = false
 )
 
-/** Pocas claves en un fichero de texto "clave=valor": no compensa una libreria para esto. */
+/** A few keys in a "key=value" text file: a library is not worth it for this. */
 class SettingsRepository(directoryPath: String) {
     private val fileRef = Path(directoryPath, "ajustes.txt")
 

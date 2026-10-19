@@ -204,9 +204,9 @@ enum class Tool(val title: String) {
     FAVORITES("Favoritas y alertas")
 }
 
-/** Asa del sheet: 10 dp + 4 dp + 10 dp. */
+/** Sheet handle: 10 dp + 4 dp + 10 dp. */
 private val HANDLE_HEIGHT = 24.dp
-/** Alto mínimo de la cabecera de resumen (resumen + botones de orden); se mide y crece hasta que quepa. */
+/** Minimum height of the summary header (summary + order buttons); it is measured and grows until it fits. */
 private val SUMMARY_HEIGHT = 72.dp
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -218,9 +218,9 @@ fun ExploreScreen(
     favorites: FavoritesRepository? = null,
     onThemeModeChange: (ThemeMode) -> Unit,
     onHighContrastChange: (Boolean) -> Unit,
-    /** Solo se usa en modo dos paneles (fichaEnSheet = false): abre la ficha en el panel derecho. */
+    /** Only used in two-pane mode (detailInSheet = false): opens the detail in the right pane. */
     onStationClick: (String) -> Unit,
-    /** true (móvil): la ficha se abre dentro del sheet. false (dos paneles): se delega en [onGasolineraClick]. */
+    /** true (mobile): the detail opens inside the sheet. false (two panes): it is delegated to [onStationClick]. */
     detailInSheet: Boolean = true,
     onOpenSettings: (() -> Unit)? = null,
     onTool: (Tool) -> Unit = {},
@@ -230,11 +230,11 @@ fun ExploreScreen(
     onAdsPrivacy: (() -> Unit)? = null,
     profiles: Profiles? = null,
     onActivateProfile: (String) -> Unit = {},
-    /** Guarda la búsqueda en ese perfil y lo activa. */
+    /** Saves the search into that profile and activates it. */
     onSaveToProfile: (id: String, search: SearchPreferences) -> Unit = { _, _ -> },
-    /** Crea un perfil con el coche del activo y esta búsqueda, y lo activa. */
+    /** Creates a profile with the active one's car and this search, and activates it. */
     onSaveAsNew: (name: String, type: VehicleType, search: SearchPreferences) -> Unit = { _, _, _ -> },
-    /** null = perfil nuevo. */
+    /** null = new profile. */
     onEditProfile: (id: String?) -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -243,7 +243,7 @@ fun ExploreScreen(
     val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
     var focusedSearch by remember { mutableStateOf(false) }
-    // Sustituye a los chips mientras se escribe; se cierra con el texto vacío o sin foco.
+    // Replaces the chips while typing; closes with empty text or without focus.
     val panelOpen = focusedSearch && search.trim().length >= MIN_SUGGESTION_CHARS
     val locationService = rememberLocationService()
     val haptics = rememberHaptics()
@@ -254,45 +254,45 @@ fun ExploreScreen(
 
     var mapSelection by rememberSaveable { mutableStateOf<String?>(null) }
     var viewFullDetail by rememberSaveable { mutableStateOf(false) }
-    // Sin saveable: al recrear (rotación) el menú empieza cerrado.
+    // Without saveable: on recreation (rotation) the menu starts closed.
     var fabMenuExpanded by remember { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
     var showProfileSelector by rememberSaveable { mutableStateOf(false) }
     val modifiedProfile = profiles != null && isModified(profiles.active, state.filters)
-    // Buscador y chips se miden por separado (no su contenedor): el panel de sugerencias ocupa el
-    // sitio de los chips, pero ni su tamaño ni su animación deben mover el mapa ni los anclajes.
+    // Search field and chips are measured separately (not their container): the suggestions panel takes the place of
+    // the chips, but neither its size nor its animation must move the map or the anchors.
     var searchHeight by remember { mutableStateOf(56.dp) }
     var chipsHeight by remember { mutableStateOf(76.dp) }
     val headerHeight = searchHeight + 8.dp + chipsHeight
     var selectionCardHeight by remember { mutableStateOf(0.dp) }
-    // Alto medido de la cabecera del modo lista; nunca baja de ALTO_RESUMEN para no cambiar el peek
-    // con fuente normal. Se queda con el último valor al ocultarse (al volver se vuelve a medir).
+    // Measured height of the list-mode header; never below SUMMARY_HEIGHT so the peek does not change with the normal
+    // font. It keeps the last value when hidden (it is measured again on return).
     var summaryHeight by remember { mutableStateOf(SUMMARY_HEIGHT) }
-    // Cada id nuevo mueve la cámara una vez (sin saveable: no se repite al recrear).
+    // Each new id moves the camera once (without saveable: not repeated on recreation).
     var cameraRequest by remember { mutableStateOf<CameraRequest?>(null) }
     fun requestCamera(point: GeoCoordinate? = null, framePoints: Boolean = false) {
         cameraRequest = CameraRequest((cameraRequest?.id ?: 0) + 1, point, framePoints)
     }
-    // El encuadre de todos los puntos sale una vez al llegar los primeros; los filtros no reencuadran.
+    // The framing of all the points happens once when the first ones arrive; filters do not re-frame.
     var initialFramingDone by rememberSaveable { mutableStateOf(false) }
-    // Centro de la cámara tras un gesto, si está lo bastante lejos del centro de búsqueda actual.
+    // Camera center after a gesture, if it is far enough from the current search center.
     var pendingArea by remember { mutableStateOf<GeoCoordinate?>(null) }
-    // Tras pulsar "Buscar en esta zona": la pill sigue visible (compacta, con indicador) hasta que
-    // termina la carga que provoca. zonaPendiente ya es null en ese momento.
+    // After tapping "Search this area": the pill stays visible (compact, with an indicator) until the load it causes
+    // finishes. pendingArea is already null at that point.
     var searchingArea by remember { mutableStateOf(false) }
-    // La carga en curso la ha pedido la pill: su háptica la da la pill, no los avisos generales.
+    // The load in progress was requested by the pill: its haptic is given by the pill, not by the general notices.
     var areaLoad by remember { mutableStateOf(false) }
-    // Alto del contenedor del buscador frente al de su fila: si es mayor, el panel está abierto o
-    // cerrándose y la cabecera debe seguir por encima del sheet.
+    // Height of the search container versus its row: if it is larger, the panel is open or closing and the header
+    // must stay above the sheet.
     var containerHeightPx by remember { mutableIntStateOf(0) }
     var searchRowHeightPx by remember { mutableIntStateOf(0) }
     val grownContainer by remember { derivedStateOf { containerHeightPx > searchRowHeightPx + 1 } }
 
-    // Cada perfil aplicado de verdad (cambio, nuevas preferencias o vuelta tras un rato fuera) cierra
-    // ficha, selección, zona pendiente y teclado. Se compara con la última atendida (saveable, empieza en
-    // el valor actual): volver a Explorar o rotar no lo repite. Tras la muerte del proceso el ViewModel es
-    // otro y su contador no coincide con el guardado, así que la ficha restaurada también se cierra.
+    // Every profile really applied (change, new preferences or return after a while away) closes the detail,
+    // selection, pending area and keyboard. It is compared with the last handled one (saveable, starts at the current
+    // value): returning to Explore or rotating does not repeat it. After process death the ViewModel is a different
+    // one and its counter does not match the saved one, so the restored detail is also closed.
     var resetHandled by rememberSaveable { mutableIntStateOf(resets) }
     LaunchedEffect(resets) {
         if (resets != resetHandled) {
@@ -306,15 +306,15 @@ fun ExploreScreen(
     }
 
     val motion = MaterialTheme.motionScheme
-    // Arranque en HALF: la lista de las más baratas responde a "¿dónde echo?" sin tocar nada.
+    // Start at HALF: the list of the cheapest answers "where do I fill up?" without touching anything.
     val sheetState = rememberBottomSheet3AnchorsState(
         initialValue = SheetAnchor.HALF,
         animationSpec = motion.defaultSpatialSpec()
     )
     val currentMinute = rememberCurrentMinute()
 
-    // El menú no mueve el sheet: el FAB se queda bajo el dedo y los ítems crecen hacia arriba
-    // (por encima de la cabecera si hace falta, que queda bajo el scrim).
+    // The menu does not move the sheet: the FAB stays under the finger and the items grow upwards (above the header
+    // if needed, which stays under the scrim).
     fun openMenu() {
         fabMenuExpanded = true
     }
@@ -323,7 +323,7 @@ fun ExploreScreen(
         fabMenuExpanded = false
     }
 
-    // Gestión escalonada de atrás estilo Google Maps
+    // Stepped back handling Google Maps style
     HandleBack(active = panelOpen || fabMenuExpanded || viewFullDetail || sheetState.currentValue != SheetAnchor.PEEK || mapSelection != null) {
         when {
             panelOpen -> focusManager.clearFocus()
@@ -344,13 +344,13 @@ fun ExploreScreen(
         if (detailInSheet) {
             mapSelection = id
             viewFullDetail = true
-            // En HALF se ven a la vez el mapa con la estación y la ficha (también si venía de EXPANDED).
+            // At HALF the map with the station and the detail are seen at once (also if it came from EXPANDED).
             coroutineScope.launch {
                 if (sheetState.currentValue != SheetAnchor.HALF) sheetState.animateTo(SheetAnchor.HALF)
             }
         } else {
-            // Dos paneles: la ficha va al panel derecho. No se toca seleccionMapa, para que una fila
-            // de la lista no la sustituya por la tarjeta (con un pin, la tarjeta ya está y se queda).
+            // Two panes: the detail goes to the right pane. mapSelection is not touched, so that a list row does not
+            // replace it with the card (with a pin, the card is already there and stays).
             onStationClick(id)
         }
     }
@@ -362,7 +362,7 @@ fun ExploreScreen(
         if (state.location is LocationState.Available) requestCamera() else requestLocationAccess()
     }
 
-    /** Las tres sugerencias cierran el teclado y suenan igual; cada una hace lo suyo después. */
+    /** The three suggestions close the keyboard and sound the same; each one then does its own thing. */
     fun pickSuggestion(action: () -> Unit) {
         haptics.selection()
         focusManager.clearFocus()
@@ -370,7 +370,7 @@ fun ExploreScreen(
     }
 
     fun pickPlace(place: Place) = pickSuggestion {
-        // Como "Buscar en esta zona": la zona cambia y lo que hubiera seleccionado deja de valer.
+        // Like "Search this area": the area changes and whatever was selected is no longer valid.
         pendingArea = null
         mapSelection = null
         viewFullDetail = false
@@ -379,9 +379,9 @@ fun ExploreScreen(
     }
 
     /**
-     * "Buscar" del teclado: el filtro de texto ya está aplicado; aquí además se encuadran los
-     * resultados. Se espera a que el estado refleje este texto (debounce y recarga de toda España)
-     * para no encuadrar ni avisar con los resultados de la búsqueda anterior.
+     * Keyboard "Search": the text filter is already applied; here the results are also framed. It waits for the state
+     * to reflect this text (debounce and reload of all Spain) so as not to frame or notify with the results of the
+     * previous search.
      */
     fun searchWithKeyboard() {
         focusManager.clearFocus()
@@ -408,8 +408,8 @@ fun ExploreScreen(
     val error = state.error
     val hasData = state.date.isNotEmpty()
     val busy = state.updating || state.loading
-    // Cada carga que empieza se marca como de la pill o no; la marca se toma al arrancar, así no
-    // depende del orden en que se reanuden los efectos al terminar.
+    // Each load that starts is marked as the pill's or not; the mark is taken at start, so it does not depend on the
+    // order in which the effects resume when finishing.
     LaunchedEffect(busy) {
         if (busy) areaLoad = searchingArea
     }
@@ -429,16 +429,16 @@ fun ExploreScreen(
     }
 
     val areaLoadVisible = rememberLoadVisible(searchingArea && busy)
-    // Solo decide el estado (cuándo acaba la búsqueda de zona); la animación la llevan los specs.
+    // Only decides the state (when the area search ends); the animation is driven by the specs.
     LaunchedEffect(searchingArea) {
         if (!searchingArea) return@LaunchedEffect
         val busyNow = snapshotFlow { state.updating || state.loading }
-        // Si la zona cae dentro de lo ya descargado no hay recarga: solo se refiltra.
+        // If the area falls inside what is already downloaded there is no reload: it is only re-filtered.
         val started = withTimeoutOrNull(STARTUP_LOAD_WINDOW_MS) { busyNow.first { it } } != null
         if (started) busyNow.first { !it }
-        // Se lee al terminar: el aviso de error lo limpia después de enseñar el snackbar.
+        // Read when finished: the error notice clears it after showing the snackbar.
         val failure = started && state.error != null
-        // El indicador, si llegó a verse, cumple su mínimo antes de que la pill se vaya.
+        // The indicator, if it got to be seen, fulfills its minimum before the pill leaves.
         snapshotFlow { areaLoadVisible.value }.first { !it }
         if (failure || state.results.isEmpty()) haptics.error() else haptics.confirm()
         searchingArea = false
@@ -469,21 +469,21 @@ fun ExploreScreen(
     }
 
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    // Borde inferior real de la cabecera flotante: barra de estado + padding superior + buscador y chips.
+    // Real bottom edge of the floating header: status bar + top padding + search field and chips.
     val headerBorder = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp + headerHeight
     val selectionInResults = remember(state.results, mapSelection) {
         mapSelection != null && state.results.any { it.station.id == mapSelection }
     }
-    // Selección fantasma: la estación ya no está en resultados (p. ej. otro combustible) y no hay ficha
-    // abierta. Sin tarjeta ni pin, el atrás gastaría un paso sin efecto. Se espera a que no esté cargando
-    // para no borrarla mientras llegan los datos tras recrear.
+    // Ghost selection: the station is no longer in the results (e.g. another fuel) and there is no open detail.
+    // Without a card or pin, back would spend a step with no effect. It waits until it is not loading so as not to
+    // clear it while the data arrives after recreation.
     LaunchedEffect(selectionInResults, viewFullDetail, state.loading) {
         if (mapSelection != null && !selectionInResults && !viewFullDetail && !state.loading) {
             mapSelection = null
         }
     }
     val showingCard = selectionInResults && !viewFullDetail
-    // Con una estación seleccionada el peek crece hasta su tarjeta (como Google Maps): nada recortado.
+    // With a selected station the peek grows to its card (like Google Maps): nothing is cut off.
     val peekHeight = HANDLE_HEIGHT + navInset +
         if (showingCard && selectionCardHeight > 0.dp) selectionCardHeight else summaryHeight
 
@@ -494,8 +494,8 @@ fun ExploreScreen(
     ) {
         val totalHeight = maxHeight
         val totalHeightPx = with(density) { totalHeight.toPx() }
-        // Hueco que tapa el sheet en el anclaje al que va (cambia por anclaje, no por frame).
-        // EXPANDED cuenta como HALF: casi no deja mapa y llevaría centro y escala al extremo.
+        // Gap covered by the sheet at the anchor it is heading to (changes per anchor, not per frame). EXPANDED
+        // counts as HALF: it leaves almost no map and would take center and scale to the extreme.
         val mapLower by remember(totalHeightPx, peekHeight) {
             derivedStateOf {
                 val a = sheetState.anchors
@@ -505,7 +505,7 @@ fun ExploreScreen(
             }
         }
 
-        // 1. Lienzo Base: Mapa continuo a pantalla completa
+        // 1. Base canvas: continuous full-screen map
         StationsMap(
             points = points,
             user = position?.let { it.latitude to it.longitude },
@@ -517,7 +517,7 @@ fun ExploreScreen(
                 haptics.selection()
                 coroutineScope.launch { sheetState.animateTo(SheetAnchor.PEEK) }
             },
-            // Solo al llegar los primeros datos (o la ubicación): filtros y búsqueda no reencuadran.
+            // Only when the first data (or the location) arrives: filters and search do not re-frame.
             framingKey = Pair(position != null, initialFramingDone),
             contentPadding = PaddingValues(top = headerBorder + 8.dp, bottom = mapLower),
             onCameraMovedByUser = { camera ->
@@ -527,7 +527,7 @@ fun ExploreScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // Velo bajo la barra de estado: sin él, hora e iconos se pierden sobre el mapa y las píldoras.
+        // Veil under the status bar: without it, time and icons get lost over the map and the pills.
         Box(
             Modifier
                 .align(Alignment.TopCenter)
@@ -540,20 +540,20 @@ fun ExploreScreen(
                 )
         )
 
-        // 2. Controles flotantes superiores: el buscador (que se convierte en el panel de sugerencias)
-        // y, debajo, el selector de combustibles.
+        // 2. Top floating controls: the search field (which becomes the suggestions panel) and, below, the fuel
+        // selector.
         Column(
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                // Abierto o cerrándose, por encima del sheet; si no, el scrim del menú debe taparla.
+                // Open or closing, above the sheet; otherwise the menu scrim must cover it.
                 .zIndex(if (panelOpen || grownContainer) 1f else 0f)
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
             Box {
-                // Capa del estado cerrado: hueco del buscador y chips. Solo se miden la fila del
-                // buscador y los chips, que no cambian al abrir el panel: el contenedor crece por
-                // encima sin mover el mapa ni los anclajes del sheet.
+                // Closed-state layer: gap for the search field and chips. Only the search row and the chips are
+                // measured, which do not change when the panel opens: the container grows above without moving the
+                // map or the sheet anchors.
                 Column {
                     Spacer(Modifier.height(searchHeight + 8.dp))
                     val chipsAlpha by animateFloatAsState(
@@ -564,7 +564,7 @@ fun ExploreScreen(
                         Modifier
                             .onSizeChanged { if (!panelOpen) chipsHeight = with(density) { it.height.toDp() } }
                             .graphicsLayer { alpha = chipsAlpha }
-                            // Ocultos bajo el panel: ni toques ni TalkBack.
+                            // Hidden under the panel: neither touches nor TalkBack.
                             .then(if (panelOpen) Modifier.clearAndSetSemantics {}.blockTouches() else Modifier)
                     ) {
                         FuelRow(
@@ -577,7 +577,7 @@ fun ExploreScreen(
                     }
                 }
 
-                // Abrir el panel no lleva háptica: lo provoca el teclado.
+                // Opening the panel carries no haptic: the keyboard causes it.
                 SearchWithPanel(
                     panelOpen = panelOpen,
                     search = search,
@@ -601,8 +601,8 @@ fun ExploreScreen(
                 )
             }
 
-            // Con el panel abierto caería bajo él, encima del sheet. Durante "Buscar en esta zona" la
-            // carga ya se ve en la pill.
+            // With the panel open it would fall under it, above the sheet. During "Search this area" the load is
+            // already seen in the pill.
             AnimatedVisibility(visible = state.updating && !panelOpen && !searchingArea) {
                 LinearWavyProgressIndicator(
                     modifier = Modifier
@@ -612,14 +612,14 @@ fun ExploreScreen(
             }
         }
 
-        // 3. "Buscar en esta zona": fuera de la cabecera medida para no alterar altoCabecera.
-        // Bajo el indicador de progreso cuando está visible; el hueco se anima para no dar saltos.
+        // 3. "Search this area": outside the measured header so as not to alter headerHeight. Under the progress
+        // indicator when visible; the gap is animated to avoid jumps.
         val pillMargin by animateDpAsState(
             if (state.updating && !searchingArea && !panelOpen) 8.dp else 0.dp,
             motion.fastSpatialSpec()
         )
-        // 3a. Barra "Cambios sin guardar": mismo patrón que la pill (overlay, no toca altoCabecera).
-        // Si coinciden, la barra va arriba y la pill baja su alto más 8 dp.
+        // 3a. "Unsaved changes" bar: same pattern as the pill (overlay, does not touch headerHeight). If they
+        // coincide, the bar goes on top and the pill drops by its height plus 8 dp.
         val barVisible = profiles != null && modifiedProfile && !panelOpen
         var barHeight by remember { mutableStateOf(48.dp) }
         val barGap by animateDpAsState(
@@ -631,10 +631,10 @@ fun ExploreScreen(
                 visible = barVisible,
                 active = profiles.active,
                 others = profiles.items.filter { it.id != profiles.activeId },
-                // El perfil activo no cambia: basta con volver a aplicarlo (sin escribir en disco).
+                // The active profile does not change: it is enough to apply it again (without writing to disk).
                 onRestore = { viewModel.applyProfile(profiles.active) },
-                // marcarGuardado va antes de escribir: el cambio de perfil que provoca el guardado
-                // solo actualiza el coche y no borra el texto ni la zona que se están explorando.
+                // markSaved goes before writing: the profile change caused by the save only updates the car and does
+                // not clear the text or the area being explored.
                 onRefresh = { id ->
                     val search = preferencesOf(state.filters)
                     viewModel.markSaved(id, search)
@@ -649,7 +649,7 @@ fun ExploreScreen(
                     .align(Alignment.TopCenter)
                     .padding(top = headerBorder + 8.dp)
                     .offset { IntOffset(0, pillMargin.roundToPx()) }
-                    // Oculta solo mide el aviso de accesibilidad (1 dp): no cuenta como alto de la barra.
+                    // Hidden it only measures the accessibility notice (1 dp): it does not count as the bar height.
                     .onSizeChanged { if (barVisible && it.height > 0) barHeight = with(density) { it.height.toDp() } }
             )
         }
@@ -660,12 +660,12 @@ fun ExploreScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = headerBorder + 8.dp)
-                // Se lee en layout: el hueco animado no recompone la pantalla.
+                // Read in layout: the animated gap does not recompose the screen.
                 .offset { IntOffset(0, (pillMargin + barGap).roundToPx()) }
         ) {
             SearchAreaPill(
-                // Sin zona pendiente la pill solo puede estar saliendo: se va compacta, sin volver
-                // a desplegar el texto mientras se desvanece.
+                // Without a pending area the pill can only be leaving: it goes compact, without unfolding the text
+                // again while it fades.
                 compact = searchingArea || pendingArea == null,
                 loading = areaLoadVisible.value,
                 onClick = {
@@ -683,7 +683,7 @@ fun ExploreScreen(
             )
         }
 
-        // 4. BottomSheet de 3 Anclajes (Peek / 50% / 100%)
+        // 4. 3-anchor BottomSheet (Peek / 50% / 100%)
         BottomSheet3Anclajes(
             state = sheetState,
             totalHeight = totalHeight,
@@ -691,18 +691,18 @@ fun ExploreScreen(
             topBarHeight = headerBorder + 8.dp,
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
-            // El destino es una foto del estado: la lista que sale conserva la selección que tenía.
-            // Si leyera seleccionMapa en vivo, al abrir la ficha desde una fila pasaría a "tarjeta
-            // seleccionada" mientras se va y el morph saldría de ahí, no de la fila tocada.
+            // The destination is a snapshot of the state: the outgoing list keeps the selection it had. If it read
+            // mapSelection live, when opening the detail from a row it would switch to "card selected" while leaving
+            // and the morph would start from there, not from the tapped row.
             val sheetView: SheetView = mapSelection.let { id ->
                 if (viewFullDetail && id != null) SheetView.Detail(id) else SheetView.StationList(id)
             }
-            // Layout propio: el overlay del morph queda dentro del sheet (bajo buscador, FAB y scrim).
+            // Own layout: the morph overlay stays inside the sheet (under search field, FAB and scrim).
             SharedTransitionLayout(Modifier.fillMaxSize()) {
                 val transitionValue = this
                 AnimatedContent(
                     targetState = sheetView,
-                    // Elegir otro pin o "Ver" dentro de la ficha no transforma el contenedor.
+                    // Choosing another pin or "View" inside the detail does not transform the container.
                     contentKey = { it is SheetView.Detail },
                     transitionSpec = {
                         fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
@@ -730,12 +730,12 @@ fun ExploreScreen(
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
-                            // También si la ficha no se puede pintar (p. ej. tras la muerte del proceso,
-                            // antes de que lleguen los datos): mejor la lista que un sheet en blanco.
+                            // Also if the detail cannot be painted (e.g. after process death, before the data
+                            // arrives): better the list than a blank sheet.
                             StationsSheetContent(
                                 state = state,
-                                // La de su propio destino, aunque sea null: con "?: seleccionMapa" la lista que sale
-                                // volvería a leer la selección en vivo.
+                                // Its own destination's, even if null: with "?: mapSelection" the outgoing list would
+                                // read the selection live again.
                                 selectedId = if (view is SheetView.StationList) view.selection else mapSelection,
                                 currentMinute = currentMinute,
                                 onViewDetail = ::openDetail,
@@ -761,20 +761,21 @@ fun ExploreScreen(
             }
         }
 
-        // 5. Scrim y controles flotantes: por ENCIMA del sheet y siguiendo su borde superior.
+        // 5. Scrim and floating controls: ABOVE the sheet and following its top edge.
         MenuScrim(visible = fabMenuExpanded, onClose = { closeMenu() })
 
-        // Techo del menú: la barra de estado (no la cabecera, que con el menú abierto queda bajo el scrim).
+        // Menu ceiling: the status bar (not the header, which with the menu open is under the scrim).
         val menuCeilingPx = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp).toPx() }
         val insetNavPx = with(density) { navInset.roundToPx() }
-        // Último alto medido del bloque de controles (no vuelve a 0 al ocultarse); solo se lee en layout, desde el snackbar.
+        // Last measured height of the controls block (does not go back to 0 when hidden); only read in layout, from
+        // the snackbar.
         var controlsHeightPx by remember { mutableIntStateOf(0) }
-        // Cada acción cierra el menú antes de navegar.
+        // Each action closes the menu before navigating.
         fun action(f: () -> Unit): () -> Unit = {
             closeMenu()
             f()
         }
-        // Por encima de HALF los controles se esconden (como el botón de ubicación en Google Maps).
+        // Above HALF the controls hide (like the location button in Google Maps).
         val controlsVisible by remember {
             derivedStateOf {
                 val a = sheetState.anchors
@@ -788,21 +789,21 @@ fun ExploreScreen(
             exit = fadeOut(motion.fastEffectsSpec()),
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                // Se lee en fase de layout: seguir al sheet no recompone en cada frame.
+                // Read in the layout phase: following the sheet does not recompose on every frame.
                 .offset {
                     val y = sheetState.offset
                     if (y.isNaN()) IntOffset.Zero else IntOffset(0, (y - totalHeightPx).roundToInt())
                 }
-                // El scroll interno del menú solo se activa si supera maxHeight: se limita al hueco
-                // entre la barra de estado y el borde del sheet. En HALF caben los 5 ítems; en
-                // pantallas muy bajas el menú hace scroll en vez de mover el sheet.
+                // The internal scroll of the menu only activates if it exceeds maxHeight: it is limited to the gap
+                // between the status bar and the sheet edge. At HALF the 5 items fit; on very short screens the menu
+                // scrolls instead of moving the sheet.
                 .layout { measurable, c ->
                     val y = sheetState.offset
                     val disp = if (y.isNaN()) c.maxHeight else (y - menuCeilingPx).roundToInt().coerceIn(0, c.maxHeight)
                     val p = measurable.measure(c.copy(minHeight = minOf(c.minHeight, disp), maxHeight = disp))
                     layout(p.width, p.height) { p.place(0, 0) }
                 }
-                // Sin padding propio: FloatingActionButtonMenu ya deja 16 dp a la derecha y bajo el FAB.
+                // No own padding: FloatingActionButtonMenu already leaves 16 dp on the right and under the FAB.
                 .onSizeChanged { controlsHeightPx = it.height }
         ) {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -817,11 +818,11 @@ fun ExploreScreen(
                         containerColor = Color.Transparent,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
-                        // Mismo margen que el menú aplica al FAB, para que queden alineados.
+                        // Same margin the menu applies to the FAB, so they stay aligned.
                         modifier = Modifier.padding(end = 16.dp).floatingGlass(MaterialTheme.shapes.medium)
                     ) {
-                        // Mismo botón: el icono se transforma en el indicador mientras se pide la
-                        // ubicación y vuelve por el camino inverso.
+                        // Same button: the icon transforms into the indicator while the location is requested and
+                        // goes back along the inverse path.
                         val expressive = remember { MotionScheme.expressive() }
                         AnimatedContent(
                             targetState = loadingLocation,
@@ -852,10 +853,10 @@ fun ExploreScreen(
             }
         }
 
-        // Sigue el borde del sheet por encima de los controles; con ellos ocultos (sheet sobre HALF)
-        // baja al pie de la pantalla, sobre la lista, en vez de pegarse a la cabecera. La visibilidad
-        // se comprueba aquí porque, oculto, el AnimatedVisibility deja de medir y altoControlesPx se
-        // queda con el último alto (no vuelve a 0). Se lee en layout: no recompone.
+        // Follows the sheet edge above the controls; with them hidden (sheet above HALF) it drops to the foot of the
+        // screen, over the list, instead of sticking to the header. Visibility is checked here because, hidden, the
+        // AnimatedVisibility stops measuring and controlsHeightPx keeps the last height (does not go back to 0). Read
+        // in layout: no recomposition.
         SnackbarHost(
             hostState = snackbar,
             modifier = Modifier
@@ -917,7 +918,7 @@ fun ExploreScreen(
     }
 }
 
-/** Lo que enseña el sheet. La lista lleva la selección con la que se pintó. */
+/** What the sheet shows. The list carries the selection it was painted with. */
 private sealed interface SheetView {
     data class StationList(val selection: String?) : SheetView
     data class Detail(val id: String) : SheetView
@@ -944,13 +945,13 @@ private fun StationsSheetContent(
     val density = LocalDensity.current
 
     if (selectedItem != null) {
-        // Al salir de composición (deselección o estación fuera de resultados) el peek vuelve al resumen.
+        // On leaving composition (deselection or station out of results) the peek goes back to the summary.
         DisposableEffect(Unit) { onDispose { onCardHeight(0.dp) } }
-        // Modo Estación Seleccionada en el Sheet
+        // Selected Station mode in the Sheet
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                // Se mide para que el peek crezca hasta la tarjeta y sus botones.
+                // It is measured so the peek grows to the card and its buttons.
                 .onSizeChanged { onCardHeight(with(density) { it.height.toDp() }) }
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
@@ -992,11 +993,11 @@ private fun StationsSheetContent(
             }
         }
     } else {
-        // Modo Lista / Resumen General
+        // List / General Summary mode
         Column(Modifier.fillMaxSize()) {
-            // Cabecera del Sheet en dos líneas: resumen de la zona y orden (botones conectados).
-            // Se mide solo esta cabecera (no la lista): con fuente grande el peek crece hasta que quepa.
-            // Su alto no depende del sheet, así que no hay bucle medida → anclajes → medida.
+            // Sheet header on two lines: area summary and order (connected buttons). Only this header is measured
+            // (not the list): with a large font the peek grows until it fits. Its height does not depend on the
+            // sheet, so there is no measure → anchors → measure loop.
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -1005,23 +1006,24 @@ private fun StationsSheetContent(
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 val scope = when {
-                    // Con texto se busca en toda España y sin radio: no es "cerca" ni "en esta zona".
+                    // With text the search covers all Spain and has no radius: it is neither "near" nor "in this
+                    // area".
                     state.filters.search.isNotBlank() -> SummaryScope.SPAIN
                     state.area != null -> SummaryScope.AREA
                     state.location is LocationState.Available -> SummaryScope.NEAR
                     else -> SummaryScope.SPAIN
                 }
-                // El mínimo real, no precioBarato (percentil 25, solo para colorear).
+                // The real minimum, not cheapPrice (25th percentile, only for coloring).
                 val from = state.minPrice?.let { " · desde ${formatPrice(it)}" }.orEmpty()
                 Text(
-                    // Durante la primera carga no hay "0 gasolineras": aún no se sabe cuántas hay.
+                    // During the first load there is no "0 stations": it is not yet known how many there are.
                     if (state.loading) "Buscando gasolineras…" else resultsSummary(state.results.size, scope) + from,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                // Sin ubicación solo tiene sentido ordenar por precio: Mejor y Cerca necesitan distancia.
+                // Without location only ordering by price makes sense: Best and Near need distance.
                 val withLocation = state.location is LocationState.Available
                 ConnectedButtons(
                     options = SortOrder.entries,
@@ -1064,22 +1066,22 @@ private fun StationsSheetContent(
     }
 }
 
-// --------------------------------------------------------------- sugerencias
+// --------------------------------------------------------------- suggestions
 
-/** Radio del contenedor del buscador cuando ya es el panel de sugerencias. */
+/** Radius of the search container when it is already the suggestions panel. */
 private val PANEL_RADIUS = 24.dp
 
-/** Margen para que la carga empiece tras pulsar la pill; si no empieza, no había nada que bajar. */
+/** Margin for the load to start after tapping the pill; if it does not start, there was nothing to download. */
 private const val STARTUP_LOAD_WINDOW_MS = 300L
-/** Una carga más corta no enseña indicador. */
+/** A shorter load shows no indicator. */
 private const val INDICATOR_DELAY_MS = 300L
-/** Un indicador que llega a verse se queda al menos esto, para que no parpadee. */
+/** An indicator that gets to be seen stays at least this long, so it does not flicker. */
 private const val MIN_INDICATOR_MS = 500L
 
 /**
- * true solo si [ocupado] dura más de [RETRASO_INDICADOR_MS]; una vez visible se mantiene al menos
- * [MINIMO_INDICADOR_MS]. El efecto solo decide el estado (reloj de corrutinas); la animación del
- * indicador la llevan los specs del MotionScheme, así que sigue siendo interrumpible.
+ * true only if [busy] lasts longer than [INDICATOR_DELAY_MS]; once visible it stays at least [MIN_INDICATOR_MS]. The
+ * effect only decides the state (coroutine clock); the indicator animation is driven by the MotionScheme specs, so it
+ * remains interruptible.
  */
 @Composable
 private fun rememberLoadVisible(busy: Boolean): State<Boolean> {
@@ -1101,13 +1103,13 @@ private fun rememberLoadVisible(busy: Boolean): State<Boolean> {
     return visible
 }
 
-/** Icono ⇄ indicador de carga en el mismo hueco: crossfade con escala desde 0,9 (nunca desde 0). */
+/** Icon ⇄ loading indicator in the same gap: crossfade with scale from 0.9 (never from 0). */
 private fun <S> AnimatedContentTransitionScope<S>.loadIconCrossfade(expressive: MotionScheme): ContentTransform =
     (fadeIn(expressive.fastEffectsSpec()) + scaleIn(expressive.fastSpatialSpec(), initialScale = 0.9f)) togetherWith
         (fadeOut(expressive.fastEffectsSpec()) + scaleOut(expressive.fastSpatialSpec(), targetScale = 0.9f)) using
         SizeTransform(clip = false)
 
-/** Se come los toques de lo que está oculto debajo (chips desvanecidos bajo el panel). */
+/** Swallows the touches of whatever is hidden underneath (chips faded under the panel). */
 private fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
@@ -1117,13 +1119,13 @@ private fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
 }
 
 /**
- * Un solo contenedor de vidrio: arriba el campo de búsqueda y, con el panel abierto, las
- * sugerencias debajo. Al abrirse pasa de píldora a tarjeta (radio interpolado en dp con spring
- * expressive), crece con animateContentSize y se vuelve opaco con effects; el contenido entra con
- * fade cuando el contenedor ya casi ha crecido y, al cerrar, sale el primero.
+ * A single glass container: the search field on top and, with the panel open, the suggestions below. On opening it
+ * goes from pill to card (radius interpolated in dp with an expressive spring), grows with animateContentSize and
+ * turns opaque with effects; the content enters with a fade when the container has almost grown and, on closing,
+ * leaves first.
  *
- * El campo de texto ocupa siempre el mismo sitio en el árbol: cambiarlo de rama le quitaría el
- * foco y cerraría el panel.
+ * The text field always occupies the same place in the tree: moving it to another branch would take its focus away
+ * and close the panel.
  */
 @Composable
 private fun SearchWithPanel(
@@ -1152,7 +1154,7 @@ private fun SearchWithPanel(
         if (panelOpen) 1f else 0f,
         expressive.defaultSpatialSpec()
     )
-    // Píldora (radio = alto / 2) → tarjeta. En dp y no en %, para que el rebote se vea.
+    // Pill (radius = height / 2) → card. In dp and not in %, so the bounce shows.
     val shape = RoundedCornerShape(lerp(rowHeight / 2, PANEL_RADIUS, progress).coerceAtLeast(0.dp))
     val opaque by animateFloatAsState(if (panelOpen) 1f else 0f, expressive.defaultEffectsSpec())
     val almostGrown by remember { derivedStateOf { progress > 0.7f } }
@@ -1160,16 +1162,16 @@ private fun SearchWithPanel(
         if (panelOpen && almostGrown) 1f else 0f,
         if (panelOpen) expressive.defaultEffectsSpec() else expressive.fastEffectsSpec()
     )
-    // Sigue compuesto mientras se desvanece; al quitarse, el contenedor encoge (camino inverso).
+    // Stays composed while it fades; when removed, the container shrinks (inverse path).
     val composedPanel by remember(panelOpen) { derivedStateOf { panelOpen || panelAlpha > 0f } }
 
-    // Vidrio sobre el mapa: el contenido hereda onSurface (Surface lo hacia antes).
+    // Glass over the map: the content inherits onSurface (Surface used to do it).
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Column(
             Modifier
                 .fillMaxWidth()
                 .onSizeChanged { onContainerHeight(it.height) }
-                // Antes que animateContentSize: el vidrio toma el tamaño animado y su sombra no se recorta.
+                // Before animateContentSize: the glass takes the animated size and its shadow is not clipped.
                 .floatingGlass(shape, opaqueProgress = opaque)
                 .animateContentSize(expressive.defaultSpatialSpec())
         ) {
@@ -1183,7 +1185,7 @@ private fun SearchWithPanel(
                     }
                     .padding(horizontal = 12.dp, vertical = 2.dp)
             ) {
-                // 32 dp dentro de una fila de 60: no cambia su alto.
+                // 32 dp inside a row of 60: it does not change its height.
                 if (profile != null) {
                     ProfileChip(profile = profile, modified = modifiedProfile, onClick = onProfile)
                     Spacer(Modifier.width(8.dp))
@@ -1200,7 +1202,7 @@ private fun SearchWithPanel(
                     onValueChange = onSearchChange,
                     placeholder = {
                         Text(
-                            // Con el chip de perfil al lado no cabe la frase entera.
+                            // With the profile chip next to it the whole phrase does not fit.
                             if (profile != null) "Buscar…" else "Buscar gasolinera o ciudad...",
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
@@ -1237,7 +1239,7 @@ private fun SearchWithPanel(
             if (composedPanel) {
                 SuggestionsPanel(
                     suggestions = suggestions,
-                    // Mientras se desvanece al cerrar ya no se puede elegir otra vez.
+                    // While it fades out on closing it can no longer be chosen again.
                     active = panelOpen,
                     onBrand = onBrand,
                     onStation = onStation,
@@ -1250,13 +1252,13 @@ private fun SearchWithPanel(
 }
 
 /**
- * "Buscar en esta zona" como botón asíncrono: al pulsarse el texto se desvanece y la pill se
- * compacta a un círculo; si la carga se alarga, la lupa se transforma en un LoadingIndicator.
+ * "Search this area" as an asynchronous button: when tapped the text fades and the pill compacts into a circle; if
+ * the load drags on, the magnifier transforms into a LoadingIndicator.
  */
 @Composable
 private fun SearchAreaPill(compact: Boolean, loading: Boolean, onClick: () -> Unit) {
     val expressive = remember { MotionScheme.expressive() }
-    // 40 dp de alto: con 8 dp a cada lado del hueco de 24 dp queda un círculo exacto.
+    // 40 dp tall: with 8 dp on each side of the 24 dp gap an exact circle remains.
     val start by animateDpAsState(if (compact) 8.dp else 12.dp, expressive.fastSpatialSpec())
     val end by animateDpAsState(if (compact) 8.dp else 16.dp, expressive.fastSpatialSpec())
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
@@ -1299,7 +1301,7 @@ private fun SearchAreaPill(compact: Boolean, loading: Boolean, onClick: () -> Un
     }
 }
 
-/** Contenido del panel del buscador: marcas, lugares (Photon) y gasolineras cargadas. */
+/** Search panel content: brands, places (Photon) and loaded stations. */
 @Composable
 private fun SuggestionsPanel(
     suggestions: Suggestions,
@@ -1316,7 +1318,7 @@ private fun SuggestionsPanel(
             .verticalScroll(rememberScrollState())
             .padding(bottom = 4.dp)
     ) {
-        // Separa el campo de las sugerencias dentro del mismo contenedor.
+        // Separates the field from the suggestions inside the same container.
         HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
         Spacer(Modifier.height(4.dp))
         val hasBrands = suggestions.brands.isNotEmpty()
@@ -1331,7 +1333,7 @@ private fun SuggestionsPanel(
                 }
             }
         }
-        // Lugares antes que gasolineras: quien escribe una ciudad quiere ir allí, no a una calle con ese nombre.
+        // Places before stations: whoever types a city wants to go there, not to a street with that name.
         if (hasPlaces) {
             if (hasBrands) PanelSeparator()
             if (suggestions.searchingPlaces) {
@@ -1436,7 +1438,7 @@ private fun PanelRow(
     }
 }
 
-// ----------------------------------------------------------------- combustibles
+// ----------------------------------------------------------------- fuels
 
 @Composable
 internal fun FuelRow(
@@ -1460,12 +1462,12 @@ internal fun FuelRow(
                 text = fuel.label,
                 selectedItem = fuel == selectedItem,
                 overMap = overMap,
-                // Repetir el ya elegido no cambia nada: ni recarga ni háptica.
+                // Repeating the chosen one changes nothing: neither reload nor haptic.
                 onClick = { if (fuel != selectedItem) onChange(fuel) }
             )
         }
         Box {
-            // "Otros" abre un menú, no selecciona: se anuncia como desplegable.
+            // "More" opens a menu, it does not select: it is announced as a dropdown.
             FuelChip(
                 text = if (selectedItem.primary) "Otros" else selectedItem.label,
                 selectedItem = !selectedItem.primary,
@@ -1488,7 +1490,7 @@ internal fun FuelRow(
     }
 }
 
-// -------------------------------------------------------------- estados
+// -------------------------------------------------------------- states
 
 @Composable
 private fun InitialLoad(location: LocationState, modifier: Modifier = Modifier) {
@@ -1560,7 +1562,7 @@ private fun NoResults(
         modifier = modifier
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Con texto ya se busca en toda España: el botón no cambiaría nada.
+            // With text the search already covers all Spain: the button would change nothing.
             if (state.filters.radiusKm != null && state.filters.search.isBlank()) {
                 Button(onClick = onViewAll) { Text("Ver toda España") }
             }
@@ -1571,7 +1573,7 @@ private fun NoResults(
     }
 }
 
-// --------------------------------------------------------------- tarjeta
+// --------------------------------------------------------------- card
 
 @Composable
 internal fun StationCard(
@@ -1590,12 +1592,12 @@ internal fun StationCard(
     val currentOpeningStatus = remember(g.id, g.schedule, currentMinute) {
         openingStatus(g.schedule, currentMinute)
     }
-    // Largo para TalkBack; en pantalla va el corto.
+    // Long one for TalkBack; the short one is shown on screen.
     val spokenOpening = currentOpeningStatus?.let { openingText(it) } ?: if (g.opens24h) "Abierta · 24 h" else null
     val opening = currentOpeningStatus?.let { shortOpeningText(it) } ?: if (g.opens24h) "24 h" else null
 
     val cost = tankCost(item.price, tankLiters)
-    // Frente a la abierta más cercana (la referencia); null si no llega al umbral.
+    // Against the nearest open one (the reference); null if it does not reach the threshold.
     val savings = item.savings
     val savingsText = when {
         item.isReference -> "Más cercana"
@@ -1639,8 +1641,8 @@ internal fun StationCard(
         null -> if (g.opens24h) priceColors.cheap else null
     }
 
-    // Dentro del sheet, el ámbito de su AnimatedContent (tarjeta → cabecera de la ficha, con logo y
-    // precio). Fuera, el de navegación: la tarjeta entera → DetalleScreen.
+    // Inside the sheet, the scope of its AnimatedContent (card → detail header, with logo and price). Outside, the
+    // navigation one: the whole card → DetailScreen.
     val sheetScope = LocalSheetAnimatedScope.current
     val scope = sheetScope ?: navigationScope()
 
@@ -1657,7 +1659,7 @@ internal fun StationCard(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            // Cerrada: se atenúa el contenido, no la píldora de precio (el precio se sigue leyendo).
+            // Closed: the content is dimmed, not the price pill (the price can still be read).
             val contentAlpha = if (item.closed) CLOSED_ALPHA else 1f
             BrandLogo(
                 brandLabel = g.brandLabel,
@@ -1673,7 +1675,7 @@ internal fun StationCard(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                // Distancia y apertura en línea; el punto de color lleva el estado de apertura.
+                // Distance and opening inline; the colored dot carries the opening status.
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     item.distanceKm?.let {
                         Text(formatDistance(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1685,7 +1687,7 @@ internal fun StationCard(
                         if (dotColor != null) Box(Modifier.size(6.dp).background(dotColor, CircleShape))
                         Text(opening, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
-                    // Va al final; si no cabe se recorta el ahorro (con elipsis), nunca la apertura.
+                    // It goes last; if it does not fit the savings are clipped (with ellipsis), never the opening.
                     if (savingsText != null) {
                         if (item.distanceKm != null || opening != null) {
                             Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -1716,5 +1718,5 @@ internal fun StationCard(
     }
 }
 
-/** Alfa del contenido de una tarjeta cerrada ahora. */
+/** Content alpha of a card that is closed right now. */
 private const val CLOSED_ALPHA = 0.6f

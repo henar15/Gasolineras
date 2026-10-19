@@ -11,7 +11,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.math.roundToInt
 import kotlin.time.Instant
 
-/** Autonomia teorica en kilometros dados los litros del deposito y el consumo medio a los 100 km. */
+/** Theoretical range in kilometers given the tank liters and the average consumption per 100 km. */
 fun estimatedRangeKm(liters: Int, l100: Double): Int {
     if (l100 <= 0.0 || liters <= 0) return 0
     return ((liters * 100.0) / l100).roundToInt()
@@ -20,9 +20,9 @@ fun estimatedRangeKm(liters: Int, l100: Double): Int {
 data class RealConsumption(val l100: Double, val km: Int, val liters: Double)
 
 /**
- * Metodo lleno a lleno: entre dos repostajes con el deposito lleno, lo consumido es todo lo que se
- * echo despues del primero (incluido el segundo). Se suman todos los intervalos validos.
- * En un bifuel los km incluyen lo recorrido con el otro combustible, asi que sale algo por debajo.
+ * Full-to-full method: between two refuels with a full tank, what was consumed is everything poured in after the
+ * first one (including the second). All valid intervals are summed. In a bifuel the km include what was driven with
+ * the other fuel, so the result comes out slightly low.
  */
 fun realConsumption(refuels: List<Refuel>, fuel: FuelType): RealConsumption? {
     val withKm = refuels
@@ -54,8 +54,8 @@ fun realConsumption(refuels: List<Refuel>, fuel: FuelType): RealConsumption? {
 }
 
 /**
- * Euros cada 100 km con todo lo repostado (todos los combustibles): lo gastado despues del primer
- * repostaje con km, entre los km recorridos desde el.
+ * Euros per 100 km with everything refueled (all fuels): what was spent after the first refuel with km, divided by
+ * the km driven since then.
  */
 fun costPer100Km(refuels: List<Refuel>): Double? {
     val withKm = refuels.filter { it.odometerKm != null }.sortedBy { it.odometerKm }
@@ -67,7 +67,7 @@ fun costPer100Km(refuels: List<Refuel>): Double? {
 
 data class MonthlySpend(val year: Int, val month: Int, val amount: Double, val liters: Double)
 
-/** Gasto por mes natural, del mas reciente al mas antiguo. */
+/** Spend per calendar month, from most recent to oldest. */
 fun spendByMonth(refuels: List<Refuel>, area: TimeZone = TimeZone.currentSystemDefault()): List<MonthlySpend> =
     refuels.groupBy {
         val date = Instant.fromEpochMilliseconds(it.dateMs).toLocalDateTime(area).date
@@ -77,9 +77,8 @@ fun spendByMonth(refuels: List<Refuel>, area: TimeZone = TimeZone.currentSystemD
     }.sortedWith(compareByDescending<MonthlySpend> { it.year }.thenByDescending { it.month })
 
 /**
- * Cuanto se desvia de media cada dia de la semana respecto a la media de su semana (negativo =
- * mas barato). Solo cuentan las semanas con al menos 4 dias con precio; con menos de 2 semanas
- * no hay datos suficientes y devuelve vacio.
+ * How much each weekday deviates on average from the average of its own week (negative = cheaper). Only weeks with at
+ * least 4 days with a price count; with fewer than 2 weeks there is not enough data and it returns empty.
  */
 fun differenceByWeekday(prices: List<Pair<LocalDate, Double>>): Map<DayOfWeek, Double> {
     val weeks = prices.groupBy { (date, _) -> date.minus(DatePeriod(days = date.dayOfWeek.isoDayNumber - 1)) }

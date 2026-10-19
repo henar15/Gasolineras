@@ -44,17 +44,16 @@ import com.example.gasolineras.core.theme.glassAlpha
 import kotlinx.coroutines.launch
 
 /**
- * Chip de opción única (combustible, distancia). Sin marcar es una píldora; al marcarse cambia de
- * forma a cuadrado redondeado con relleno de acento y un check a la izquierda.
+ * Single-choice chip (fuel, distance). Unchecked it is a pill; when checked it changes shape to a rounded square with
+ * an accent fill and a check on the left.
  *
- * [sobreMapa]: sobre el mapa el fondo sin marcar es vidrio con sombra; fuera del mapa el vidrio no
- * aporta y es surfaceContainerHigh opaco, sin sombra.
+ * [overMap]: over the map the unchecked background is glass with a shadow; outside the map glass adds nothing and it
+ * is opaque surfaceContainerHigh, with no shadow.
  *
- * No usa ToggleButton de M3: su morph toma el motionScheme del tema (standard, sin rebote), el
- * color salta sin animar y fuerza Role.Checkbox ("casilla marcada" en TalkBack).
- * Todo va con animate*AsState (interrumpible) y depende solo de [seleccionado]: con
- * "Quitar animaciones" salta directamente al estado final (relleno, check y forma).
- * La háptica la pone el llamador (solo cuando de verdad cambia algo).
+ * It does not use the M3 ToggleButton: its morph takes the theme motionScheme (standard, no bounce), the color jumps
+ * without animating and it forces Role.Checkbox ("checked box" in TalkBack). Everything uses animate*AsState
+ * (interruptible) and depends only on [selected]: with "Remove animations" it jumps straight to the final state
+ * (fill, check and shape). Haptics are supplied by the caller (only when something really changes).
  */
 @Composable
 internal fun FuelChip(
@@ -63,22 +62,22 @@ internal fun FuelChip(
     onClick: () -> Unit,
     role: Role = Role.RadioButton,
     overMap: Boolean = true,
-    /** false en filas que no se desplazan (FlowRow): si no, el bringIntoView movería el scroll de la pantalla. */
+    /** false in rows that do not scroll (FlowRow): otherwise bringIntoView would move the screen scroll. */
     followWhenMarked: Boolean = true
 ) {
     val expressive = remember { MotionScheme.expressive() }
     val scheme = MaterialTheme.colorScheme
     val height = LocalHighContrast.current
 
-    // Forma: spring espacial expressive (rebote leve). Se interpola en dp y no en %, porque por
-    // encima del 50 % el radio se recorta y el rebote no se vería.
+    // Shape: expressive spatial spring (slight bounce). Interpolated in dp and not in %, because above 50 % the
+    // radius is clipped and the bounce would not show.
     val progress by animateFloatAsState(
         targetValue = if (selectedItem) 1f else 0f,
         animationSpec = expressive.fastSpatialSpec()
     )
     val shape = RoundedCornerShape(lerp(ChipHeight / 2, 10.dp, progress).coerceAtLeast(0.dp))
 
-    // Color: effects, sin rebote.
+    // Color: effects, no bounce.
     val restBackground = if (overMap) {
         scheme.surfaceContainerLowest.copy(alpha = glassAlpha(LocalDarkTheme.current, height))
     } else {
@@ -98,8 +97,8 @@ internal fun FuelChip(
         expressive.fastEffectsSpec()
     )
 
-    // El elegido siempre a la vista: al marcarse crece (check) y la fila puede tenerlo medio fuera.
-    // Se sigue también mientras crece, para que el check no quede cortado.
+    // The chosen one always in view: when checked it grows (check) and the row may have it half out. It is also
+    // followed while it grows, so the check is not cut off.
     val toView = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     Row(
@@ -117,7 +116,7 @@ internal fun FuelChip(
         verticalAlignment = Alignment.CenterVertically
     ) {
         CompositionLocalProvider(LocalContentColor provides content) {
-            // Alto fijo del chip: el check solo cambia el ancho, nunca la altura de la fila.
+            // Fixed chip height: the check only changes the width, never the row height.
             AnimatedVisibility(
                 visible = selectedItem,
                 enter = fadeIn(expressive.fastEffectsSpec()) +

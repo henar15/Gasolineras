@@ -108,12 +108,12 @@ private const val ROUTE_LPG = "glp"
 private const val ROUTE_REFUELS = "repostajes"
 private const val ROUTE_PROFILE_NEW = "perfil/nuevo"
 private const val ROUTE_PROFILE = "perfil/{id}?bifuel={bifuel}"
-/** A partir de este ancho caben lista y detalle a la vez (tablet, plegable abierto, horizontal). */
+/** From this width the list and the detail fit at the same time (tablet, unfolded foldable, landscape). */
 private val TWO_PANE_WIDTH = 840.dp
 private val TWO_PANE_WIDTH_LANDSCAPE = 600.dp
 
 /**
- * Dependencias compartidas por todas las pantallas (DI manual: suficiente para esta app).
+ * Dependencies shared by all screens (manual DI: enough for this app).
  */
 private class Dependencies(cacheDir: String, settingsDir: String) {
     private val http = createHttpClient()
@@ -129,11 +129,11 @@ private class Dependencies(cacheDir: String, settingsDir: String) {
 }
 
 /**
- * @param cacheDir datos descartables (precios descargados).
- * @param ajustesDir datos del usuario que deben sobrevivir a "borrar cache" (tema, coche, favoritas...).
- * @param peticionMasBarata cada incremento (acceso directo "Mas barata") ordena la lista por precio.
- * @param peticionFavoritas cada incremento (notificacion de bajada) abre las favoritas.
- * @param onResultados se llama cada vez que cambia la lista calculada (Android: actualiza el widget).
+ * @param cacheDir disposable data (downloaded prices).
+ * @param settingsDir user data that must survive "clear cache" (theme, car, favorites...).
+ * @param cheapestRequest each increment (the "Cheapest" shortcut) sorts the list by price.
+ * @param favoritesRequest each increment (price-drop notification) opens the favorites.
+ * @param onResults called every time the computed list changes (Android: updates the widget).
  */
 @Composable
 fun App(
@@ -147,27 +147,26 @@ fun App(
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     var showSettings by rememberSaveable { mutableStateOf(false) }
     GasolinerasTheme(mode = settings.themeMode, highContrast = settings.highContrast) {
-        // Ajustes ya se leyo de forma sincrona: su coche (legado) se pasa sin volver a leer el fichero.
         val deps = remember { Dependencies(cacheDir, settingsDir) }
-        // Un unico ViewModel compartido por lista y detalle (mismos datos, filtros y ubicacion).
+        // A single ViewModel shared by list and detail (same data, filters and location).
         val viewModel = viewModel { ExploreViewModel(deps.repository, deps.routes::searchPlaces) }
         val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()
         val activeProfile = profiles.active
-        // Un solo efecto: el ViewModel recuerda el ultimo perfil aplicado y decide. Arrancar o cambiar de
-        // perfil (o de preferencias) lo aplica entero; editar solo el coche no toca los filtros; y rotar
-        // (el efecto se relanza con el mismo perfil) no hace nada. Va antes de peticionMasBarata para que
-        // el acceso directo gane al arrancar.
+        // A single effect: the ViewModel remembers the last applied profile and decides. Starting or switching
+        // profile (or preferences) applies it fully; editing only the car does not touch the filters; and rotating
+        // (the effect is relaunched with the same profile) does nothing. It goes before cheapestRequest so the
+        // shortcut wins on start.
         LaunchedEffect(activeProfile) { viewModel.syncProfile(activeProfile) }
 
-        // Orden Mejor: los repostajes dan los litros tipicos y el minuto decide que estaciones estan cerradas.
+        // Best order: the refuels give the typical liters and the minute decides which stations are closed.
         val recordedRefuels by deps.refuels.items.collectAsStateWithLifecycle()
         LaunchedEffect(recordedRefuels) { viewModel.onRefuels(recordedRefuels) }
         val minute = rememberCurrentMinute()
         LaunchedEffect(minute) { viewModel.onMinute(minute) }
 
-        // Vuelta al perfil: tras UMBRAL_VUELTA_PERFIL_MS o mas fuera, Explorar regresa al perfil activo.
-        // Aqui (fuera del NavHost) el ciclo de vida es el de la actividad, no el de cada destino.
-        // La pantalla se entera por viewModel.reseteos y cierra ficha y selección.
+        // Return to the profile: after PROFILE_RETURN_THRESHOLD_MS or more away, Explore goes back to the active
+        // profile. Here (outside the NavHost) the lifecycle is the activity's, not each destination's. The screen
+        // finds out through viewModel.resets and closes the detail and the selection.
         var exitMs by rememberSaveable { mutableStateOf<Long?>(null) }
         LifecycleEventEffect(Lifecycle.Event.ON_STOP) { exitMs = Clock.System.now().toEpochMilliseconds() }
         LifecycleEventEffect(Lifecycle.Event.ON_START) {
@@ -200,7 +199,7 @@ fun App(
             }
         }
 
-        // Surface raiz: fija onSurface como color de contenido (sin el, el texto suelto sale negro en oscuro).
+        // Root Surface: sets onSurface as the content color (without it, loose text comes out black in dark mode).
         Surface(color = MaterialTheme.colorScheme.surface) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
                 val twoPanes = maxWidth >= TWO_PANE_WIDTH ||
@@ -257,7 +256,7 @@ private fun AppNavigation(
         }
     }
 
-    /** null = coche nuevo. */
+    /** null = new car. */
     val editProfile: (String?) -> Unit = { id ->
         navController.navigate(if (id == null) ROUTE_PROFILE_NEW else "perfil/$id") { launchSingleTop = true }
     }
@@ -344,7 +343,7 @@ private fun AppNavigation(
                     val id = entry.arguments?.read { getStringOrNull("id") }.orEmpty()
                     val activateBifuel = entry.arguments?.read { getBooleanOrNull("bifuel") } ?: false
                     val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()
-                    // Se fija al entrar: al borrarlo, la pantalla sigue pintando el suyo mientras sale.
+                    // Fixed on entry: when it is deleted, the screen keeps painting its own while it leaves.
                     val profile = remember(id) { deps.profiles.profiles.value.items.firstOrNull { it.id == id } }
                     if (profile == null) {
                         LaunchedEffect(Unit) { navController.popBackStack() }
@@ -389,7 +388,7 @@ private fun AppNavigation(
                             locationService.request(viewModel::onLocationResult)
                         },
                         onEditCar = { editProfile(activeProfile.id) },
-                        // No se guarda nada: el editor nace con el bifuel como cambio pendiente.
+                        // Nothing is saved: the editor starts with bifuel as a pending change.
                         onActivateBifuel = {
                             navController.navigate("perfil/${activeProfile.id}?bifuel=true") { launchSingleTop = true }
                         },
@@ -403,7 +402,7 @@ private fun AppNavigation(
     }
 }
 
-/** Pantallas anchas: lista a la izquierda y la ficha seleccionada a la derecha. */
+/** Wide screens: list on the left and the selected detail on the right. */
 @Composable
 private fun TwoPanes(
     viewModel: ExploreViewModel,
@@ -415,7 +414,7 @@ private fun TwoPanes(
     onEditProfile: (String?) -> Unit
 ) {
     var selection by rememberSaveable { mutableStateOf<String?>(null) }
-    // Igual que en GasolinerasScreen: cada perfil aplicado de verdad cierra la ficha del panel derecho.
+    // Same as in ExploreScreen: every profile really applied closes the detail in the right panel.
     val resets by viewModel.resets.collectAsStateWithLifecycle()
     var resetHandled by rememberSaveable { mutableIntStateOf(resets) }
     LaunchedEffect(resets) {
@@ -448,7 +447,7 @@ private fun TwoPanes(
                     )
                 }
             } else {
-                // key: cada ficha empieza limpia (combustible destacado, scroll, historico).
+                // key: every detail starts clean (highlighted fuel, scroll, history).
                 key(id) {
                     DetailScreen(
                         viewModel = viewModel,
@@ -464,7 +463,9 @@ private fun TwoPanes(
     }
 }
 
-/** @param onGasolineraClick solo se usa con [fichaEnSheet] = false (dos paneles); en móvil la ficha va en el sheet. */
+/**
+ * @param onStationClick only used with [detailInSheet] = false (two panes); on mobile the detail goes in the sheet.
+ */
 @Composable
 private fun StationList(
     viewModel: ExploreViewModel,

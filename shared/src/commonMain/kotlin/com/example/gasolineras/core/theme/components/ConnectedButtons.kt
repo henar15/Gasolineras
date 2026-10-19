@@ -41,14 +41,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 
 /**
- * Grupo de botones conectados de opción única (M3 Expressive "connected button group").
+ * Single-choice connected button group (M3 Expressive "connected button group").
  *
- * Una fila a todo el ancho con botones de igual peso. Los extremos exteriores son píldora; las
- * uniones interiores, esquinas pequeñas que en el seleccionado se redondean del todo (morph con
- * spring expressive en dp, como [ChipCombustible]). El seleccionado lleva relleno de acento y check.
+ * A full-width row with buttons of equal weight. The outer ends are pills; the inner joints, small corners that fully
+ * round in the selected one (morph with an expressive spring in dp, like [FuelChip]). The selected one has an accent
+ * fill and a check.
  *
- * Todo va con animate*AsState y depende solo del estado: es interrumpible y con "Quitar
- * animaciones" salta al estado final. La háptica la pone el llamador.
+ * Everything uses animate*AsState and depends only on state: it is interruptible and with "Remove animations" it
+ * jumps to the final state. Haptics are supplied by the caller.
  */
 @Composable
 internal fun <T> ConnectedButtons(
@@ -94,7 +94,7 @@ private fun ConnectedButton(
     val expressive = remember { MotionScheme.expressive() }
     val scheme = MaterialTheme.colorScheme
 
-    // Forma: spatial expressive, interpolado en dp (en % el radio se recortaría y no se vería el rebote).
+    // Shape: expressive spatial, interpolated in dp (in % the radius would be clipped and the bounce would not show).
     val progress by animateFloatAsState(
         targetValue = if (selectedItem) 1f else 0f,
         animationSpec = expressive.fastSpatialSpec()
@@ -104,7 +104,7 @@ private fun ConnectedButton(
     val end = if (last) OUTER_RADIUS else inner
     val shape = RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
 
-    // Color y alfa: effects, sin rebote.
+    // Color and alpha: effects, no bounce.
     val background by animateColorAsState(
         if (selectedItem) scheme.primaryContainer else scheme.surfaceContainerHigh,
         expressive.fastEffectsSpec()
@@ -115,7 +115,7 @@ private fun ConnectedButton(
     )
     val buttonAlpha by animateFloatAsState(if (enabledFlag) 1f else DISABLED_ALPHA, expressive.fastEffectsSpec())
 
-    // Como ChipCombustible: área táctil de 48 dp, botón visible de 40; el ripple sigue la forma.
+    // Like FuelChip: 48 dp touch area, 40 visible button; the ripple follows the shape.
     Row(
         modifier = modifier
             .minimumInteractiveComponentSize()

@@ -9,9 +9,9 @@ data class Refuel(
     val fuel: FuelType,
     val liters: Double,
     val pricePerLiter: Double,
-    /** Lectura del cuentakilometros; sin ella el repostaje cuenta para el gasto pero no para el consumo. */
+    /** Odometer reading; without it the refuel counts for spending but not for consumption. */
     val odometerKm: Int? = null,
-    /** Deposito lleno: el consumo real se calcula entre dos llenados completos. */
+    /** Full tank: real consumption is computed between two full fill-ups. */
     val full: Boolean = true,
     val station: String? = null
 ) {

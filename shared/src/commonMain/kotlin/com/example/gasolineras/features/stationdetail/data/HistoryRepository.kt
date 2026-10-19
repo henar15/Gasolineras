@@ -20,13 +20,13 @@ import kotlinx.serialization.json.Json
 data class PricePoint(val date: LocalDate, val price: Double)
 
 /**
- * Evolucion del precio de una gasolinera: un punto cada [paso] dias durante [dias] dias.
- * Cada punto es una peticion pequena (~7 KB, municipio + producto). Los dias pasados no cambian,
- * asi que se guardan en memoria: abrir otra gasolinera del mismo municipio no repite peticiones.
+ * Price evolution of a station: one point every [step] days over [days] days. Each point is a small request (~7 KB,
+ * municipality + product). Past days do not change, so they are kept in memory: opening another station of the same
+ * municipality does not repeat requests.
  */
 class HistoryRepository(private val api: StationApi) {
 
-    /** (municipio, producto, fecha) -> precio por IDEESS. */
+    /** (municipality, product, date) -> price by IDEESS. */
     private val cache = mutableMapOf<String, Map<String, Double>>()
     private val mutex = Mutex()
     private val limit = Semaphore(MAX_CONCURRENT_REQUESTS)
@@ -49,14 +49,14 @@ class HistoryRepository(private val api: StationApi) {
                 }
             }.awaitAll()
         }
-        // Un dia suelto que falle solo deja un hueco; si fallan todos, es un error de verdad.
+        // A single failed day only leaves a gap; if all fail, it is a real error.
         if (results.all { it.isFailure }) throw results.first().exceptionOrNull()!!
         return results.mapNotNull { it.getOrNull() }
     }
 
     /**
-     * Un precio por dia durante [dias] dias (para el mejor dia de la semana). Comparte cache con
-     * [historico]: los puntos de la grafica ya descargados no se repiten.
+     * One price per day over [days] days (for the best day of the week). Shares the cache with [history]: chart
+     * points already downloaded are not repeated.
      */
     suspend fun daily(station: Station, fuel: FuelType, today: LocalDate, days: Int = 28) =
         history(station, fuel, today, days = days, step = 1)

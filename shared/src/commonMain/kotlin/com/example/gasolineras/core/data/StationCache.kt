@@ -10,12 +10,12 @@ import kotlinx.io.writeString
 class CacheEntry(val data: ByteArray, val savedAtMs: Long)
 
 /**
- * Guarda en disco listados ya procesados (binario compacto, ver CacheCodec), uno por [clave]
- * ("todas", "prov-05"...), para pintar la lista al instante mientras se refresca de la red.
+ * Stores already processed listings on disk (compact binary, see CacheCodec), one per [key] ("todas", "prov-05"...),
+ * to paint the list instantly while it refreshes from the network.
  */
 class StationCache(private val directoryPath: String, private val nowMs: () -> Long) {
 
-    // Version en el nombre: si cambia el formato, la cache vieja simplemente se ignora.
+    // Version in the name: if the format changes, the old cache is simply ignored.
     private fun data(key: String) = Path(directoryPath, "$key-v3.pb")
     private fun brand(key: String) = Path(directoryPath, "$key-v3.ts")
 
@@ -30,7 +30,7 @@ class StationCache(private val directoryPath: String, private val nowMs: () -> L
 
     fun save(key: String, bytes: ByteArray) {
         val brand = brand(key)
-        // La marca se escribe despues: si se corta a mitad, la entrada queda incompleta y se ignora.
+        // The mark is written afterwards: if it is cut halfway, the entry stays incomplete and is ignored.
         SystemFileSystem.delete(brand, mustExist = false)
         SystemFileSystem.sink(data(key)).buffered().use { it.write(bytes) }
         SystemFileSystem.sink(brand).buffered().use { it.writeString(nowMs().toString()) }
@@ -39,7 +39,7 @@ class StationCache(private val directoryPath: String, private val nowMs: () -> L
     fun expired(entry: CacheEntry): Boolean = nowMs() - entry.savedAtMs > TTL_MS
 
     companion object {
-        /** El Ministerio actualiza los precios cada ~30 min. */
+        /** The Ministry updates prices every ~30 min. */
         const val TTL_MS = 30 * 60 * 1000L
     }
 }

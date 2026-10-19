@@ -37,7 +37,7 @@ class SearchTest {
 
     @Test
     fun `given accents in the main search when matching then they are ignored`() {
-        // Sin esto, "avila" vaciaba los resultados antes de llegar a las sugerencias.
+        // Without this, "avila" emptied the results before reaching the suggestions.
         val g = testStation(locality = "ÁVILA", province = "ÁVILA")
         assertTrue(g.isMatch("avila"))
         assertTrue(testStation(locality = "LOGROÑO").isMatch("logrono"))

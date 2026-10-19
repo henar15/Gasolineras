@@ -19,9 +19,8 @@ import dev.chrisbanes.haze.blur.hazeBlur
 import dev.chrisbanes.haze.blur.materials.HazeMaterials
 
 /**
- * Superficie "cristal": desenfoca lo que pasa por detras (contenido marcado con hazeSource
- * sobre el mismo [state]), con tinte del color de superficie y un filo claro.
- * Solo para cromeria flotante; los precios van sobre superficies opacas por legibilidad.
+ * "Glass" surface: blurs what passes behind (content marked with hazeSource on the same [state]), with a
+ * surface-color tint and a light edge. Only for floating chrome; prices go on opaque surfaces for legibility.
  */
 @Composable
 fun GlassSurface(
@@ -30,8 +29,8 @@ fun GlassSurface(
     shape: Shape = MaterialTheme.shapes.extraLarge,
     content: @Composable BoxScope.() -> Unit
 ) {
-    // Alto contraste: superficie opaca. La transparencia deja pasar texto de la lista por detras y
-    // baja el contraste efectivo de lo que hay encima (equivale a "reducir transparencia" de iOS).
+    // High contrast: opaque surface. Transparency lets list text show through from behind and lowers the effective
+    // contrast of what is on top (equivalent to iOS "reduce transparency").
     val background = if (LocalHighContrast.current) {
         Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
     } else {
@@ -55,17 +54,17 @@ fun GlassSurface(
 }
 
 /**
- * Opacidad del vidrio flotante. Compartida con TemaTest, que comprueba que el texto mantiene
- * >= 4,5:1 sobre el peor fondo de mapa posible. Con alto contraste, opaco.
+ * Opacity of the floating glass. Shared with ThemeTest, which checks that the text keeps >= 4.5:1 over the worst
+ * possible map background. With high contrast, opaque.
  */
 internal fun glassAlpha(dark: Boolean, highContrast: Boolean): Float =
     if (highContrast) 1f else if (dark) 0.78f else 0.86f
 
 /**
- * "Vidrio" para la cromeria que flota sobre el mapa nativo (que no se puede desenfocar):
- * superficie translucida, filo claro y sombra suave. Con alto contraste, opaco y con borde.
+ * "Glass" for the chrome that floats over the native map (which cannot be blurred): translucent surface, light edge
+ * and soft shadow. With high contrast, opaque and with a border.
  */
-/** Paneles grandes con mucho texto (sugerencias): casi opacos, el mapa solo se intuye. */
+/** Large panels with lots of text (suggestions): almost opaque, the map is only hinted at. */
 internal const val GLASS_PANEL_ALPHA = 0.96f
 
 @Composable
@@ -73,8 +72,8 @@ fun Modifier.floatingGlass(shape: Shape, elevationAmount: Dp = 6.dp, opaque: Boo
     floatingGlass(shape, elevationAmount, opaqueProgress = if (opaque) 1f else 0f)
 
 /**
- * Igual que la de arriba, con la opacidad graduable: [progresoOpaco] va de 0 (vidrio normal) a 1
- * (panel). Sirve para animar el paso con un spec de effects en un contenedor que se transforma.
+ * Same as the one above, with adjustable opacity: [opaqueProgress] goes from 0 (normal glass) to 1 (panel). Used to
+ * animate the change with an effects spec in a container that transforms.
  */
 @Composable
 fun Modifier.floatingGlass(shape: Shape, elevationAmount: Dp = 6.dp, opaqueProgress: Float): Modifier {

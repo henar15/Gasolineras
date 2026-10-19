@@ -70,7 +70,7 @@ fun FiltersSheet(
                 title = "Distancia m\u00e1xima (km)",
                 help = if (locationAvailable) null else "Necesita tu ubicaci\u00f3n."
             ) {
-                // Grupo de botones conectados (M3 Expressive): una sola eleccion entre pocas opciones.
+                // Connected button group (M3 Expressive): a single choice among few options.
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
@@ -110,7 +110,7 @@ fun FiltersSheet(
                 )
             }
 
-            // Toda la fila es el objetivo tactil y TalkBack la anuncia como interruptor con su texto.
+            // The whole row is the touch target and TalkBack announces it as a switch with its text.
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

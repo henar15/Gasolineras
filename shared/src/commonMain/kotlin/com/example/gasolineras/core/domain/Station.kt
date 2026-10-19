@@ -3,8 +3,8 @@ package com.example.gasolineras.core.domain
 import com.example.gasolineras.core.utils.withoutAccents
 
 /**
- * [principal] = aparece como chip en la pantalla de lista; el resto va en el menu "Otros".
- * [idProducto] = ID del Ministerio (Listados/ProductosPetroliferos), para pedir el historico.
+ * [primary] = appears as a chip on the list screen; the rest go in the "More" menu. [productId] = Ministry ID
+ * (Listados/ProductosPetroliferos), to request the history.
  */
 enum class FuelType(val label: String, val primary: Boolean = false, val productId: String) {
     GASOLINE_95_E5("Gasolina 95 E5", true, productId = "1"),
@@ -35,7 +35,7 @@ enum class FuelType(val label: String, val primary: Boolean = false, val product
         get() = this == DIESEL_A || this == DIESEL_PREMIUM || this == DIESEL_B ||
             this == RENEWABLE_DIESEL || this == BIODIESEL
 
-    /** "gasolina" o "diésel", para frases ("con gasolina", "con diésel"). */
+    /** "gasolina" or "diésel", for phrases ("con gasolina", "con diésel"). */
     val shortName: String get() = if (isDiesel) "diésel" else "gasolina"
 }
 
@@ -48,11 +48,11 @@ data class Station(
     val locality: String,
     val municipality: String,
     val province: String,
-    /** Codigo INE de la provincia ("05" = Avila). */
+    /** INE code of the province ("05" = Avila). */
     val provinceId: String,
-    /** ID interno del Ministerio (no INE): sirve para pedir el historico del municipio. */
+    /** Internal Ministry ID (not INE): used to request the municipality history. */
     val municipalityId: String,
-    /** Lado de la carretera: "D", "I" o "N"/vacio si no aplica. */
+    /** Side of the road: "D", "I" or "N"/empty if not applicable. */
     val margin: String,
     val schedule: String,
     val latitude: Double?,
@@ -61,14 +61,14 @@ data class Station(
 ) {
     val opens24h: Boolean = schedule.contains("24H", ignoreCase = true)
 
-    /** Texto de busqueda ya sin tildes: se normaliza una vez por estacion, no en cada tecla. */
+    /** Search text already without accents: normalized once per station, not on every keystroke. */
     private val searchKey: String by lazy {
         withoutAccents(listOf(locality, municipality, province, brandLabel, address).joinToString("|"))
     }
 
     /**
-     * Busqueda de texto libre por poblacion, provincia, rotulo, direccion o codigo postal, sin
-     * tildes ni mayusculas. [normalizado] permite normalizar la consulta una sola vez para miles.
+     * Free-text search by town, province, label, address or postal code, without accents or uppercase. [normalized]
+     * lets the query be normalized once for thousands of stations.
      */
     fun isMatch(text: String, normalized: String = withoutAccents(text)): Boolean =
         searchKey.contains(normalized) || postalCode.startsWith(text)

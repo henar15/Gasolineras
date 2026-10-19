@@ -16,9 +16,9 @@ data class Place(val name: String, val detail: String, val point: GeoCoordinate)
 data class ComputedRoute(val points: List<GeoCoordinate>, val km: Double, val minutes: Double)
 
 /**
- * Busqueda de destinos (Photon, de komoot) y calculo de rutas (OSRM). Son los servidores publicos:
- * gratis y sin clave, pero con uso razonable. Si la app crece, cambiar las URLs por una instancia
- * propia o un servicio con clave no afecta al resto del codigo.
+ * Destination search (Photon, by komoot) and route calculation (OSRM). They are the public servers: free and keyless,
+ * but with reasonable use. If the app grows, switching the URLs to our own instance or a keyed service does not
+ * affect the rest of the code.
  */
 class RoutesApi(private val client: HttpClient) {
 
@@ -27,7 +27,7 @@ class RoutesApi(private val client: HttpClient) {
             header(HttpHeaders.UserAgent, USER_AGENT)
             parameter("q", text)
             parameter("limit", 6)
-            // Solo Espana: es lo que cubren los precios del Ministerio.
+            // Spain only: it is what the Ministry prices cover.
             parameter("bbox", "-18.5,27.4,4.6,44.0")
             if (near != null) {
                 parameter("lat", near.lat)
@@ -91,8 +91,8 @@ private class OsrmResponse(val routes: List<OsrmRoute> = emptyList())
 @Serializable
 private class OsrmRoute(
     val geometry: String,
-    /** Metros. */
+    /** Meters. */
     val distance: Double,
-    /** Segundos. */
+    /** Seconds. */
     val duration: Double
 )

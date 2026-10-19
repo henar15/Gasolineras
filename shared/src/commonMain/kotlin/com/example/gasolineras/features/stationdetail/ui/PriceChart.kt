@@ -35,11 +35,10 @@ import kotlin.math.floor
 import kotlin.math.round
 
 /**
- * Evolucion del precio: una sola serie, asi que sin leyenda (el titulo de la tarjeta la nombra).
- * Linea de 2 dp en el primario, rejilla de tres lineas finas en tonos de superficie, textos en tinta de
- * texto (nunca en el color de la serie) y punto final de 8 dp con anillo del color de fondo.
- * El eje Y no empieza en cero a proposito: aqui interesan variaciones de centimos.
- * Tocar o arrastrar muestra una guia vertical con la fecha y el precio de ese punto.
+ * Price evolution: a single series, so no legend (the card title names it). 2 dp line in the primary, grid of three
+ * thin lines in surface tones, texts in text ink (never in the series color) and an 8 dp end point with a ring of the
+ * background color. The Y axis does not start at zero on purpose: here variations of cents matter. Tapping or
+ * dragging shows a vertical guide with the date and price of that point.
  */
 @Composable
 fun PriceChart(points: List<PricePoint>, modifier: Modifier = Modifier) {
@@ -54,7 +53,7 @@ fun PriceChart(points: List<PricePoint>, modifier: Modifier = Modifier) {
     val measurer = rememberTextMeasurer()
     var selectedItem by remember(points) { mutableStateOf<Int?>(null) }
 
-    // Rango Y redondeado a centimos, con margen para que la linea no toque los bordes.
+    // Y range rounded to cents, with a margin so the line does not touch the edges.
     val minimum = floor(points.minOf { it.price } * 100 - 1) / 100
     val maximum = ceil(points.maxOf { it.price } * 100 + 1) / 100
     val summary = accessibleSummary(points)
@@ -68,7 +67,7 @@ fun PriceChart(points: List<PricePoint>, modifier: Modifier = Modifier) {
                 .pointerInput(points) {
                     detectTapGestures { selectedItem = indexIn(it.x, size.width.toFloat(), LEFT_AXIS.toPx(), points.size) }
                 }
-                // Solo horizontal: un arrastre vertical sigue siendo el scroll de la ficha.
+                // Horizontal only: a vertical drag remains the scroll of the detail.
                 .pointerInput(points) {
                     detectHorizontalDragGestures { change, _ ->
                         selectedItem = indexIn(change.position.x, size.width.toFloat(), LEFT_AXIS.toPx(), points.size)
@@ -77,17 +76,17 @@ fun PriceChart(points: List<PricePoint>, modifier: Modifier = Modifier) {
         ) {
             Canvas(Modifier.fillMaxWidth().height(140.dp)) {
                 val left = LEFT_AXIS.toPx()
-                val up = 22.dp.toPx() // hueco para el tooltip
+                val up = 22.dp.toPx() // gap for the tooltip
                 val down = size.height - 4.dp.toPx()
                 fun x(i: Int) = left + (size.width - left) * i / (points.size - 1)
                 fun y(p: Double) = (down - (down - up) * ((p - minimum) / (maximum - minimum))).toFloat()
 
-                // Rejilla: tres lineas finas continuas (nunca discontinuas) con su valor.
+                // Grid: three continuous thin lines (never dashed) with their value.
                 for (k in 0..2) {
                     val value = minimum + (maximum - minimum) * k / 2
                     val yy = y(value)
                     drawLine(grid, Offset(left, yy), Offset(size.width, yy), strokeWidth = 1.dp.toPx())
-                    // Etiqueta centrada en su linea pero sin salirse del lienzo (la de abajo se cortaba).
+                    // Label centered on its line but without leaving the canvas (the bottom one was cut off).
                     val axisMeasurement = measurer.measure(formatDecimal(value, 2), axisStyle)
                     val ye = (yy - axisMeasurement.size.height / 2f).coerceIn(0f, size.height - axisMeasurement.size.height)
                     drawText(axisMeasurement, topLeft = Offset(0f, ye))
@@ -101,13 +100,13 @@ fun PriceChart(points: List<PricePoint>, modifier: Modifier = Modifier) {
                     style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
 
-                // Punto destacado: el tocado o, si no hay, el ultimo (precio de hoy).
+                // Highlighted point: the touched one or, if none, the last (today's price).
                 val i = selectedItem ?: points.lastIndex
                 val center = Offset(x(i), y(points[i].price))
                 if (selectedItem != null) {
                     drawLine(grid, Offset(center.x, up), Offset(center.x, down), strokeWidth = 1.dp.toPx())
                 }
-                drawCircle(background, radius = 6.dp.toPx(), center = center) // anillo de 2 dp
+                drawCircle(background, radius = 6.dp.toPx(), center = center) // 2 dp ring
                 drawCircle(line, radius = 4.dp.toPx(), center = center)
 
                 val text = "${shortDate(points[i])} \u00b7 ${formatDecimal(points[i].price, 3)} \u20ac"
@@ -125,7 +124,7 @@ private val LEFT_AXIS = 36.dp
 private fun shortDate(p: PricePoint) =
     "${p.date.day}/${p.date.month.ordinal + 1}"
 
-/** Lo que TalkBack dice de la grafica: tendencia, extremos y precio actual. */
+/** What TalkBack says about the chart: trend, extremes and current price. */
 private fun accessibleSummary(points: List<PricePoint>): String {
     val firstItem = points.first()
     val last = points.last()
@@ -142,7 +141,7 @@ private fun accessibleSummary(points: List<PricePoint>): String {
         "m\u00e1ximo ${spokenPrice(max.price)} el ${shortDate(max)}."
 }
 
-/** Punto mas cercano a la coordenada x del toque. */
+/** Point closest to the x coordinate of the touch. */
 private fun indexIn(x: Float, width: Float, left: Float, n: Int): Int {
     val rel = ((x - left) / (width - left)).coerceIn(0f, 1f)
     return round(rel * (n - 1)).toInt()

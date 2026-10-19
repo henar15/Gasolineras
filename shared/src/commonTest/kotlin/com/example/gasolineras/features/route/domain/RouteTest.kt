@@ -30,13 +30,13 @@ class RouteTest {
         assertEquals(-126.453, points[2].lon, 1e-5)
     }
 
-    /** Ruta recta hacia el norte por el meridiano -4: ~111 km por grado. */
+    /** Straight route north along meridian -4: ~111 km per degree. */
     private val straightLine = RouteGeometry((0..10).map { GeoCoordinate(40.0 + it * 0.1, -4.0) })
 
     @Test
     fun `given a station and a route when projecting then km and detour are computed`() {
         assertEquals(111.2, straightLine.totalKm, 0.5)
-        // A medio camino y ~1 km al este.
+        // Halfway and ~1 km to the east.
         val p = straightLine.project(40.5, -4.0 + 1.0 / (111.32 * kotlin.math.cos(40.5 * kotlin.math.PI / 180)), 3.0)!!
         assertEquals(55.6, p.routeKm, 0.5)
         assertEquals(1.0, p.detourKm, 0.05)
@@ -80,7 +80,7 @@ class RouteTest {
 
     @Test
     fun `given a route when listing provinces then they cover the whole path`() {
-        // Avila (05) -> Segovia (40) -> Valladolid (47) aprox.
+        // Avila (05) -> Segovia (40) -> Valladolid (47) approx.
         val route = RouteGeometry(listOf(GeoCoordinate(40.65, -4.70), GeoCoordinate(40.95, -4.12), GeoCoordinate(41.65, -4.72)))
         val ids = provincesOnRoute(route, 2.0)
         assertTrue(ids.containsAll(setOf("05", "40", "47")))

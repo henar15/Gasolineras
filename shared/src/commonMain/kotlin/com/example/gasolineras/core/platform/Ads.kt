@@ -4,29 +4,27 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 // ---------------------------------------------------------------------------
-// Anuncios (Android: AdMob). Discretos, con el estilo de la app y SIEMPRE con la etiqueta "Anuncio":
-// camuflarlos como contenido incumple la politica de AdMob. Si no hay anuncio (sin consentimiento,
-// sin red, sin inventario o en iOS) no ocupan sitio.
+// Ads (Android: AdMob). Discreet, in the style of the app and ALWAYS with the "Ad" label: disguising them as content
+// breaks the AdMob policy. If there is no ad (no consent, no network, no inventory or on iOS) they take no space.
 // ---------------------------------------------------------------------------
 
-/** true cuando ya se pueden pedir anuncios (hay consentimiento y AdMob esta listo). */
+/** true when ads can already be requested (there is consent and AdMob is ready). */
 @Composable
 expect fun adsAvailable(): Boolean
 
-/** Banner adaptable al ancho disponible. */
+/** Banner adaptive to the available width. */
 @Composable
 expect fun BannerAd(modifier: Modifier = Modifier)
 
 /**
- * Anuncio nativo con forma de tarjeta, para intercalar en la lista. [hueco] identifica su posicion:
- * al volver a pasar por ahi se reutiliza el mismo anuncio en lugar de pedir otro.
+ * Card-shaped native ad, to interleave in the list. [slot] identifies its position: when passing by again the same ad
+ * is reused instead of requesting another one.
  */
 @Composable
 expect fun NativeAdSlot(gap: Int, modifier: Modifier = Modifier)
 
 /**
- * Abre el formulario de privacidad de anuncios (RGPD). null si el formulario de consentimiento no
- * exige ofrecer esta opcion en la app.
+ * Opens the ads privacy form (GDPR). null if the consent form does not require offering this option in the app.
  */
 @Composable
 expect fun rememberAdsPrivacy(): (() -> Unit)?

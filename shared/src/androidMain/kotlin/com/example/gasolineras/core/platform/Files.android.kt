@@ -4,12 +4,12 @@ import java.io.File
 import java.io.IOException
 
 /**
- * `File.renameTo` es rename(2): atómico y, en Android (Linux), sustituye al destino si están en el mismo
- * sistema de ficheros, que es lo que pasa con el temporal junto al fichero. Funciona desde API 1.
+ * `File.renameTo` is rename(2): atomic and, on Android (Linux), it replaces the destination if both are on the same
+ * file system, which is the case for the temporary file next to the target. Works since API 1.
  *
- * Si devuelve false (otro sistema de ficheros, o una JVM de escritorio como la de los tests en Windows,
- * donde rename no sustituye a un destino que existe) se copia y se borra el origen. Esa vía ya no es
- * atómica: si se corta a mitad de la copia el destino puede quedar a medias, pero el origen sigue intacto.
+ * If it returns false (another file system, or a desktop JVM like the one in the Windows tests, where rename does not
+ * replace an existing destination) the file is copied and the source deleted. That path is no longer atomic: if it is
+ * cut halfway through the copy the destination may be left incomplete, but the source stays intact.
  */
 actual fun moveReplacing(origin: String, destination: String) {
     val source = File(origin)

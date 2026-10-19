@@ -59,8 +59,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 
 /**
- * Consentimiento (UMP, obligatorio en el EEE) y ciclo de vida de AdMob. Hasta que el usuario
- * responde al formulario (o ya respondio en otra sesion) no se inicializa AdMob ni se piden anuncios.
+ * Consent (UMP, mandatory in the EEA) and AdMob lifecycle. Until the user answers the form (or already answered in a
+ * previous session) AdMob is not initialized and no ads are requested.
  */
 object Ads {
     private val _ready = MutableStateFlow(false)
@@ -73,7 +73,7 @@ object Ads {
 
     private var initializing = false
 
-    /** Nativos ya cargados por hueco de la lista: se reutilizan durante la sesion. */
+    /** Native ads already loaded per list slot: they are reused during the session. */
     private val natives = mutableMapOf<Int, NativeAd>()
     private val pendingItems = mutableMapOf<Int, MutableList<(NativeAd) -> Unit>>()
 
@@ -89,12 +89,13 @@ object Ads {
                 }
             },
             { error ->
-                // Sin formulario RGPD publicado en AdMob (o sin red) no hay consentimiento ni anuncios en el EEE.
+                // Without a GDPR form published in AdMob (or without network) there is no consent and no ads in the
+                // EEA.
                 Log.w(TAG, "Consentimiento no disponible: ${error.errorCode} ${error.message}")
                 refresh(activity, info)
             }
         )
-        // Con consentimiento de una sesion anterior se puede empezar sin esperar a la red.
+        // With consent from a previous session we can start without waiting for the network.
         refresh(activity, info)
     }
 
@@ -111,7 +112,7 @@ object Ads {
         if (!info.canRequestAds() || initializing) return
         initializing = true
         val app = activity.applicationContext
-        // Google recomienda inicializar fuera del hilo principal.
+        // Google recommends initializing off the main thread.
         CoroutineScope(Dispatchers.IO).launch {
             MobileAds.initialize(app) { _ready.value = true }
         }
@@ -150,7 +151,7 @@ object Ads {
             .loadAd(AdRequest.Builder().build())
     }
 
-    /** Al cerrar la Activity: los nativos retienen vistas y memoria. */
+    /** When the Activity is closed: native ads hold on to views and memory. */
     fun release() {
         natives.values.forEach { it.destroy() }
         natives.clear()
@@ -211,7 +212,7 @@ actual fun BannerAd(modifier: Modifier) {
                     modifier = Modifier.padding(bottom = 4.dp)
                 )
             }
-            // Sin alto hasta que hay anuncio: si no llega ninguno, no queda un hueco vacio.
+            // No height until there is an ad: if none arrives, no empty gap is left.
             AndroidView(
                 factory = { view },
                 modifier = Modifier
@@ -222,9 +223,9 @@ actual fun BannerAd(modifier: Modifier) {
     }
 }
 
-// ------------------------------------------------------------------ nativo
+// ------------------------------------------------------------------ native
 
-/** Colores del tema que la vista nativa (Views, no Compose) necesita. */
+/** Theme colors that the native view (Views, not Compose) needs. */
 private data class NativeAdColors(
     val text: Int,
     val secondary: Int,
@@ -254,7 +255,7 @@ actual fun NativeAdSlot(gap: Int, modifier: Modifier) {
         actionBackground = scheme.primary.toArgb(),
         actionText = scheme.onPrimary.toArgb()
     )
-    // Misma forma y fondo que las tarjetas de gasolinera, pero con la etiqueta "Anuncio" bien visible.
+    // Same shape and background as the station cards, but with a clearly visible "Ad" label.
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -268,9 +269,9 @@ actual fun NativeAdSlot(gap: Int, modifier: Modifier) {
     }
 }
 
-/** Plantilla compacta (sin imagen grande): icono, titulo, texto y boton, como una fila de la lista. */
+/** Compact template (no large image): icon, title, text and button, like a list row. */
 private class NativeTemplate(context: Context) {
-    /** NativeAdView es final: la plantilla la envuelve y se guarda en su tag. */
+    /** NativeAdView is final: the template wraps it and keeps it in its tag. */
     val view = NativeAdView(context).also { it.tag = this }
     private val dp = context.resources.displayMetrics.density
     private val icon = ImageView(context).apply {
@@ -328,7 +329,7 @@ private class NativeTemplate(context: Context) {
         val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            // Hueco a la derecha arriba para el icono de AdChoices que pinta el SDK.
+            // Gap at the top right for the AdChoices icon drawn by the SDK.
             setPadding((14 * dp).toInt(), (10 * dp).toInt(), (22 * dp).toInt(), (10 * dp).toInt())
             addView(icon)
             addView(texts)

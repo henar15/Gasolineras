@@ -1,12 +1,12 @@
 package com.example.gasolineras.core.platform
 
 /**
- * Mueve [origen] a [destino] sustituyendo al destino si ya existe. Es lo que usan los repositorios para
- * escribir de forma atómica (fichero temporal y luego mover).
+ * Moves [origin] to [destination], replacing the destination if it already exists. It is what the repositories use to
+ * write atomically (temporary file and then move).
  *
- * No se usa `SystemFileSystem.atomicMove` en Android: kotlinx-io tira de su artefacto JVM, que necesita
- * `java.nio.file.Files` (API 26+), y en Android 7.0/7.1 (API 24-25) lanza UnsupportedOperationException.
+ * `SystemFileSystem.atomicMove` is not used on Android: kotlinx-io pulls its JVM artifact, which needs
+ * `java.nio.file.Files` (API 26+), and on Android 7.0/7.1 (API 24-25) it throws UnsupportedOperationException.
  *
- * @throws kotlinx.io.IOException si no se ha podido mover.
+ * @throws kotlinx.io.IOException if it could not be moved.
  */
 expect fun moveReplacing(origin: String, destination: String)

@@ -22,11 +22,11 @@ actual fun SingleStationMap(
     user: Pair<Double, Double>?,
     modifier: Modifier
 ) {
-    val dark = LocalDarkTheme.current // tema de la app, no el del sistema
+    val dark = LocalDarkTheme.current // app theme, not the system one
     val mapInstance = remember { MKMapView().apply { showsUserLocation = user != null } }
     val pin = remember { MKPointAnnotation().also { mapInstance.addAnnotation(it) } }
 
-    // Solo se re-centra si cambia la gasolinera: el paneo/zoom del usuario sobrevive a las recomposiciones.
+    // Only re-centers if the station changes: the user's pan/zoom survives recompositions.
     LaunchedEffect(latitude, longitude, title) {
         val center = CLLocationCoordinate2DMake(latitude, longitude)
         pin.setCoordinate(center)

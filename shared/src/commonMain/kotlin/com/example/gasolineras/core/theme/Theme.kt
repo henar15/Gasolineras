@@ -28,16 +28,16 @@ import com.materialkolor.ktx.toColor
 import com.materialkolor.ktx.toHct
 
 /**
- * Semilla azul petroleo: solo da el acento (primary y familia). Las superficies se fuerzan a
- * neutras (croma 4) para un aspecto sobrio; MaterialKolor genera en HCT el resto de paletas.
+ * Petrol blue seed: it only provides the accent (primary and family). Surfaces are forced to neutral (chroma 4) for a
+ * sober look; MaterialKolor generates the rest of the palettes in HCT.
  */
 private val SEED = Color(0xFF1F5F8B)
 internal val SEED_HUE: Double = SEED.toHct().hue
 
-/** Croma de las superficies y sus textos: gris con un matiz apenas perceptible. */
+/** Chroma of the surfaces and their texts: gray with a barely perceptible hue. */
 private const val NEUTRAL_CHROMA = 4.0
 
-/** Esquinas mas generosas que el M3 base: el caracter "Expressive". */
+/** More generous corners than base M3: the "Expressive" character. */
 private val SHAPES = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
@@ -46,7 +46,7 @@ private val SHAPES = Shapes(
     extraLarge = RoundedCornerShape(36.dp)
 )
 
-/** Colores semanticos de precio (barato / caro), con sus contenedores. */
+/** Semantic price colors (cheap / expensive), with their containers. */
 @Immutable
 data class PriceColors(
     val cheap: Color,
@@ -65,10 +65,10 @@ data class PriceColors(
 
 val LocalPriceColors = staticCompositionLocalOf<PriceColors> { error("Sin TemaGasolineras") }
 
-/** Tema efectivo de la app (puede no coincidir con el del sistema si el usuario lo fuerza). */
+/** Effective app theme (may differ from the system one if the user forces it). */
 val LocalDarkTheme = staticCompositionLocalOf { false }
 
-/** Alto contraste: superficies opacas en vez de cristal (ver SuperficieGlass). */
+/** High contrast: opaque surfaces instead of glass (see GlassSurface). */
 val LocalHighContrast = staticCompositionLocalOf { false }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
@@ -92,15 +92,15 @@ fun GasolinerasTheme(
         seedColor = SEED,
         isDark = dark,
         style = PaletteStyle.TonalSpot,
-        // Contrast.High sube la distancia de tono HCT entre cada color y su "on": cumple WCAG AAA.
+        // Contrast.High raises the HCT tone distance between each color and its "on": meets WCAG AAA.
         contrastLevel = if (highContrast) Contrast.High.value else Contrast.Default.value,
-        // Standard en el uso diario (sin rebote, <300 ms); expressive solo donde se pide expresamente.
+        // Standard in daily use (no bounce, <300 ms); expressive only where explicitly requested.
         motionScheme = MotionScheme.standard(),
         shapes = SHAPES,
         animate = true
     ) {
-        // Superficies y textos neutros sobre el esquema generado. En alto contraste se usan los
-        // mismos tonos de fondo: MaterialKolor ya separa mas el resto de roles "on".
+        // Neutral surfaces and texts over the generated scheme. In high contrast the same background tones are used:
+        // MaterialKolor already separates the rest of the "on" roles further.
         val base = MaterialTheme.colorScheme
         val scheme = remember(dark, base) {
             val s = neutralSurfaces(SEED_HUE, dark)
@@ -122,14 +122,14 @@ fun GasolinerasTheme(
                 onSurfaceVariant = onSurfaceVariant
             )
         }
-        // Se conservan motion, formas y tipografia del tema exterior (MotionScheme.standard()).
+        // The motion, shapes and typography of the outer theme are kept (MotionScheme.standard()).
         MaterialTheme(
             colorScheme = scheme,
             motionScheme = MaterialTheme.motionScheme,
             shapes = MaterialTheme.shapes,
             typography = MaterialTheme.typography
         ) {
-            // Precios a partir del primary del esquema final (el azul nuevo).
+            // Prices from the primary of the final scheme (the new blue).
             val primary = MaterialTheme.colorScheme.primary
             val price = remember(primary, dark) { priceColors(primary, dark) }
             CompositionLocalProvider(
@@ -144,7 +144,7 @@ fun GasolinerasTheme(
 
 private fun neutral(hue: Double, toneValue: Double): Color = Hct.from(hue, NEUTRAL_CHROMA, toneValue).toColor()
 
-/** Roles de superficie con sus tonos HCT (claro casi blanco, oscuro grafito). */
+/** Surface roles with their HCT tones (light near white, dark graphite). */
 internal fun neutralSurfaces(hue: Double, dark: Boolean): Map<String, Color> {
     val tones = if (dark) {
         listOf(
@@ -162,29 +162,29 @@ internal fun neutralSurfaces(hue: Double, dark: Boolean): Map<String, Color> {
     return tones.associate { (role, t) -> role to neutral(hue, t) }
 }
 
-/** Trazo de separadores y bordes finos: T86 en claro, T30 en oscuro. */
+/** Stroke of dividers and thin borders: T86 in light, T30 in dark. */
 internal fun neutralOutlineVariant(hue: Double, dark: Boolean): Color =
     neutral(hue, if (dark) 30.0 else 86.0)
 
-/** onSurface (T10/T90) y onSurfaceVariant (T30/T80), ambos neutros. */
+/** onSurface (T10/T90) and onSurfaceVariant (T30/T80), both neutral. */
 internal fun textOnSurface(hue: Double, dark: Boolean): Pair<Color, Color> =
     if (dark) neutral(hue, 90.0) to neutral(hue, 80.0) else neutral(hue, 10.0) to neutral(hue, 30.0)
 
-/** Razon de contraste WCAG 2.x entre dos colores (1..21). */
+/** WCAG 2.x contrast ratio between two colors (1..21). */
 internal fun contrast(a: Color, b: Color): Double {
     val la = a.luminance().toDouble()
     val lb = b.luminance().toDouble()
     return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
 }
 
-/** Colores de precio sin Compose: primario sintetico con el tono M3 de primary (40 / 80). */
+/** Price colors without Compose: synthetic primary with the M3 tone of primary (40 / 80). */
 internal fun priceColorsFor(hue: Double, dark: Boolean): PriceColors =
     priceColors(Hct.from(hue, 48.0, if (dark) 80.0 else 40.0).toColor(), dark)
 
 /**
- * Color de chip por provincia: matiz repartido con el angulo aureo (vecinas con colores bien
- * distintos), croma moderado y tonos M3 de contenedor (90/10 en claro, 30/90 en oscuro), asi que
- * el texto siempre cumple contraste. Armonizado ligeramente hacia el primario.
+ * Chip color per province: hue spread with the golden angle (neighbors with very different colors), moderate chroma
+ * and M3 container tones (90/10 in light, 30/90 in dark), so the text always meets contrast. Slightly harmonized
+ * towards the primary.
  */
 @Composable
 fun provinceColors(provinceId: String): Pair<Color, Color> {
@@ -198,8 +198,8 @@ fun provinceColors(provinceId: String): Pair<Color, Color> {
 }
 
 /**
- * Verde y rojo construidos en HCT y armonizados hacia el primario, con croma acotado a 24-36
- * para que se lean sobrios junto a las superficies neutras. Tonos M3: 40/90 en claro, 80/30 en oscuro.
+ * Green and red built in HCT and harmonized towards the primary, with chroma bounded to 24-36 so they read sober next
+ * to the neutral surfaces. M3 tones: 40/90 in light, 80/30 in dark.
  */
 private fun priceColors(primary: Color, dark: Boolean): PriceColors {
     val chroma = primary.toHct().chroma.coerceIn(24.0, 36.0)

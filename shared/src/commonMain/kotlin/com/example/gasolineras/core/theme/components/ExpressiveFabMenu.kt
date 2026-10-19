@@ -41,9 +41,9 @@ import com.example.gasolineras.core.theme.AppIcons
 private data class MenuAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
 /**
- * FAB de herramientas (M3 Expressive). La forma, el icono + → ×, el stagger y la semántica los pone
- * el componente. El atrás del sistema lo gestiona la pantalla (ManejarAtras en cascada).
- * Las acciones NO cierran el menú: lo hace quien las pasa, para distinguir "elegir" de "cancelar".
+ * Tools FAB (M3 Expressive). The shape, the + → × icon, the stagger and the semantics are supplied by the component.
+ * System back is handled by the screen (HandleBack in cascade). The actions do NOT close the menu: whoever passes
+ * them does, to tell "choose" apart from "cancel".
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -58,7 +58,7 @@ fun ExpressiveFabMenu(
     modifier: Modifier = Modifier
 ) {
     val haptics = rememberHaptics()
-    // De arriba abajo; lo más usado queda más cerca del FAB.
+    // From top to bottom; the most used is closest to the FAB.
     val actions = listOf(
         MenuAction("Ajustes", Icons.Filled.Settings, onSettings),
         MenuAction("¿Me conviene el GLP?", AppIcons.Pump, onLpg),
@@ -95,8 +95,8 @@ fun ExpressiveFabMenu(
         actions.forEach { action ->
             FloatingActionButtonMenuItem(
                 onClick = action.onClick,
-                // Icono al final: con los ítems alineados a la derecha, los iconos quedan en columna.
-                // El componente siempre pinta `icon` antes del texto, así que va dentro de `text`.
+                // Icon at the end: with items aligned to the right, the icons form a column. The component always
+                // paints `icon` before the text, so it goes inside `text`.
                 icon = {},
                 text = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -109,7 +109,7 @@ fun ExpressiveFabMenu(
     }
 }
 
-/** Atenúa el mapa y el sheet con el menú abierto; tocar fuera lo cierra. */
+/** Dims the map and the sheet with the menu open; tapping outside closes it. */
 @Composable
 fun MenuScrim(visible: Boolean, onClose: () -> Unit) {
     val motion = MaterialTheme.motionScheme

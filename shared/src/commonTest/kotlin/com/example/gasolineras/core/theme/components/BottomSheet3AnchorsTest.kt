@@ -27,7 +27,7 @@ class BottomSheetAnclajesTest {
 
     @Test
     fun `given a small screen when computing anchors then it does not throw`() {
-        // Altura menor que altoPeek + altoTop (e.g. horizontal o teclado abierto)
+        // Height smaller than peekHeight + topHeight (e.g. landscape or keyboard open)
         val anchors = computeSheetAnchors(totalHeight = 200f, peekHeight = 120f, topBarHeight = 150f)
         val yExpanded = anchors.positionOf(SheetAnchor.EXPANDED)
         val yHalf = anchors.positionOf(SheetAnchor.HALF)
@@ -40,7 +40,7 @@ class BottomSheetAnclajesTest {
 
     @Test
     fun `given a header area when computing the visual offset then it is subtracted`() {
-        // El sheet mide (altoTotal - yExpanded): en EXPANDED su borde superior queda en yExpanded.
+        // The sheet measures (totalHeight - yExpanded): in EXPANDED its top edge sits at yExpanded.
         assertEquals(0, visualOffset(anchorOffset = 150f, yExpanded = 150f))
         assertEquals(350, visualOffset(anchorOffset = 500f, yExpanded = 150f))
         assertEquals(0, visualOffset(anchorOffset = 100f, yExpanded = 150f))

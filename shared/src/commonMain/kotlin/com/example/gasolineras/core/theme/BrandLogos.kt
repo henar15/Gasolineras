@@ -25,18 +25,18 @@ import com.example.gasolineras.resources.logo_shell
 import com.example.gasolineras.resources.logo_tamoil
 import org.jetbrains.compose.resources.DrawableResource
 
-/** Un trazo SVG (caja 24×24) con su color de relleno ARGB. */
+/** An SVG stroke (24×24 box) with its ARGB fill color. */
 data class LogoStroke(val path: String, val color: Long)
 
 /**
- * Identidad visual de una marca para el badge de la tarjeta y el pin del mapa.
+ * Visual identity of a brand for the card badge and the map pin.
  *
- * - [recurso]: logo oficial (símbolo recortado a PNG 144×144 con margen del 8 %) en
- *   composeResources/drawable; [archivo] es su ruta para leer los bytes (pines de Android).
- * - [trazos]: aproximación vectorial propia (caja 24×24), solo para marcas sin logo oficial
- *   descargable. Se pintan en orden; uno posterior puede "recortar" otro con el color del fondo.
+ * - [resource]: official logo (symbol cropped to a 144×144 PNG with an 8 % margin) in composeResources/drawable;
+ *   [file] is its path to read the bytes (Android pins).
+ * - [strokes]: own vector approximation (24×24 box), only for brands without a downloadable official logo. They are
+ *   painted in order; a later one can "cut out" another with the background color.
  *
- * [fondo] es el color del badge/círculo sobre el que se pinta el logo.
+ * [background] is the color of the badge/circle on which the logo is painted.
  */
 data class BrandIdentity(
     val brand: String,
@@ -48,12 +48,12 @@ data class BrandIdentity(
 
 private const val WHITE = 0xFFFFFFFF
 
-/** Logo oficial sobre fondo blanco: [nombre] es el sufijo de drawable/logo_<nombre>.png. */
+/** Official logo on a white background: [name] is the suffix of drawable/logo_<name>.png. */
 private fun official(brand: String, name: String, resource: DrawableResource) =
     BrandIdentity(brand, WHITE, resource = resource, file = "drawable/logo_$name.png")
 
 internal val LOGOS: Map<String, BrandIdentity> = listOf(
-    // Logos oficiales (fuentes y licencias en Ajustes > Créditos).
+    // Official logos (sources and licenses in Settings > Credits).
     official("REPSOL", "repsol", Res.drawable.logo_repsol),
     official("CEPSA", "cepsa", Res.drawable.logo_cepsa),
     official("MOEVE", "moeve", Res.drawable.logo_moeve),
@@ -71,9 +71,8 @@ internal val LOGOS: Map<String, BrandIdentity> = listOf(
     official("TAMOIL", "tamoil", Res.drawable.logo_tamoil),
     official("AGLA", "agla", Res.drawable.logo_agla),
     official("PLENERGY", "plenergy", Res.drawable.logo_plenergy),
-    // Respaldo: aproximaciones propias (NO son el logo oficial) de las marcas cuya web no ofrece
-    // un logo descargable.
-    // Flor helios: disco con 8 pétalos, anillo blanco y centro amarillo.
+    // Fallback: own approximations (NOT the official logo) of the brands whose website offers no downloadable logo.
+    // Helios flower: disc with 8 petals, white ring and yellow center.
     BrandIdentity("BP", 0xFF007F00, listOf(
         LogoStroke(
             "M5.7,12A6.3,6.3 0 1,1 18.3,12A6.3,6.3 0 1,1 5.7,12Z" +
@@ -90,30 +89,30 @@ internal val LOGOS: Map<String, BrandIdentity> = listOf(
         LogoStroke("M7.2,12A4.8,4.8 0 1,1 16.8,12A4.8,4.8 0 1,1 7.2,12Z", WHITE),
         LogoStroke("M8.7,12A3.3,3.3 0 1,1 15.3,12A3.3,3.3 0 1,1 8.7,12Z", 0xFFFFE600),
     )),
-    // Escudo rojo con franja amarilla.
+    // Red shield with a yellow stripe.
     BrandIdentity("CAMPSA", WHITE, listOf(
         LogoStroke("M5,3.5H19V11C19,16 15.5,19 12,20.5C8.5,19 5,16 5,11Z", 0xFFC8102E),
         LogoStroke("M5,8.2H19V11.2H5Z", 0xFFFFCD00),
     )),
-    // Dos puntas de flecha espalda con espalda: roja a la izquierda, azul a la derecha.
+    // Two arrowheads back to back: red on the left, blue on the right.
     BrandIdentity("CARREFOUR", WHITE, listOf(
         LogoStroke("M10.8,4.5L3.3,12L10.8,19.5L10.8,14.8L8,12L10.8,9.2Z", 0xFFE30613),
         LogoStroke("M13.2,4.5L20.7,12L13.2,19.5L13.2,14.8L16,12L13.2,9.2Z", 0xFF004E9F),
     )),
-    // Gota blanca.
+    // White drop.
     BrandIdentity("ESCLATOIL", 0xFF6CB33F, listOf(
         LogoStroke("M12,3.5L17.03,11.23A6,6 0 1,1 6.97,11.23Z", WHITE),
     )),
-    // Triángulo blanco hacia arriba.
+    // White triangle pointing up.
     BrandIdentity("VALCARCE", 0xFF0069B4, listOf(
         LogoStroke("M12,4.5L20,18.5L4,18.5Z", WHITE),
     )),
 ).associateBy { it.brand }
 
-/** Identidad de una marca ya normalizada con `marcaDe`, o null si no hay logo ni aproximación. */
+/** Identity of a brand already normalized with `brandOf`, or null if there is no logo or approximation. */
 fun logoOf(brand: String): BrandIdentity? = LOGOS[brand]
 
-/** La aproximación vectorial como ImageVector de 24×24 (el fondo lo pone el contenedor); null sin trazos. */
+/** The vector approximation as a 24×24 ImageVector (the container supplies the background); null without strokes. */
 fun BrandIdentity.imageVector(): ImageVector? =
     if (strokes.isEmpty()) null else strokes.fold(
         ImageVector.Builder(

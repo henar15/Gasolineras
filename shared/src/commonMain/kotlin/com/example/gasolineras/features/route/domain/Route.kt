@@ -12,10 +12,13 @@ import kotlin.math.sqrt
 
 private const val KM_PER_DEGREE = 111.32
 
-/** Puntos de la ruta mas juntos que esto se descartan: no cambian el resultado y abaratan el calculo. */
+/**
+ * Route points closer together than this are discarded: they do not change the result and make the calculation
+ * cheaper.
+ */
 private const val MIN_SEPARATION_KM = 0.15
 
-/** Polilinea codificada de Google (la que devuelve OSRM con geometries=polyline, precision 5). */
+/** Google encoded polyline (the one OSRM returns with geometries=polyline, precision 5). */
 fun decodePolyline(encoded: String, precision: Int = 5): List<GeoCoordinate> {
     val factor = 10.0.pow(precision)
     val points = ArrayList<GeoCoordinate>()
@@ -41,15 +44,15 @@ fun decodePolyline(encoded: String, precision: Int = 5): List<GeoCoordinate> {
     return points
 }
 
-/** Donde cae una coordenada respecto a la ruta. */
+/** Where a coordinate falls with respect to the route. */
 data class Projection(
-    /** Kilometro de la ruta (desde la salida) mas cercano al punto. */
+    /** Route kilometer (from the start) nearest to the point. */
     val routeKm: Double,
-    /** Distancia en linea recta del punto a la ruta. */
+    /** Straight-line distance from the point to the route. */
     val detourKm: Double
 )
 
-/** Ruta como polilinea con los kilometros acumulados en cada vertice. */
+/** Route as a polyline with the accumulated kilometers at each vertex. */
 class RouteGeometry(original: List<GeoCoordinate>) {
     val points: List<GeoCoordinate> = simplify(original)
     private val accumulated = DoubleArray(points.size)
@@ -64,7 +67,7 @@ class RouteGeometry(original: List<GeoCoordinate>) {
         totalKm = accumulated.lastOrNull() ?: 0.0
     }
 
-    /** Punto de la ruta en el kilometro [km] (para muestrear o pintar). */
+    /** Route point at kilometer [km] (to sample or paint). */
     fun pointAtKm(km: Double): GeoCoordinate {
         if (points.isEmpty()) error("Ruta vacia")
         val target = km.coerceIn(0.0, totalKm)
@@ -79,8 +82,8 @@ class RouteGeometry(original: List<GeoCoordinate>) {
     }
 
     /**
-     * Proyecta el punto sobre el segmento mas cercano (aproximacion plana local, sobrada para
-     * distancias de pocos km). null si queda a mas de [maxDesvioKm] de toda la ruta.
+     * Projects the point onto the nearest segment (local flat approximation, more than enough for distances of a few
+     * km). null if it is farther than [maxDetourKm] from the whole route.
      */
     fun project(lat: Double, lon: Double, maxDetourKm: Double): Projection? {
         var best: Projection? = null
@@ -88,7 +91,7 @@ class RouteGeometry(original: List<GeoCoordinate>) {
         for (i in 1 until points.size) {
             val a = points[i - 1]
             val b = points[i]
-            // Descarte rapido: el punto queda fuera de la caja del segmento ampliada con el margen.
+            // Quick discard: the point falls outside the segment box expanded with the margin.
             if (lat < minOf(a.lat, b.lat) - marginDegrees || lat > maxOf(a.lat, b.lat) + marginDegrees) continue
             val marginLon = marginDegrees / cos(a.lat * PI / 180.0)
             if (lon < minOf(a.lon, b.lon) - marginLon || lon > maxOf(a.lon, b.lon) + marginLon) continue
@@ -134,7 +137,7 @@ data class RouteStation(
     val detourKm: Double
 )
 
-/** Gasolineras con [combustible] a menos de [maxDesvioKm] de la ruta, ordenadas por km de la ruta. */
+/** Stations with [fuel] within [maxDetourKm] of the route, sorted by route km. */
 fun stationsOnRoute(
     route: RouteGeometry,
     stations: List<Station>,
@@ -148,8 +151,8 @@ fun stationsOnRoute(
 }.sortedBy { it.routeKm }
 
 /**
- * Provincias que hay que descargar para cubrir la ruta: se muestrea cada 10 km y se juntan las que
- * tocan un circulo un poco mayor que el pasillo de busqueda.
+ * Provinces that must be downloaded to cover the route: sampled every 10 km, joining those that touch a circle a bit
+ * larger than the search corridor.
  */
 fun provincesOnRoute(route: RouteGeometry, marginKm: Double): Set<String> {
     if (route.points.isEmpty()) return emptySet()
@@ -165,7 +168,7 @@ fun provincesOnRoute(route: RouteGeometry, marginKm: Double): Set<String> {
     return ids
 }
 
-/** Tramo de la ruta sin ninguna gasolinera del combustible. [desde]/[hasta] null = salida/destino. */
+/** Route leg without any station of the fuel. [from]/[until] null = start/destination. */
 data class LegWithoutStation(
     val fromKm: Double,
     val untilKm: Double,
@@ -175,7 +178,7 @@ data class LegWithoutStation(
     val km: Double get() = untilKm - fromKm
 }
 
-/** Huecos entre gasolineras consecutivas (incluidos salida -> primera y ultima -> destino). */
+/** Gaps between consecutive stations (including start -> first and last -> destination). */
 fun legsWithoutStation(onRoute: List<RouteStation>, totalKm: Double): List<LegWithoutStation> {
     val sortedList = onRoute.sortedBy { it.routeKm }
     if (sortedList.isEmpty()) return listOf(LegWithoutStation(0.0, totalKm, null, null))

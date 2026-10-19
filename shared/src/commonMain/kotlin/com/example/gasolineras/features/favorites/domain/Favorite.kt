@@ -3,16 +3,16 @@ package com.example.gasolineras.features.favorites.domain
 import com.example.gasolineras.core.domain.FuelType
 import kotlinx.serialization.Serializable
 
-/** Gasolinera seguida por el usuario, con aviso opcional cuando [combustible] baja de [umbral]. */
+/** Station followed by the user, with an optional notice when [fuel] drops below [threshold]. */
 @Serializable
 data class Favorite(
     val id: String,
     val name: String,
     val locality: String,
-    /** Para descargar solo su provincia al comprobar precios en segundo plano. */
+    /** To download only its province when checking prices in the background. */
     val provinceId: String,
     val fuel: FuelType,
     val threshold: Double? = null,
-    /** Ya se aviso de esta bajada; se rearma cuando el precio vuelve a superar el umbral. */
+    /** This drop has already been notified; it is re-armed when the price goes back above the threshold. */
     val notified: Boolean = false
 )

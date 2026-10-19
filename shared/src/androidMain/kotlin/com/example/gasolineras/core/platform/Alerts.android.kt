@@ -38,13 +38,13 @@ import kotlin.time.Clock
 private const val WORK = "alertas-precio"
 private const val CHANNEL = "alertas-precio"
 
-/** Cada cuanto se comprueba: los precios del Ministerio cambian como mucho unas pocas veces al dia. */
+/** How often to check: the Ministry prices change at most a few times a day. */
 private const val HOURS_BETWEEN_CHECKS = 6L
 
 @Composable
 actual fun rememberAlertsControl(): AlertsControl {
     val context = LocalContext.current.applicationContext
-    // Quien pidio el permiso, para avisarle con la respuesta (sobrevive a las recomposiciones).
+    // Who asked for the permission, to notify them with the answer (survives recompositions).
     val pending = remember { mutableListOf<(Boolean) -> Unit>() }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         pending.forEach { it(granted) }
@@ -63,7 +63,7 @@ actual fun rememberAlertsControl(): AlertsControl {
                 val request = PeriodicWorkRequestBuilder<AlertsWorker>(HOURS_BETWEEN_CHECKS, TimeUnit.HOURS)
                     .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .build()
-                // KEEP: volver a activar no reinicia el reloj de la comprobacion ya programada.
+                // KEEP: enabling again does not restart the clock of the check already scheduled.
                 wm.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
             }
 
@@ -83,8 +83,8 @@ actual fun rememberAlertsControl(): AlertsControl {
 }
 
 /**
- * Descarga solo las provincias de las favoritas con umbral y avisa de las que han bajado de el.
- * Cada bajada se avisa una vez: [Favorita.avisada] se rearma cuando el precio vuelve a subir.
+ * Downloads only the provinces of the favorites with a threshold and notifies about those that dropped below it. Each
+ * drop is notified once: [Favorite.notified] is re-armed when the price goes up again.
  */
 class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 

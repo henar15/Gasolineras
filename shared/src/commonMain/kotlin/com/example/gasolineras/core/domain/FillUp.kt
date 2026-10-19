@@ -1,12 +1,12 @@
 package com.example.gasolineras.core.domain
 
-/** Lo que cuesta llenar un depósito de [litros] vacío; null si no hay depósito configurado. */
+/** What it costs to fill an empty tank of [liters]; null if no tank is configured. */
 fun tankCost(price: Double, liters: Int): Double? = if (liters <= 0) null else price * liters
 
-/** Umbral para que el ahorro frente a la media se note (por debajo es ruido de redondeo). */
+/** Threshold for the savings against the average to be noticeable (below it is rounding noise). */
 const val MIN_VISIBLE_SAVINGS = 0.03
 
-/** €/L más barata que la media de la provincia, solo si es fiable (≥ 3 muestras) y se nota. */
+/** €/L cheaper than the province average, only if reliable (≥ 3 samples) and noticeable. */
 fun visibleSavings(price: Double, average: Double, samples: Int): Double? {
     if (samples < 3) return null
     val savings = average - price

@@ -19,21 +19,21 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Radios de busqueda que se ofrecen: el GLP escasea, a veces hay que mirar mas lejos. */
+/** Search radii offered: LPG is scarce, sometimes you have to look farther. */
 val LPG_RADII_KM = listOf(10, 25, 50)
 
 data class LpgUiState(
     val loading: Boolean = false,
     val error: String? = null,
     val radiusKm: Int = 25,
-    /** Gasolineras con el combustible principal del coche en el radio, de la mas cercana a la mas lejana. */
+    /** Stations with the car's primary fuel within the radius, from the nearest to the farthest. */
     val primary: List<RefuelOption> = emptyList(),
     val lpg: List<RefuelOption> = emptyList()
 )
 
 /**
- * Descarga solo las provincias del radio (independiente de los filtros de la lista: aunque la lista
- * este en otro combustible o con 5 km, aqui hace falta ver el combustible principal y GLP alrededor).
+ * Downloads only the provinces of the radius (independent of the list filters: even if the list is on another fuel or
+ * at 5 km, here the primary fuel and LPG around must be seen).
  */
 class LpgViewModel(private val repository: StationRepository) : ViewModel() {
 

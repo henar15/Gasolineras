@@ -4,17 +4,17 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.utils.distanceKm
 import kotlin.math.max
 
-/** Una gasolinera candidata para repostar un combustible concreto. */
+/** A candidate station to refuel a specific fuel. */
 data class RefuelOption(
     val station: Station,
     val price: Double,
-    /** null si no se conoce la ubicacion. */
+    /** null if the location is not known. */
     val distanceKm: Double?
 )
 
 /**
- * La que sale mas barata llenando [litros] y contando el desvio de ida y vuelta, igual que el orden
- * "Mejor" de la lista. Una gasolinera barata a 20 km puede no compensar frente a una cercana.
+ * The one that comes out cheapest filling [liters] and counting the round-trip detour, same as the "Best" order of
+ * the list. A cheap station 20 km away may not be worth it compared with a nearby one.
  */
 fun bestOption(options: List<RefuelOption>, liters: Double, consumptionL100: Double): RefuelOption? =
     options.minByOrNull { fillUpCost(it, liters, consumptionL100) }
@@ -23,14 +23,14 @@ fun fillUpCost(option: RefuelOption, liters: Double, consumptionL100: Double): D
     option.price * (liters + consumptionL100 / 100.0 * 2 * (option.distanceKm ?: 0.0))
 
 data class BifuelComparison(
-    /** Euros cada 100 km, incluido el desvio para repostar repartido entre lo que dura el deposito. */
+    /** Euros per 100 km, including the detour to refuel spread over how long the tank lasts. */
     val primaryCost100: Double,
     val lpgCost100: Double,
-    /** Positivo = el modo GLP sale mas barato. */
+    /** Positive = the LPG mode comes out cheaper. */
     val savings100: Double,
-    /** Ahorro respecto a ir solo con el combustible principal, de 0 a 1 (negativo si el GLP sale mas caro). */
+    /** Savings compared with using only the primary fuel, from 0 to 1 (negative if LPG comes out more expensive). */
     val relativeSavings: Double,
-    /** Por encima de este precio del GLP deja de compensar (con el precio de hoy del principal). */
+    /** Above this LPG price it stops being worth it (with today's price of the primary). */
     val lpgPriceLimit: Double,
     val tripKm: Double,
     val primaryTripCost: Double,
@@ -40,17 +40,16 @@ data class BifuelComparison(
     val tripSavings: Double get() = primaryTripCost - lpgTripCost
 }
 
-/** PRINCIPAL = gasolina o gasoleo (segun el coche). */
+/** PRIMARY = gasoline or diesel (depending on the car). */
 enum class BifuelFuel { PRIMARY, LPG }
 
 /**
- * Compara ir solo con el combustible principal o en modo GLP. El desvio hasta cada gasolinera (ida y
- * vuelta) se reparte entre los km que da el deposito: una GLP lejana penaliza, pero poco si el
- * deposito da para 500 km.
+ * Compares using only the primary fuel or LPG mode. The detour to each station (round trip) is spread over the km the
+ * tank gives: a far LPG station penalizes, but little if the tank lasts 500 km.
  *
- * Gasolina bifuel: en modo GLP el motor va solo con GLP ([consumoPrincipalEnModoGlp] = 0).
- * Diesel dual-fuel: el GLP sustituye solo una parte del gasoleo, asi que el modo GLP cuesta
- * [consumoGlp] litros de GLP mas [consumoPrincipalEnModoGlp] litros de gasoleo cada 100 km.
+ * Gasoline bifuel: in LPG mode the engine runs on LPG only ([primaryConsumptionInLpgMode] = 0). Diesel dual-fuel: LPG
+ * replaces only part of the diesel, so the LPG mode costs [lpgConsumption] liters of LPG plus
+ * [primaryConsumptionInLpgMode] liters of diesel per 100 km.
  */
 fun compareBifuel(
     primaryPrice: Double,
@@ -70,8 +69,8 @@ fun compareBifuel(
     val primary = cost100(primaryPrice * primaryConsumption / 100.0, primaryDistanceKm, primaryRangeKm)
     val perKmLpgMode = (lpgPrice * lpgConsumption + primaryPrice * primaryConsumptionInLpgMode) / 100.0
     val lpg = cost100(perKmLpgMode, lpgDistanceKm, lpgRangeKm)
-    // Precio del GLP con el que ambos modos cuestan lo mismo (sin desvios, que dependen del lugar): el
-    // GLP tiene que pagar el combustible principal que ahorra.
+    // LPG price at which both modes cost the same (without detours, which depend on the place): the LPG has to pay
+    // for the primary fuel it saves.
     val limit = primaryPrice * (primaryConsumption - primaryConsumptionInLpgMode) / lpgConsumption
     return BifuelComparison(
         primaryCost100 = primary,

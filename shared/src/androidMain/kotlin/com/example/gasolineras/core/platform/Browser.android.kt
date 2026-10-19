@@ -16,12 +16,12 @@ actual fun rememberBrowser(): (latitude: Double, longitude: Double, name: String
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, geo))
             } catch (e: ActivityNotFoundException) {
-                // Sin app de mapas: abrimos el navegador.
+                // No maps app: open the browser.
                 val web = Uri.parse("https://www.openstreetmap.org/?mlat=$latitude&mlon=$longitude#map=17/$latitude/$longitude")
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, web))
                 } catch (e2: ActivityNotFoundException) {
-                    // Nada que hacer.
+                    // Nothing to do.
                 }
             }
         }

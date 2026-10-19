@@ -3,21 +3,21 @@ package com.example.gasolineras.core.domain
 import com.example.gasolineras.core.utils.distanceKm
 import kotlin.math.abs
 
-/** La distancia en línea recta se queda corta frente a la de carretera (un 25-40 % en ciudad). */
+/** The straight-line distance falls short of the road distance (25-40 % in cities). */
 const val ROAD_FACTOR = 1.3
-/** Sin historial, se supone que se echa algo menos que el depósito entero. */
+/** Without history, it is assumed that a bit less than the whole tank is poured in. */
 const val TYPICAL_TANK_FRACTION = 0.7
-/** Por debajo de esto la diferencia es ruido y no se muestra. */
+/** Below this the difference is noise and is not shown. */
 const val VISIBLE_SAVINGS_THRESHOLD_EUR = 0.10
 
-/** Media de litros de los repostajes registrados (2 o más); si no hay suficientes, el 70 % del depósito. */
+/** Average liters of the recorded refuels (2 or more); if there are not enough, 70 % of the tank. */
 fun typicalLiters(refuels: List<Refuel>, tank: Int): Double =
     if (refuels.size >= 2) refuels.map { it.liters }.average() else tank * TYPICAL_TANK_FRACTION
 
-/** Lo que cuesta repostar [litros] allí, incluido el combustible gastado en ir y volver por carretera. */
+/** What it costs to refuel [liters] there, including the fuel spent going and coming back by road. */
 fun realCost(price: Double, distanceKm: Double, liters: Double, consumptionL100: Double): Double =
     price * liters + price * consumptionL100 / 100.0 * distanceKm * 2 * ROAD_FACTOR
 
-/** Ahorro (positivo) o sobrecoste (negativo) frente a [referencia]; null si no llega a 10 céntimos. */
+/** Savings (positive) or extra cost (negative) against [reference]; null if it does not reach 10 cents. */
 fun savingsVersus(reference: Double, cost: Double): Double? =
     (reference - cost).takeIf { abs(it) >= VISIBLE_SAVINGS_THRESHOLD_EUR - 1e-9 }

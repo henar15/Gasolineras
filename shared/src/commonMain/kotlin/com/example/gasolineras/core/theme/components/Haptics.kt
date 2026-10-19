@@ -8,26 +8,26 @@ import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 
 /**
- * Vocabulario haptico de la app, con los tipos semanticos de Compose (cada plataforma los traduce a
- * su patron nativo: VibrationEffect en Android, UIFeedbackGenerator en iOS). Pocas y con sentido:
- * pulsar una card o abrir una pantalla no vibra; elegir una opcion o terminar una accion, si.
+ * Haptic vocabulary of the app, with the Compose semantic types (each platform translates them to its native pattern:
+ * VibrationEffect on Android, UIFeedbackGenerator on iOS). Few and meaningful: tapping a card or opening a screen
+ * does not vibrate; choosing an option or finishing an action does.
  */
 @Stable
 class Haptics(private val h: HapticFeedback) {
-    /** Elegir una opcion entre varias (combustible, orden, radio, tema). */
+    /** Choose one option among several (fuel, order, radius, theme). */
     fun selection() = h.performHapticFeedback(HapticFeedbackType.SegmentTick)
 
-    /** Activar/desactivar algo (chip de marca, switch). */
+    /** Toggle something on/off (brand chip, switch). */
     fun toggle(active: Boolean) =
         h.performHapticFeedback(if (active) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
 
-    /** Cada paso de un slider. */
+    /** Each step of a slider. */
     fun step() = h.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
 
-    /** Accion terminada bien (precios actualizados, abrir la navegacion). */
+    /** Action finished successfully (prices updated, opening navigation). */
     fun confirm() = h.performHapticFeedback(HapticFeedbackType.Confirm)
 
-    /** Algo ha fallado. */
+    /** Something failed. */
     fun error() = h.performHapticFeedback(HapticFeedbackType.Reject)
 }
 

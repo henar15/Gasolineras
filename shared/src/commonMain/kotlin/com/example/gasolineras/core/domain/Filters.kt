@@ -6,7 +6,7 @@ const val DEFAULT_RADIUS_KM = 10
 
 @Serializable
 enum class SortOrder(val label: String) {
-    /** Coste real: repostaje tipico + desvio. Antes "Equilibrada", con otra formula. */
+    /** Real cost: typical refuel + detour. Before "Balanced", with another formula. */
     BEST("Mejor"),
     PRICE("Barata"),
     DISTANCE("Cerca")
@@ -16,13 +16,13 @@ data class Filters(
     val search: String = "",
     val fuel: FuelType = FuelType.GASOLINE_95_E5,
     val sortOrder: SortOrder = SortOrder.BEST,
-    /** null = sin limite de distancia. Solo se aplica si hay ubicacion y no se esta buscando por texto. */
+    /** null = no distance limit. Only applied if there is a location and no text search is in progress. */
     val radiusKm: Int? = DEFAULT_RADIUS_KM,
-    /** null = sin limite de precio. */
+    /** null = no price limit. */
     val maxPrice: Double? = null,
     val only24h: Boolean = false,
-    /** Vacio = todas las marcas. */
+    /** Empty = all brands. */
     val brands: Set<String> = emptySet(),
-    /** Viene de Ajustes; no cuenta como filtro activo ni se borra al limpiar. */
+    /** Comes from Settings; does not count as an active filter nor is cleared when clearing. */
     val vehicle: Vehicle = Vehicle()
 )

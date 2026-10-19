@@ -97,7 +97,7 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 
-/** Se avisa si un tramo sin gasolineras se come mas de esto de la autonomia (margen de reserva). */
+/** A warning is shown if a leg without stations eats more than this of the range (reserve margin). */
 private const val SAFE_RANGE_FRACTION = 0.8
 
 @Composable
@@ -121,7 +121,7 @@ fun RouteScreen(
                     label = "Desde",
                     text = state.originText,
                     empty = if (position != null) "Tu ubicación" else "Elige el origen",
-                    // Origen null = salir desde la ubicación: se dice con el icono, no solo con texto.
+                    // Origin null = leave from the location: said with the icon, not only with text.
                     emptyIcon = if (position != null && state.origin == null) AppIcons.MyLocation else null,
                     onText = { viewModel.onText(Endpoint.ORIGIN, it) },
                     onFocus = { viewModel.onEdit(Endpoint.ORIGIN) },
@@ -242,14 +242,14 @@ private fun PlaceField(
     onFocus: () -> Unit,
     onDelete: () -> Unit
 ) {
-    // Con TextFieldState para poder dejar la etiqueta siempre arriba (alwaysMinimize): así el texto
-    // de ayuda («Tu ubicación») se ve sin enfocar. El ViewModel sigue mandando: si cambia el texto
-    // desde fuera (elegir sugerencia, borrar) se copia aquí; lo que se teclea se le envía.
-    // Los valores enviados aún sin eco: al volver del ViewModel no deben pisar lo tecleado después
-    // (con escritura rápida el eco de "Tol" llega cuando el campo ya dice "Tole").
+    // With TextFieldState so the label can stay always on top (alwaysMinimize): that way the help text («Tu
+    // ubicación») shows without focus. The ViewModel still rules: if the text changes from outside (choosing a
+    // suggestion, clearing) it is copied here; what is typed is sent to it. The sent values with no echo yet: when
+    // coming back from the ViewModel they must not overwrite what was typed later (with fast typing the echo of "Tol"
+    // arrives when the field already says "Tole").
     val state = rememberTextFieldState(text)
     val sent = remember { ArrayDeque<String>() }
-    // Lo que ha puesto el ViewModel (o el valor inicial): no se le devuelve como si fuera tecleado.
+    // What the ViewModel put (or the initial value): it is not sent back as if it had been typed.
     val outerRing = remember { arrayOf<String?>(text) }
     val onType by rememberUpdatedState(onText)
     LaunchedEffect(text) {
@@ -338,7 +338,7 @@ private fun SuggestionRow(title: String, detail: String, onClick: () -> Unit) {
     HorizontalDivider()
 }
 
-// --------------------------------------------------------------- resultado
+// --------------------------------------------------------------- result
 
 @Composable
 private fun RouteResult(
@@ -363,7 +363,7 @@ private fun RouteResult(
         }
     }
     val items = rememberLazyListState()
-    // Tocar un punto del mapa lleva a su fila (cabecera = 2 elementos antes de las gasolineras).
+    // Tapping a map point takes to its row (header = 2 elements before the stations).
     LaunchedEffect(selection) {
         val i = state.stations.indexOfFirst { it.station.id == selection }
         if (i >= 0) items.animateScrollToItem(i + 2)
@@ -432,8 +432,8 @@ private fun Summary(state: RouteUiState, km: Double, minutes: Double, onStationC
 }
 
 /**
- * Tramos sin gasolineras del combustible. Con GLP en un bifuel se compara con la autonomia de GLP;
- * con el resto, con la del deposito principal. Se avisa con margen: llegar con la reserva no vale.
+ * Legs without stations of the fuel. With LPG on a bifuel it is compared with the LPG range; with the rest, with that
+ * of the primary tank. A warning is shown with margin: arriving on reserve is not enough.
  */
 @Composable
 private fun RangeSection(legs: List<LegWithoutStation>, fuel: FuelType, vehicle: Vehicle, totalKm: Double) {
@@ -441,7 +441,8 @@ private fun RangeSection(legs: List<LegWithoutStation>, fuel: FuelType, vehicle:
     val isLpg = fuel == FuelType.LPG
     val drivingRange = if (isLpg) vehicle.lpgRangeKm else vehicle.tankLiters / vehicle.consumptionL100 * 100.0
     val known = !isLpg || vehicle.bifuelLpg
-    // Los tramos entre dos gasolineras son los que obligan a llenar antes; salida y destino se informan aparte.
+    // The legs between two stations are the ones that force filling up earlier; start and destination are reported
+    // apart.
     val inners = legs.filter { it.from != null && it.until != null }
     val length = (inners.ifEmpty { legs }).maxByOrNull { it.km } ?: return
     val dangerous = if (known) inners.filter { it.km > drivingRange * SAFE_RANGE_FRACTION } else emptyList()

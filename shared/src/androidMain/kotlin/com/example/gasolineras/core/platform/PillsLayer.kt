@@ -25,7 +25,7 @@ import org.osmdroid.util.GeoPoint
 import org.osmdroid.views.MapView
 import org.osmdroid.views.overlay.Overlay
 
-/** Lado del círculo del logo, separación logo-precio, relleno horizontal, alto, radio y piquito (dp). */
+/** Logo circle side, logo-price separation, horizontal padding, height, radius and tip (dp). */
 private const val LOGO_DP = 16f
 private const val GAP_DP = 6f
 private const val PADDING_DP = 8f
@@ -33,16 +33,18 @@ private const val HEIGHT_DP = 24f
 private const val TIP_DP = 5f
 private const val MAX_PILLS = 120
 private const val SELECTION_SCALE = 1.2f
-/** Crecimiento de la seleccionada: corto, con un rebote leve (spatial). */
+/** Growth of the selected one: short, with a slight bounce (spatial). */
 private const val SELECTION_DURATION_MS = 220L
 
-/** Lado en px del bitmap circular de un logo oficial: a la escala de la seleccionada para que no se pixele. */
+/**
+ * Side in px of the circular bitmap of an official logo: at the scale of the selected one so it does not pixelate.
+ */
 internal fun logoSidePx(dp: Float): Int = (LOGO_DP * dp * SELECTION_SCALE).toInt().coerceAtLeast(1)
 
 /**
- * Lee los PNG oficiales de las [marcas] que lo tengan (recursos de CMP) y los deja recortados en
- * círculo sobre su color de fondo. Las ya presentes en [cache] no se vuelven a leer; el resultado
- * se añade a [cache] y se devuelve. Las marcas sin logo oficial no aparecen: van por el vector.
+ * Reads the official PNGs of the [brands] that have one (CMP resources) and leaves them cropped in a circle over
+ * their background color. Those already in [cache] are not read again; the result is added to [cache] and returned.
+ * Brands without an official logo do not appear: they go through the vector.
  */
 internal suspend fun loadPinLogos(
     brands: Set<String>,
@@ -62,7 +64,7 @@ internal suspend fun loadPinLogos(
     HashMap(cache)
 }
 
-/** El [png] dentro de un círculo de [fondo]; algo metido hacia dentro para que el borde no muerda el símbolo. */
+/** The [png] inside a circle of [background]; slightly inset so the border does not bite the symbol. */
 private fun circular(png: Bitmap, background: Int, side: Int, dp: Float): Bitmap {
     val bmp = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)
@@ -74,12 +76,12 @@ private fun circular(png: Bitmap, background: Int, side: Int, dp: Float): Bitmap
     val inset = side * 0.06f
     c.drawBitmap(png, null, RectF(inset, inset, side - inset, side - inset), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))
     c.restore()
-    // 1 dp una vez escalado al lado real del pin (el bitmap se hace a la escala de la seleccionada).
+    // 1 dp once scaled to the real side of the pin (the bitmap is made at the scale of the selected one).
     borderIfLight(c, r, background, side / LOGO_DP)
     return bmp
 }
 
-/** Fondo claro: un borde gris fino para que el círculo no se pierda sobre píldoras claras. */
+/** Light background: a thin gray border so the circle is not lost over light pills. */
 private fun borderIfLight(c: Canvas, r: Float, background: Int, strokeData: Float) {
     if (luminanceOf(background) > 0.85) {
         c.drawCircle(r, r, r - strokeData / 2, Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -91,8 +93,8 @@ private fun borderIfLight(c: Canvas, r: Float, background: Int, strokeData: Floa
 }
 
 /**
- * Bitmap circular del logo de cada marca, cacheado (también los null): el oficial ya resuelto en
- * [oficiales] o, si la marca no lo tiene, su aproximación vectorial (24×24) pintada en [ladoPx].
+ * Circular bitmap of each brand logo, cached (nulls too): the official one already resolved in [officials] or, if the
+ * brand does not have it, its vector approximation (24×24) painted at [sidePx].
  */
 internal class LogoCache(private val sidePx: Int, private val dp: Float, private val officials: Map<String, Bitmap>) {
     private val cache = HashMap<String, Bitmap?>()
@@ -100,7 +102,7 @@ internal class LogoCache(private val sidePx: Int, private val dp: Float, private
     fun forBrand(brand: String): Bitmap? {
         if (brand.isEmpty()) return null
         officials[brand]?.let { return it }
-        // getOrPut trata null como ausente: con containsKey las marcas sin logo tampoco se recalculan.
+        // getOrPut treats null as absent: with containsKey the brands without a logo are not recomputed either.
         if (cache.containsKey(brand)) return cache[brand]
         val bmp = create(brand)
         cache[brand] = bmp
@@ -131,7 +133,7 @@ internal class LogoCache(private val sidePx: Int, private val dp: Float, private
     }
 }
 
-/** Luminancia relativa (WCAG) de un color ARGB, sin depender de Color.luminance (API 26). */
+/** Relative luminance (WCAG) of an ARGB color, without depending on Color.luminance (API 26). */
 internal fun luminanceOf(color: Int): Double {
     fun channel(v: Int): Double {
         val c = v / 255.0
@@ -141,10 +143,10 @@ internal fun luminanceOf(color: Int): Double {
 }
 
 /**
- * A partir de [ZOOM_ETIQUETAS] dibuja una píldora por estación visible: fondo del color de su nivel,
- * logo a la izquierda, precio en negrita y un piquito cuya punta cae en la coordenada. Se recorren
- * de más barata a más cara y se omite la que se solaparía con una ya dibujada (su punto de la capa
- * base sigue debajo). La seleccionada va la última, más grande y con sombra, aunque colisione.
+ * From [LABELS_ZOOM] it draws one pill per visible station: background in the color of its level, logo on the left,
+ * bold price and a tip that points at the coordinate. They are walked from cheapest to most expensive and the one
+ * that would overlap an already drawn one is skipped (its point in the base layer stays underneath). The selected one
+ * goes last, bigger and with a shadow, even if it collides.
  */
 internal class PillLayer(
     private val points: List<MapPoint>,
@@ -155,22 +157,22 @@ internal class PillLayer(
     private val onTap: (String) -> Unit
 ) : Overlay() {
 
-    /** Píldora seleccionada; asígnala con [seleccionar] para que crezca animada. */
+    /** Selected pill; assign it with [select] so it grows animated. */
     var selectedItem: String? = null
         private set
 
-    /** Progreso 0..1 de la seleccionada hacia [ESCALA_SELECCION]. */
+    /** Progress 0..1 of the selected one towards [SELECTION_SCALE]. */
     private var selectionProgress = 1f
-    /** La anterior, de vuelta a 1,0× mientras [progresoAnt] baja a 0. */
+    /** The previous one, going back to 1.0× while [previousProgress] drops to 0. */
     private var previousValue: String? = null
     private var previousProgress = 0f
     private var enterAnimation: ValueAnimator? = null
     private var exitAnimation: ValueAnimator? = null
 
     /**
-     * Cambia la seleccionada: la nueva crece de 1,0× a 1,2× y la anterior vuelve por el camino
-     * inverso desde donde estuviera (interrumpible). Con las animaciones del sistema desactivadas
-     * salta al estado final. [animar] = false para el valor inicial al crear la capa.
+     * The selection changes: the new one grows from 1.0× to 1.2× and the previous one goes back along the inverse
+     * path from wherever it was (interruptible). With system animations disabled it jumps to the final state.
+     * [animate] = false for the initial value when creating the layer.
      */
     fun select(id: String?, mapView: MapView, animate: Boolean = true) {
         if (id == selectedItem) return
@@ -186,7 +188,7 @@ internal class PillLayer(
             mapView.invalidate()
             return
         }
-        // Si la nueva es la que estaba volviendo, sigue desde su escala actual.
+        // If the new one is the one that was going back, it continues from its current scale.
         val from = if (id != null && id == previousValue) previousProgress else 0f
         previousValue = previous
         previousProgress = if (previous != null) priorProgress else 0f
@@ -233,12 +235,12 @@ internal class PillLayer(
         super.onDetach(mapView)
     }
 
-    /** Índices de [puntos] ordenados por precio: se calcula una vez, no en cada frame. */
+    /** Indices of [points] sorted by price: computed once, not on every frame. */
     private val sortOrder: IntArray = points.indices.sortedBy { points[it].price }.toIntArray()
     private val geo = points.map { GeoPoint(it.lat, it.lon) }
 
     private val backgroundColor = levelPaints.mapValues { it.value.color }
-    // Entre blanco, casi negro y el texto del tema, el que más contraste (WCAG) con cada fondo.
+    // Among white, near black and the theme text, the one with the most contrast (WCAG) against each background.
     private val textColor = backgroundColor.mapValues { (_, c) ->
         val l = luminanceOf(c)
         listOf(Color.WHITE, 0xFF1B1B1B.toInt(), textColor).maxBy { t ->
@@ -249,7 +251,7 @@ internal class PillLayer(
 
     private val logos = LogoCache((LOGO_DP * dp).toInt().coerceAtLeast(1), dp, officialLogos)
 
-    // Reservados para no crear objetos en draw.
+    // Reserved so no objects are created in draw.
     private val background = Paint(Paint.ANTI_ALIAS_FLAG).apply { style = Paint.Style.FILL }
     private val shadowBackground = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.FILL
@@ -265,23 +267,23 @@ internal class PillLayer(
     private val logoRect = RectF()
     private val tip = Path()
 
-    /** Píldoras dibujadas en el último frame (en orden de pintado) y su id, para el toque. */
+    /** Pills drawn in the last frame (in paint order) and their id, for touches. */
     private val drawn = ArrayList<RectF>(MAX_PILLS + 1)
     private val ids = ArrayList<String>(MAX_PILLS + 1)
-    /** Pool de RectF para no asignar en cada frame. */
+    /** RectF pool to avoid allocating on every frame. */
     private val pool = ArrayList<RectF>(MAX_PILLS + 1)
 
     override fun draw(canvas: Canvas, mapView: MapView, shadow: Boolean) {
         if (shadow) return
-        // Sin píldoras (zoom lejano) tampoco quedan rects viejos que roben toques.
+        // Without pills (far zoom) no old rects are left stealing touches either.
         drawn.clear()
         ids.clear()
         if (mapView.zoomLevelDouble < LABELS_ZOOM) return
         val projection = mapView.projection
         val box = mapView.boundingBox
 
-        // La seleccionada reserva su hueco primero (las demás la esquivan) y se pinta al final.
-        // Se mide a 1,0× y se escala alrededor de la punta del piquito: crece hacia arriba.
+        // The selected one reserves its slot first (the others avoid it) and is painted last. It is measured at 1.0×
+        // and scaled around the tip: it grows upwards.
         var selectedIndex = -1
         val sel = selectedItem
         if (sel != null) {
@@ -297,7 +299,7 @@ internal class PillLayer(
             tipSelectionY = pixel.y.toFloat()
             selectionRect = nextRect(0).also { measure(points[selectedIndex], pixel, 1f, it) }
         }
-        // La anterior, mientras vuelve a 1,0×, también se dibuja escalada.
+        // The previous one, while going back to 1.0×, is also drawn scaled.
         val prev = previousValue.takeIf { previousProgress != 0f }
         val previousScale = scaleOf(previousProgress)
         val selectionSeen = selectionRect?.let { scaled(it, tipSelectionX, tipSelectionY, selectionScale) }
@@ -325,7 +327,7 @@ internal class PillLayer(
 
         if (selectionRect != null) {
             paintScaled(canvas, points[selectedIndex], selectionRect, tipSelectionX, tipSelectionY, selectionScale, shadowBackground)
-            // Para el toque, el rect tal como se ve.
+            // For touches, the rect as it is seen.
             scaleFrom(selectionRect, tipSelectionX, tipSelectionY, selectionScale, selectionRect)
             drawn.add(selectionRect)
             ids.add(points[selectedIndex].id)
@@ -334,7 +336,7 @@ internal class PillLayer(
 
     private val tmpRect = RectF()
 
-    /** [r] escalado alrededor de ([cx], [cy]) en un rect temporal (no guardar). */
+    /** [r] scaled around ([cx], [cy]) in a temporary rect (do not keep). */
     private fun scaled(r: RectF, cx: Float, cy: Float, e: Float): RectF {
         scaleFrom(r, cx, cy, e, tmpRect)
         return tmpRect
@@ -349,7 +351,7 @@ internal class PillLayer(
         )
     }
 
-    /** Pinta a 1,0× con el lienzo escalado [e] alrededor de la punta ([cx], [cy]). */
+    /** Paints at 1.0× with the canvas scaled [e] around the tip ([cx], [cy]). */
     private fun paintScaled(canvas: Canvas, p: MapPoint, r: RectF, cx: Float, cy: Float, e: Float, paintStyle: Paint) {
         if (e == 1f) {
             paint(canvas, p, r, 1f, paintStyle)
@@ -361,13 +363,13 @@ internal class PillLayer(
         canvas.restoreToCount(saved)
     }
 
-    /** RectF del pool en la posición [i] (0 = la seleccionada); crece solo la primera vez. */
+    /** RectF from the pool at position [i] (0 = the selected one); it only grows the first time. */
     private fun nextRect(i: Int): RectF {
         while (pool.size <= i) pool.add(RectF())
         return pool[i]
     }
 
-    /** Ancho del texto más el logo (si lo hay); el rect es el cuerpo, el piquito queda debajo. */
+    /** Text width plus the logo (if any); the rect is the body, the tip stays underneath. */
     private fun measure(p: MapPoint, position: Point, scaleFactor: Float, out: RectF) {
         text.textSize = 12 * dp * scaleFactor
         val withLogo = logos.forBrand(p.brand) != null
@@ -405,7 +407,7 @@ internal class PillLayer(
         canvas.drawText(p.label, x, base, text)
     }
 
-    /** De arriba abajo (la última pintada va encima); si no acierta, el toque sigue a la capa de puntos. */
+    /** From top to bottom (the last one painted is on top); if it misses, the touch goes on to the points layer. */
     override fun onSingleTapConfirmed(e: MotionEvent, mapView: MapView): Boolean {
         for (i in drawn.indices.reversed()) {
             if (drawn[i].contains(e.x, e.y)) {

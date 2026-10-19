@@ -63,7 +63,7 @@ import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.utils.formatDecimal
 import kotlinx.coroutines.launch
 
-/** Icono de cada tipo de vehículo (Material Symbols: directions_car, two_wheeler y local_shipping). */
+/** Icon for each vehicle type (Material Symbols: directions_car, two_wheeler and local_shipping). */
 internal fun iconOf(type: VehicleType): ImageVector = when (type) {
     VehicleType.CAR -> AppIcons.DirectionsCar
     VehicleType.MOTORCYCLE -> AppIcons.Motorcycle
@@ -76,7 +76,9 @@ internal fun labelOf(type: VehicleType): String = when (type) {
     VehicleType.VAN -> "Furgoneta"
 }
 
-/** "Gasóleo A · 50 L · 6,0 L/100", con " · GLP" si es bifuel. El combustible es el de búsqueda: el que se aplica. */
+/**
+ * "Gasóleo A · 50 L · 6,0 L/100", with " · GLP" if it is bifuel. The fuel is the search one: the one that is applied.
+ */
 internal fun profileSummary(profile: VehicleProfile): String {
     val v = profile.vehicle
     val base = "${profile.search.fuel.label} · ${v.tankLiters} L · ${formatDecimal(v.consumptionL100, 1)} L/100"
@@ -84,9 +86,8 @@ internal fun profileSummary(profile: VehicleProfile): String {
 }
 
 /**
- * Chip del perfil activo dentro de la fila del buscador. 32 dp de alto: cabe en la fila (56 dp del
- * campo) sin cambiar su altura. El nombre se desliza al cambiar de perfil y un punto avisa de cambios
- * sin guardar.
+ * Active profile chip inside the search row. 32 dp tall: it fits in the row (56 dp of the field) without changing its
+ * height. The name slides when the profile changes and a dot warns of unsaved changes.
  */
 @Composable
 internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -146,7 +147,7 @@ internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: ()
     }
 }
 
-/** Lista de perfiles para cambiar el activo, editar uno o añadir otro. */
+/** List of profiles to change the active one, edit one or add another. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProfileSelectorSheet(
@@ -159,7 +160,7 @@ fun ProfileSelectorSheet(
     val haptics = rememberHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
-    // Cierra con la animación del sheet y después avisa (si no, desaparecería de golpe).
+    // Closes with the sheet animation and then notifies (otherwise it would disappear abruptly).
     fun closeAnd(action: () -> Unit) {
         scope.launch { sheetState.hide() }.invokeOnCompletion {
             onClose()
@@ -213,7 +214,7 @@ fun ProfileSelectorSheet(
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        // La fila entera es el control; el radio solo lo muestra.
+                        // The whole row is the control; the radio only shows it.
                         RadioButton(selected = chosen, onClick = null)
                         IconButton(onClick = { closeAnd { onEdit(p.id) } }) {
                             Icon(Icons.Filled.Edit, contentDescription = "Editar ${p.name}")

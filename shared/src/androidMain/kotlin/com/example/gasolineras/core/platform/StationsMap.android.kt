@@ -54,24 +54,23 @@ import org.osmdroid.views.overlay.simplefastpoint.SimpleFastPointOverlayOptions
 import org.osmdroid.views.overlay.simplefastpoint.SimplePointTheme
 import org.osmdroid.views.overlay.simplefastpoint.StyledLabelledGeoPoint
 
-/** Ancho reservado a cada lado para los controles: FAB de 56 dp + 16 dp de margen + algo de aire. */
+/** Width reserved on each side for the controls: 56 dp FAB + 16 dp margin + some air. */
 private const val CONTROLS_MARGIN_DP = 88
 
-/** A partir de este zoom se ven las píldoras con precio (antes serian una sopa de numeros). */
+/** From this zoom the price pills are shown (before they would be a soup of numbers). */
 internal const val LABELS_ZOOM = 12
 
 /**
- * Distingue gestos del usuario de los movimientos hechos por código (que también emiten scroll/zoom).
- * [porUsuario] se activa al tocar el mapa y se apaga justo antes de cada movimiento por código; tras
- * un gesto se queda activo para que los flings largos también cuenten.
+ * Tells user gestures apart from movements made by code (which also emit scroll/zoom). [byUser] is set when the map
+ * is touched and cleared right before each movement by code; after a gesture it stays on so long flings count too.
  */
 private class CameraControl {
     var byUser = false
 }
 
 /**
- * Amplía la caja alrededor de su centro: la latitud por [escalaLat] y la longitud por [escalaLon].
- * El hueco visible solo recorta en vertical, así que el ancho no necesita el mismo margen.
+ * Expands the box around its center: latitude by [latScale] and longitude by [lonScale]. The visible gap only clips
+ * vertically, so the width does not need the same margin.
  */
 private fun BoundingBox.expanded(latScale: Float, lonScale: Float): BoundingBox {
     val ts = MapView.getTileSystem()
@@ -86,9 +85,9 @@ private fun BoundingBox.expanded(latScale: Float, lonScale: Float): BoundingBox 
 }
 
 /**
- * Muchas gasolineras con SimpleFastPointOverlay: dibuja directamente en el canvas y agrupa por
- * celdas, asi aguanta toda Espana (~12.000 puntos) sin los Marker de osmdroid, que no escalan.
- * Cada punto lleva un halo claro debajo para que se distinga sobre el mapa.
+ * Many stations with SimpleFastPointOverlay: draws directly on the canvas and groups by cells, so it handles all of
+ * Spain (~12,000 points) without osmdroid Markers, which do not scale. Each point has a light halo underneath so it
+ * stands out on the map.
  */
 @Composable
 actual fun StationsMap(
@@ -112,8 +111,8 @@ actual fun StationsMap(
     val normalColor = MaterialTheme.colorScheme.secondary.toArgb()
     val haloColor = MaterialTheme.colorScheme.surface.toArgb()
     val textColor = MaterialTheme.colorScheme.onSurface.toArgb()
-    // Píldoras: colores de contenedor (los mismos que la píldora de la tarjeta), más claros y legibles
-    // que los de los puntos, que van saturados para verse pequeños.
+    // Pills: container colors (the same as the card pill), lighter and more legible than the points, which are
+    // saturated so they look small.
     val cheapPill = colors.cheapContainer.toArgb()
     val normalPill = MaterialTheme.colorScheme.surfaceContainerHighest.toArgb()
     val expensivePill = colors.expensiveContainer.toArgb()
@@ -129,7 +128,7 @@ actual fun StationsMap(
             setTileSource(IgnTiles)
             isTilesScaledToDpi = true
             minZoomLevel = 5.0
-            // Centro de la peninsula hasta que llegue el primer encuadre.
+            // Center of the peninsula until the first framing arrives.
             controller.setZoom(6.0)
             controller.setCenter(GeoPoint(40.2, -3.7))
         }
@@ -145,7 +144,7 @@ actual fun StationsMap(
             if (e.actionMasked == MotionEvent.ACTION_DOWN || e.actionMasked == MotionEvent.ACTION_MOVE) {
                 control.byUser = true
             }
-            false // no consume: osmdroid sigue gestionando el gesto
+            false // does not consume: osmdroid keeps handling the gesture
         }
         mapView.setOnTouchListener(touch)
         val listener = DelayedMapListener(object : MapListener {
@@ -153,8 +152,8 @@ actual fun StationsMap(
             override fun onZoom(event: ZoomEvent?): Boolean = notify()
             private fun notify(): Boolean {
                 if (control.byUser) {
-                    // currentCenter = fromPixels(getScreenCenterX/Y), que incluye el offset: el centro
-                    // del hueco. mapCenter seria el centro de la vista (fromPixels(w/2, h/2)).
+                    // currentCenter = fromPixels(getScreenCenterX/Y), which includes the offset: the center of the
+                    // gap. mapCenter would be the center of the view (fromPixels(w/2, h/2)).
                     val c = mapView.projection.currentCenter
                     onCamera(GeoCoordinate(c.latitude, c.longitude))
                 }
@@ -168,16 +167,15 @@ actual fun StationsMap(
         }
     }
 
-    // --- hueco visible entre la cabecera y el sheet
+    // --- visible gap between the header and the sheet
     val density = LocalDensity.current
     val upperPx = with(density) { contentPadding.calculateTopPadding().roundToPx() }
     val lowerPx = with(density) { contentPadding.calculateBottomPadding().roundToPx() }
     val gap by rememberUpdatedState(upperPx to lowerPx)
-    // El "centro" del mapa pasa a ser el centro del hueco. En osmdroid, Projection.getScreenCenterY()
-    // = alto/2 + mMapCenterOffsetY y ahi se pinta el centro esperado (Y crece hacia abajo). El centro
-    // del hueco es (sup + alto - inf)/2 = alto/2 + (sup - inf)/2: con el sheet tapando mas que la
-    // cabecera el offset es negativo y el centro sube. zoomToBoundingBox y projection.currentCenter
-    // lo respetan.
+    // The map "center" becomes the center of the gap. In osmdroid, Projection.getScreenCenterY() = height/2 +
+    // mMapCenterOffsetY and that is where the expected center is painted (Y grows downwards). The center of the gap
+    // is (top + height - bottom)/2 = height/2 + (top - bottom)/2: with the sheet covering more than the header the
+    // offset is negative and the center goes up. zoomToBoundingBox and projection.currentCenter respect it.
     LaunchedEffect(upperPx, lowerPx) {
         val fresh = (upperPx - lowerPx) / 2
         if (fresh == mapView.mapCenterOffsetY) return@LaunchedEffect
@@ -185,16 +183,16 @@ actual fun StationsMap(
             mapView.setMapCenterOffset(0, fresh)
             return@LaunchedEffect
         }
-        // Sin compensar, el contenido saltaria (nuevo - anterior) px. Se toma el punto que hay AHORA
-        // en el pixel que sera el nuevo centro y, con el offset nuevo, se centra en el: ese punto
-        // sigue en el mismo pixel y nada se mueve en pantalla.
+        // Without compensation the content would jump (new - previous) px. The point that is NOW at the pixel that
+        // will be the new center is taken and, with the new offset, centered on it: that point stays on the same
+        // pixel and nothing moves on screen.
         val g = mapView.projection.fromPixels(mapView.width / 2, mapView.height / 2 + fresh)
         mapView.setMapCenterOffset(0, fresh)
         control.byUser = false
-        // setCenter -> setExpectedCenter, que ademas resetea la Projection cacheada.
+        // setCenter -> setExpectedCenter, which also resets the cached Projection.
         mapView.controller.setCenter(g)
     }
-    /** El encuadre debe caber en el hueco, no en toda la vista (solo afecta a la latitud). */
+    /** The framing must fit in the gap, not in the whole view (only affects latitude). */
     fun gapScale(): Float {
         val h = mapView.height.takeIf { it > 0 } ?: return 1f
         val (upper, inf) = gap
@@ -202,10 +200,10 @@ actual fun StationsMap(
         return (h.toFloat() / free).coerceIn(1f, 4f)
     }
     /**
-     * Margen horizontal para los controles flotantes: el FAB y el botón de recentrar ocupan ~72 dp a
-     * la derecha y, sin esto, el encuadre dejaba la estación en el borde, debajo del FAB. Se reserva
-     * MARGEN_CONTROLES_DP a cada lado (simétrico: setMapCenterOffset solo desplaza en vertical, así
-     * que el centro horizontal no se puede correr). El tope evita alejar de más en pantallas estrechas.
+     * Horizontal margin for the floating controls: the FAB and the recenter button take ~72 dp on the right and,
+     * without this, the framing left the station on the edge, under the FAB. CONTROLS_MARGIN_DP is reserved on each
+     * side (symmetric: setMapCenterOffset only shifts vertically, so the horizontal center cannot be moved). The cap
+     * avoids zooming out too far on narrow screens.
      */
     fun controlsScale(): Float {
         val w = mapView.width.takeIf { it > 0 } ?: return 1f
@@ -217,14 +215,14 @@ actual fun StationsMap(
     LaunchedEffect(dark) {
         mapView.overlayManager.tilesOverlay.apply {
             setColorFilter(if (dark) DARK_FILTER else null)
-            // Cuadricula que se ve mientras llegan las teselas: oscura en modo oscuro (si no, destella).
+            // Grid shown while tiles arrive: dark in dark mode (otherwise it flashes).
             loadingBackgroundColor = if (dark) DARK_LOADING_BACKGROUND else LIGHT_LOADING_BACKGROUND
             loadingLineColor = if (dark) DARK_LOADING_LINE else LIGHT_LOADING_LINE
         }
         mapView.invalidate()
     }
 
-    // --- ruta
+    // --- route
     val line = remember { Polyline(mapView).apply { infoWindow = null } }
     LaunchedEffect(route, routeColor) {
         mapView.overlays.remove(line)
@@ -242,17 +240,17 @@ actual fun StationsMap(
         mapView.invalidate()
     }
 
-    // --- gasolineras
+    // --- stations
     val layers = remember { arrayOfNulls<SimpleFastPointOverlay>(2) }
-    // Píldoras con logo y precio desde ZOOM_ETIQUETAS; van encima de capaPuntos.
+    // Pills with logo and price from LABELS_ZOOM; they go on top of pointsLayer.
     val pillsLayer = remember { arrayOfNulls<PillLayer>(1) }
-    // Logos oficiales ya recortados en círculo, por marca: se leen una vez y se reutilizan.
+    // Official logos already cropped in a circle, per brand: read once and reused.
     val pinLogosCache = remember { java.util.concurrent.ConcurrentHashMap<String, Bitmap>() }
     LaunchedEffect(points, cheapColor, expensiveColor, normalColor, haloColor, textColor, cheapPill, normalPill, expensivePill) {
-        // Antes de quitar las capas viejas: mientras se leen los PNG el mapa sigue mostrando puntos.
+        // Before removing the old layers: while the PNGs are read the map keeps showing points.
         val pinLogos = loadPinLogos(points.mapTo(HashSet()) { it.brand }, dp, pinLogosCache)
         layers.forEach { mapView.overlays.remove(it) }
-        // remove() no llama a onDetach: se avisa a mano para que la capa cancele su animador.
+        // remove() does not call onDetach: it is called by hand so the layer cancels its animator.
         pillsLayer[0]?.let { mapView.overlays.remove(it); it.onDetach(mapView) }
         if (points.isEmpty()) {
             layers.fill(null)
@@ -285,7 +283,7 @@ actual fun StationsMap(
             haloGeo.add(StyledLabelledGeoPoint(p.lat, p.lon, null, halo, text))
             geoPoints.add(StyledLabelledGeoPoint(p.lat, p.lon, p.label, paints.getValue(p.level), text))
         }
-        // Con muchos puntos se agrupan por celdas (mas rapido); con pocos se dibujan todos.
+        // With many points they are grouped by cells (faster); with few all are drawn.
         val algorithm = if (points.size > 3000) {
             SimpleFastPointOverlayOptions.RenderingAlgorithm.MAXIMUM_OPTIMIZATION
         } else {
@@ -316,7 +314,7 @@ actual fun StationsMap(
                 .setIsClickable(true)
                 .setSymbol(SimpleFastPointOverlayOptions.Shape.CIRCLE)
                 .setTextStyle(text)
-                // Los precios los pinta CapaPildoras: aquí no se muestran nunca para no duplicarlos.
+                // Prices are painted by PillsLayer: here they are never shown to avoid duplicating them.
                 .setMinZoomShowLabels(99)
                 .setLabelPolicy(SimpleFastPointOverlayOptions.LabelPolicy.DENSITY_THRESHOLD)
                 .setMaxNShownLabels(200)
@@ -324,8 +322,8 @@ actual fun StationsMap(
         pointsLayer.setOnClickListener { _, index ->
             if (index != null) points.getOrNull(index)?.let { onTap(it.id) }
         }
-        // osmdroid reparte los toques de la capa superior a la inferior (overlaysReversed): las
-        // píldoras lo ven primero y, si no aciertan, devuelven false y sigue a capaPuntos.
+        // osmdroid dispatches touches from the top layer to the bottom one (overlaysReversed): the pills see it first
+        // and, if they miss, return false and it goes on to pointsLayer.
         val pillPaints = mapOf(
             PriceLevel.CHEAP to fill(cheapPill),
             PriceLevel.NORMAL to fill(normalPill),
@@ -336,7 +334,7 @@ actual fun StationsMap(
         layers[0] = haloLayer
         layers[1] = pointsLayer
         pillsLayer[0] = pills
-        // Por encima de la ruta, por debajo del usuario.
+        // Above the route, below the user.
         val base = if (line in mapView.overlays) 1 else 0
         mapView.overlays.add(base, haloLayer)
         mapView.overlays.add(base + 1, pointsLayer)
@@ -344,9 +342,9 @@ actual fun StationsMap(
         mapView.invalidate()
     }
 
-    // La seleccion solo se encuadra al cambiar la seleccion: ni con cada lectura del GPS ni si cambia
-    // el hueco (que se lee en el momento de encuadrar). La espera deja asentarse el sheet (cambia de
-    // anclaje y mide la tarjeta); si la seleccion cambia antes, se cancela.
+    // The selection is only framed when the selection changes: not with every GPS reading nor if the gap changes (it
+    // is read at the moment of framing). The wait lets the sheet settle (it changes anchor and measures the card); if
+    // the selection changes earlier, it is cancelled.
     LaunchedEffect(selectedItem, points.isNotEmpty()) {
         val index = points.indexOfFirst { it.id == selectedItem }
         layers[1]?.setSelectedPoint(index.takeIf { it >= 0 })
@@ -359,7 +357,7 @@ actual fun StationsMap(
         val p = points[index]
         val stationPoint = GeoPoint(p.lat, p.lon)
         val frame = {
-            // animateTo no cancela el animador anterior: sin esto se pelearian.
+            // animateTo does not cancel the previous animator: without this they would fight.
             mapView.controller.stopAnimation(false)
             control.byUser = false
             val u = currentUser
@@ -375,7 +373,7 @@ actual fun StationsMap(
         if (mapView.width > 0) frame() else mapView.addOnFirstLayoutListener { _, _, _, _, _ -> frame() }
     }
 
-    // --- usuario
+    // --- user
     val userMarker = remember {
         Marker(mapView).apply {
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
@@ -394,8 +392,8 @@ actual fun StationsMap(
     }
 
     /**
-     * Encuadra [geo] en el hueco visible (un solo punto: zoom 14). Lo usan el encuadre inicial y el
-     * de los resultados de una búsqueda; [animado] solo en este último, que lo pide el usuario.
+     * Frames [geo] in the visible gap (a single point: zoom 14). Used by the initial framing and the one for search
+     * results; [animated] only in the latter, which the user asks for.
      */
     fun frame(geo: List<GeoPoint>, animated: Boolean) {
         if (geo.isEmpty()) return
@@ -424,7 +422,7 @@ actual fun StationsMap(
         if (mapView.width > 0) move() else mapView.addOnFirstLayoutListener { _, _, _, _, _ -> move() }
     }
 
-    // --- encuadre: la ruta si la hay; si no, todos los puntos y el usuario.
+    // --- framing: the route if there is one; otherwise all the points and the user.
     LaunchedEffect(framingKey) {
         val geo = if (route.isNotEmpty()) {
             route.map { GeoPoint(it.lat, it.lon) }
@@ -434,15 +432,15 @@ actual fun StationsMap(
         frame(geo, animated = false)
     }
 
-    // --- movimientos a petición: recentrar, ir a un lugar o encuadrar los resultados de una búsqueda.
-    // Se recuerda la ultima peticion atendida: al recomponer o recrear no se vuelve a mover.
+    // --- on-demand movements: recenter, go to a place or frame the results of a search.
+    // The last handled request is remembered: on recomposition or recreation it does not move again.
     var requestHandled by remember { mutableIntStateOf(cameraRequest?.id ?: 0) }
     LaunchedEffect(cameraRequest?.id) {
         val p = cameraRequest ?: return@LaunchedEffect
         if (p.id == requestHandled) return@LaunchedEffect
         requestHandled = p.id
         when {
-            // Solo los puntos: con el usuario, buscar otra ciudad alejaría hasta media España.
+            // Only the points: with the user included, searching another city would zoom out to half of Spain.
             p.framePoints -> frame(points.map { GeoPoint(it.lat, it.lon) }, animated = true)
             p.point != null -> {
                 mapView.controller.stopAnimation(false)
@@ -453,7 +451,7 @@ actual fun StationsMap(
                 val u = currentUser ?: return@LaunchedEffect
                 mapView.controller.stopAnimation(false)
                 control.byUser = false
-                // Sin alejar si el usuario ya estaba mas cerca.
+                // Without zooming out if the user was already closer.
                 mapView.controller.animateTo(GeoPoint(u.first, u.second), maxOf(mapView.zoomLevelDouble, 14.5), null)
             }
         }
@@ -477,9 +475,9 @@ actual fun StationsMap(
         }
     }
 
-    // Sin recorte, la vista nativa pinta fuera de su hueco (por detras de la lista de la ruta).
-    // Atribucion abajo a la izquierda, justo sobre el borde del sheet (como Google Maps): arriba a la
-    // derecha chocaba con la pildora "Buscar en esta zona".
+    // Without clipping, the native view paints outside its gap (behind the route list). Attribution at the bottom
+    // left, right above the sheet edge (like Google Maps): at the top right it collided with the "Search this area"
+    // pill.
     Box(modifier.clipToBounds()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         Text(

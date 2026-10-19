@@ -7,7 +7,7 @@ import com.example.gasolineras.core.ui.components.PriceLevel
 import com.example.gasolineras.core.utils.GeoCoordinate
 
 // ---------------------------------------------------------------------------
-// Ubicacion: permiso + lectura de la posicion actual. Cada plataforma lo implementa.
+// Location: permission + reading the current position. Each platform implements it.
 // ---------------------------------------------------------------------------
 
 sealed interface LocationResult {
@@ -18,8 +18,8 @@ sealed interface LocationResult {
 
 interface LocationService {
     /**
-     * Pide el permiso si hace falta y devuelve la posicion. [onResultado] puede llamarse dos
-     * veces: primero con la ultima posicion conocida (si es reciente) y luego con la fresca.
+     * Asks for the permission if needed and returns the position. [onResult] may be called twice: first with the last
+     * known position (if recent) and then with the fresh one.
      */
     fun request(onResult: (LocationResult) -> Unit)
 }
@@ -28,10 +28,10 @@ interface LocationService {
 expect fun rememberLocationService(): LocationService
 
 // ---------------------------------------------------------------------------
-// Mapa con un unico marcador (Android: osmdroid/OpenStreetMap, iOS: MapKit).
+// Map with a single marker (Android: osmdroid/OpenStreetMap, iOS: MapKit).
 // ---------------------------------------------------------------------------
 
-/** [usuario] = posicion del usuario (lat, lon) para pintarla junto a la gasolinera, si se conoce. */
+/** [user] = user position (lat, lon) to paint next to the station, if known. */
 @Composable
 expect fun SingleStationMap(
     latitude: Double,
@@ -42,36 +42,35 @@ expect fun SingleStationMap(
 )
 
 // ---------------------------------------------------------------------------
-// Mapa con muchas gasolineras (cientos o miles) y, opcionalmente, una ruta.
+// Map with many stations (hundreds or thousands) and, optionally, a route.
 // ---------------------------------------------------------------------------
 
-/** [etiqueta] = precio corto ("1,459") que se ve al acercarse; [nivel] colorea el punto. */
+/** [label] = short price ("1,459") shown when zooming in; [level] colors the point. */
 data class MapPoint(
     val id: String,
     val lat: Double,
     val lon: Double,
     val label: String,
     val level: PriceLevel,
-    /** Marca normalizada (marcaDe); vacío = sin logo. */
+    /** Normalized brand (brandOf); empty = no logo. */
     val brand: String = "",
-    /** Precio numérico, para ordenar las píldoras de barata a cara. */
+    /** Numeric price, to sort the pills from cheap to expensive. */
     val price: Double = 0.0
 )
 
 /**
- * Pide mover la cámara: [punto] null = a la posición del usuario. Cada [id] distinto se atiende una
- * vez. [encuadrarPuntos] = encuadrar todos los puntos actuales (resultados de una búsqueda); manda
- * sobre [punto].
+ * Asks to move the camera: [point] null = to the user's position. Each distinct [id] is handled once. [framePoints] =
+ * frame all the current points (search results); it takes precedence over [point].
  */
 data class CameraRequest(val id: Int, val point: GeoCoordinate? = null, val framePoints: Boolean = false)
 
 /**
- * @param ruta vacia si no hay ruta que pintar.
- * @param claveEncuadre cuando cambia, el mapa encuadra todos los puntos (o la ruta). La pantalla
- *   solo la cambia al llegar los primeros datos; filtros y búsqueda NO reencuadran.
- * @param onCamaraMovidaPorUsuario centro de la cámara tras un gesto del usuario (no tras un encuadre).
- * @param peticionCamara mueve la cámara una vez por cada [PeticionCamara.id] nuevo: al usuario, a
- *   un punto o encuadrando los puntos. null = ninguna (la ruta no la usa).
+ * @param route empty if there is no route to paint.
+ * @param framingKey when it changes, the map frames all the points (or the route). The screen only changes it when
+ *   the first data arrives; filters and search do NOT re-frame.
+ * @param onCameraMovedByUser camera center after a user gesture (not after a framing).
+ * @param cameraRequest moves the camera once for each new [CameraRequest.id]: to the user, to a point or framing the
+ *   points. null = none (the route does not use it).
  */
 @Composable
 expect fun StationsMap(
@@ -81,7 +80,7 @@ expect fun StationsMap(
     selectedItem: String?,
     onPointClick: (String) -> Unit,
     framingKey: Any?,
-    /** Zona tapada por la interfaz de encima (la atribucion del mapa se coloca dentro). */
+    /** Area covered by the UI on top (the map attribution is placed inside). */
     contentPadding: PaddingValues = PaddingValues(),
     onCameraMovedByUser: (GeoCoordinate) -> Unit = {},
     cameraRequest: CameraRequest? = null,
@@ -89,29 +88,29 @@ expect fun StationsMap(
 )
 
 // ---------------------------------------------------------------------------
-// Abrir la app de mapas del sistema con indicaciones hasta el destino.
+// Open the system maps app with directions to the destination.
 // ---------------------------------------------------------------------------
 
 @Composable
 expect fun rememberBrowser(): (latitude: Double, longitude: Double, name: String) -> Unit
 
 // ---------------------------------------------------------------------------
-// Iconos de la barra de estado/navegacion acordes al tema elegido en la app (no al del sistema).
+// Status/navigation bar icons matching the theme chosen in the app (not the system one).
 // ---------------------------------------------------------------------------
 
 @Composable
 expect fun ApplySystemBars(dark: Boolean)
 
 // ---------------------------------------------------------------------------
-// Boton/gesto "atras" del sistema. Android: BackHandler. iOS no tiene atras del sistema.
+// System "back" button/gesture. Android: BackHandler. iOS has no system back.
 // ---------------------------------------------------------------------------
 
-/** Mientras [activo], el atras del sistema llama a [onAtras] en vez de salir de la pantalla. */
+/** While [active], the system back calls [onBack] instead of leaving the screen. */
 @Composable
 expect fun HandleBack(active: Boolean, onBack: () -> Unit)
 
 // ---------------------------------------------------------------------------
-// Compartir texto con la hoja nativa del sistema.
+// Share text with the native system sheet.
 // ---------------------------------------------------------------------------
 
 @Composable

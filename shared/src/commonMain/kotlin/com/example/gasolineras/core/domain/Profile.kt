@@ -5,13 +5,13 @@ import kotlinx.serialization.Serializable
 @Serializable
 enum class VehicleType { CAR, MOTORCYCLE, VAN }
 
-/** Con lo que arranca Explorar al cargar el perfil. */
+/** What Explore starts with when the profile is loaded. */
 @Serializable
 data class SearchPreferences(
     val fuel: FuelType,
     val sortOrder: SortOrder = SortOrder.BEST,
     val radiusKm: Int? = DEFAULT_RADIUS_KM,
-    /** Vacío = todas las marcas. */
+    /** Empty = all brands. */
     val brands: Set<String> = emptySet()
 )
 
@@ -24,7 +24,7 @@ data class VehicleProfile(
     val search: SearchPreferences
 )
 
-/** Siempre al menos un perfil; [activeId] existe en [items] (lo garantiza el repositorio). */
+/** Always at least one profile; [activeId] exists in [items] (guaranteed by the repository). */
 @Serializable
 data class Profiles(val items: List<VehicleProfile>, val activeId: String) {
     val active: VehicleProfile get() = items.firstOrNull { it.id == activeId } ?: items.first()
@@ -33,10 +33,13 @@ data class Profiles(val items: List<VehicleProfile>, val activeId: String) {
 const val INITIAL_PROFILE_NAME = "Mi coche"
 const val MAX_PROFILE_NAME_LENGTH = 24
 
-/** Tiempo fuera de la app a partir del cual se vuelve al perfil (un cambio de app rápido no cuenta). */
+/** Time away from the app after which the profile is restored (a quick app switch does not count). */
 const val PROFILE_RETURN_THRESHOLD_MS = 5 * 60_000L
 
-/** Lo que cuenta como "cambio respecto al perfil": combustible, orden, radio y marcas. Texto, precio máximo y 24 h son exploración temporal. */
+/**
+ * What counts as a "change relative to the profile": fuel, order, radius and brands. Text, maximum price and 24 h are
+ * temporary exploration.
+ */
 fun isModified(profile: VehicleProfile, filters: Filters): Boolean = preferencesOf(filters) != profile.search
 
 fun preferencesOf(filters: Filters): SearchPreferences =

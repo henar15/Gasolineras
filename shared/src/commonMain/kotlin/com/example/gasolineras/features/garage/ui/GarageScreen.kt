@@ -63,7 +63,7 @@ fun GarageScreen(
     profiles: Profiles,
     refuels: List<Refuel>,
     onActivate: (String) -> Unit,
-    /** null = coche nuevo. */
+    /** null = new car. */
     onEdit: (String?) -> Unit,
     onViewRefuels: () -> Unit,
     onViewLpg: () -> Unit,
@@ -157,7 +157,7 @@ private fun GarageBody(
 ) {
         val profile = profiles.active
         val vehicle = profile.vehicle
-        // Tarjeta Héroe del Vehículo
+        // Vehicle Hero Card
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.extraLarge,
@@ -245,7 +245,7 @@ private fun GarageBody(
 
         GarageProfiles(profiles = profiles, onActivate = onActivate, onEdit = onEdit)
 
-        // Tarjeta Interactiva: Mis Repostajes
+        // Interactive Card: My Refuels
         Card(
             onClick = onViewRefuels,
             modifier = Modifier.fillMaxWidth(),
@@ -371,7 +371,7 @@ private fun GarageBody(
             }
         }
 
-        // Tarjeta Interactiva: ¿Me conviene el GLP?
+        // Interactive Card: Is LPG worth it for me?
         Card(
             onClick = onViewLpg,
             modifier = Modifier.fillMaxWidth(),
@@ -425,7 +425,7 @@ private fun GarageBody(
         Spacer(Modifier.height(16.dp))
     }
 
-/** Todos los perfiles: tocar uno lo activa, el lapiz lo edita y al final se anade otro. */
+/** All the profiles: tapping one activates it, the pencil edits it and at the end another is added. */
 @Composable
 private fun GarageProfiles(profiles: Profiles, onActivate: (String) -> Unit, onEdit: (String?) -> Unit) {
     val haptics = rememberHaptics()
@@ -473,7 +473,7 @@ private fun GarageProfiles(profiles: Profiles, onActivate: (String) -> Unit, onE
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
-                        // La fila entera es el control; el radio solo lo muestra.
+                        // The whole row is the control; the radio only shows it.
                         RadioButton(selected = chosen, onClick = null)
                         IconButton(onClick = { onEdit(p.id) }) {
                             Icon(Icons.Filled.Edit, contentDescription = "Editar ${p.name}")

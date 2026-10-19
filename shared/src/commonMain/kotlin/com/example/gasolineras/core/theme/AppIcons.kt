@@ -7,8 +7,8 @@ import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
 
 /**
- * Los pocos iconos de Material Symbols que no estan en material-icons-core. Se definen aqui con su
- * path original para no arrastrar material-icons-extended (varios MB).
+ * The few Material Symbols icons that are not in material-icons-core. They are defined here with their original path
+ * so material-icons-extended (several MB) is not dragged in.
  */
 object AppIcons {
     val Tune: ImageVector = icon(
@@ -57,7 +57,7 @@ object AppIcons {
             "M5,11l1.5,-4.5h11L19,11H5z"
     )
 
-    /** Material "two_wheeler": perfiles de tipo moto. */
+    /** Material "two_wheeler": motorcycle-type profiles. */
     val Motorcycle: ImageVector = icon(
         "TwoWheeler",
         "M20,11c-0.18,0 -0.36,0.03 -0.53,0.05L17.41,9H20V6l-3.72,1.86L13.41,5H9v2h3.59l2,2H11l-4,2L5,9H0v2h4" +
@@ -66,7 +66,7 @@ object AppIcons {
             "C6,16.1 5.1,17 4,17zM20,17c-1.1,0 -2,-0.9 -2,-2c0,-1.1 0.9,-2 2,-2s2,0.9 2,2C22,16.1 21.1,17 20,17z"
     )
 
-    /** Material "local_shipping": perfiles de tipo furgoneta. */
+    /** Material "local_shipping": van-type profiles. */
     val Van: ImageVector = icon(
         "LocalShipping",
         "M20,8h-3V4H3c-1.1,0 -2,0.9 -2,2v11h2c0,1.66 1.34,3 3,3s3,-1.34 3,-3h6c0,1.66 1.34,3 3,3s3,-1.34 3,-3h2v-5" +

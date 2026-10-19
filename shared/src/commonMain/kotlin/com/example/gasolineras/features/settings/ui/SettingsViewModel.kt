@@ -14,8 +14,8 @@ import kotlinx.coroutines.launch
 
 class SettingsViewModel(private val repository: SettingsRepository) : ViewModel() {
 
-    // Se lee en el arranque de forma sincrona: es un fichero de dos lineas y asi el primer
-    // frame ya sale con el tema correcto (sin parpadeo claro -> oscuro).
+    // Read synchronously at startup: it is a two-line file and that way the first frame already comes out with the
+    // right theme (no light → dark flicker).
     private val _settings = MutableStateFlow(repository.read())
     val settings: StateFlow<AppSettings> = _settings.asStateFlow()
 

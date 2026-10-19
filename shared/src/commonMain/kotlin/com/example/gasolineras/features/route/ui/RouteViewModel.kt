@@ -26,22 +26,22 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Cual de los dos campos se esta escribiendo. */
+/** Which of the two fields is being typed in. */
 enum class Endpoint { ORIGIN, DESTINATION }
 
-/** Desvios maximos que se ofrecen (km en linea recta desde la ruta). */
+/** Maximum detours offered (straight-line km from the route). */
 val DETOURS_KM = listOf(1.0, 2.0, 5.0, 10.0)
 
-/** Las provincias se descargan con el desvio maximo, asi cambiar el desvio no vuelve a la red. */
+/** The provinces are downloaded with the maximum detour, so changing the detour does not go back to the network. */
 private val DOWNLOAD_MARGIN_KM = DETOURS_KM.max()
 
-/** Con mas provincias que estas sale mas a cuenta bajar el listado completo de una vez. */
+/** With more provinces than these it is cheaper to download the full listing at once. */
 private const val MAX_PROVINCES = 20
 
 private const val SEARCH_WAIT_MS = 350L
 
 data class RouteUiState(
-    /** null = tu ubicacion. */
+    /** null = your location. */
     val origin: Place? = null,
     val destination: Place? = null,
     val originText: String = "",
@@ -69,7 +69,7 @@ class RouteViewModel(
     private val _state = MutableStateFlow(RouteUiState(fuel = initialFuel))
     val state: StateFlow<RouteUiState> = _state.asStateFlow()
 
-    /** Ultima posicion conocida del usuario (origen por defecto y sesgo de la busqueda). */
+    /** Last known position of the user (default origin and search bias). */
     private var user: GeoCoordinate? = null
     private var geo: RouteGeometry? = null
     private var allStations: List<Station> = emptyList()
@@ -102,7 +102,7 @@ class RouteViewModel(
         }
     }
 
-    /** [lugar] null en el origen = volver a "tu ubicacion". */
+    /** [place] null at the origin = back to "your location". */
     fun onPick(endpoint: Endpoint, place: Place?) {
         search?.cancel()
         _state.update {
@@ -163,7 +163,7 @@ class RouteViewModel(
                 val onRoute = stationsOnRoute(routeGeometry, allStations, s.fuel, s.detourKm)
                 onRoute to legsWithoutStation(onRoute, routeGeometry.totalKm)
             }
-            // Si mientras tanto se ha cambiado de combustible o desvio, manda la peticion mas nueva.
+            // If the fuel or detour was changed in the meantime, the newest request wins.
             _state.update {
                 if (it.fuel == s.fuel && it.detourKm == s.detourKm) {
                     it.copy(stations = stations, legs = legs)

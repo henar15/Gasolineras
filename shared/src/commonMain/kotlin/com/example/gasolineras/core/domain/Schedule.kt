@@ -3,16 +3,16 @@ package com.example.gasolineras.core.domain
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDateTime
 
-/** Un tramo de apertura: dias de la semana y minutos desde medianoche [desde, hasta). */
+/** An opening range: weekdays and minutes since midnight [from, until). */
 data class Leg(val days: Set<DayOfWeek>, val from: Int, val until: Int)
 
 sealed interface OpeningStatus {
     data object Open24h : OpeningStatus
 
-    /** [cierraMin] = minutos desde medianoche. */
+    /** [closesAtMinute] = minutes since midnight. */
     data class Open(val closesAtMinute: Int) : OpeningStatus
 
-    /** [abreDia] = null si abre hoy mismo. */
+    /** [opensOnDay] = null if it opens today. */
     data class Closed(val opensOnDay: DayOfWeek?, val opensAtMinute: Int) : OpeningStatus
 }
 
@@ -25,9 +25,8 @@ private val LEG = Regex("""^([LMXJVSD])(?:\s*-\s*([LMXJVSD]))?\s*:\s*(.+)$""")
 private val HOURS_REGEX = Regex("""^(\d{1,2}):(\d{2})\s*-\s*(\d{1,2}):(\d{2})$""")
 
 /**
- * "L-V: 06:00-22:00; S: 07:00-14:00 y 16:00-20:00; D: 24H" -> tramos. Formato del Ministerio
- * (99,8 % de las 11.513 estaciones a 2026-10-13). null si algo no encaja: mejor no mostrar estado
- * que mostrar uno falso.
+ * "L-V: 06:00-22:00; S: 07:00-14:00 y 16:00-20:00; D: 24H" -> ranges. Ministry format (99.8 % of the 11,513 stations
+ * on 2026-10-13). null if something does not fit: better to show no status than a false one.
  */
 fun parseSchedule(schedule: String): List<Leg>? {
     val text = schedule.trim().uppercase()
@@ -47,7 +46,7 @@ fun parseSchedule(schedule: String): List<Leg>? {
             val h = HOURS_REGEX.matchEntire(band.trim()) ?: return null
             val (h1, m1, h2, m2) = h.destructured
             val from = h1.toInt() * 60 + m1.toInt()
-            // "24:00" o "00:00" como cierre = medianoche.
+            // "24:00" or "00:00" as closing = midnight.
             val until = (h2.toInt() * 60 + m2.toInt()).let { if (it == 0) MINUTES_PER_DAY else it }
             legs += Leg(days, from, until)
         }
@@ -55,7 +54,7 @@ fun parseSchedule(schedule: String): List<Leg>? {
     return legs.takeIf { it.isNotEmpty() }
 }
 
-/** Estado a la hora [ahora] (hora local). null si el horario no se entiende. */
+/** Status at time [now] (local time). null if the schedule is not understood. */
 fun openingStatus(schedule: String, now: LocalDateTime): OpeningStatus? {
     val legs = parseSchedule(schedule) ?: return null
     if (legs.all { it.from == 0 && it.until == MINUTES_PER_DAY } && legs.flatMap { it.days }.toSet().size == 7) {
@@ -66,7 +65,7 @@ fun openingStatus(schedule: String, now: LocalDateTime): OpeningStatus? {
     val yesterday = DayOfWeek.entries[(today.ordinal + 6) % 7]
 
     for (t in legs) {
-        // Tramo normal de hoy, o tramo nocturno (22:00-06:00) que empezo hoy o ayer.
+        // Normal range of today, or overnight range (22:00-06:00) that started today or yesterday.
         val night = t.until <= t.from
         val openToday = today in t.days && (if (night) min >= t.from else min in t.from until t.until)
         val stillFromYesterday = night && yesterday in t.days && min < t.until
@@ -74,7 +73,7 @@ fun openingStatus(schedule: String, now: LocalDateTime): OpeningStatus? {
         if (stillFromYesterday) return OpeningStatus.Open(t.until)
     }
 
-    // Cerrada: proxima apertura, hoy mas tarde o en los proximos 7 dias.
+    // Closed: next opening, later today or within the next 7 days.
     for (d in 0..7) {
         val day = DayOfWeek.entries[(today.ordinal + d) % 7]
         val opening = legs.filter { day in it.days && (d > 0 || it.from > min) }.minOfOrNull { it.from }

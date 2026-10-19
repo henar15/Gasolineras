@@ -14,15 +14,15 @@ import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
 
 /**
- * Lista guardada como JSON en la carpeta de ajustes (sobrevive a "borrar cache"). Se lee una vez al
- * crearla y cada cambio se escribe entero: son decenas de elementos, no compensa una base de datos.
+ * List stored as JSON in the settings folder (survives "clear cache"). It is read once when created and every change
+ * is written whole: they are dozens of items, a database is not worth it.
  */
 open class PersistentList<T>(directoryPath: String, name: String, private val serializer: KSerializer<T>) {
     private val fileRef = Path(directoryPath, name)
     private val _items = MutableStateFlow(read())
     val items: StateFlow<List<T>> = _items.asStateFlow()
 
-    /** Vuelve a leer el fichero (lo ha podido cambiar el trabajo en segundo plano). */
+    /** Reads the file again (it may have been changed by the background job). */
     fun reload() {
         _items.value = read()
     }

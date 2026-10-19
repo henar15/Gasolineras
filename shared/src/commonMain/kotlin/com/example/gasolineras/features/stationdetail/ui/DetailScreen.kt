@@ -37,19 +37,19 @@ import com.example.gasolineras.features.explore.ui.LocationState
 import com.example.gasolineras.features.favorites.data.FavoritesRepository
 import com.example.gasolineras.features.stationdetail.data.HistoryRepository
 
-/** Alto del mapa: el 40 % de la pantalla, entre 160 y 300 dp (en horizontal no se come la ficha). */
+/** Map height: 40 % of the screen, between 160 and 300 dp (in landscape it does not eat the detail). */
 private val MIN_MAP_HEIGHT = 160.dp
 private val MAX_MAP_HEIGHT = 300.dp
 
-/** Lo que la hoja de contenido se monta sobre el mapa. */
+/** How much the content sheet overlaps the map. */
 private val OVERLAP = 28.dp
 
 /**
- * Orden pensado para la decision: (1) esta abierta y a cuanto queda, (2) compensa frente a las de
- * alrededor, (3) como ha evolucionado, (4) el resto de combustibles, (5) informacion de referencia.
+ * Order designed for the decision: (1) is it open and how far, (2) is it worth it compared with those around, (3) how
+ * it has evolved, (4) the rest of the fuels, (5) reference information.
  *
- * @param onBack null en el modo de dos paneles (no hay a donde volver).
- * @param onGasolineraClick abre otra ficha (enlace a "la mas barata cerca").
+ * @param onBack null in two-pane mode (there is nowhere to go back to).
+ * @param onStationClick opens another detail (link to "the cheapest nearby").
  */
 @Composable
 fun DetailScreen(
@@ -94,12 +94,12 @@ fun DetailScreen(
             val position = state.location as? LocationState.Available
             val address = station.address.titleFormat()
 
-            // Mapa fijo detras: hacer scroll sobre el no debe pelear con el paneo del mapa.
+            // Fixed map behind: scrolling over it must not fight with the map pan.
             Box(
                 Modifier
                     .fillMaxWidth()
                     .height(mapHeight)
-                    // El mapa es una vista nativa: sin recorte pinta fuera de su panel (dos paneles).
+                    // The map is a native view: without clipping it paints outside its pane (two panes).
                     .clipToBounds()
                     .semantics { contentDescription = "Mapa: $name en $address" }
             ) {
@@ -147,7 +147,7 @@ fun DetailScreen(
         }
 
         if (onBack != null) {
-            // Boton atras flotando sobre el mapa (el mapa es una vista nativa: no admite blur detras).
+            // Back button floating over the map (the map is a native view: it does not allow blur behind).
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.9f),

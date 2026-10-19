@@ -27,7 +27,7 @@ enum class PriceLevel(val spoken: String?) {
     EXPENSIVE("de las m\u00e1s caras")
 }
 
-/** Barato = cuartil inferior de los resultados; caro = cuartil superior. */
+/** Cheap = lower quartile of the results; expensive = upper quartile. */
 fun priceLevel(price: Double, cheap: Double?, expensive: Double?): PriceLevel = when {
     cheap == null || expensive == null || cheap >= expensive -> PriceLevel.NORMAL
     price <= cheap -> PriceLevel.CHEAP
@@ -47,8 +47,8 @@ fun levelColors(level: PriceLevel): Pair<Color, Color> {
 }
 
 /**
- * Precio dentro de una pildora coloreada por [nivel]. La flecha repite la informacion del color
- * (barata hacia abajo, cara hacia arriba) para quien no distingue verde/rojo.
+ * Price inside a pill colored by [level]. The arrow repeats the color information (cheap downwards, expensive
+ * upwards) for those who cannot tell green from red.
  */
 @Composable
 fun PricePill(
@@ -56,7 +56,7 @@ fun PricePill(
     level: PriceLevel,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.titleMedium,
-    // En linea: "1,659 \u20ac/L" en una sola fila (tarjeta de lista); si no, \u20ac/L debajo del precio.
+    // Inline: "1,659 €/L" in a single row (list card); otherwise €/L below the price.
     online: Boolean = false
 ) {
     val (background, text) = levelColors(level)

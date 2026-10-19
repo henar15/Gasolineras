@@ -4,14 +4,14 @@ import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
 import io.ktor.client.plugins.HttpTimeout
 
-/** Motor HTTP especifico de cada plataforma (OkHttp en Android, Darwin en iOS). */
+/** Platform-specific HTTP engine (OkHttp on Android, Darwin on iOS). */
 expect fun platformEngine(): HttpClientEngine
 
 fun createHttpClient(engine: HttpClientEngine = platformEngine()): HttpClient =
     HttpClient(engine) {
-        // Un 5xx no debe acabar parseado (ni guardado en cache) como si fuera el listado.
+        // A 5xx must not end up parsed (or stored in the cache) as if it were the listing.
         expectSuccess = true
-        // La respuesta del Ministerio pesa ~12 MB sin comprimir: damos margen.
+        // The Ministry response weighs ~12 MB uncompressed: we leave some margin.
         install(HttpTimeout) {
             requestTimeoutMillis = 90_000
             connectTimeoutMillis = 30_000

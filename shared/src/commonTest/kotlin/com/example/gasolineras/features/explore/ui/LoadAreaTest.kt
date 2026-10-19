@@ -12,8 +12,8 @@ class LoadAreaTest {
 
     @Test
     fun `given Avila center with 10 km when computing the load area then it asks Avila and at most one neighbor`() {
-        // Los recuadros son rectangulos: el de Segovia llega hasta Avila capital. Es un superconjunto
-        // a proposito (mejor una provincia de mas que perder gasolineras junto a una frontera).
+        // The boxes are rectangles: Segovia's reaches Avila capital. It is a superset on purpose (better one province
+        // too many than losing stations next to a border).
         val ids = provincesInRadius(40.6565, -4.6818, 10.0)
         assertTrue("05" in ids && ids.size <= 2, "obtenido: $ids")
     }
@@ -21,7 +21,7 @@ class LoadAreaTest {
     @Test
     fun `given Madrid with 50 km when computing the load area then neighbors are included`() {
         val ids = provincesInRadius(40.4168, -3.7038, 50.0)
-        // Madrid, Guadalajara, Toledo y Segovia quedan a menos de 50 km de Sol.
+        // Madrid, Guadalajara, Toledo and Segovia are less than 50 km from Sol.
         assertTrue(ids.containsAll(setOf("28", "19", "45", "40")), "obtenido: $ids")
         assertTrue("08" !in ids, "Barcelona no deberia entrar: $ids")
     }

@@ -16,17 +16,17 @@ import kotlinx.coroutines.launch
 
 class MainActivity : ComponentActivity() {
 
-    /** Se incrementa cada vez que llega el acceso directo "Mas barata" (res/xml/shortcuts.xml). */
+    /** Incremented every time the "Cheapest" shortcut arrives (res/xml/shortcuts.xml). */
     private var cheapestRequest by mutableIntStateOf(0)
 
-    /** Se incrementa al tocar una notificacion de bajada de precio: abre las favoritas. */
+    /** Incremented when tapping a price-drop notification: opens the favorites. */
     private var favoritesRequest by mutableIntStateOf(0)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) process(intent)
-        // Formulario de consentimiento (RGPD) si hace falta; despues se inicializa AdMob.
+        // Consent form (GDPR) if needed; AdMob is initialized afterwards.
         Ads.start(this)
         setContent {
             App(
@@ -47,7 +47,7 @@ class MainActivity : ComponentActivity() {
     }
 
     override fun onDestroy() {
-        // Un giro de pantalla no debe tirar los anuncios ya cargados; cerrar la app, si.
+        // A screen rotation must not throw away the ads already loaded; closing the app must.
         if (isFinishing) Ads.release()
         super.onDestroy()
     }

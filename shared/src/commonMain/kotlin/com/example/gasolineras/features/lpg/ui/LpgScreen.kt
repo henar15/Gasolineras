@@ -58,7 +58,7 @@ import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
-/** Diferencias menores (euros cada 100 km) se consideran empate. */
+/** Minor differences (euros per 100 km) are considered a tie. */
 private const val TIE_EUROS_100 = 0.10
 
 @Composable
@@ -161,8 +161,8 @@ private fun ComparisonCard(
     val lpgConsumption: Double
     val baseInLpgMode: Double
     if (dual) {
-        // En un dual-fuel se circula en modo mixto: el gasoleo y el GLP de los repostajes son los del
-        // modo mixto. El consumo solo con gasoleo (sin GLP) sale de Ajustes.
+        // A dual-fuel runs in mixed mode: the diesel and LPG of the refuels are those of the mixed mode. The
+        // consumption with diesel only (no LPG) comes from Settings.
         baseConsumption = vehicle.consumptionL100
         lpgConsumption = realLpg?.takeIf { useReal }?.l100 ?: vehicle.lpgL100
         baseInLpgMode = realBase?.takeIf { useReal }?.l100 ?: vehicle.baseInLpgModeL100
@@ -232,7 +232,7 @@ private fun ComparisonCard(
         )
     }
 
-    // Trayecto de X km.
+    // Trip of X km.
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -276,7 +276,7 @@ private fun ComparisonCard(
         }
     }
 
-    // Consumos y precio limite.
+    // Consumptions and limit price.
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(

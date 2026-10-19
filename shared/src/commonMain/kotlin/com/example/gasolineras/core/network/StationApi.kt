@@ -6,16 +6,16 @@ import io.ktor.client.statement.bodyAsText
 
 class StationApi(private val client: HttpClient) {
 
-    /** Toda Espana: ~12 MB sin comprimir. Solo cuando no se puede acotar por provincia. */
+    /** All of Spain: ~12 MB uncompressed. Only when it cannot be narrowed by province. */
     suspend fun fetchAllJson(): String = client.get("$BASE/EstacionesTerrestres/").bodyAsText()
 
-    /** Una provincia por su codigo INE ("05"): decenas o cientos de KB. */
+    /** One province by its INE code ("05"): tens or hundreds of KB. */
     suspend fun fetchProvinceJson(provinceId: String): String =
         client.get("$BASE/EstacionesTerrestres/FiltroProvincia/$provinceId").bodyAsText()
 
     /**
-     * Precios de un producto en un municipio un dia concreto ([fecha] = "dd-MM-yyyy").
-     * ~7 KB: es lo bastante pequeno para pedir varios dias y pintar la evolucion.
+     * Prices of one product in one municipality on a given day ([date] = "dd-MM-yyyy"). ~7 KB: small enough to
+     * request several days and paint the evolution.
      */
     suspend fun fetchHistoryJson(date: String, municipalityId: String, productId: String): String =
         client.get("$BASE/EstacionesTerrestresHist/FiltroMunicipioProducto/$date/$municipalityId/$productId")

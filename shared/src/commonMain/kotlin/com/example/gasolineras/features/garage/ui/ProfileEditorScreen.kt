@@ -53,15 +53,15 @@ import com.example.gasolineras.features.settings.ui.SwitchRow
 import kotlinx.serialization.json.Json
 import kotlin.math.roundToInt
 
-/** El borrador sobrevive a rotar y a que el sistema mate la actividad (PerfilCoche es serializable). */
+/** The draft survives rotation and the system killing the activity (VehicleProfile is serializable). */
 private val ProfileSaver: Saver<VehicleProfile, String> = Saver(
     save = { Json.encodeToString(VehicleProfile.serializer(), it) },
     restore = { Json.decodeFromString(VehicleProfile.serializer(), it) }
 )
 
 /**
- * Edita un perfil (coche + con qué arranca Explorar) o crea uno si [perfil] es null.
- * Nada se guarda hasta pulsar "Guardar"; salir con cambios pide confirmación.
+ * Edits a profile (car + what Explore starts with) or creates one if [profile] is null. Nothing is saved until "Save"
+ * is tapped; leaving with changes asks for confirmation.
  */
 @Composable
 fun ProfileEditorScreen(
@@ -83,8 +83,8 @@ fun ProfileEditorScreen(
 
     val hasChanges = draft != original
     val validName = draft.name.isNotBlank()
-    // Guardar, borrar y salir se atienden una sola vez: un doble toque rápido crearía dos perfiles y
-    // haría popBackStack dos veces (sacando también la pantalla de debajo).
+    // Save, delete and exit are handled only once: a quick double tap would create two profiles and call popBackStack
+    // twice (also popping the screen underneath).
     var done by remember { mutableStateOf(false) }
     fun once(action: () -> Unit) {
         if (done) return
@@ -296,7 +296,7 @@ private fun Section(title: String, content: @Composable () -> Unit) {
     }
 }
 
-/** Depósito y consumo. Se usan para el ahorro por depósito y el orden «Mejor». */
+/** Tank and consumption. Used for the savings per tank and the "Best" order. */
 @Composable
 internal fun VehicleSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -312,7 +312,7 @@ internal fun VehicleSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
             value = "${vehicle.tankLiters} L",
             position = vehicle.tankLiters.toFloat(),
             range = tank.first.toFloat()..tank.last.toFloat(),
-            // Pasos de 5 L.
+            // Steps of 5 L.
             steps = (tank.last - tank.first) / 5 - 1,
             onChange = { onChange(vehicle.copy(tankLiters = it.roundToInt())) }
         )
@@ -323,7 +323,7 @@ internal fun VehicleSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
             value = "${formatDecimal(vehicle.consumptionL100, 1)} L/100 km",
             position = vehicle.consumptionL100.toFloat(),
             range = consumption.start.toFloat()..consumption.endInclusive.toFloat(),
-            // Pasos de 0,5 L/100 km.
+            // Steps of 0.5 L/100 km.
             steps = ((consumption.endInclusive - consumption.start) * 2).toInt() - 1,
             onChange = { onChange(vehicle.copy(consumptionL100 = (it * 2).roundToInt() / 2.0)) }
         )
@@ -368,7 +368,7 @@ internal fun BifuelSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
         )
 
         if (vehicle.isDualFuelDiesel) {
-            // Un solo dato: cuanto gasoleo sustituye el GLP. El GLP que gasta sale de ahi por energia.
+            // A single value: how much diesel LPG replaces. The LPG burned is derived from it by energy.
             val range = Vehicle.SUBSTITUTION_RANGE
             val percentage = (vehicle.dieselSubstitution * 100).roundToInt()
             SliderRow(
@@ -376,7 +376,7 @@ internal fun BifuelSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
                 value = "$percentage %",
                 position = percentage.toFloat(),
                 range = (range.start * 100).toFloat()..(range.endInclusive * 100).toFloat(),
-                // Pasos de 5 puntos.
+                // Steps of 5 points.
                 steps = ((range.endInclusive - range.start) * 100 / 5).roundToInt() - 1,
                 onChange = { onChange(vehicle.copy(dieselSubstitution = (it / 5).roundToInt() * 5 / 100.0)) }
             )
@@ -426,7 +426,7 @@ private fun SliderRow(
             onValueChange = onChange,
             valueRange = range,
             steps = steps,
-            // TalkBack anuncia "Depósito, 50 L" en vez de un porcentaje.
+            // TalkBack announces "Tank, 50 L" instead of a percentage.
             modifier = Modifier.semantics { stateDescription = value; contentDescription = title }
         )
     }

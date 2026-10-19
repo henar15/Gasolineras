@@ -38,9 +38,9 @@ import org.osmdroid.views.overlay.Marker
 import java.io.File
 
 /**
- * Mapa base del IGN (Instituto Geografico Nacional) por WMTS: datos abiertos CC BY 4.0, sin clave
- * y solo cubre Espana, que es justo lo que necesita la app. El servidor publico de OpenStreetMap
- * bloquea (403) a las apps que no cumplen su politica, y los estilos de CARTO ya exigen clave.
+ * IGN (Instituto Geografico Nacional) base map through WMTS: open data CC BY 4.0, no key, and it only covers Spain,
+ * which is exactly what the app needs. The public OpenStreetMap server blocks (403) apps that do not follow its
+ * policy, and the CARTO styles now require a key.
  */
 internal object IgnTiles : OnlineTileSourceBase(
     "IGNBase", 0, 19, 256, ".jpeg",
@@ -56,16 +56,15 @@ internal object IgnTiles : OnlineTileSourceBase(
 }
 
 /**
- * Modo oscuro sin un segundo proveedor de teselas (los estilos oscuros gratuitos ya exigen clave):
- * se invierte la luminosidad y despues se gira el tono 180 grados, como el `invert + hue-rotate`
- * de CSS. Asi el agua sigue azul, los parques verdes y las autovias naranjas; solo invertir (lo de
- * antes) dejaba el agua marron y las carreteras azules. Se baja algo la saturacion y se comprime el
- * rango para que el fondo sea gris oscuro y no negro puro. Comparado sobre teselas reales del IGN.
+ * Dark mode without a second tile provider (the free dark styles now require a key): the lightness is inverted and
+ * then the hue is rotated 180 degrees, like CSS `invert + hue-rotate`. That way water stays blue, parks green and
+ * highways orange; only inverting (what we had before) left water brown and roads blue. Saturation is lowered a bit
+ * and the range compressed so the background is dark gray and not pure black. Compared on real IGN tiles.
  */
 internal val DARK_FILTER = ColorMatrixColorFilter(
     ColorMatrix().apply {
         setSaturation(0.8f)
-        // Invertir.
+        // Invert.
         postConcat(
             ColorMatrix(
                 floatArrayOf(
@@ -76,7 +75,7 @@ internal val DARK_FILTER = ColorMatrixColorFilter(
                 )
             )
         )
-        // Girar el tono 180 grados conservando la luminancia (devuelve a cada color su tono original).
+        // Rotate the hue 180 degrees keeping the luminance (gives every color back its original hue).
         postConcat(
             ColorMatrix(
                 floatArrayOf(
@@ -87,7 +86,7 @@ internal val DARK_FILTER = ColorMatrixColorFilter(
                 )
             )
         )
-        // Menos contraste: negro -> gris muy oscuro, blanco -> gris claro (no deslumbra).
+        // Less contrast: black -> very dark gray, white -> light gray (no glare).
         postConcat(
             ColorMatrix(
                 floatArrayOf(
@@ -110,7 +109,7 @@ private var configured = false
 
 internal fun configureOsmdroid(context: Context) {
     if (configured) return
-    // osmdroid exige un user agent propio y una carpeta de cache escribible.
+    // osmdroid requires its own user agent and a writable cache folder.
     Configuration.getInstance().apply {
         userAgentValue = context.packageName
         val base = File(context.cacheDir, "osmdroid")
@@ -129,7 +128,7 @@ actual fun SingleStationMap(
     modifier: Modifier
 ) {
     val context = LocalContext.current
-    val dark = LocalDarkTheme.current // tema de la app, no el del sistema
+    val dark = LocalDarkTheme.current // app theme, not the system one
     val pinColor = MaterialTheme.colorScheme.primary.toArgb()
     val borderColor = MaterialTheme.colorScheme.onPrimary.toArgb()
 
@@ -148,7 +147,7 @@ actual fun SingleStationMap(
     LaunchedEffect(dark) {
         mapView.overlayManager.tilesOverlay.apply {
             setColorFilter(if (dark) DARK_FILTER else null)
-            // Cuadricula que se ve mientras llegan las teselas: oscura en modo oscuro (si no, destella).
+            // Grid shown while tiles arrive: dark in dark mode (otherwise it flashes).
             loadingBackgroundColor = if (dark) DARK_LOADING_BACKGROUND else LIGHT_LOADING_BACKGROUND
             loadingLineColor = if (dark) DARK_LOADING_LINE else LIGHT_LOADING_LINE
         }
@@ -157,7 +156,7 @@ actual fun SingleStationMap(
 
     LaunchedEffect(pinColor, borderColor) { marker.icon = pin(context, pinColor, borderColor) }
 
-    // Punto del usuario: mas pequeno y en el color terciario, para no competir con la gasolinera.
+    // User dot: smaller and in the tertiary color, so it does not compete with the station.
     val userMarker = remember {
         Marker(mapView).apply {
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
@@ -171,13 +170,13 @@ actual fun SingleStationMap(
         } else {
             userMarker.icon = locationMarker(context)
             userMarker.position = GeoPoint(user.first, user.second)
-            // Debajo de la gasolinera si se solapan.
+            // Below the station if they overlap.
             if (userMarker !in mapView.overlays) mapView.overlays.add(0, userMarker)
         }
         mapView.invalidate()
     }
 
-    // Solo se re-encuadra si cambia la gasolinera: el paneo/zoom del usuario sobrevive a las recomposiciones.
+    // Only re-frames if the station changes: the user's pan/zoom survives recompositions.
     LaunchedEffect(latitude, longitude, title) {
         val station = GeoPoint(latitude, longitude)
         marker.position = station
@@ -185,10 +184,10 @@ actual fun SingleStationMap(
         if (marker !in mapView.overlays) mapView.overlays.add(marker)
         val near = user?.let { distanceKm(it.first, it.second, latitude, longitude) <= FRAME_ALL_KM }
         if (user != null && near == true) {
-            // Cerca: encuadre con los dos puntos, asi la distancia se entiende sin leerla.
+            // Near: frame both points, so the distance is understood without reading it.
             val box = BoundingBox.fromGeoPoints(listOf(station, GeoPoint(user.first, user.second)))
             val frame = {
-                // Margen amplio: arriba tapa la barra de estado y abajo la hoja de la ficha.
+                // Wide margin: the status bar covers the top and the detail sheet the bottom.
                 mapView.zoomToBoundingBox(box.increaseByScale(2.6f), false)
                 mapView.controller.setZoom(mapView.zoomLevelDouble.coerceAtMost(17.0))
             }
@@ -200,7 +199,7 @@ actual fun SingleStationMap(
         mapView.invalidate()
     }
 
-    // Ciclo de vida real de la Activity (pausa la descarga de teselas en segundo plano).
+    // Real lifecycle of the Activity (pauses tile downloads in the background).
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
@@ -227,7 +226,7 @@ actual fun SingleStationMap(
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
-                // Por encima de la hoja de detalle, que solapa la parte baja del mapa.
+                // Above the detail sheet, which overlaps the bottom of the map.
                 .padding(end = 8.dp, bottom = 36.dp)
                 .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f), RoundedCornerShape(6.dp))
                 .padding(horizontal = 6.dp, vertical = 2.dp)
@@ -235,7 +234,7 @@ actual fun SingleStationMap(
     }
 }
 
-/** Pin circular con el color primario del tema (el icono por defecto de osmdroid desentona). */
+/** Circular pin in the theme primary color (the default osmdroid icon clashes). */
 private fun pin(context: Context, fill: Int, border: Int): LayerDrawable {
     val dp = context.resources.displayMetrics.density
     val outer = GradientDrawable().apply {
@@ -255,9 +254,8 @@ private fun pin(context: Context, fill: Int, border: Int): LayerDrawable {
 }
 
 /**
- * "Estas aqui": punto azul con aro blanco y halo translucido, el simbolo que todo el mundo reconoce de
- * las apps de mapas. Azul fijo (no del tema) para que no se confunda con los puntos de precio, que
- * van en verde, neutro y rojo.
+ * "You are here": blue dot with a white ring and a translucent halo, the symbol everybody recognizes from map apps.
+ * Fixed blue (not from the theme) so it is not confused with the price points, which are green, neutral and red.
  */
 internal fun locationMarker(context: Context): LayerDrawable {
     val dp = context.resources.displayMetrics.density
@@ -282,5 +280,5 @@ internal fun locationMarker(context: Context): LayerDrawable {
     }
 }
 
-/** Si el usuario esta a menos de esto, el mapa encuadra los dos puntos; si no, solo la gasolinera. */
+/** If the user is closer than this, the map frames both points; otherwise only the station. */
 private const val FRAME_ALL_KM = 5.0

@@ -51,6 +51,6 @@ class ProfileTest {
     fun `given the app in the background when returning then the profile is restored only after five minutes`() {
         assertFalse(shouldReturnToProfile(exitMs = 0, nowMs = 4 * 60_000))
         assertTrue(shouldReturnToProfile(exitMs = 0, nowMs = 5 * 60_000))
-        assertFalse(shouldReturnToProfile(exitMs = null, nowMs = 99 * 60_000)) // nunca salió
+        assertFalse(shouldReturnToProfile(exitMs = null, nowMs = 99 * 60_000)) // never came out
     }
 }

@@ -53,43 +53,43 @@ import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 
 internal data class Data(
-    /** true solo si no hay nada que mostrar todavia. */
+    /** true only if there is nothing to show yet. */
     val loading: Boolean = false,
-    /** Hay datos en pantalla (de la cache) y se esta descargando una version mas reciente. */
+    /** There is data on screen (from the cache) and a more recent version is being downloaded. */
     val updating: Boolean = false,
     val error: String? = null,
     val date: String = "",
     val stations: List<Station> = emptyList(),
     val brands: List<String> = emptyList(),
-    /** De donde salen [gasolineras]: provincias concretas o toda Espana. */
+    /** Where [stations] come from: specific provinces or all Spain. */
     val loadArea: LoadArea? = null
 )
 
-/** Distancias a cada gasolinera (mismo indice que [Datos.gasolineras]); NaN si no hay coordenadas. */
+/** Distances to each station (same index as [Data.stations]); NaN if there are no coordinates. */
 internal class Distances(val position: LocationState.Available?, val km: DoubleArray)
 
-/** Si una nueva lectura de GPS esta a menos de esto de la anterior, no se reordena la lista. */
+/** If a new GPS reading is closer than this to the previous one, the list is not re-sorted. */
 private const val MOVEMENT_THRESHOLD_KM = 0.3
 
-/** Espera antes de preguntar a Photon: servidor publico, sin una peticion por tecla. */
+/** Wait before asking Photon: public server, not one request per keystroke. */
 private const val PLACES_WAIT_MS = 350L
 
-/** Lo que el orden necesita ademas de datos y filtros: litros de un repostaje tipico y la hora (cerradas). */
+/** What the order needs besides data and filters: liters of a typical refuel and the time (closed ones). */
 private data class ComputationContext(val liters: Double, val now: LocalDateTime)
 
 private data class SearchedPlaces(val places: List<Place> = emptyList(), val searching: Boolean = false)
 
-/** Espera tras la ultima tecla antes de filtrar 12.000 estaciones. */
+/** Wait after the last keystroke before filtering 12,000 stations. */
 private const val SEARCH_DEBOUNCE_MS = 250L
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class ExploreViewModel(
     private val repository: StationRepository,
-    /** Photon (RutasApi.buscarLugares); inyectado para no atar el ViewModel a la red. */
+    /** Photon (RoutesApi.searchPlaces); injected so as not to tie the ViewModel to the network. */
     private val searchPlaces: suspend (String, GeoCoordinate?) -> List<Place> = { _, _ -> emptyList() },
-    /** Donde se filtran y ordenan las ~12.000 estaciones; los tests inyectan su propio dispatcher. */
+    /** Where the ~12,000 stations are filtered and sorted; tests inject their own dispatcher. */
     private val calculation: CoroutineDispatcher = Dispatchers.Default,
-    /** Hora con la que arranca el reloj de apertura; los tests la fijan para no depender de la hora del dia. */
+    /** Time the opening clock starts with; tests fix it so as not to depend on the time of day. */
     initialNow: LocalDateTime = localNow()
 ) : ViewModel() {
 
@@ -98,25 +98,25 @@ class ExploreViewModel(
     private val location = MutableStateFlow<LocationState>(LocationState.Unknown)
     private val area = MutableStateFlow<GeoCoordinate?>(null)
 
-    /** Desde donde se filtra, se ordena y se descarga: la zona elegida o el usuario. */
+    /** From where it is filtered, sorted and downloaded: the chosen area or the user. */
     private val center = combine(location, area) { u, z -> effectiveCenter(u, z) }.distinctUntilChanged()
 
-    /** Texto tal cual se escribe (el TextField no puede ir con retraso). */
+    /** Text as typed (the TextField cannot be delayed). */
     private val _search = MutableStateFlow("")
     val search: StateFlow<String> = _search.asStateFlow()
 
-    /** Las distancias solo se recalculan cuando cambian los datos o la ubicacion, no con cada filtro. */
+    /** Distances are only recomputed when the data or the location change, not on every filter. */
     private val distances =
         combine(data, center) { d, c -> computeDistances(d.stations, c) }
             .flowOn(calculation)
 
-    /** Repostajes registrados: su media de litros es el repostaje tipico del orden Mejor. */
+    /** Recorded refuels: their average liters is the typical refuel of the Best order. */
     private val refuels = MutableStateFlow<List<Refuel>>(emptyList())
 
-    /** Hora local, al minuto: decide que estaciones estan cerradas. */
+    /** Local time, per minute: decides which stations are closed. */
     private val minute = MutableStateFlow(initialNow)
 
-    /** Se recalcula al cambiar los repostajes o el deposito del coche (cambio de vehiculo o de perfil). */
+    /** Recomputed when the refuels or the car tank change (vehicle or profile change). */
     private val liters = combine(refuels, filters.map { it.vehicle.tankLiters }.distinctUntilChanged()) { r, dep ->
         typicalLiters(r, dep)
     }.distinctUntilChanged()
@@ -128,8 +128,8 @@ class ExploreViewModel(
         .distinctUntilChanged()
 
     /**
-     * El filtrado y la ordenacion de ~12.000 estaciones se hacen aqui, fuera del hilo principal,
-     * y solo cuando cambian los datos, los filtros o la ubicacion (no en cada recomposicion).
+     * Filtering and sorting of ~12,000 stations happen here, off the main thread, and only when the data, the filters
+     * or the location change (not on every recomposition).
      */
     val uiState: StateFlow<ExploreUiState> =
         combine(
@@ -137,7 +137,7 @@ class ExploreViewModel(
         ) { d, f, b, c, (dist, ctx) ->
             buildUiState(d, f.copy(search = b), c, dist, ctx.liters, ctx.now)
         }
-            // La UI pinta al usuario en su posicion real, no en el centro de la zona.
+            // The UI paints the user at their real position, not at the center of the area.
             .combine(combine(location, area) { u, z -> u to z }) { s, (u, z) -> s.copy(location = u, area = z) }
             .flowOn(calculation)
             .stateIn(
@@ -147,8 +147,8 @@ class ExploreViewModel(
             )
 
     /**
-     * Lugares de Photon para el texto actual. Emite al momento (con [LugaresBuscados.buscando]) para
-     * que el combine de [sugerencias] no retenga las secciones locales; cada tecla cancela la anterior.
+     * Photon places for the current text. Emits immediately (with [SearchedPlaces.searching]) so that the combine of
+     * [suggestions] does not hold back the local sections; each keystroke cancels the previous one.
      */
     private val places = _search.map { it.trim() }.distinctUntilChanged().transformLatest { q ->
         if (q.length < MIN_PLACE_CHARS) {
@@ -163,13 +163,13 @@ class ExploreViewModel(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Sin red o Photon caido: la seccion se queda vacia, sin aviso (no lo pidio el usuario).
+            // No network or Photon down: the section stays empty, without notice (the user did not ask for it).
             emptyList()
         }
         emit(SearchedPlaces(found.take(5)))
     }
 
-    /** Marcas y gasolineras salen al instante de lo cargado; los lugares se suman cuando llegan. */
+    /** Brands and stations come instantly from what is loaded; places are added when they arrive. */
     val suggestions: StateFlow<Suggestions> =
         combine(_search, uiState, places) { text, s, l ->
             val local = localSuggestions(text, s.results, s.availableBrands)
@@ -180,8 +180,8 @@ class ExploreViewModel(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Suggestions())
 
     /**
-     * Que descargar: depende de la ubicacion, el radio y la busqueda. null = aun no se sabe
-     * (esperando la ubicacion), para no bajar toda Espana y justo despues solo una provincia.
+     * What to download: depends on the location, radius and search. null = not yet known (waiting for the location),
+     * so as not to download all Spain and right after only one province.
      */
     private val loadArea = combine(
         center,
@@ -190,7 +190,7 @@ class ExploreViewModel(
     ) { c, radius, text -> computeLoadArea(c, radius, text) }
         .distinctUntilChanged()
 
-    /** Cada incremento pide recargar el alcance actual; [forzarSiguiente] salta la cache. */
+    /** Each increment asks to reload the current area; [forceNext] skips the cache. */
     private val reloads = MutableStateFlow(0)
     private var forceNext = false
 
@@ -203,7 +203,7 @@ class ExploreViewModel(
         }
     }
 
-    // ------------------------------------------------------------------ datos
+    // ------------------------------------------------------------------ data
 
     fun load(force: Boolean = false) {
         forceNext = force
@@ -228,7 +228,7 @@ class ExploreViewModel(
                     )
                 }
                 .onFailure { e ->
-                    // Si ya hay datos (cache) se conservan y el error se muestra como aviso.
+                    // If there is already data (cache) it is kept and the error is shown as a notice.
                     data.update {
                         it.copy(
                             loading = false,
@@ -242,11 +242,11 @@ class ExploreViewModel(
 
     fun errorShown() = data.update { it.copy(error = null) }
 
-    /** De la lista actual o, si no esta (abierta desde una ruta o las favoritas), la ultima conocida. */
+    /** From the current list or, if it is not there (opened from a route or the favorites), the last known one. */
     fun stationById(id: String): Station? =
         data.value.stations.firstOrNull { it.id == id } ?: repository.knownStation(id)
 
-    /** Media del combustible entre las estaciones de la provincia (minimo 3 muestras). */
+    /** Average of the fuel among the stations of the province (minimum 3 samples). */
     fun provinceAverage(province: String, fuel: FuelType): ProvincialAverage? {
         var sum = 0.0
         var samples = 0
@@ -259,7 +259,7 @@ class ExploreViewModel(
         return if (samples >= 3) ProvincialAverage(sum / samples, samples) else null
     }
 
-    // ---------------------------------------------------------------- filtros
+    // ---------------------------------------------------------------- filters
 
     fun onSearchChange(text: String) {
         _search.value = text
@@ -272,7 +272,7 @@ class ExploreViewModel(
 
     fun onVehicleChange(vehicle: Vehicle) = filters.update { it.copy(vehicle = vehicle) }
 
-    /** Los litros tipicos salen de aqui y del deposito del coche actual (se recalculan al cambiar cualquiera). */
+    /** The typical liters come from here and from the current car tank (recomputed when either changes). */
     fun onRefuels(items: List<Refuel>) {
         refuels.value = items
     }
@@ -291,30 +291,33 @@ class ExploreViewModel(
         f.copy(brands = if (brand in f.brands) f.brands - brand else f.brands + brand)
     }
 
-    /** "Solo Repsol": filtra por esa marca y deja el buscador libre. */
+    /** "Only Repsol": filters by that brand and leaves the search field free. */
     fun onBrandSuggestion(brand: String) {
         _search.value = ""
         filters.update { it.copy(brands = setOf(brand)) }
     }
 
-    /** Un lugar de Photon: se busca alrededor de el, como con "Buscar en esta zona". */
+    /** A Photon place: searched around it, as with "Search this area". */
     fun onPlaceSuggestion(place: Place) {
         _search.value = ""
         onSearchArea(place.point)
     }
 
-    /** Ultimo perfil aplicado: vive en el ViewModel para que rotar no reaplique el perfil y borre lo explorado. */
+    /**
+     * Last applied profile: lives in the ViewModel so rotating does not re-apply the profile and wipe what was
+     * explored.
+     */
     private var appliedProfile: VehicleProfile? = null
 
     private val _resets = MutableStateFlow(0)
 
     /**
-     * Sube en cada [aplicarPerfil] (cambio de perfil, de sus preferencias o vuelta tras un rato fuera). La
-     * pantalla lo observa para cerrar ficha, selección y zona pendiente, también tras la muerte del proceso.
+     * Goes up on each [applyProfile] (profile change, its preferences or return after a while away). The screen
+     * observes it to close the detail, selection and pending area, also after process death.
      */
     val resets: StateFlow<Int> = _resets.asStateFlow()
 
-    /** Vuelve al perfil: filtros por defecto con su combustible, orden, radio, marcas y coche; sin texto ni zona. */
+    /** Goes back to the profile: default filters with its fuel, order, radius, brands and car; no text or area. */
     fun applyProfile(profile: VehicleProfile) {
         appliedProfile = profile
         pendingSave = null
@@ -330,27 +333,27 @@ class ExploreViewModel(
         )
     }
 
-    /** Lo que la barra "Cambios sin guardar" acaba de guardar; lo consume el siguiente [sincronizarPerfil]. */
+    /** What the "Unsaved changes" bar has just saved; consumed by the next [syncProfile]. */
     private var pendingSave: PendingSave? = null
 
     /**
-     * Avisa de que se va a guardar [busqueda] en el perfil [id] (null = uno nuevo, cuyo id aún no se sabe)
-     * y a activarlo. Llamarlo ANTES de escribir en el repositorio: así el cambio de perfil que llega
-     * después solo actualiza el coche y no borra lo que el usuario está explorando.
+     * Announces that [search] is going to be saved into profile [id] (null = a new one, whose id is not yet known)
+     * and activated. Call it BEFORE writing to the repository: that way the profile change that arrives afterwards
+     * only updates the car and does not wipe what the user is exploring.
      */
     fun markSaved(id: String?, search: SearchPreferences) {
         pendingSave = PendingSave(id, search)
     }
 
     /**
-     * Sigue al perfil activo: si cambia de perfil o sus preferencias, se aplica entero (texto, zona y
-     * ficha incluidos); si solo cambia el coche, o si viene de un guardado de la barra ([marcarGuardado]),
-     * se actualiza el coche sin tocar lo que el usuario este explorando.
+     * Follows the active profile: if the profile or its preferences change, it is applied fully (text, area and
+     * detail included); if only the car changes, or it comes from a bar save ([markSaved]), the car is updated
+     * without touching what the user is exploring.
      */
     fun syncProfile(profile: VehicleProfile) {
         val brand = pendingSave
-        // Se consume siempre: una marca que no casa (p. ej. un guardado que no cambió nada y no emitió)
-        // no debe colarse en un cambio de perfil posterior.
+        // Always consumed: a mark that does not match (e.g. a save that changed nothing and emitted nothing) must not
+        // slip into a later profile change.
         pendingSave = null
         when (profileChange(appliedProfile, profile, brand)) {
             ProfileChange.APPLY -> applyProfile(profile)
@@ -362,15 +365,15 @@ class ExploreViewModel(
         }
     }
 
-    /** Restablece los filtros, conservando combustible y orden. */
+    /** Resets the filters, keeping fuel and order. */
     fun clearFilters() {
         _search.value = ""
         filters.update { Filters(fuel = it.fuel, sortOrder = it.sortOrder, vehicle = it.vehicle) }
     }
 
-    // -------------------------------------------------------------- ubicacion
+    // -------------------------------------------------------------- location
 
-    /** Busca alrededor de un punto del mapa en vez de alrededor del usuario. */
+    /** Searches around a point on the map instead of around the user. */
     fun onSearchArea(point: GeoCoordinate) {
         area.value = point
     }
@@ -380,11 +383,11 @@ class ExploreViewModel(
     }
 
     fun onLocationRequested() {
-        // Si ya hay una posicion se mantiene mientras llega la nueva (sin saltos en la lista).
+        // If there is already a position it is kept while the new one arrives (no jumps in the list).
         if (location.value !is LocationState.Available) location.value = LocationState.Requesting
     }
 
-    /** Puede llamarse dos veces por solicitud: ultima posicion conocida y luego la fresca. */
+    /** May be called twice per request: last known position and then the fresh one. */
     fun onLocationResult(result: LocationResult) {
         val actual = location.value as? LocationState.Available
         location.value = when (result) {
@@ -399,7 +402,7 @@ class ExploreViewModel(
             }
 
             LocationResult.PermissionDenied -> LocationState.Denied
-            // Una lectura fresca fallida no borra una posicion que ya tenemos.
+            // A failed fresh reading does not erase a position we already have.
             LocationResult.Unavailable -> actual ?: LocationState.Unavailable
         }
     }
@@ -407,15 +410,15 @@ class ExploreViewModel(
 
 internal enum class ProfileChange { APPLY, VEHICLE_ONLY, NONE }
 
-/** Guardado desde la barra: [id] null = perfil nuevo (el id lo genera el repositorio). */
+/** Saved from the bar: [id] null = new profile (the id is generated by the repository). */
 internal data class PendingSave(val id: String?, val search: SearchPreferences)
 
 /**
- * Que hacer al llegar [nuevo] habiendo aplicado [previo] (por igualdad: el repositorio puede reemitir copias).
- * Cambiar de perfil o de preferencias aplica siempre, aunque las preferencias coincidan con las de Explorar,
- * salvo que venga de un [guardado] de la barra: entonces solo se actualiza el coche, para no borrar texto,
- * zona, precio maximo ni 24 h. La marca casa si su búsqueda es la del perfil nuevo y su id es el suyo, o es
- * null (perfil nuevo) y el perfil es otro distinto del aplicado.
+ * What to do when [fresh] arrives having applied [previous] (by equality: the repository may re-emit copies).
+ * Changing profile or preferences always applies, even if the preferences coincide with those of Explore, unless it
+ * comes from a bar [saved]: then only the car is updated, so as not to wipe text, area, maximum price or 24 h. The
+ * mark matches if its search is the new profile's and its id is its own, or it is null (new profile) and the profile
+ * is a different one from the applied one.
  */
 internal fun profileChange(previous: VehicleProfile?, fresh: VehicleProfile, saved: PendingSave?): ProfileChange = when {
     previous == null -> ProfileChange.APPLY
@@ -438,20 +441,20 @@ private fun computeBrands(stations: List<Station>): List<String> {
 }
 
 /**
- * Con ubicacion y radio: solo las provincias que tocan el circulo. Busqueda por texto, radio
- * "Todas" o sin ubicacion: toda Espana. Mientras se espera la ubicacion: null (aun no se carga).
+ * With location and radius: only the provinces that touch the circle. Text search, "All" radius or no location: all
+ * Spain. While waiting for the location: null (not loaded yet).
  */
 internal fun computeLoadArea(u: LocationState, radiusKm: Int?, search: String): LoadArea? = when {
     search.isNotBlank() -> LoadArea.All
     u is LocationState.Unknown || u is LocationState.Requesting -> null
     u is LocationState.Available && radiusKm != null ->
         provincesInRadius(u.latitude, u.longitude, radiusKm.toDouble())
-            .takeIf { it.isNotEmpty() } // fuera de Espana no toca ninguna: se cae a todas
+            .takeIf { it.isNotEmpty() } // outside Spain it touches none: falls back to all
             ?.let { LoadArea.Provinces(it) } ?: LoadArea.All
     else -> LoadArea.All
 }
 
-/** "Avila", "Madrid y 3 mas" o "toda Espana", para la cabecera. */
+/** "Avila", "Madrid y 3 mas" or "toda Espana", for the header. */
 internal fun describeLoadArea(loadArea: LoadArea?): String? = when (loadArea) {
     null -> null
     LoadArea.All -> "toda Espa\u00f1a"
@@ -486,17 +489,17 @@ internal fun buildUiState(
     now: LocalDateTime
 ): ExploreUiState {
     val position = u as? LocationState.Available
-    // combine puede entregar distancias de una emision anterior: solo valen si cuadran.
+    // combine may deliver distances from a previous emission: they are only valid if they match.
     val km = dist.km.takeIf { dist.position == position && it.size == d.stations.size }
     val text = f.search.trim()
     val normalizedText = withoutAccents(text)
-    // Si el usuario busca por texto, el radio no se aplica (puede estar buscando otra ciudad).
+    // If the user searches by text, the radius is not applied (they may be looking for another city).
     val radius = if (position != null && text.isEmpty()) f.radiusKm?.toDouble() else null
     val maxPrice = f.maxPrice
 
     val consumption = f.vehicle.consumptionL100
-    // Muchas estaciones comparten horario ("L-D: 24H", "L-D: 06:00-22:00"...): se parsea una vez por texto
-    // distinto y solo para las que pasan los filtros, no 12.000 regex por recalculo.
+    // Many stations share a schedule ("L-D: 24H", "L-D: 06:00-22:00"...): it is parsed once per distinct text and
+    // only for those that pass the filters, not 12,000 regexes per recompute.
     val closedBySchedule = HashMap<String, Boolean>()
 
     val results = ArrayList<StationItem>()
@@ -529,7 +532,7 @@ internal fun buildUiState(
         results.add(StationItem(g, price, distance, closed = closed, realCost = cost))
     }
 
-    // Referencia: la abierta mas cercana con coste. Contra ella se mide el ahorro de las demas.
+    // Reference: the nearest open one with a cost. The savings of the others are measured against it.
     val reference = results.filter { !it.closed && it.realCost != null }.minByOrNull { it.distanceKm!! }
     if (reference != null) {
         val referenceCost = reference.realCost!!
@@ -543,7 +546,7 @@ internal fun buildUiState(
         }
     }
 
-    // Sin ubicacion no se puede ordenar por distancia: se cae a precio.
+    // Without location it cannot be sorted by distance: falls back to price.
     val sortOrder = if (position == null) SortOrder.PRICE else f.sortOrder
     when (sortOrder) {
         SortOrder.PRICE -> results.sortWith(
@@ -558,7 +561,7 @@ internal fun buildUiState(
             compareBy<StationItem>({ it.realCost ?: Double.MAX_VALUE }, { it.distanceKm ?: Double.MAX_VALUE })
         )
     }
-    // Cerradas al final, conservando el orden de cada grupo (sortWith es estable).
+    // Closed ones last, keeping the order of each group (sortWith is stable).
     results.sortWith(compareBy { it.closed })
 
     var activeOnes = 0
@@ -567,7 +570,7 @@ internal fun buildUiState(
     if (f.brands.isNotEmpty()) activeOnes++
     if (f.radiusKm != DEFAULT_RADIUS_KM) activeOnes++
 
-    // Cuartiles de precio de los resultados: para marcar en la lista lo barato y lo caro.
+    // Price quartiles of the results: to mark what is cheap and expensive in the list.
     val prices = results.map { it.price }.sorted()
 
     val accumulator = mutableMapOf<String, Pair<Double, Int>>()

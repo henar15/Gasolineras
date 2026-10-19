@@ -3,7 +3,7 @@ package com.example.gasolineras.features.explore.ui
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 
-/** Gasolinera con valores por defecto en todos los campos: cada test cambia solo lo que mira. */
+/** Station with default values in every field: each test changes only what it looks at. */
 internal fun testStation(
     id: String = "1",
     brandLabel: String = "G$id",

@@ -13,9 +13,9 @@ import kotlinx.io.files.SystemTemporaryDirectory
 import kotlin.random.Random
 
 /**
- * A real [GasolineraRepository] whose cache already holds the given stations under every key the app can ask for
- * ("todas" and "prov-01" to "prov-52") with a fresh timestamp, so no HTTP request is ever made.
- * Call [close] (for example from `@AfterTest`) to delete the temporary directory.
+ * A real [StationRepository] whose cache already holds the given stations under every key the app can ask for
+ * ("todas" and "prov-01" to "prov-52") with a fresh timestamp, so no HTTP request is ever made. Call [close] (for
+ * example from `@AfterTest`) to delete the temporary directory.
  */
 internal class SeededRepository(stations: List<Station>, date: String = "19/10/2026 10:00:00") {
 

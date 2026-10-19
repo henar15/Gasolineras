@@ -57,9 +57,9 @@ import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.theme.floatingGlass
 
 /**
- * Píldora "Cambios sin guardar" bajo los chips de combustible cuando la búsqueda se aparta del perfil
- * activo. Restaurar vuelve al perfil; Guardar abre un menú (actualizar el actual, otro o crear uno).
- * Al guardar deja de estar modificado y la barra sale sola.
+ * "Unsaved changes" pill under the fuel chips when the search departs from the active profile. Restore goes back to
+ * the profile; Save opens a menu (update the current one, another one or create one). When saved it is no longer
+ * modified and the bar leaves on its own.
  */
 @Composable
 fun ProfileChangesBar(
@@ -78,7 +78,7 @@ fun ProfileChangesBar(
     var newDialog by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier) {
-    // Entra y sale por arriba (de debajo de los chips): spatial expressive al entrar, effects rápidos al salir.
+    // Enters and leaves from above (from under the chips): expressive spatial on entering, fast effects on leaving.
     AnimatedVisibility(
         visible = visible,
         enter = slideInVertically(expressive.fastSpatialSpec()) { -it } + fadeIn(expressive.defaultEffectsSpec()),
@@ -100,7 +100,7 @@ fun ProfileChangesBar(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier
                         .weight(1f, fill = false)
-                        // Lo lee el aviso de abajo: aquí se repetiría.
+                        // The notice below reads it: here it would be repeated.
                         .clearAndSetSemantics {}
                 )
                 Spacer(Modifier.width(4.dp))
@@ -143,9 +143,9 @@ fun ProfileChangesBar(
             }
         }
     }
-    // Aviso para TalkBack: un nodo que siempre está compuesto (y con tamaño, o el árbol de accesibilidad
-    // lo descarta) y cuyo texto cambia al aparecer la barra. Una liveRegion dentro del AnimatedVisibility
-    // nace con la barra y no se anuncia.
+    // Notice for TalkBack: a node that is always composed (and with a size, or the accessibility tree discards it)
+    // and whose text changes when the bar appears. A liveRegion inside the AnimatedVisibility is born with the bar
+    // and is not announced.
     Box(
         Modifier
             .size(1.dp)
@@ -175,7 +175,7 @@ fun ProfileChangesBar(
                                 .fillMaxWidth()
                                 .heightIn(min = 48.dp)
                                 .clickable(role = Role.Button) {
-                                    // Un segundo toque mientras el diálogo se cierra no guarda dos veces.
+                                    // A second tap while the dialog closes does not save twice.
                                     if (!otherDialog) return@clickable
                                     otherDialog = false
                                     haptics.confirm()
@@ -199,7 +199,7 @@ fun ProfileChangesBar(
         NewProfileDialog(
             initialType = active.type,
             onSave = { name, type ->
-                // Un segundo toque mientras el diálogo se cierra no crea otro perfil.
+                // A second tap while the dialog closes does not create another profile.
                 if (!newDialog) return@NewProfileDialog
                 newDialog = false
                 haptics.confirm()
@@ -232,7 +232,7 @@ private fun NewProfileDialog(
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                 )
-                // Como en el editor: elección única (RadioButton dentro de un grupo para TalkBack).
+                // As in the editor: single choice (RadioButton inside a group for TalkBack).
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.selectableGroup()

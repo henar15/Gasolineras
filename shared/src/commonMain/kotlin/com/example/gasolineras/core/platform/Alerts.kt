@@ -3,18 +3,18 @@ package com.example.gasolineras.core.platform
 import androidx.compose.runtime.Composable
 
 // ---------------------------------------------------------------------------
-// Alertas de precio de las favoritas: comprobacion periodica en segundo plano + notificacion.
-// Android: WorkManager. iOS: pendiente (BGTaskScheduler), de momento no hace nada.
+// Price alerts for the favorites: periodic background check + notification. Android: WorkManager. iOS: pending
+// (BGTaskScheduler), for now it does nothing.
 // ---------------------------------------------------------------------------
 
 interface AlertsControl {
-    /** true si esta plataforma puede avisar en segundo plano. */
+    /** true if this platform can notify in the background. */
     val available: Boolean
 
-    /** Activa la comprobacion periodica o la cancela si ya no hay ninguna favorita con umbral. */
+    /** Enables the periodic check or cancels it if no favorite with a threshold is left. */
     fun scheduleWork(activeList: Boolean)
 
-    /** Pide permiso de notificaciones si hace falta; [onResultado] = si se podran mostrar. */
+    /** Asks for the notification permission if needed; [onResult] = whether they will be able to be shown. */
     fun requestPermission(onResult: (Boolean) -> Unit)
 }
 

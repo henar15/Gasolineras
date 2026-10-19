@@ -14,17 +14,22 @@ sealed interface LocationState {
 
 data class StationItem(
     val station: Station,
-    /** Precio del combustible seleccionado en los filtros. */
+    /** Price of the fuel selected in the filters. */
     val price: Double,
-    /** null si no hay ubicacion o la estacion no tiene coordenadas. */
+    /** null if there is no location or the station has no coordinates. */
     val distanceKm: Double?,
-    /** Cerrada a la hora del calculo (segun su horario); si el horario no se entiende, se da por abierta. */
+    /**
+     * Closed at the time of calculation (according to its schedule); if the schedule is not understood, it is taken
+     * as open.
+     */
     val closed: Boolean = false,
-    /** Repostaje tipico + combustible del desvio de ida y vuelta; null sin distancia. */
+    /** Typical refuel + fuel of the round-trip detour; null without distance. */
     val realCost: Double? = null,
-    /** Ahorro (positivo) o sobrecoste (negativo) frente a la referencia; null si no llega al umbral. */
+    /**
+     * Savings (positive) or extra cost (negative) against the reference; null if it does not reach the threshold.
+     */
     val savings: Double? = null,
-    /** La abierta mas cercana: contra ella se calcula el ahorro de las demas. */
+    /** The nearest open one: the savings of the others are computed against it. */
     val isReference: Boolean = false
 )
 
@@ -32,7 +37,7 @@ data class ProvincialAverage(val average: Double, val samples: Int)
 
 data class ExploreUiState(
     val loading: Boolean = false,
-    /** Mostrando datos de la cache mientras se descargan los nuevos. */
+    /** Showing cache data while the new data is downloaded. */
     val updating: Boolean = false,
     val error: String? = null,
     val date: String = "",
@@ -42,14 +47,14 @@ data class ExploreUiState(
     val availableBrands: List<String> = emptyList(),
     val activeFilters: Int = 0,
     val results: List<StationItem> = emptyList(),
-    /** Percentiles 25 y 75 del precio entre los resultados, para marcar lo barato y lo caro. */
+    /** 25th and 75th percentiles of the price among the results, to mark what is cheap and what is expensive. */
     val cheapPrice: Double? = null,
-    /** De donde salen los datos: "Avila", "Madrid y 3 mas", "toda Espana". */
+    /** Where the data comes from: "Avila", "Madrid y 3 mas", "toda Espana". */
     val scope: String? = null,
     val expensivePrice: Double? = null,
-    /** Precio más bajo entre los resultados (el que se anuncia en la cabecera; precioBarato es un percentil). */
+    /** Lowest price among the results (the one announced in the header; cheapPrice is a percentile). */
     val minPrice: Double? = null,
     val provincialAverages: Map<String, ProvincialAverage> = emptyMap(),
-    /** Centro elegido con "Buscar en esta zona"; null = alrededor del usuario. */
+    /** Center chosen with "Search this area"; null = around the user. */
     val area: GeoCoordinate? = null
 )

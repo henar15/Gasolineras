@@ -1,6 +1,6 @@
 package com.example.gasolineras.core.utils
 
-/** Minúsculas sin tildes, diéresis ni eñes: "ÁVILA" y "avila", "Logroño" y "logrono" casan. */
+/** Lowercase without accents, diaereses or ñ: "ÁVILA" and "avila", "Logroño" and "logrono" match. */
 fun withoutAccents(s: String): String {
     val sb = StringBuilder(s.length)
     for (c in s.lowercase()) {

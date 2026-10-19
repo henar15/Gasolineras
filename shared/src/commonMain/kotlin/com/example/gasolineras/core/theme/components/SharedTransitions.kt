@@ -22,8 +22,8 @@ import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.core.theme.LocalSharedTransitionScope
 
 /**
- * Pareja de ámbitos para una transición compartida. Van siempre juntos: un sharedBounds con el
- * SharedTransitionScope de un layout y el AnimatedVisibilityScope de otro no casa nunca.
+ * Pair of scopes for a shared transition. They always go together: a sharedBounds with the SharedTransitionScope of
+ * one layout and the AnimatedVisibilityScope of another never matches.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Immutable
@@ -33,12 +33,12 @@ class SharedScope(
 )
 
 /**
- * Ámbito del AnimatedContent del sheet (lista ↔ ficha), con su propio SharedTransitionLayout.
- * Null fuera del sheet: entonces se usa el de navegación ([ambitoNavegacion]).
+ * Scope of the sheet AnimatedContent (list ↔ detail), with its own SharedTransitionLayout. Null outside the sheet:
+ * then the navigation one is used ([navigationScope]).
  */
 val LocalSheetAnimatedScope = staticCompositionLocalOf<SharedScope?> { null }
 
-/** El ámbito de la navegación (tarjeta → DetalleScreen), si lo hay. */
+/** The navigation scope (card → DetailScreen), if there is one. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun navigationScope(): SharedScope? {
@@ -48,8 +48,8 @@ fun navigationScope(): SharedScope? {
 }
 
 /**
- * Contenedor que se transforma (tarjeta → cabecera de la ficha): límites con spring expressive,
- * el contenido cruza con effects. Sin ámbito no hace nada.
+ * Container that transforms (card → detail header): bounds with an expressive spring, the content crosses with
+ * effects. Without a scope it does nothing.
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
@@ -60,8 +60,8 @@ fun Modifier.sharedLimits(key: String, scope: SharedScope?, shape: Shape = Recta
         this@sharedLimits.sharedBounds(
             sharedContentState = rememberSharedContentState(key = key),
             animatedVisibilityScope = scope.visibilityState,
-            // El contenido cambia a mitad de camino: el viejo se va en el primer tercio y el nuevo
-            // entra cuando el contenedor ya casi ha llegado (sin texto viejo y nuevo superpuestos).
+            // The content changes halfway: the old one leaves in the first third and the new one enters when the
+            // container has almost arrived (no old and new text overlapping).
             enter = fadeIn(tween(ENTER_MS, delayMillis = EXIT_MS, easing = LinearOutSlowInEasing)),
             exit = fadeOut(tween(EXIT_MS, easing = FastOutLinearInEasing)),
             boundsTransform = { _, _ -> expressive.defaultSpatialSpec<Rect>() },
@@ -71,11 +71,11 @@ fun Modifier.sharedLimits(key: String, scope: SharedScope?, shape: Shape = Recta
     }
 }
 
-/** Salida del contenido del contenedor (~30 % del spring default expressive, ~325 ms). */
+/** Exit of the container content (~30 % of the default expressive spring, ~325 ms). */
 private const val EXIT_MS = 100
 private const val ENTER_MS = 180
 
-/** El mismo elemento en los dos lados (el logo): solo se escala y se mueve. */
+/** The same element on both sides (the logo): it is only scaled and moved. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun Modifier.sharedItem(key: String, scope: SharedScope?): Modifier {

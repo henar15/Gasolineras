@@ -14,7 +14,7 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
 
-/** Armazon de las pantallas de herramientas (ruta, GLP, repostajes, favoritas). */
+/** Scaffold of the tool screens (route, LPG, refuels, favorites). */
 @Composable
 fun ToolScreen(
     title: String,
@@ -42,5 +42,5 @@ fun ToolScreen(
     )
 }
 
-/** Acepta "1,459" y "1.459". */
+/** Accepts "1,459" and "1.459". */
 fun String.toDecimalText(): Double? = trim().replace(',', '.').toDoubleOrNull()

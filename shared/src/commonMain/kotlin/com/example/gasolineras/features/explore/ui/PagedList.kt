@@ -29,23 +29,22 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
-/** Cuantas gasolineras se muestran de golpe y cuantas se anaden cada vez. */
+/** How many stations are shown at once and how many are added each time. */
 const val PAGE_SIZE = 20
 
-/** Posicion del primer anuncio nativo y separacion entre los siguientes. */
+/** Position of the first native ad and spacing between the following ones. */
 private const val FIRST_AD_POSITION = 5
 private const val AD_INTERVAL = 15
 
-/** Se pide la siguiente pagina cuando faltan este numero de elementos o menos para el final. */
+/** The next page is requested when this number of items or fewer remain until the end. */
 private const val LOAD_THRESHOLD = 3
 
 /**
- * Muestra los resultados de [TAMANO_PAGINA] en [TAMANO_PAGINA]: al acercarse al final de lo
- * mostrado se anaden otros 20. Los datos ya estan en memoria (el servicio del Ministerio
- * devuelve todo de una vez), asi que es paginacion de visualizacion.
+ * Shows the results [PAGE_SIZE] at a time: when nearing the end of what is shown another 20 are added. The data is
+ * already in memory (the Ministry service returns everything at once), so this is display pagination.
  *
- * Cuando cambia [claveReinicio] (filtros, orden o ubicacion) la lista vuelve arriba y a la
- * primera pagina. Al volver desde el detalle se conservan la posicion y las paginas cargadas.
+ * When [resetKey] changes (filters, order or location) the list goes back to the top and to the first page. When
+ * returning from the detail the position and the loaded pages are kept.
  */
 @Composable
 fun PagedList(
@@ -64,7 +63,7 @@ fun PagedList(
         var visibleOnes by rememberSaveable { mutableStateOf(PAGE_SIZE) }
         val shown = remember(results, visibleOnes) { results.take(visibleOnes) }
         val hasMore = shown.size < results.size
-        // Sin anuncios (sin consentimiento, iOS...) no se reservan huecos: quedaria un espacio vacio.
+        // Without ads (no consent, iOS...) no slots are reserved: an empty space would remain.
         val withAds = adsAvailable()
 
         LaunchedEffect(listState, shown.size, hasMore) {
@@ -83,7 +82,7 @@ fun PagedList(
             contentPadding = contentPadding,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            // Bloques de gasolineras con un anuncio nativo entre medias (tras la 5.a y luego cada 15).
+            // Blocks of stations with a native ad in between (after the 5th and then every 15).
             var from = 0
             var gap = 0
             while (from < shown.size) {
@@ -95,7 +94,7 @@ fun PagedList(
                         currentMinute = currentMinute,
                         tankLiters = tankLiters,
                         onClick = { onStationClick(item.station.id) },
-                        // Reordenar (p. ej. al llegar la ubicacion fresca) se ve como movimiento, no como salto.
+                        // Reordering (e.g. when the fresh location arrives) is seen as movement, not as a jump.
                         modifier = Modifier.animateItem()
                     )
                 }

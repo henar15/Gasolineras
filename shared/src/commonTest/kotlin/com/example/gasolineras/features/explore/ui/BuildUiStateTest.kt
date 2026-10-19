@@ -13,7 +13,7 @@ import kotlin.test.assertTrue
 
 class BuildUiStateTest {
 
-    // Madrid, Puerta del Sol. 0,01 grados de latitud ~ 1,11 km.
+    // Madrid, Puerta del Sol. 0.01 degrees of latitude ~ 1.11 km.
     private val sun = LocationState.Available(40.4168, -3.7038)
 
     private fun station(id: String, price: Double, dLat: Double) = Station(
@@ -59,7 +59,7 @@ class BuildUiStateTest {
 
     @Test
     fun `given results when building the state then the minimum price is the lowest`() {
-        // precioBarato es el percentil 25 (para colorear); la cabecera necesita el mínimo real.
+        // cheapPrice is the 25th percentile (for coloring); the header needs the real minimum.
         val several = Data(
             stations = listOf(
                 station("a", 1.739, 0.01),
@@ -95,11 +95,11 @@ class BuildUiStateTest {
         assertEquals(1.50, average28.average, 0.001)
     }
 
-    // ------------------------------------------------ orden Mejor, referencia, ahorro y cerradas
+    // ------------------------------------------------ Best order, reference, savings and closed ones
 
     private data class StationEntry(val g: Station, val km: Double?)
 
-    /** [km] null = sin coordenadas. Las cerradas tienen un horario que a [AHORA] (martes 13:00) no abre. */
+    /** [km] null = no coordinates. The closed ones have a schedule that does not open at [NOW] (Tuesday 13:00). */
     private fun stationItem(id: String, price: Double, km: Double?, closed: Boolean = false) = StationEntry(
         testStation(
             id = id,
@@ -111,7 +111,7 @@ class BuildUiStateTest {
         km
     )
 
-    /** Con ubicacion y [Distancias] hechas a mano: la distancia de cada estacion es exactamente su km. */
+    /** With location and hand-made [Distances]: the distance of each station is exactly its km. */
     private fun build(sortOrder: SortOrder, stations: List<StationEntry>): ExploreUiState {
         val d = Data(stations = stations.map { it.g })
         val dist = Distances(sun, DoubleArray(stations.size) { stations[it].km ?: Double.NaN })
@@ -129,7 +129,7 @@ class BuildUiStateTest {
 
     @Test
     fun `given best order when a far station is one cent cheaper then the near one is preferred`() {
-        // A: 1,700 a 0,5 km; B: 1,690 a 9,8 km. Barata pone B primero; Mejor pone A.
+        // A: 1.700 at 0.5 km; B: 1.690 at 9.8 km. Cheap puts B first; Best puts A.
         val s = build(sortOrder = SortOrder.BEST, stations = listOf(stationItem("A", 1.700, 0.5), stationItem("B", 1.690, 9.8)))
         assertEquals(listOf("A", "B"), s.results.map { it.station.id })
     }
@@ -160,7 +160,7 @@ class BuildUiStateTest {
 
     private companion object {
         const val LITERS = 35.0
-        /** Martes 13/10/2026 a las 13:00. */
+        /** Tuesday 13/10/2026 at 13:00. */
         val NOW = LocalDateTime(2026, 10, 13, 13, 0)
     }
 }

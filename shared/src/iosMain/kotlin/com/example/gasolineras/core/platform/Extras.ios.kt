@@ -18,13 +18,12 @@ import platform.MapKit.MKPointAnnotation
 import platform.UIKit.UIUserInterfaceStyle
 import kotlin.math.abs
 
-/** MapKit no agrupa miles de anotaciones con fluidez: se pintan las mas baratas (vienen ordenadas). */
+/** MapKit does not group thousands of annotations smoothly: the cheapest ones are painted (they come sorted). */
 private const val MAX_ANNOTATIONS = 1500
 
 /**
- * Version basica: anotaciones con el precio como titulo. Pendiente en iOS: colores por precio,
- * dibujar la ruta (MKPolyline + delegado) y avisar del toque en un punto.
- * Pendiente en iOS: onCamaraMovidaPorUsuario y peticionCamara.
+ * Basic version: annotations with the price as title. Pending on iOS: colors by price, drawing the route (MKPolyline
+ * + delegate) and notifying the tap on a point. Pending on iOS: onCameraMovedByUser and cameraRequest.
  */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
@@ -88,11 +87,11 @@ actual fun StationsMap(
     UIKitView(factory = { mapInstance }, modifier = modifier)
 }
 
-// iOS no tiene boton atras del sistema: la navegacion es con los botones de la propia app.
+// iOS has no system back button: navigation is with the app's own buttons.
 @Composable
 actual fun HandleBack(active: Boolean, onBack: () -> Unit) = Unit
 
-// Anuncios: aun no hay AdMob en iOS. No ocupan sitio.
+// Ads: there is no AdMob on iOS yet. They take no space.
 
 @Composable
 actual fun adsAvailable(): Boolean = false
@@ -106,7 +105,7 @@ actual fun NativeAdSlot(gap: Int, modifier: Modifier) = Unit
 @Composable
 actual fun rememberAdsPrivacy(): (() -> Unit)? = null
 
-// Alertas: pendiente (BGTaskScheduler + UNUserNotificationCenter).
+// Alerts: pending (BGTaskScheduler + UNUserNotificationCenter).
 
 @Composable
 actual fun rememberAlertsControl(): AlertsControl = remember {

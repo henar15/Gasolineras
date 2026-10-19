@@ -113,12 +113,12 @@ import kotlin.time.Clock
 
 private const val TOLERANCE = 0.005
 
-/** Lo que devuelve [horarioLegible] para "L-D: 24H". */
+/** What [readableSchedule] returns for "L-D: 24H". */
 private const val SCHEDULE_24H = "Abierto 24 h"
 
 /**
- * Ficha completa de detalle de una gasolinera.
- * Extraida para reutilizacion tanto en [DetalleScreen] como en el BottomSheet del mapa interactivo o paneles tablet.
+ * Complete detail of a station. Extracted for reuse both in [DetailScreen] and in the interactive map BottomSheet or
+ * tablet panes.
  */
 @Composable
 fun StationDetailContent(
@@ -138,7 +138,7 @@ fun StationDetailContent(
     val lat = station.latitude
     val lon = station.longitude
     val name = station.brandLabel.ifBlank { "Gasolinera" }
-    // Sin la coma final que trae a veces el Ministerio ("CALLE JOSE PAULETE,").
+    // Without the trailing comma the Ministry sometimes sends ("CALLE JOSE PAULETE,").
     val address = station.address.trim().trimEnd(',').trim().titleFormat()
     val position = state.location as? LocationState.Available
     val distance = if (position != null && lat != null && lon != null) {
@@ -176,8 +176,8 @@ fun StationDetailContent(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             val comparison = rememberComparison(station, fuel, averages[fuel], state)
-            // Orden por utilidad: lo que se busca al abrir la ficha (precio, ¿compensa?, los demás
-            // combustibles) antes que la evolución y el análisis por días.
+            // Order by usefulness: what is looked for when opening the detail (price, is it worth it?, the other
+            // fuels) before the evolution and the day-by-day analysis.
             Header(
                 station = station,
                 name = name,
@@ -222,11 +222,11 @@ fun StationDetailContent(
     }
 }
 
-// ------------------------------------------------------------------ cabecera
+// ------------------------------------------------------------------ header
 
 /**
- * Logo, nombre y dirección arriba (con la X a la derecha en el sheet, como Google Maps); debajo los
- * chips y la tarjeta de precio. En el sheet es el destino del container transform de la tarjeta.
+ * Logo, name and address on top (with the X on the right in the sheet, like Google Maps); below, the chips and the
+ * price card. In the sheet it is the destination of the card container transform.
  */
 @Composable
 private fun Header(
@@ -247,7 +247,7 @@ private fun Header(
     }
 
     Column(
-        // Solo en el sheet: en DetalleScreen la pantalla entera ya es el destino de "card-id".
+        // Only in the sheet: in DetailScreen the whole screen is already the destination of "card-id".
         modifier = Modifier
             .fillMaxWidth()
             .sharedLimits("card-${station.id}", scope, MaterialTheme.shapes.medium),
@@ -279,7 +279,7 @@ private fun Header(
                 }
             }
             if (onClose != null) {
-                // Se come el margen del botón: la X queda alineada con el borde y con el nombre.
+                // It eats the button margin: the X stays aligned with the edge and with the name.
                 IconButton(onClick = onClose, modifier = Modifier.offset(x = 8.dp, y = (-4).dp)) {
                     Icon(Icons.Filled.Close, contentDescription = "Cerrar ficha")
                 }
@@ -340,7 +340,7 @@ private fun Chip(
     }
 }
 
-// --------------------------------------------------------------- comparacion
+// --------------------------------------------------------------- comparison
 
 private class Comparison(
     val price: Double?,
@@ -452,7 +452,7 @@ private fun ComparisonLine(
     }
 }
 
-// ----------------------------------------------------------------- evolucion
+// ----------------------------------------------------------------- evolution
 
 private sealed interface HistoryState {
     data object Loading : HistoryState
@@ -525,7 +525,7 @@ private fun TrendChip(points: List<PricePoint>) {
     }
 }
 
-// ------------------------------------------------------------ tabla precios
+// ------------------------------------------------------------ price table
 
 @Composable
 private fun PriceTable(
@@ -597,12 +597,12 @@ private fun PriceTable(
     }
 }
 
-// ------------------------------------------------------------- referencia
+// ------------------------------------------------------------- reference
 
 @Composable
 private fun ReferenceInfo(station: Station, date: String) {
-    // "Abierto 24 h" ya lo dice el chip de la cabecera. Comparación exacta (L-D:24H): un horario
-    // con algún tramo de 24 h sigue teniendo detalle que mostrar.
+    // "Abierto 24 h" is already said by the header chip. Exact comparison (L-D:24H): a schedule with some 24 h range
+    // still has detail to show.
     val schedule = readableSchedule(station.schedule)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (schedule != SCHEDULE_24H) {
@@ -617,7 +617,7 @@ private fun ReferenceInfo(station: Station, date: String) {
     }
 }
 
-// --------------------------------------------------------- barra inferior
+// --------------------------------------------------------- bottom bar
 
 @Composable
 private fun ActionBar(
@@ -676,17 +676,17 @@ private fun ActionBar(
 }
 
 /**
- * Favorita con morph, mismo patrón que ChipCombustible (y por lo mismo sin ToggleButton de M3: su
- * forma no rebota, el color salta y se anuncia como casilla). Círculo → cuadrado redondeado con
- * spring expressive; color con effects; el corazón cruza y crece de 0,8 a 1. Todo depende solo de
- * [esFavorita]: con "Quitar animaciones" salta al estado final.
+ * Favorite with morph, same pattern as FuelChip (and for the same reason without the M3 ToggleButton: its shape does
+ * not bounce, the color jumps and it is announced as a checkbox). Circle → rounded square with an expressive spring;
+ * color with effects; the heart crosses and grows from 0.8 to 1. Everything depends only on [isFavorite]: with
+ * "Remove animations" it jumps to the final state.
  */
 @Composable
 private fun FavoriteButton(isFavorite: Boolean, onChange: (Boolean) -> Unit) {
     val expressive = remember { MotionScheme.expressive() }
     val scheme = MaterialTheme.colorScheme
     val progress by animateFloatAsState(if (isFavorite) 1f else 0f, expressive.fastSpatialSpec())
-    // En dp y no en %: por encima del 50 % el radio se recorta y el rebote no se vería.
+    // In dp and not in %: above 50 % the radius is clipped and the bounce would not show.
     val shape = RoundedCornerShape(lerp(BUTTON_HEIGHT / 2, 16.dp, progress).coerceAtLeast(0.dp))
     val background by animateColorAsState(
         if (isFavorite) scheme.primaryContainer else scheme.surfaceContainerHighest,
@@ -702,7 +702,7 @@ private fun FavoriteButton(isFavorite: Boolean, onChange: (Boolean) -> Unit) {
             .size(BUTTON_HEIGHT)
             .clip(shape)
             .background(background)
-            // La descripción en el mismo nodo que el toggle: un solo elemento para TalkBack.
+            // The description on the same node as the toggle: a single element for TalkBack.
             .semantics {
                 contentDescription = "Favorita"
                 stateDescription = if (isFavorite) "En favoritas" else "No está en favoritas"

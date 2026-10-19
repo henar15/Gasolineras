@@ -15,21 +15,21 @@ import platform.Foundation.NSError
 import platform.Foundation.timeIntervalSinceNow
 import platform.darwin.NSObject
 
-/** Edad maxima de la ultima posicion conocida para usarla como primera respuesta. */
+/** Maximum age of the last known position to use it as the first answer. */
 private const val MAX_AGE_S = 10 * 60.0
 
 @Composable
 actual fun rememberLocationService(): LocationService = remember { IosLocationService() }
 
-// Requiere la clave NSLocationWhenInUseUsageDescription en el Info.plist de la app iOS.
+// Requires the NSLocationWhenInUseUsageDescription key in the iOS app Info.plist.
 @OptIn(ExperimentalForeignApi::class)
 private class IosLocationService : LocationService {
 
     private val manager = CLLocationManager()
     private var callback: ((LocationResult) -> Unit)? = null
 
-    // Kotlin/Native no permite mezclar un supertipo Objective-C (NSObject) con una interfaz Kotlin: el delegado
-    // es un objeto aparte. CLLocationManager lo guarda con referencia debil, asi que este campo lo mantiene vivo.
+    // Kotlin/Native does not allow mixing an Objective-C supertype (NSObject) with a Kotlin interface: the delegate
+    // is a separate object. CLLocationManager keeps it with a weak reference, so this field keeps it alive.
     private val delegate = object : NSObject(), CLLocationManagerDelegateProtocol {
 
         override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
@@ -70,7 +70,7 @@ private class IosLocationService : LocationService {
             kCLAuthorizationStatusDenied,
             kCLAuthorizationStatusRestricted -> deliver(LocationResult.PermissionDenied)
             else -> {
-                // Respuesta inmediata con la ultima posicion si es reciente; luego llega la fresca.
+                // Immediate answer with the last position if recent; then the fresh one arrives.
                 manager.location?.takeIf { it.timestamp.timeIntervalSinceNow > -MAX_AGE_S }?.let { latest ->
                     latest.coordinate.useContents { callback?.invoke(LocationResult.Ok(latitude, longitude)) }
                 }

@@ -39,8 +39,8 @@ class ConsumptionAndBifuelTest {
         val items = listOf(
             r(1000, 30.0),
             r(1300, 10.0, full = false),
-            r(1500, 25.0), // 35 L en 500 km
-            r(1900, 30.0, c = FuelType.GASOLINE_95_E5) // otro combustible: no cuenta
+            r(1500, 25.0), // 35 L in 500 km
+            r(1900, 30.0, c = FuelType.GASOLINE_95_E5) // another fuel: does not count
         )
         val c = realConsumption(items, FuelType.LPG)!!
         assertEquals(7.0, c.l100, 1e-9)
@@ -56,7 +56,7 @@ class ConsumptionAndBifuelTest {
     @Test
     fun `given a list of refuels when computing cost per 100 km then the first one is ignored`() {
         val items = listOf(r(1000, 40.0, price = 1.0), r(1500, 35.0, price = 1.0), r(2000, 30.0, price = 1.5))
-        // (35 + 45) euros en 1000 km
+        // (35 + 45) euros in 1000 km
         assertEquals(8.0, costPer100Km(items)!!, 1e-9)
     }
 
@@ -109,28 +109,28 @@ class ConsumptionAndBifuelTest {
         val near = compareBifuel(1.5, 6.0, 0.0, 800.0, 0.9, 7.5, 0.0, 400.0, 100.0)
         val farAway = compareBifuel(1.5, 6.0, 0.0, 800.0, 0.9, 7.5, 40.0, 400.0, 100.0)
         assertTrue(farAway.lpgCost100 > near.lpgCost100)
-        // 80 km de ida y vuelta repartidos en 400 km: +20 %.
+        // 80 km round trip spread over 400 km: +20 %.
         assertEquals(near.lpgCost100 * 1.2, farAway.lpgCost100, 1e-9)
     }
 
     @Test
     fun `given diesel dual fuel when summing then diesel and LPG are added`() {
-        // Diesel a 1,45 gastando 6 L; en modo GLP: 4,5 L de gasoleo + 3 L de GLP a 0,90.
+        // Diesel at 1.45 burning 6 L; in LPG mode: 4.5 L of diesel + 3 L of LPG at 0.90.
         val c = compareBifuel(1.45, 6.0, 0.0, 900.0, 0.90, 3.0, 0.0, 1000.0, 100.0, primaryConsumptionInLpgMode = 4.5)
         assertEquals(8.70, c.primaryCost100, 1e-9)
         assertEquals(6.525 + 2.70, c.lpgCost100, 1e-9)
-        // 9,225 frente a 8,70: con estos precios el dual-fuel no compensa.
+        // 9.225 versus 8.70: with these prices the dual-fuel does not pay off.
         assertEquals(BifuelFuel.PRIMARY, c.worthIt)
-        // Ahorra 1,5 L de gasoleo (2,175 EUR) con 3 L de GLP: compensa por debajo de 0,725 EUR/L.
+        // Saves 1.5 L of diesel (2.175 EUR) with 3 L of LPG: it pays off below 0.725 EUR/L.
         assertEquals(0.725, c.lpgPriceLimit, 1e-9)
     }
 
     @Test
     fun `given dual fuel with energy substitution when comparing then it comes out cheaper`() {
-        // Caso real: diesel A a 1,792, GLP a 1,099, 6,5 L/100 km y el GLP sustituye un 30 %.
+        // Real case: diesel A at 1.792, LPG at 1.099, 6.5 L/100 km and LPG replaces 30 %.
         val v = Vehicle(consumptionL100 = 6.5, bifuelLpg = true, baseFuel = FuelType.DIESEL_A)
         assertEquals(4.55, v.baseInLpgModeL100, 1e-9)
-        assertEquals(2.73, v.lpgL100, 1e-9) // 1,95 L de gasoleo sustituidos x 1,4
+        assertEquals(2.73, v.lpgL100, 1e-9) // 1.95 L of diesel replaced x 1.4
         val c = compareBifuel(
             primaryPrice = 1.792, primaryConsumption = v.consumptionL100, primaryDistanceKm = 0.0,
             primaryRangeKm = 900.0, lpgPrice = 1.099, lpgConsumption = v.lpgL100, lpgDistanceKm = 0.0,
@@ -139,7 +139,7 @@ class ConsumptionAndBifuelTest {
         assertEquals(BifuelFuel.LPG, c.worthIt)
         assertEquals(11.648, c.primaryCost100, 1e-9)
         assertEquals(4.55 * 1.792 + 2.73 * 1.099, c.lpgCost100, 1e-9)
-        // Compensa mientras el GLP este por debajo de 1,792 / 1,4 = 1,28 EUR/L.
+        // It pays off while LPG is below 1.792 / 1.4 = 1.28 EUR/L.
         assertEquals(1.28, c.lpgPriceLimit, 1e-9)
     }
 

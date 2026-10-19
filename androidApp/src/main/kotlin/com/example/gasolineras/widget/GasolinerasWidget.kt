@@ -37,19 +37,19 @@ import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 
 /**
- * Widget "La mas barata cerca": muestra la gasolinera mas barata de la ultima lista que calculo la app
- * (mismo combustible, radio y filtros). No descarga nada ni pide ubicacion en segundo plano: se refresca
- * cada vez que la app recalcula resultados. Tocarlo abre la app.
+ * "Cheapest nearby" widget: shows the cheapest station of the last list the app computed (same fuel, radius and
+ * filters). It downloads nothing nor asks for location in the background: it refreshes every time the app recomputes
+ * results. Tapping it opens the app.
  */
 class GasolinerasWidget : GlanceAppWidget() {
 
-    // Estado propio de cada widget: se lee en cada pintado con currentState(). Antes los datos se leian
-    // una vez en provideGlance y una sesion ya abierta seguia mostrando los viejos al cambiar de combustible.
+    // Own state of each widget: read on each paint with currentState(). Before, the data was read once in
+    // provideGlance and an already open session kept showing the old ones when changing fuel.
     override val stateDefinition = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
-            // Un widget recien colocado aun no tiene estado: se arranca con la ultima instantanea global.
+            // A newly placed widget has no state yet: it starts with the last global snapshot.
             val data = WidgetData.from(currentState<Preferences>()) ?: WidgetData.read(context)
             GlanceTheme { Content(data) }
         }
@@ -63,7 +63,7 @@ class GasolinerasWidget : GlanceAppWidget() {
                 .fillMaxSize()
                 .background(colors.primaryContainer)
                 .cornerRadius(24.dp)
-                // Compacto: tiene que caber en una sola fila de iconos (3x1).
+                // Compact: it has to fit in a single row of icons (3x1).
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .clickable(actionStartActivity<MainActivity>())
                 .semantics { contentDescription = data?.description() ?: "Abrir Gasolineras" },
@@ -89,7 +89,7 @@ class GasolinerasWidget : GlanceAppWidget() {
     }
 
     companion object {
-        /** Guarda la mas barata de [state] y repinta los widgets colocados. */
+        /** Stores the cheapest of [state] and repaints the placed widgets. */
         suspend fun refresh(context: Context, state: ExploreUiState) {
             val cheapest = state.results.minByOrNull { it.price } ?: return
             WidgetData(
@@ -113,7 +113,7 @@ class GasolinerasWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = GasolinerasWidget()
 }
 
-/** Instantanea minima en SharedPreferences: lo unico que el widget necesita pintar. */
+/** Minimal snapshot in SharedPreferences: the only thing the widget needs to paint. */
 data class WidgetData(
     val fuel: String,
     val name: String,
@@ -131,7 +131,7 @@ data class WidgetData(
         prefs[K_DISTANCE] = distanceKm ?: -1.0
     }
 
-    /** Instantanea global (SharedPreferences) para widgets que se colocan despues. */
+    /** Global snapshot (SharedPreferences) for widgets placed later. */
     fun save(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
             .putString("combustible", fuel)
@@ -164,7 +164,7 @@ data class WidgetData(
             return WidgetData(
                 fuel = p.getString("combustible", "").orEmpty(),
                 name = name,
-                // Float basta para 3 decimales; se redondea al leer para no arrastrar 1.6539999.
+                // Float is enough for 3 decimals; it is rounded on reading so as not to drag along 1.6539999.
                 price = kotlin.math.round(p.getFloat("precio", 0f) * 1000.0) / 1000.0,
                 distanceKm = p.getFloat("distancia", -1f).takeIf { it >= 0f }?.toDouble()
             )

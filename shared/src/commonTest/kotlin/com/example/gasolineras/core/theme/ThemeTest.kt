@@ -51,7 +51,7 @@ class ThemeTest {
 
     @Test
     fun `given glass over the worst map background when checking then text stays legible`() {
-        // Peor caso de mapa: claro = negro y blanco; oscuro = #202020 y blanco.
+        // Worst map case: light = black and white; dark = #202020 and white.
         listOf(false, true).forEach { dark ->
             val glass = neutralSurfaces(SEED_HUE, dark).getValue("surfaceContainerLowest")
             val (onSurface, onSurfaceVariant) = textOnSurface(SEED_HUE, dark)

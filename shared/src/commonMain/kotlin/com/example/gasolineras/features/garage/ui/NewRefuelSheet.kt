@@ -105,7 +105,7 @@ fun NewRefuelSheet(
                 fontWeight = FontWeight.Bold
             )
 
-            // Selector de combustible
+            // Fuel selector
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "Combustible",
@@ -137,7 +137,7 @@ fun NewRefuelSheet(
                 }
             }
 
-            // Atajos de importe rápido
+            // Quick amount shortcuts
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(
                     text = "Importe pagado",
@@ -164,7 +164,7 @@ fun NewRefuelSheet(
                 }
             }
 
-            // Campo de Importe y Precio/L
+            // Amount and Price/L field
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
@@ -198,7 +198,7 @@ fun NewRefuelSheet(
                 )
             }
 
-            // Campo de Litros calculados / editables
+            // Computed / editable Liters field
             OutlinedTextField(
                 value = litersText,
                 onValueChange = {
@@ -214,7 +214,7 @@ fun NewRefuelSheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // Cuentakilómetros
+            // Odometer
             OutlinedTextField(
                 value = kmText,
                 onValueChange = { kmText = it.filter(Char::isDigit) },
@@ -227,7 +227,7 @@ fun NewRefuelSheet(
                 modifier = Modifier.fillMaxWidth()
             )
 
-            // Switch Depósito Lleno
+            // Full Tank switch
             Surface(
                 shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainer
@@ -250,7 +250,7 @@ fun NewRefuelSheet(
                 }
             }
 
-            // Botones de acción
+            // Action buttons
             Row(
                 modifier = Modifier
                     .fillMaxWidth()

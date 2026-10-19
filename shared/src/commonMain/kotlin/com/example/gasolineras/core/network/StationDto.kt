@@ -10,13 +10,13 @@ data class FuelPricesResponse(
     @SerialName("ResultadoConsulta") val result: String = ""
 )
 
-// Los nombres de campo del servicio llevan espacios, tildes y puntos: por eso los SerialName.
+// The service field names contain spaces, accents and dots: hence the SerialName.
 @Serializable
 data class StationDto(
     @SerialName("IDEESS") val id: String = "",
     @SerialName("IDProvincia") val provinceId: String = "",
     @SerialName("IDMunicipio") val municipalityId: String = "",
-    /** Lado de la carretera: D (derecho), I (izquierdo), N (no aplica). */
+    /** Side of the road: D (right), I (left), N (not applicable). */
     @SerialName("Margen") val margin: String = "",
     @SerialName("R\u00f3tulo") val brandLabel: String = "",
     @SerialName("Direcci\u00f3n") val address: String = "",
@@ -52,7 +52,7 @@ data class StationDto(
     @SerialName("Precio Adblue") val adblue: String = ""
 )
 
-/** EstacionesTerrestresHist/FiltroMunicipioProducto: solo el precio del producto pedido. */
+/** EstacionesTerrestresHist/FiltroMunicipioProducto: only the price of the requested product. */
 @Serializable
 data class HistoryResponse(
     @SerialName("Fecha") val date: String = "",

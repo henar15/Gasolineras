@@ -19,16 +19,16 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
-/** Que parte de Espana descargar. */
+/** Which part of Spain to download. */
 sealed interface LoadArea {
-    /** Todo el pais (~12 MB): sin ubicacion, radio "Todas" o busqueda por texto. */
+    /** The whole country (~12 MB): without location, "All" radius or text search. */
     data object All : LoadArea
 
-    /** Solo estas provincias (codigos INE), las que tocan el radio del usuario. */
+    /** Only these provinces (INE codes), the ones that touch the user's radius. */
     data class Provinces(val ids: Set<String>) : LoadArea
 }
 
-/** [siguePorRed] = despues de este resultado llegara otro descargado de la red. */
+/** [stillOnNetwork] = after this result another one downloaded from the network will arrive. */
 data class LoadEvent(val result: Result<StationListing>, val stillOnNetwork: Boolean)
 
 class StationRepository(
@@ -37,16 +37,16 @@ class StationRepository(
 ) {
 
     /**
-     * Ultima version de cada gasolinera que ha pasado por aqui, venga de la lista, de una ruta o de
-     * las favoritas: asi la ficha puede abrir cualquiera aunque no este en la lista actual.
+     * Latest version of every station that has gone through here, whether from the list, a route or the favorites: so
+     * the detail can open any of them even if it is not in the current list.
      */
     private val knownOnes = MutableStateFlow<Map<String, Station>>(emptyMap())
 
     fun knownStation(id: String): Station? = knownOnes.value[id]
 
     /**
-     * Para pantallas que solo necesitan el resultado final (ruta, calculadora, alertas): lo mas
-     * reciente que se consiga. Si la red falla pero hay cache, vale la cache.
+     * For screens that only need the final result (route, calculator, alerts): the most recent that can be obtained.
+     * If the network fails but there is cache, the cache is enough.
      */
     suspend fun load(loadArea: LoadArea, forceNetwork: Boolean = false): StationListing {
         var last: StationListing? = null
@@ -58,9 +58,9 @@ class StationRepository(
     }
 
     /**
-     * Stale-while-revalidate por trozos: cada provincia (o "todas") tiene su propia cache.
-     * Emite primero lo que haya en cache y, si falta algo o tiene mas de 30 min (o [forzarRed]),
-     * descarga solo esos trozos, en paralelo, y emite de nuevo el conjunto.
+     * Stale-while-revalidate by chunks: every province (or "todas") has its own cache. It emits first what is in the
+     * cache and, if something is missing or older than 30 min (or [forceNetwork]), downloads only those chunks, in
+     * parallel, and emits the set again.
      */
     fun stations(loadArea: LoadArea, forceNetwork: Boolean = false): Flow<LoadEvent> = flow {
         val chunks: List<Chunk> = when (loadArea) {
@@ -89,7 +89,7 @@ class StationRepository(
                 pendingItems.map { t ->
                     async {
                         val listing = parseValue(t.download())
-                        // Solo se guarda lo que ha parseado bien: una respuesta rota no pisa la cache.
+                        // Only what was parsed correctly is stored: a broken response does not overwrite the cache.
                         withContext(Dispatchers.Default) {
                             runCatching { cache.save(t.key, listing.toCacheBytes()) }
                         }
@@ -113,7 +113,7 @@ class StationRepository(
             listings.single()
         } else {
             StationListing(
-                // Todas las provincias salen del mismo volcado del Ministerio: misma fecha.
+                // All provinces come from the same Ministry dump: same date.
                 date = listings.first().date,
                 stations = listings.flatMap { it.stations }.distinctBy { it.id }
             )
@@ -125,7 +125,7 @@ class StationRepository(
             date = response.date,
             stations = response.items
                 .map { it.toDomain() }
-                .distinctBy { it.id } // garantiza claves unicas en la lista
+                .distinctBy { it.id } // guarantees unique keys in the list
         )
     }
 
@@ -181,7 +181,7 @@ private fun StationDto.prices(): Map<FuelType, Double> = buildMap {
     add(FuelType.ADBLUE, adblue)
 }
 
-/** El servicio usa coma decimal ("1,659") y cadena vacia cuando no hay precio. */
+/** The service uses a decimal comma ("1,659") and an empty string when there is no price. */
 private fun String.asDouble(): Double? = trim().replace(',', '.').toDoubleOrNull()
 
 private fun String.toPrice(): Double? = asDouble()?.takeIf { it > 0.0 }
