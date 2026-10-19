@@ -36,7 +36,7 @@ class GarageViewModelTest {
     )
 
     private fun refuel(id: Long) = Refuel(
-        id = id, dateMs = id, fuel = FuelType.DIESEL_A, liters = 30.0, pricePerLiter = 1.5, odometerKm = null, full = true
+        id = id.toString(), dateMs = id, fuel = FuelType.DIESEL_A, liters = 30.0, pricePerLiter = 1.5, odometerKm = null, full = true
     )
 
     private val profiles = FakeProfilesRepository(Profiles(listOf(profile("a"), profile("b")), activeId = "a"))

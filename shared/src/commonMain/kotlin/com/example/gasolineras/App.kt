@@ -81,6 +81,7 @@ import com.example.gasolineras.features.garage.ui.GarageScreen
 import com.example.gasolineras.features.garage.ui.GarageViewModel
 import com.example.gasolineras.features.garage.ui.ProfileEditorScreen
 import com.example.gasolineras.features.garage.ui.RefuelsScreen
+import com.example.gasolineras.features.garage.ui.RefuelsViewModel
 import com.example.gasolineras.features.lpg.ui.LpgScreen
 import com.example.gasolineras.features.lpg.ui.LpgViewModel
 import com.example.gasolineras.features.route.ui.RouteScreen
@@ -345,7 +346,7 @@ private fun AppNavigation(
                     }
                 }
                 composable(ROUTE_REFUELS) {
-                    RefuelsScreen(repository = deps.refuels, vehicle = activeProfile.vehicle, onBack = goBack)
+                    RefuelsScreen(viewModel = koinViewModel<RefuelsViewModel>(), onBack = goBack)
                 }
                 composable(NavTarget.FAVORITES.route) {
                     val favoritesViewModel = koinViewModel<FavoritesViewModel>()

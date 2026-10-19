@@ -22,7 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.theme.components.rememberHaptics
-import com.example.gasolineras.core.theme.components.toDecimalText
+import com.example.gasolineras.core.utils.toDecimalText
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.features.favorites.domain.Favorite

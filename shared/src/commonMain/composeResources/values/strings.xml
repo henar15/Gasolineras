@@ -72,4 +72,35 @@
         <item>noviembre</item>
         <item>diciembre</item>
     </string-array>
+    <string name="refuels_title">Mis repostajes</string>
+    <string name="refuels_add">Añadir</string>
+    <string name="refuels_empty">Apunta cada repostaje con los km del cuentakilómetros y la app calculará tu consumo real (entre dos llenados completos) y lo que gastas al mes. En un bifuel, la comparativa con GLP usará esos consumos.</string>
+    <string name="refuels_delete_description">Borrar repostaje</string>
+    <string name="refuels_value_none">—</string>
+    <string name="refuels_consumption_title">Consumo %1$s</string>
+    <string name="refuels_cost_title">Coste</string>
+    <string name="refuels_cost_value">%1$s €/100</string>
+    <string name="refuels_cost_detail">todo lo repostado</string>
+    <string name="refuels_spend_title">Gasto en %1$s</string>
+    <string name="refuels_spend_liters">%1$s L</string>
+    <string name="refuels_by_month">Por meses</string>
+    <string name="refuels_month_year">%1$s %2$d</string>
+    <string name="refuels_row_title">%1$s € · %2$s L de %3$s</string>
+    <string name="refuels_row_date">%1$d/%2$d/%3$d</string>
+    <string name="refuels_row_price">%1$s €/L</string>
+    <string name="refuels_row_km">%1$d km</string>
+    <string name="refuels_row_full">lleno</string>
+    <string name="refuels_row_partial">parcial</string>
+    <string name="refuels_new_title">Nuevo repostaje</string>
+    <string name="refuels_fuel_label">Combustible</string>
+    <string name="refuels_amount_label">Importe pagado</string>
+    <string name="refuels_quick_amount">%1$d €</string>
+    <string name="refuels_total_field">Total (€)</string>
+    <string name="refuels_price_field">Precio (€/L)</string>
+    <string name="refuels_liters_field">Litros (L)</string>
+    <string name="refuels_liters_hint">Calculado automáticamente; puedes corregirlo con el ticket</string>
+    <string name="refuels_odometer_field">Cuentakilómetros (km)</string>
+    <string name="refuels_odometer_last">Último registrado: %1$d km</string>
+    <string name="refuels_full_title">Depósito lleno</string>
+    <string name="refuels_full_note">Necesario para calcular consumo real exacto</string>
 </resources>

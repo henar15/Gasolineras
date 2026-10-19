@@ -10,5 +10,5 @@ class RefuelsRepositoryImpl(directoryPath: String) :
 
     override fun add(refuel: Refuel) = change { (it + refuel).sortedByDescending { r -> r.dateMs } }
 
-    override fun delete(id: Long) = change { items -> items.filterNot { it.id == id } }
+    override fun delete(id: String) = change { items -> items.filterNot { it.id == id } }
 }

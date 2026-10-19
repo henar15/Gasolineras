@@ -18,7 +18,7 @@ class GarageSummaryTest {
     )
 
     private fun refuel(id: Long, day: Int, fuel: FuelType, liters: Double, price: Double, km: Int?) = Refuel(
-        id = id, dateMs = 1_700_000_000_000L + day * 86_400_000L, fuel = fuel, liters = liters,
+        id = id.toString(), dateMs = 1_700_000_000_000L + day * 86_400_000L, fuel = fuel, liters = liters,
         pricePerLiter = price, odometerKm = km, full = true
     )
 

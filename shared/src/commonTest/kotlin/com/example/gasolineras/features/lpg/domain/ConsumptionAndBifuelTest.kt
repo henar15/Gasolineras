@@ -22,7 +22,7 @@ import kotlin.test.assertTrue
 class ConsumptionAndBifuelTest {
 
     private fun r(km: Int?, liters: Double, full: Boolean = true, c: FuelType = FuelType.LPG, price: Double = 1.0) =
-        Refuel(id = km?.toLong() ?: 0, dateMs = 0, fuel = c, liters = liters, pricePerLiter = price,
+        Refuel(id = km?.toString() ?: "0", dateMs = 0, fuel = c, liters = liters, pricePerLiter = price,
             odometerKm = km, full = full)
     @Test
     fun `given tank and consumption when estimating range then it computes the theoretical km`() {
@@ -64,7 +64,7 @@ class ConsumptionAndBifuelTest {
     fun `given refuels in several months when grouping then spend is grouped and sorted by month`() {
         val area = TimeZone.UTC
         fun position(date: LocalDate, amount: Double) =
-            Refuel(0, date.atStartOfDayIn(area).toEpochMilliseconds(), FuelType.LPG, amount, 1.0)
+            Refuel("0", date.atStartOfDayIn(area).toEpochMilliseconds(), FuelType.LPG, amount, 1.0)
         val months = spendByMonth(
             listOf(position(LocalDate(2026, 9, 3), 20.0), position(LocalDate(2026, 10, 1), 30.0), position(LocalDate(2026, 9, 20), 25.0)),
             area

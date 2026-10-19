@@ -41,6 +41,3 @@ fun ToolScreen(
         content = content
     )
 }
-
-/** Accepts "1,459" and "1.459". */
-fun String.toDecimalText(): Double? = trim().replace(',', '.').toDoubleOrNull()

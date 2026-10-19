@@ -7,7 +7,9 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RealCostTest {
-    private fun rep(liters: Double) = Refuel(id = liters.toLong(), dateMs = 0, fuel = FuelType.GASOLINE_95_E5, liters = liters, pricePerLiter = 1.7)
+    private fun rep(liters: Double) = Refuel(
+        id = liters.toString(), dateMs = 0, fuel = FuelType.GASOLINE_95_E5, liters = liters, pricePerLiter = 1.7
+    )
 
     @Test
     fun `given too few refuels when computing typical liters then it uses seventy percent of the tank`() {

@@ -7,5 +7,5 @@ import com.example.gasolineras.core.domain.ReloadableList
 interface RefuelsRepository : ReloadableList<Refuel> {
     fun add(refuel: Refuel)
 
-    fun delete(id: Long)
+    fun delete(id: String)
 }

@@ -82,7 +82,7 @@ class FakeRefuelsRepository(initial: List<Refuel> = emptyList()) : RefuelsReposi
 
     override fun add(refuel: Refuel) = state.update { (it + refuel).sortedByDescending { r -> r.dateMs } }
 
-    override fun delete(id: Long) = state.update { list -> list.filterNot { it.id == id } }
+    override fun delete(id: String) = state.update { list -> list.filterNot { it.id == id } }
 }
 
 /** In-memory [ProfilesRepository] that follows the real one's rules (last profile cannot be deleted). */

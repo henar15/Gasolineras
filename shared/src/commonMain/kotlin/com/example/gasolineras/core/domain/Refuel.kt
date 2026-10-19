@@ -4,7 +4,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable
 data class Refuel(
-    val id: Long,
+    val id: String,
     val dateMs: Long,
     val fuel: FuelType,
     val liters: Double,

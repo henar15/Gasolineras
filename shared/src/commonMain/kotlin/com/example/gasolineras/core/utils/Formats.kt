@@ -30,6 +30,9 @@ fun formatDifference(difference: Double): String {
 fun formatDistance(km: Double): String =
     if (km < 1.0) "${(km * 1000).roundToInt()} m" else formatDecimal(km, 1) + " km"
 
+/** Accepts "1,459" and "1.459". */
+fun String.toDecimalText(): Double? = trim().replace(',', '.').toDoubleOrNull()
+
 /** Computes the volume in liters from the total amount paid and the price per liter. */
 fun deduceLiters(amount: Double, pricePerLiter: Double): Double {
     if (pricePerLiter <= 0.0 || amount <= 0.0) return 0.0
