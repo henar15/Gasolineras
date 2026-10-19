@@ -138,3 +138,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, fuente: docs de Koin (compiler-plugin). Koin 4.2.2 + Koin Compiler Plugin 1.2.1: compileSafety por defecto valida el grafo en build (error KOIN-D001), tambien para el DSL clasico (singleOf/get) una vez aplicado. Kotlin 2.4.20 exige plugin >= 1.2.1 (1.2.0 falla con NoSuchMethodError). El repo usa Kotlin 2.4.21: no esta en la lista verificada, el plugin avisa y sigue; comprobar en la fase de DI. El procesador KSP de Koin Annotations esta deprecado: no usarlo. Un binding registrado desde Swift (Koin.declare) si falla en ejecucion. Se aplica el plugin una vez en el modulo compartido.
+
+## D4: Navigation 3 (JetBrains navigation3-ui 1.1.x) con rutas @Serializable NavKey
+
+- id: d4-navigation-3-jetbrains-navigation3-ui-1-1-x-con-rutas-ser-20261019-104123
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: navigation
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion B del grill-me). Sustituye a Navigation Compose 2.9.2 con rutas string, que ademas rompe iOS (SavedState.getString/getBoolean). Back stack propio, rutas @Serializable : NavKey registradas con SavedStateConfiguration/SerializersModule (obligatorio en iOS), escenas adaptativas en lugar de DosPaneles a mano. Descartados: Nav2 con rutas tipadas (A, parche que se rehace) y navegacion propia (C). Riesgos a verificar antes de planificar: shared element transitions del detalle y gesto de atras en iOS; adaptive-navigation3 esta en beta.
