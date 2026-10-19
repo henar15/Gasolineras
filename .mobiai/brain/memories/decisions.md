@@ -480,3 +480,28 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion B): los textos visibles se pasan a Compose resources (composeResources/values/strings.xml, espanol por defecto) funcionalidad a funcionalidad, a medida que se tocan al componentizar; los mensajes de AppError van primero; al final se hace un repaso para cazar los que queden. Un test impide literales nuevos en los paquetes de interfaz. Medido: ~93 Text("...") y ~51 literales en etiquetas/titulos en 18 ficheros, sin contar plantillas ni ViewModels. El ingles (values-en) se decide aparte mas adelante. Hoy solo existe un strings.xml de Android con textos de la propia app.
+
+## Codificacion: UTF-8 con caracteres reales; deroga la regla de ASCII del README
+
+- id: codificacion-utf-8-con-caracteres-reales-deroga-la-regla-de-20261019-132044
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: conventions
+- date: 2026-10-19
+
+2026-10-19, el usuario pidio usar la convencion mas usada y actual. Fuente: guia de estilo de Android para Kotlin: todos los ficheros en UTF-8; se puede usar el caracter real o el escape, pero los escapes se desaconsejan para caracteres imprimibles y se reservan para no imprimibles (con comentario si hace falta); la guia de convenciones de Kotlin no regula la codificacion. Estado del repo: gradle.properties ya fuerza file.encoding=UTF-8; 49 ficheros usan caracteres no ASCII reales y 22 escapes u+XXXX, asi que la regla del README ya no se cumple. Se sustituyen los escapes de caracteres imprimibles al tocar cada fichero. AGENTS.md actualizado.
+
+## Plan maestro del refactor: 10 fases y puertas de verificacion
+
+- id: plan-maestro-del-refactor-10-fases-y-puertas-de-verificacion-20261019-132044
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: planning
+- date: 2026-10-19
+
+2026-10-19. Fases: 1 separar modulos AGP 9 (:androidApp + :shared, romper acoplamientos de Alertas/Anuncios/widget con MainActivity, R y BuildConfig mediante NotificationConfig y AdsConfig); 2 iOS en verde + xcodeproj adaptado de IoT + workflows ci.yml e ios.yml manual; 3 spikes (KSP+Room 3, Nav3 iOS con cascada de atras, detekt+compose-rules, Koin verify); 4 red de seguridad (utilidades de test, caracterizacion de GasolinerasViewModel, ArchitectureTest inicial); 5 renombrado a ingles y estructura core/features sin compatibilidad de datos; 6 cimientos (AppError, Koin, interfaces de repositorio, DataStore, Clock); 7 funcionalidades una a una (settings, favorites, garage, lpg, route); 8 Explorar + ficha + Navigation 3 + contrato StationMap; 9 Room 3; 10 cierre. Pendiente de aprobacion del usuario: versiones (plantilla como minimo conservando parches nuevos), lista unica de dependencias, xcodeproj adaptado de IoT y orden de fases. Cada fase tendra su plan detallado antes de ejecutarse.
+
+### Files
+- docs/plans/2026-10-19-refactor-arquitectura.md

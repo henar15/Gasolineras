@@ -133,7 +133,7 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 
 - **Inglés** en identificadores, ficheros, paquetes, comentarios/KDoc y nombres de tests. **Español** en textos de usuario (recursos), mensajes de commit, este fichero y `docs/`.
 - Mensajes de commit con prefijo de tipo (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`) y la línea `Co-Authored-By` del agente.
-- Código nuevo en UTF-8 normal; la regla antigua de ASCII con escapes `\uXXXX` deja de aplicarse en cuanto los textos pasan a recursos.
+- **Codificación**: todo en UTF-8 y con el carácter real (`á`, `ñ`, `€`, `·`), según la [guía de estilo de Android para Kotlin](https://developer.android.com/kotlin/style-guide). Los escapes `\uXXXX` se reservan para caracteres no imprimibles, con un comentario si hace falta; no se escapan caracteres imprimibles. La regla antigua del README (ASCII puro con escapes) queda derogada; los escapes que aún existen en caracteres imprimibles se sustituyen al tocar cada fichero.
 
 ---
 
