@@ -392,3 +392,18 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/04-investigacion-eventos-viewmodel.md
+
+## D16 investigacion: excepciones tipadas son el defecto oficial y lo mas usado; errores como valores es la direccion del lenguaje
+
+- id: d16-investigacion-excepciones-tipadas-son-el-defecto-oficial-20261019-120353
+- type: architecture_decision
+- status: temporary
+- platform: shared
+- area: error_handling
+- date: 2026-10-19
+- review_after: 2026-12-31
+
+2026-10-19, detalle en docs/refactor/05-investigacion-errores.md. La guia de la capa de datos de Android indica excepciones por defecto (con excepciones personalizadas para errores conocidos) y Result<T> como alternativa sin preferencia. KEEP-0441 (Rich Errors) sigue en diseno y no esta en Kotlin 2.4; reconoce que las excepciones valen para precondiciones y gestion no local, y que los errores como valores dan composicion y when exhaustivo. Adopcion: kotlin-result 229 ficheros, Arrow 824, frente a Koin 10688, Ktor 13760, Turbine 6424; muestras oficiales usan try/catch; nadie usa Either. Riesgo: runCatching sobre suspend traga la cancelacion (mitigacion: runSuspendCatching + ArchitectureTest). Decision D16 pendiente de confirmar.
+
+### Files
+- docs/refactor/05-investigacion-errores.md
