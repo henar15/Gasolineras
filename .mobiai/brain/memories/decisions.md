@@ -127,3 +127,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion B del grill-me; primero marco A y luego aclaro que queria Koin). Koin en commonMain, un modulo Koin por vertical slice, y un test que verifica el grafo (cubre lo que no se puede ejecutar en iOS desde Windows). Motivo del riesgo: Koin resuelve en tiempo de ejecucion, una dependencia que falte rompe el arranque. Descartados: DI manual (A) y Metro (C, plugin de compilador sin verificar con Kotlin 2.4.21). Pendiente: comprobar si el plugin de compilador de Koin valida el grafo al compilar y como se integra con CMP/ViewModel.
+
+## D3 detalle: Koin Compiler Plugin >= 1.2.1 valida el grafo al compilar
+
+- id: d3-detalle-koin-compiler-plugin-1-2-1-valida-el-grafo-al-com-20261019-104024
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: dependency_injection
+- date: 2026-10-19
+
+2026-10-19, fuente: docs de Koin (compiler-plugin). Koin 4.2.2 + Koin Compiler Plugin 1.2.1: compileSafety por defecto valida el grafo en build (error KOIN-D001), tambien para el DSL clasico (singleOf/get) una vez aplicado. Kotlin 2.4.20 exige plugin >= 1.2.1 (1.2.0 falla con NoSuchMethodError). El repo usa Kotlin 2.4.21: no esta en la lista verificada, el plugin avisa y sigue; comprobar en la fase de DI. El procesador KSP de Koin Annotations esta deprecado: no usarlo. Un binding registrado desde Swift (Koin.declare) si falla en ejecucion. Se aplica el plugin una vez en el modulo compartido.
