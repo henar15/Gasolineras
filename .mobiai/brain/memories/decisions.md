@@ -303,3 +303,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion A). Ingles: identificadores, ficheros, paquetes, comentarios/KDoc y nombres de tests. Espanol: mensajes de commit (con prefijo conventional commits feat/fix/docs/refactor), AGENTS.md, README, docs/ (designs, plans, refactor), conversacion y textos de usuario (recursos). Descartados: commits y docs tecnicas en ingles (B) y todo en ingles (C).
+
+## D11: tests unitarios y de ViewModel en commonTest con Turbine y fakes a mano; tests de UI despues
+
+- id: d11-tests-unitarios-y-de-viewmodel-en-commontest-con-turbine-20261019-113516
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: testing
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion A). commonTest con kotlin-test, kotlinx-coroutines-test, Turbine (maduro, KMP) y fakes escritos a mano (las interfaces de repositorio de D7 los facilitan); sin mocks ni plugins de compilador salvo que los fakes no basten (Mokkery 3.5.1 seria la opcion). TDD obligatorio y tests de caracterizacion de Explorar antes de dividir GasolinerasViewModel. Tests de UI (runComposeUiTest, experimental, emulador en Android) y capturas (Roborazzi 1.76.0, a verificar en KMP; Compose Preview Screenshot Testing es alpha, no soporta targets no Android y su plugin se declara obsoleto desde AGP 9.5.0-alpha03) se plantean cuando la refactorizacion este estable, por indicacion del usuario.
