@@ -18,7 +18,7 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun SwitchRow(
     title: String,
-    description: String,
+    description: String?,
     active: Boolean,
     onChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier
@@ -32,11 +32,13 @@ fun SwitchRow(
     ) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
-                description,
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+            if (description != null) {
+                Text(
+                    description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
         }
         Switch(checked = active, onCheckedChange = null)
     }

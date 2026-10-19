@@ -2,7 +2,7 @@ package com.example.gasolineras.features.garage.data
 
 import com.example.gasolineras.core.data.PersistentList
 import com.example.gasolineras.core.domain.Refuel
-import com.example.gasolineras.features.garage.domain.RefuelsRepository
+import com.example.gasolineras.core.domain.RefuelsRepository
 
 class RefuelsRepositoryImpl(directoryPath: String) :
     PersistentList<Refuel>(directoryPath, "refuels.json", Refuel.serializer()),

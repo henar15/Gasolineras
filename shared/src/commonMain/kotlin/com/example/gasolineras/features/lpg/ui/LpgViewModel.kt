@@ -2,99 +2,171 @@ package com.example.gasolineras.features.lpg.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.gasolineras.core.domain.LoadArea
-import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.core.domain.Station
+import com.example.gasolineras.core.domain.StationRepository
+import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.provincesInRadius
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.utils.GeoCoordinate
-import com.example.gasolineras.core.utils.distanceKm
 import com.example.gasolineras.core.utils.runSuspendCatching
-import com.example.gasolineras.features.lpg.domain.RefuelOption
-import kotlinx.coroutines.Dispatchers
+import com.example.gasolineras.core.domain.ProfilesRepository
+import com.example.gasolineras.core.domain.RefuelsRepository
+import com.example.gasolineras.features.lpg.domain.LpgAnalysis
+import com.example.gasolineras.features.lpg.domain.LpgOptions
+import com.example.gasolineras.features.lpg.domain.lpgAnalysis
+import com.example.gasolineras.features.lpg.domain.lpgConsumptions
+import com.example.gasolineras.features.lpg.domain.lpgOptions
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** Search radii offered: LPG is scarce, sometimes you have to look farther. */
 val LPG_RADII_KM = listOf(10, 25, 50)
 
+private const val DEFAULT_RADIUS_KM = 25
+private const val DEFAULT_TRIP_KM = 100
+
+/** What happens on the LPG comparison screen. */
+sealed interface LpgEvent {
+    /** Where the user is now; null while it is unknown. */
+    data class PositionChanged(val position: GeoCoordinate?) : LpgEvent
+
+    data class RadiusSelected(val km: Int) : LpgEvent
+
+    data object RetryClicked : LpgEvent
+
+    data class TripKmChanged(val km: Int) : LpgEvent
+
+    data class UseRealConsumptionChanged(val enabled: Boolean) : LpgEvent
+}
+
 data class LpgUiState(
+    /** The active car. */
+    val vehicle: Vehicle,
+    val hasPosition: Boolean = false,
     val loading: Boolean = false,
     val error: AppError? = null,
-    val radiusKm: Int = 25,
-    /** Stations with the car's primary fuel within the radius, from the nearest to the farthest. */
-    val primary: List<RefuelOption> = emptyList(),
-    val lpg: List<RefuelOption> = emptyList()
+    val radiusKm: Int = DEFAULT_RADIUS_KM,
+    val tripKm: Int = DEFAULT_TRIP_KM,
+    val useRealConsumption: Boolean = true,
+    val options: LpgOptions = LpgOptions.EMPTY,
+    /** null while there is nothing to compare: the car has no LPG or the position is unknown. */
+    val analysis: LpgAnalysis? = null
 )
 
 /**
  * Downloads only the provinces of the radius (independent of the list filters: even if the list is on another fuel or
- * at 5 km, here the primary fuel and LPG around must be seen).
+ * at 5 km, here the base fuel and LPG around must be seen).
  */
-class LpgViewModel(private val repository: StationRepository) : ViewModel() {
+class LpgViewModel(
+    private val repository: StationRepository,
+    profiles: ProfilesRepository,
+    refuels: RefuelsRepository
+) : ViewModel() {
 
-    private val _state = MutableStateFlow(LpgUiState())
-    val state: StateFlow<LpgUiState> = _state.asStateFlow()
+    private data class Local(
+        val position: GeoCoordinate? = null,
+        val radiusKm: Int = DEFAULT_RADIUS_KM,
+        val tripKm: Int = DEFAULT_TRIP_KM,
+        val useReal: Boolean = true,
+        val loading: Boolean = false,
+        val error: AppError? = null,
+        val stations: List<Station> = emptyList(),
+        /** Changes with every download, so the options are only recomputed when their inputs change. */
+        val stationsVersion: Int = 0
+    )
 
-    private var position: GeoCoordinate? = null
-    private var primaryCar: FuelType = FuelType.GASOLINE_95_E5
-    private var stations: List<Station> = emptyList()
+    private data class OptionsKey(val version: Int, val position: GeoCoordinate?, val radiusKm: Int, val fuel: FuelType)
+
+    private val local = MutableStateFlow(Local())
     private var loadJob: Job? = null
+    private var cachedKey: OptionsKey? = null
+    private var cachedOptions = LpgOptions.EMPTY
 
-    fun configure(position: GeoCoordinate?, primaryCar: FuelType) {
-        val positionChanged = position != this.position
-        this.position = position
-        this.primaryCar = primaryCar
-        if (positionChanged) load() else recompute()
+    val uiState: StateFlow<LpgUiState> = combine(local, profiles.profiles, refuels.items) { edited, current, recorded ->
+        state(edited, current.active.vehicle, recorded)
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        state(local.value, profiles.profiles.value.active.vehicle, refuels.items.value)
+    )
+
+    fun onEvent(event: LpgEvent) {
+        when (event) {
+            is LpgEvent.PositionChanged -> changePosition(event.position)
+            is LpgEvent.RadiusSelected -> {
+                local.update { it.copy(radiusKm = event.km) }
+                load()
+            }
+            LpgEvent.RetryClicked -> load()
+            is LpgEvent.TripKmChanged -> local.update { it.copy(tripKm = event.km) }
+            is LpgEvent.UseRealConsumptionChanged -> local.update { it.copy(useReal = event.enabled) }
+        }
     }
 
-    fun onRadius(km: Int) {
-        _state.update { it.copy(radiusKm = km) }
+    private fun changePosition(position: GeoCoordinate?) {
+        if (position == local.value.position) return
+        local.update { it.copy(position = position) }
         load()
     }
 
-    fun load() {
-        val p = position ?: return
+    private fun load() {
+        val edited = local.value
+        val position = edited.position ?: return
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
-            _state.update { it.copy(loading = true, error = null) }
-            runSuspendCatching {
-                repository.load(LoadArea.Provinces(provincesInRadius(p.lat, p.lon, _state.value.radiusKm.toDouble())))
-            }.onSuccess {
-                stations = it.stations
-                recompute()
-                _state.update { s -> s.copy(loading = false) }
-            }.onFailure { e ->
-                _state.update { it.copy(loading = false, error = e.toAppError()) }
-            }
+            local.update { it.copy(loading = true, error = null) }
+            val area = LoadArea.Provinces(provincesInRadius(position.lat, position.lon, edited.radiusKm.toDouble()))
+            runSuspendCatching { repository.load(area) }
+                .onSuccess { listing ->
+                    local.update {
+                        it.copy(loading = false, stations = listing.stations, stationsVersion = it.stationsVersion + 1)
+                    }
+                }
+                .onFailure { e -> local.update { it.copy(loading = false, error = e.toAppError()) } }
         }
     }
 
-    private fun recompute() {
-        val p = position ?: return
-        val radius = _state.value.radiusKm.toDouble()
-        val primaryCar = primaryCar
-        viewModelScope.launch {
-            val (gas, lpg) = withContext(Dispatchers.Default) {
-                options(p, radius, primaryCar) to options(p, radius, FuelType.LPG)
-            }
-            _state.update { it.copy(primary = gas, lpg = lpg) }
+    private fun state(edited: Local, vehicle: Vehicle, recorded: List<Refuel>): LpgUiState {
+        val position = edited.position
+        val options = if (position == null) LpgOptions.EMPTY else optionsFor(edited, position, vehicle.baseFuel)
+        val analysis = if (vehicle.bifuelLpg && position != null) {
+            lpgAnalysis(vehicle, lpgConsumptions(vehicle, recorded, edited.useReal), options, edited.tripKm)
+        } else {
+            null
         }
+        return LpgUiState(
+            vehicle = vehicle,
+            hasPosition = position != null,
+            loading = edited.loading,
+            error = edited.error,
+            radiusKm = edited.radiusKm,
+            tripKm = edited.tripKm,
+            useRealConsumption = edited.useReal,
+            options = options,
+            analysis = analysis
+        )
     }
 
-    private fun options(p: GeoCoordinate, radius: Double, fuel: FuelType): List<RefuelOption> =
-        stations.mapNotNull { g ->
-            val price = g.prices[fuel] ?: return@mapNotNull null
-            val lat = g.latitude ?: return@mapNotNull null
-            val lon = g.longitude ?: return@mapNotNull null
-            val km = distanceKm(p.lat, p.lon, lat, lon)
-            if (km > radius) null else RefuelOption(g, price, km)
-        }.sortedBy { it.distanceKm }
+    private fun optionsFor(edited: Local, position: GeoCoordinate, fuel: FuelType): LpgOptions {
+        val key = OptionsKey(edited.stationsVersion, position, edited.radiusKm, fuel)
+        if (key != cachedKey) {
+            cachedOptions = lpgOptions(edited.stations, position, edited.radiusKm.toDouble(), fuel)
+            cachedKey = key
+        }
+        return cachedOptions
+    }
+
+    private companion object {
+        const val STOP_TIMEOUT_MS = 5_000L
+    }
 }

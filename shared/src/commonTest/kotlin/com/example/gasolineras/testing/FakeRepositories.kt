@@ -15,8 +15,8 @@ import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.features.favorites.domain.Favorite
 import com.example.gasolineras.features.favorites.domain.FavoritesRepository
-import com.example.gasolineras.features.garage.domain.ProfilesRepository
-import com.example.gasolineras.features.garage.domain.RefuelsRepository
+import com.example.gasolineras.core.domain.ProfilesRepository
+import com.example.gasolineras.core.domain.RefuelsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

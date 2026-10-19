@@ -68,15 +68,17 @@ import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.core.theme.LocalSharedTransitionScope
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.rememberCurrentMinute
+import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.features.explore.ui.ExploreScreen
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
+import com.example.gasolineras.features.explore.ui.LocationState
 import com.example.gasolineras.features.explore.ui.Tool
 import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import com.example.gasolineras.features.favorites.ui.FavoritesScreen
 import com.example.gasolineras.features.favorites.ui.FavoritesViewModel
-import com.example.gasolineras.features.garage.domain.ProfilesRepository
-import com.example.gasolineras.features.garage.domain.RefuelsRepository
+import com.example.gasolineras.core.domain.ProfilesRepository
+import com.example.gasolineras.core.domain.RefuelsRepository
 import com.example.gasolineras.features.garage.ui.GarageScreen
 import com.example.gasolineras.features.garage.ui.GarageViewModel
 import com.example.gasolineras.features.garage.ui.ProfileEditorScreen
@@ -338,14 +340,12 @@ private fun AppNavigation(
                     )
                 }
                 composable(ROUTE_LPG) {
-                    val lpgViewModel = koinViewModel<LpgViewModel>()
-                    val refuels by deps.refuels.items.collectAsStateWithLifecycle()
                     val locationService = rememberLocationService()
+                    val position = (state.location as? LocationState.Available)
+                        ?.let { GeoCoordinate(it.latitude, it.longitude) }
                     LpgScreen(
-                        viewModel = lpgViewModel,
-                        location = state.location,
-                        vehicle = activeProfile.vehicle,
-                        refuels = refuels,
+                        viewModel = koinViewModel<LpgViewModel>(),
+                        position = position,
                         onRequestLocation = {
                             viewModel.onLocationRequested()
                             locationService.request(viewModel::onLocationResult)

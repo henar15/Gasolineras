@@ -8,7 +8,7 @@ import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.VehicleType
-import com.example.gasolineras.features.garage.domain.ProfilesRepository
+import com.example.gasolineras.core.domain.ProfilesRepository
 import com.example.gasolineras.testing.FakeProfilesRepository
 import com.example.gasolineras.testing.MainDispatcherHelper
 import kotlinx.coroutines.flow.first

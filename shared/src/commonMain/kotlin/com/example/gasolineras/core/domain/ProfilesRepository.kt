@@ -1,10 +1,5 @@
-package com.example.gasolineras.features.garage.domain
+package com.example.gasolineras.core.domain
 
-import com.example.gasolineras.core.domain.SearchPreferences
-import com.example.gasolineras.core.domain.Profiles
-import com.example.gasolineras.core.domain.Vehicle
-import com.example.gasolineras.core.domain.VehicleProfile
-import com.example.gasolineras.core.domain.VehicleType
 import kotlinx.coroutines.flow.StateFlow
 
 /** The user's car profiles. There is always at least one and the active one exists in the list. */

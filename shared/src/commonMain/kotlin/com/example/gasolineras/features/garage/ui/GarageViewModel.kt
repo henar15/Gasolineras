@@ -5,8 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.gasolineras.core.domain.Profiles
 import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.features.garage.domain.GarageSummary
-import com.example.gasolineras.features.garage.domain.ProfilesRepository
-import com.example.gasolineras.features.garage.domain.RefuelsRepository
+import com.example.gasolineras.core.domain.ProfilesRepository
+import com.example.gasolineras.core.domain.RefuelsRepository
 import com.example.gasolineras.features.garage.domain.garageSummary
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

@@ -3,8 +3,8 @@ package com.example.gasolineras.core.di
 import com.example.gasolineras.core.domain.RoutePlanner
 import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.features.favorites.domain.FavoritesRepository
-import com.example.gasolineras.features.garage.domain.ProfilesRepository
-import com.example.gasolineras.features.garage.domain.RefuelsRepository
+import com.example.gasolineras.core.domain.ProfilesRepository
+import com.example.gasolineras.core.domain.RefuelsRepository
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 
 /**

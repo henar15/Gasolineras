@@ -3,8 +3,8 @@ package com.example.gasolineras.core.di.modules
 import com.example.gasolineras.core.platform.AppDirectories
 import com.example.gasolineras.features.garage.data.ProfilesRepositoryImpl
 import com.example.gasolineras.features.garage.data.RefuelsRepositoryImpl
-import com.example.gasolineras.features.garage.domain.ProfilesRepository
-import com.example.gasolineras.features.garage.domain.RefuelsRepository
+import com.example.gasolineras.core.domain.ProfilesRepository
+import com.example.gasolineras.core.domain.RefuelsRepository
 import com.example.gasolineras.features.garage.ui.GarageViewModel
 import com.example.gasolineras.features.garage.ui.ProfileEditorViewModel
 import com.example.gasolineras.features.garage.ui.RefuelsViewModel

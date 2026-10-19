@@ -10,7 +10,7 @@ import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.core.domain.initialProfile
 import com.example.gasolineras.core.platform.moveReplacing
 import com.example.gasolineras.core.utils.IdGenerator
-import com.example.gasolineras.features.garage.domain.ProfilesRepository
+import com.example.gasolineras.core.domain.ProfilesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow

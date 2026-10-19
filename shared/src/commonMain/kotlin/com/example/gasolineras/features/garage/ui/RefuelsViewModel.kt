@@ -5,10 +5,10 @@ import androidx.lifecycle.viewModelScope
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.core.utils.IdGenerator
-import com.example.gasolineras.features.garage.domain.ProfilesRepository
+import com.example.gasolineras.core.domain.ProfilesRepository
 import com.example.gasolineras.features.garage.domain.RefuelDraft
 import com.example.gasolineras.features.garage.domain.RefuelStats
-import com.example.gasolineras.features.garage.domain.RefuelsRepository
+import com.example.gasolineras.core.domain.RefuelsRepository
 import com.example.gasolineras.features.garage.domain.newRefuelDraft
 import com.example.gasolineras.features.garage.domain.refuelFuelOptions
 import com.example.gasolineras.features.garage.domain.refuelStats
