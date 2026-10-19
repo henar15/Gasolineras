@@ -29,7 +29,6 @@
     <ID>CyclomaticComplexMethod:ExploreScreen.kt:@Composable private fun StationsSheetContent</ID>
     <ID>CyclomaticComplexMethod:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
     <ID>CyclomaticComplexMethod:ExploreViewModel.kt:internal fun buildUiState: ExploreUiState</ID>
-    <ID>CyclomaticComplexMethod:FavoritesScreen.kt:@Composable private fun FavoriteRow</ID>
     <ID>CyclomaticComplexMethod:LpgScreen.kt:@Composable private fun ComparisonCard</ID>
     <ID>CyclomaticComplexMethod:Map.android.kt:@Composable actual fun SingleStationMap</ID>
     <ID>CyclomaticComplexMethod:NewRefuelSheet.kt:@Composable fun NewRefuelSheet</ID>
@@ -55,9 +54,6 @@
     <ID>LongMethod:ExploreScreen.kt:@Composable private fun SuggestionsPanel</ID>
     <ID>LongMethod:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
     <ID>LongMethod:ExploreViewModel.kt:internal fun buildUiState: ExploreUiState</ID>
-    <ID>LongMethod:FavoritesScreen.kt:@Composable fun FavoritesScreen</ID>
-    <ID>LongMethod:FavoritesScreen.kt:@Composable private fun AlertsDialog</ID>
-    <ID>LongMethod:FavoritesScreen.kt:@Composable private fun FavoriteRow</ID>
     <ID>LongMethod:FiltersSheet.kt:@Composable fun FiltersSheet</ID>
     <ID>LongMethod:FuelChip.kt:@Composable internal fun FuelChip</ID>
     <ID>LongMethod:GarageScreen.kt:@Composable fun GarageScreen</ID>
@@ -211,9 +207,6 @@
     <ID>MaxLineLength:ExploreScreen.kt:val menuCeilingPx = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp).toPx() }</ID>
     <ID>MaxLineLength:ExploreViewModel.kt:internal</ID>
     <ID>MaxLineLength:ExpressiveFabMenu.kt:Row</ID>
-    <ID>MaxLineLength:FavoritesScreen.kt:Icon(Icons.Filled.Notifications, contentDescription = null, modifier = Modifier.size(12.dp))</ID>
-    <ID>MaxLineLength:FavoritesScreen.kt:tint = if (threshold != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant</ID>
-    <ID>MaxLineLength:FavoritesScreen.kt:val openingLabel = currentOpeningStatus?.let { openingText(it) } ?: if (station?.opens24h == true) "Abierta · 24 h" else null</ID>
     <ID>MaxLineLength:GarageScreen.kt:Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
     <ID>MaxLineLength:GarageScreen.kt:Text("A\u00f1adir coche", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:GarageScreen.kt:Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
@@ -262,7 +255,6 @@
     <ID>ModifierMissing:DetailScreen.kt:@Composable fun DetailScreen</ID>
     <ID>ModifierMissing:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
     <ID>ModifierMissing:ExpressiveFabMenu.kt:@Composable fun MenuScrim</ID>
-    <ID>ModifierMissing:FavoritesScreen.kt:@Composable fun FavoritesScreen</ID>
     <ID>ModifierMissing:LpgScreen.kt:@Composable fun LpgScreen</ID>
     <ID>ModifierMissing:ProfileEditorScreen.kt:@Composable fun ProfileEditorScreen</ID>
     <ID>ModifierMissing:RefuelsScreen.kt:@Composable fun RefuelsScreen</ID>

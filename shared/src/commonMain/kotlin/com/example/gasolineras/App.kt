@@ -354,7 +354,6 @@ private fun AppNavigation(
                     val favoritesViewModel = koinViewModel<FavoritesViewModel>()
                     FavoritesScreen(
                         viewModel = favoritesViewModel,
-                        favorites = deps.favorites,
                         alerts = rememberAlertsControl(),
                         onStationClick = openDetail,
                         onBack = goBack

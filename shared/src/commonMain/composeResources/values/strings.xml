@@ -18,4 +18,20 @@
     <string name="settings_ads_privacy">Privacidad de anuncios</string>
     <string name="settings_credits_title">Créditos</string>
     <string name="settings_credits_body">Logos de marcas: propiedad de sus titulares; se muestran solo para identificar cada gasolinera. Plenoil, Ballenoil, Petroprix y Agla: Wikimedia Commons, CC BY-SA 4.0. Repsol, Cepsa, Moeve, Galp, Q8, Avia, DISA, Eroski y Tamoil: Wikimedia Commons. Shell, Alcampo, Petronor y Plenergy: logo de su web oficial.</string>
+    <string name="action_save">Guardar</string>
+    <string name="action_cancel">Cancelar</string>
+    <string name="opening_open_24h">Abierta · 24 h</string>
+    <string name="favorites_title">Favoritas y alertas</string>
+    <string name="favorites_alerts_unavailable">Los avisos de bajada de precio aún no están disponibles en este dispositivo.</string>
+    <string name="favorites_no_permission">Sin permiso de notificaciones no podré avisarte</string>
+    <string name="favorites_empty_title">Aún no tienes favoritas</string>
+    <string name="favorites_empty_body">Toca el corazón en la ficha de una gasolinera para seguir su precio y, si quieres, recibir un aviso cuando baje del precio que elijas.</string>
+    <string name="favorites_explore">Explorar gasolineras</string>
+    <string name="favorites_alert_description">Aviso de precio de %1$s</string>
+    <string name="favorites_remove_description">Quitar %1$s de favoritas</string>
+    <string name="favorites_dialog_title">Aviso de bajada</string>
+    <string name="favorites_dialog_today">Hoy: %1$s</string>
+    <string name="favorites_dialog_threshold">Avísame si baja de (€/L)</string>
+    <string name="favorites_dialog_note">Se comprueba unas 4 veces al día y avisa una vez por cada bajada.</string>
+    <string name="favorites_dialog_remove">Quitar aviso</string>
 </resources>

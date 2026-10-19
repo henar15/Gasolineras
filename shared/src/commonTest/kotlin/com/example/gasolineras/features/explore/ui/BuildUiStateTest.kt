@@ -4,6 +4,7 @@ import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.Station
+import com.example.gasolineras.testing.testStation
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
