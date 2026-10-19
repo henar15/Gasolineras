@@ -458,3 +458,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - review_after: 2026-12-31
 
 2026-10-19, decision del usuario (opcion B): paquete raiz, namespace y applicationId siguen siendo com.example.gasolineras hasta nuevo aviso. Antes de cualquier subida a Google Play hay que cambiarlo (los hilos de foros indican que Play rechaza com.example; sin pagina oficial verificada) y despues no se puede cambiar. Aparece en build.gradle.kts (namespace, applicationId, packageOfResClass), shortcuts.xml (accion, targetPackage, targetClass), README y todos los paquetes Kotlin. Candidato de referencia: com.tidop.gasolineras, como com.tidop.iotinventoryapp en IoTInventoryApp.
+
+## D20: el mapa pasa a un componente con contrato estable; la migracion a MapLibre Compose o MapKit va en una fase aparte con spike
+
+- id: d20-el-mapa-pasa-a-un-componente-con-contrato-estable-la-mig-20261019-130608
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: maps
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion C). En este refactor el mapa de estaciones se extrae como componente con contrato estable (StationMap con su estado y eventos, nivel de componentes de dominio de D8) y las implementaciones actuales (osmdroid en Android, MapKit basico en iOS) quedan detras del contrato. La migracion a un mapa multiplataforma se decide mas adelante con un spike. Datos: el mapa de iOS no tiene colores por precio, ruta, toque en punto ni eventos de camara; alertas y anuncios desactivados en iOS. MapLibre Compose esta en 0.20.0 (2026-10-10), cinco versiones en un mes, API no estable segun su documentacion, plataformas Android/iOS/escritorio/web (JS, sin Wasm); sin verificar rendimiento con ~12.000 estaciones, agrupacion ni tiles WMTS del IGN. IoTInventoryApp lo usa solo en una pantalla de seleccion de punto con la 0.13.0 y el estilo OpenFreeMap liberty.
