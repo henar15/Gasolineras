@@ -245,3 +245,17 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion B). designsystem = primitivas visuales sin dominio (tema, glass, botones conectados, sheet de 3 anclajes, menu FAB, haptics); compartidos de dominio = piezas con significado de la app usadas por >=2 funcionalidades (StationCard, BrandLogo, PriceText...); locales = feature/x/ui/components. Reglas: un componente sube de nivel cuando lo usa una segunda funcionalidad; sin estado y solo datos+callbacks (nunca ViewModel ni repositorio); @Preview en los publicos cuando sea posible; tope orientativo ~300 lineas por fichero y ~100 por composable vigilado con un test sencillo. Descartados: un unico design system (A) y modulo Gradle :designsystem (C, contradice D2).
+
+## Verificacion de decisiones D2-D8: ajustes y Fase 0 de spikes
+
+- id: verificacion-de-decisiones-d2-d8-ajustes-y-fase-0-de-spikes-20261019-112430
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: architecture
+- date: 2026-10-19
+
+2026-10-19, detalle en docs/refactor/02-verificacion-decisiones.md. D2 se mantiene: la tarea testDebugUnitTest cambia con com.android.kotlin.multiplatform.library (host tests opt-in); Konsist 0.18.1 usa kotlin-compiler-embeddable 2.4.21. D3 Koin se mantiene con ajustes: initKoin unico en commonMain de :composeApp con el plugin aplicado, bindings de plataforma en androidMain/iosMain, usar DSL del plugin (no lambdas), verify() de koin-test es solo JVM; corregido que el compile iOS no garantiza detectar el grafo. D4 Nav3: CMP-9338 (swipe-back iOS salta onBack bloqueado) figura resuelto 2026-01-05 estado Answered sin version de arreglo, el spike debe probar la cascada de atras en iOS; VM por entrada requiere decorators; el detalle necesitara otra fuente de estado que el GasolinerasViewModel compartido. D5 se mantiene (Rich Errors KEEP-0462 sigue en discusion). D6 a confirmar: la guia oficial recomienda una funcion por accion, no sealed Action; regla nueva: no lanzar trabajo asincrono en init. Fase 0: spikes agrupados (KSP+Room 3, Koin plugin, Konsist, Nav3 iOS, tareas de test e iOS compile). Plan B: fijar Kotlin 2.4.20.
+
+### Files
+- docs/refactor/02-verificacion-decisiones.md
