@@ -91,7 +91,7 @@ import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.features.explore.ui.FuelRow
+import com.example.gasolineras.core.ui.components.FuelRow
 import com.example.gasolineras.features.explore.ui.LocationState
 import com.example.gasolineras.features.route.domain.LegWithoutStation
 import com.example.gasolineras.features.route.domain.RouteStation

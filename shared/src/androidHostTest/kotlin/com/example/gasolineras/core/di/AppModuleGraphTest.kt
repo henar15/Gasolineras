@@ -14,9 +14,18 @@ class AppModuleGraphTest {
     @Test
     fun `given the application module when the graph is verified then every dependency can be resolved`() {
         // GIVEN: the platform module cannot be built here (its Android half needs a real Context), so what it
-        // provides, and the runtime parameter of RouteViewModel, are declared as external types.
+        // provides, and the runtime parameters of RouteViewModel and ProfileEditorViewModel, are declared as
+        // external types.
 
         // WHEN & THEN: verify() throws on the first definition nobody provides
-        appModule.verify(extraTypes = listOf(AppDirectories::class, FuelType::class, HttpClientEngine::class, Storage::class))
+        appModule.verify(
+            extraTypes = listOf(
+                AppDirectories::class,
+                FuelType::class,
+                Boolean::class,
+                HttpClientEngine::class,
+                Storage::class
+            )
+        )
     }
 }

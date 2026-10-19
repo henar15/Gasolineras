@@ -33,11 +33,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.Filters
+import com.example.gasolineras.core.domain.RADII_KM
 import com.example.gasolineras.core.utils.formatDecimal
 import kotlin.math.roundToInt
 
 private const val MAX_PRICE_CAP = 2.5f
-internal val RADII_KM: List<Int?> = listOf(5, 10, 25, 50, null)
 
 @Composable
 fun FiltersSheet(

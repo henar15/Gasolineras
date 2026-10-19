@@ -163,6 +163,7 @@ import com.example.gasolineras.core.theme.components.sharedLimits
 import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.FuelChip
+import com.example.gasolineras.core.ui.components.FuelRow
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.PriceLevel
 import com.example.gasolineras.core.ui.components.PricePill
@@ -1422,58 +1423,6 @@ private fun PanelRow(
         if (end != null) {
             Spacer(Modifier.width(8.dp))
             end()
-        }
-    }
-}
-
-// ----------------------------------------------------------------- fuels
-
-@Composable
-internal fun FuelRow(
-    selectedItem: FuelType,
-    onChange: (FuelType) -> Unit,
-    overMap: Boolean = true,
-    margin: Dp = 0.dp
-) {
-    var menuOpen by remember { mutableStateOf(false) }
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState())
-            .padding(horizontal = margin)
-            .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        FuelType.entries.filter { it.primary }.forEach { fuel ->
-            FuelChip(
-                text = fuel.label,
-                selectedItem = fuel == selectedItem,
-                overMap = overMap,
-                // Repeating the chosen one changes nothing: neither reload nor haptic.
-                onClick = { if (fuel != selectedItem) onChange(fuel) }
-            )
-        }
-        Box {
-            // "More" opens a menu, it does not select: it is announced as a dropdown.
-            FuelChip(
-                text = if (selectedItem.primary) "Otros" else selectedItem.label,
-                selectedItem = !selectedItem.primary,
-                role = Role.DropdownList,
-                overMap = overMap,
-                onClick = { menuOpen = true }
-            )
-            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                FuelType.entries.filter { !it.primary }.forEach { fuel ->
-                    DropdownMenuItem(
-                        text = { Text(fuel.label) },
-                        onClick = {
-                            onChange(fuel)
-                            menuOpen = false
-                        }
-                    )
-                }
-            }
         }
     }
 }

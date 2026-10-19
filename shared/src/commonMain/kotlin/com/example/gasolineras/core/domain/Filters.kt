@@ -4,6 +4,9 @@ import kotlinx.serialization.Serializable
 
 const val DEFAULT_RADIUS_KM = 10
 
+/** Distances the user can pick for a search; null = no limit. */
+val RADII_KM: List<Int?> = listOf(5, 10, 25, 50, null)
+
 @Serializable
 enum class SortOrder(val label: String) {
     /** Real cost: typical refuel + detour. Before "Balanced", with another formula. */

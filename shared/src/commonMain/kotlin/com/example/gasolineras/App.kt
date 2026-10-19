@@ -80,6 +80,7 @@ import com.example.gasolineras.features.garage.domain.RefuelsRepository
 import com.example.gasolineras.features.garage.ui.GarageScreen
 import com.example.gasolineras.features.garage.ui.GarageViewModel
 import com.example.gasolineras.features.garage.ui.ProfileEditorScreen
+import com.example.gasolineras.features.garage.ui.ProfileEditorViewModel
 import com.example.gasolineras.features.garage.ui.RefuelsScreen
 import com.example.gasolineras.features.garage.ui.RefuelsViewModel
 import com.example.gasolineras.features.lpg.ui.LpgScreen
@@ -312,38 +313,17 @@ private fun AppNavigation(
                     )
                 }
                 composable(ROUTE_PROFILE_NEW) {
-                    ProfileEditorScreen(
-                        profile = null,
-                        canDelete = false,
-                        onSave = { deps.profiles.activate(deps.profiles.create(it.name, it.type, it.vehicle, it.search)) },
-                        onDelete = {},
-                        onBack = goBack
-                    )
+                    val editor = koinViewModel<ProfileEditorViewModel>(parameters = { parametersOf(null, false) })
+                    ProfileEditorScreen(viewModel = editor, onBack = goBack)
                 }
                 composable(
                     ROUTE_PROFILE,
                     arguments = listOf(navArgument("bifuel") { type = NavType.BoolType; defaultValue = false })
                 ) { entry ->
                     val id = entry.arguments?.read { getStringOrNull("id") }.orEmpty()
-                    val activateBifuel = entry.arguments?.read { getBooleanOrNull("bifuel") } ?: false
-                    val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()
-                    // Fixed on entry: when it is deleted, the screen keeps painting its own while it leaves.
-                    val profile = remember(id) { deps.profiles.profiles.value.items.firstOrNull { it.id == id } }
-                    if (profile == null) {
-                        LaunchedEffect(Unit) { navController.popBackStack() }
-                    } else {
-                        ProfileEditorScreen(
-                            profile = profile,
-                            initialBifuel = activateBifuel,
-                            canDelete = profiles.items.size > 1,
-                            onSave = deps.profiles::refresh,
-                            onDelete = {
-                                deps.profiles.delete(id)
-                                navController.popBackStack()
-                            },
-                            onBack = goBack
-                        )
-                    }
+                    val startBifuel = entry.arguments?.read { getBooleanOrNull("bifuel") } ?: false
+                    val editor = koinViewModel<ProfileEditorViewModel>(parameters = { parametersOf(id, startBifuel) })
+                    ProfileEditorScreen(viewModel = editor, onBack = goBack)
                 }
                 composable(ROUTE_REFUELS) {
                     RefuelsScreen(viewModel = koinViewModel<RefuelsViewModel>(), onBack = goBack)
