@@ -53,8 +53,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.example.gasolineras.core.data.LoadArea
-import com.example.gasolineras.core.data.StationRepository
+import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Station
@@ -75,7 +75,7 @@ import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.features.favorites.data.FavoritesRepository
+import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import com.example.gasolineras.features.favorites.domain.Favorite
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow

@@ -23,16 +23,18 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.example.gasolineras.core.data.LoadArea
 import com.example.gasolineras.core.data.StationCache
-import com.example.gasolineras.core.data.StationRepository
+import com.example.gasolineras.core.data.StationRepositoryImpl
+import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.network.StationApi
 import com.example.gasolineras.core.network.createHttpClient
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.features.favorites.data.FavoritesRepository
+import com.example.gasolineras.features.favorites.data.FavoritesRepositoryImpl
 import com.example.gasolineras.features.favorites.domain.Favorite
+import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 
@@ -90,14 +92,14 @@ actual fun rememberAlertsControl(): AlertsControl {
 class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val favorites = FavoritesRepository(applicationContext.filesDir.absolutePath)
+        val favorites = FavoritesRepositoryImpl(applicationContext.filesDir.absolutePath)
         val withNotice = favorites.items.value.filter { it.threshold != null }
         if (withNotice.isEmpty()) return Result.success()
 
         val httpClient = createHttpClient()
         val listing = try {
             runSuspendCatching {
-                StationRepository(
+                StationRepositoryImpl(
                 api = StationApi(httpClient),
                 cache = StationCache(
                     applicationContext.cacheDir.absolutePath,

@@ -1,5 +1,8 @@
 package com.example.gasolineras.core.network
 
+import com.example.gasolineras.core.domain.ComputedRoute
+import com.example.gasolineras.core.domain.Place
+import com.example.gasolineras.core.domain.RoutePlanner
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.features.route.domain.decodePolyline
@@ -12,18 +15,14 @@ import io.ktor.http.HttpHeaders
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-data class Place(val name: String, val detail: String, val point: GeoCoordinate)
-
-data class ComputedRoute(val points: List<GeoCoordinate>, val km: Double, val minutes: Double)
-
 /**
  * Destination search (Photon, by komoot) and route calculation (OSRM). They are the public servers: free and keyless,
  * but with reasonable use. If the app grows, switching the URLs to our own instance or a keyed service does not
  * affect the rest of the code.
  */
-class RoutesApi(private val client: HttpClient) {
+class RoutesApi(private val client: HttpClient) : RoutePlanner {
 
-    suspend fun searchPlaces(text: String, near: GeoCoordinate?): List<Place> = translateNetworkErrors {
+    override suspend fun searchPlaces(text: String, near: GeoCoordinate?): List<Place> = translateNetworkErrors {
         val raw = client.get(PHOTON) {
             header(HttpHeaders.UserAgent, USER_AGENT)
             parameter("q", text)
@@ -47,7 +46,7 @@ class RoutesApi(private val client: HttpClient) {
         }.distinctBy { it.name to it.detail }
     }
 
-    suspend fun route(origin: GeoCoordinate, destination: GeoCoordinate): ComputedRoute = translateNetworkErrors {
+    override suspend fun route(origin: GeoCoordinate, destination: GeoCoordinate): ComputedRoute = translateNetworkErrors {
         val coordinatesList = "${origin.lon},${origin.lat};${destination.lon},${destination.lat}"
         val raw = client.get("$OSRM/$coordinatesList") {
             header(HttpHeaders.UserAgent, USER_AGENT)

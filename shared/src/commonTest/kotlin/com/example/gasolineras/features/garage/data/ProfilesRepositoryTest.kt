@@ -6,6 +6,7 @@ import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.core.platform.moveReplacing
+import com.example.gasolineras.features.garage.data.ProfilesRepositoryImpl
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -34,11 +35,11 @@ class ProfilesRepositoryTest {
     fun `given a new profile when creating then activating and updating then a re-read returns the changes`() {
         val dir = newDir()
         var n = 0
-        val repo = ProfilesRepository(dir, newId = { "id${n++}" })
+        val repo = ProfilesRepositoryImpl(dir, newId = { "id${n++}" })
         val van = repo.create("Furgo", VehicleType.VAN, Vehicle(tankLiters = 80), SearchPreferences(FuelType.DIESEL_A))
         repo.activate(van)
         repo.refresh(repo.profiles.value.active.copy(name = "Furgo curro"))
-        val reread = ProfilesRepository(dir, newId = { "zz" }).profiles.value
+        val reread = ProfilesRepositoryImpl(dir, newId = { "zz" }).profiles.value
         assertEquals(2, reread.items.size)
         assertEquals(van, reread.activeId)
         assertEquals("Furgo curro", reread.active.name)
@@ -46,7 +47,7 @@ class ProfilesRepositoryTest {
 
     @Test
     fun `given a single profile when deleting it then it is kept`() {
-        val repo = ProfilesRepository(newDir(), newId = { "solo" })
+        val repo = ProfilesRepositoryImpl(newDir(), newId = { "solo" })
         assertFalse(repo.delete("solo"))
         assertEquals(1, repo.profiles.value.items.size)
     }
@@ -54,7 +55,7 @@ class ProfilesRepositoryTest {
     @Test
     fun `given the active profile when deleting it then the first one becomes active`() {
         var n = 0
-        val repo = ProfilesRepository(newDir(), newId = { "p${n++}" })
+        val repo = ProfilesRepositoryImpl(newDir(), newId = { "p${n++}" })
         val another = repo.create("Otro", VehicleType.CAR, Vehicle(), SearchPreferences(FuelType.GASOLINE_95_E5))
         repo.activate(another)
         assertTrue(repo.delete(another))
@@ -65,7 +66,7 @@ class ProfilesRepositoryTest {
     fun `given a corrupt json when reading then it is set aside and a fresh start is made`() {
         val dir = newDir()
         write(dir, "profiles.json", "{esto no es json")
-        val repo = ProfilesRepository(dir, newId = { "n" }, nowMs = { 1234L })
+        val repo = ProfilesRepositoryImpl(dir, newId = { "n" }, nowMs = { 1234L })
         assertEquals(1, repo.profiles.value.items.size)
         assertTrue(exists(dir, "profiles.json.corrupt-1234"))
     }
@@ -75,7 +76,7 @@ class ProfilesRepositoryTest {
         val dir = newDir()
         write(dir, "profiles.json.corrupt-1", "viejo")
         write(dir, "profiles.json", "{roto")
-        ProfilesRepository(dir, newId = { "n" }, nowMs = { 2L })
+        ProfilesRepositoryImpl(dir, newId = { "n" }, nowMs = { 2L })
         assertTrue(exists(dir, "profiles.json.corrupt-1"))
         assertTrue(exists(dir, "profiles.json.corrupt-2"))
     }
@@ -90,7 +91,7 @@ class ProfilesRepositoryTest {
                 """{"id":"b","name":"Raro","vehicle":{},"search":{"fuel":"INVENTADO"}}""" +
                 """],"activeId":"b","somethingElse":1}"""
         )
-        val p = ProfilesRepository(dir, newId = { "n" }).profiles.value
+        val p = ProfilesRepositoryImpl(dir, newId = { "n" }).profiles.value
         assertEquals(listOf("a"), p.items.map { it.id })
         assertEquals("a", p.activeId)
         assertTrue(SystemFileSystem.list(Path(dir)).none { it.name.startsWith("profiles.json.corrupto") })
@@ -104,7 +105,7 @@ class ProfilesRepositoryTest {
             """{"items":[{"id":"a","name":"X","type":"TRACTOR","vehicle":{},""" +
                 """"search":{"fuel":"LPG","sortOrder":"RARO"}}],"activeId":"a"}"""
         )
-        val p = ProfilesRepository(dir, newId = { "n" }).profiles.value
+        val p = ProfilesRepositoryImpl(dir, newId = { "n" }).profiles.value
         assertEquals(VehicleType.CAR, p.active.type)
         assertEquals(FuelType.LPG, p.active.search.fuel)
     }
@@ -116,7 +117,7 @@ class ProfilesRepositoryTest {
             dir, "profiles.json",
             """{"items":[{"id":"b","name":"Raro","vehicle":{},"search":{"fuel":"INVENTADO"}}],"activeId":"b"}"""
         )
-        val repo = ProfilesRepository(dir, newId = { "n" }, nowMs = { 7L })
+        val repo = ProfilesRepositoryImpl(dir, newId = { "n" }, nowMs = { 7L })
         assertEquals(listOf("n"), repo.profiles.value.items.map { it.id })
         assertTrue(exists(dir, "profiles.json.corrupt-7"))
     }
@@ -124,7 +125,7 @@ class ProfilesRepositoryTest {
     @Test
     fun `given a default profile when writing then default values are written`() {
         val dir = newDir()
-        ProfilesRepository(dir, newId = { "n" })
+        ProfilesRepositoryImpl(dir, newId = { "n" })
         val text = SystemFileSystem.source(Path(dir, "profiles.json")).buffered().use { it.readString() }
         assertTrue("\"radiusKm\"" in text, text)
         assertTrue("\"sortOrder\"" in text, text)
@@ -145,14 +146,14 @@ class ProfilesRepositoryTest {
     @Test
     fun `given a long padded name when saving then it is trimmed and limited`() {
         var n = 0
-        val repo = ProfilesRepository(newDir(), newId = { "q${n++}" })
+        val repo = ProfilesRepositoryImpl(newDir(), newId = { "q${n++}" })
         val id = repo.create("   " + "x".repeat(40) + "  ", VehicleType.CAR, Vehicle(), SearchPreferences(FuelType.LPG))
         assertEquals(24, repo.profiles.value.items.first { it.id == id }.name.length)
     }
 
     @Test
     fun `given no file when starting then there is one default profile`() {
-        val p = ProfilesRepository(newDir(), newId = { "x" }).profiles.value
+        val p = ProfilesRepositoryImpl(newDir(), newId = { "x" }).profiles.value
         assertEquals(SortOrder.BEST, p.active.search.sortOrder)
     }
 

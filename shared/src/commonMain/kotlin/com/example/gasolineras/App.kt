@@ -52,9 +52,10 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.savedstate.read
 import com.example.gasolineras.core.data.StationCache
-import com.example.gasolineras.core.data.StationRepository
+import com.example.gasolineras.core.data.StationRepositoryImpl
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.SortOrder
+import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.shouldReturnToProfile
@@ -76,11 +77,14 @@ import com.example.gasolineras.features.explore.ui.ExploreScreen
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
 import com.example.gasolineras.features.explore.ui.Tool
-import com.example.gasolineras.features.favorites.data.FavoritesRepository
+import com.example.gasolineras.features.favorites.data.FavoritesRepositoryImpl
+import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import com.example.gasolineras.features.favorites.ui.FavoritesScreen
 import com.example.gasolineras.features.favorites.ui.FavoritesViewModel
-import com.example.gasolineras.features.garage.data.ProfilesRepository
-import com.example.gasolineras.features.garage.data.RefuelsRepository
+import com.example.gasolineras.features.garage.data.ProfilesRepositoryImpl
+import com.example.gasolineras.features.garage.data.RefuelsRepositoryImpl
+import com.example.gasolineras.features.garage.domain.ProfilesRepository
+import com.example.gasolineras.features.garage.domain.RefuelsRepository
 import com.example.gasolineras.features.garage.ui.GarageScreen
 import com.example.gasolineras.features.garage.ui.ProfileEditorScreen
 import com.example.gasolineras.features.garage.ui.RefuelsScreen
@@ -90,7 +94,8 @@ import com.example.gasolineras.features.route.ui.RouteScreen
 import com.example.gasolineras.features.route.ui.RouteViewModel
 import com.example.gasolineras.features.settings.ui.SettingsSheet
 import com.example.gasolineras.features.settings.ui.SettingsViewModel
-import com.example.gasolineras.features.stationdetail.data.HistoryRepository
+import com.example.gasolineras.features.stationdetail.data.HistoryRepositoryImpl
+import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 import com.example.gasolineras.features.stationdetail.ui.DetailScreen
 import dev.chrisbanes.haze.rememberHazeState
 import kotlin.time.Clock
@@ -117,15 +122,15 @@ private val TWO_PANE_WIDTH_LANDSCAPE = 600.dp
  */
 private class Dependencies(cacheDir: String, settingsDir: String) {
     private val http = createHttpClient()
-    val repository = StationRepository(
+    val repository = StationRepositoryImpl(
         api = StationApi(http),
         cache = StationCache(cacheDir, nowMs = { Clock.System.now().toEpochMilliseconds() })
     )
-    val history = HistoryRepository(StationApi(http))
+    val history = HistoryRepositoryImpl(StationApi(http))
     val routes = RoutesApi(http)
-    val favorites = FavoritesRepository(settingsDir)
-    val refuels = RefuelsRepository(settingsDir)
-    val profiles = ProfilesRepository(settingsDir)
+    val favorites = FavoritesRepositoryImpl(settingsDir)
+    val refuels = RefuelsRepositoryImpl(settingsDir)
+    val profiles = ProfilesRepositoryImpl(settingsDir)
 }
 
 /**

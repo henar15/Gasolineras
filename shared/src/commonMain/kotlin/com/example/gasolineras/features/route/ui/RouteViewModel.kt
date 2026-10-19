@@ -2,15 +2,15 @@ package com.example.gasolineras.features.route.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.gasolineras.core.data.LoadArea
-import com.example.gasolineras.core.data.StationRepository
+import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.RoutePlanner
+import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.toAppError
-import com.example.gasolineras.core.network.ComputedRoute
-import com.example.gasolineras.core.network.Place
-import com.example.gasolineras.core.network.RoutesApi
+import com.example.gasolineras.core.domain.ComputedRoute
+import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.rethrowIfCurrentCoroutineCancelled
 import com.example.gasolineras.core.utils.runSuspendCatching
@@ -66,7 +66,7 @@ data class RouteUiState(
 
 class RouteViewModel(
     private val repository: StationRepository,
-    private val api: RoutesApi,
+    private val planner: RoutePlanner,
     initialFuel: FuelType
 ) : ViewModel() {
 
@@ -101,7 +101,7 @@ class RouteViewModel(
         search = viewModelScope.launch {
             delay(SEARCH_WAIT_MS)
             _state.update { it.copy(searching = true) }
-            val places = runSuspendCatching { api.searchPlaces(text.trim(), user) }.getOrDefault(emptyList())
+            val places = runSuspendCatching { planner.searchPlaces(text.trim(), user) }.getOrDefault(emptyList())
             _state.update { it.copy(suggestions = places, searching = false) }
         }
     }
@@ -140,7 +140,7 @@ class RouteViewModel(
         calculation = viewModelScope.launch {
             _state.update { it.copy(computing = true, error = null) }
             try {
-                val route = api.route(origin, destination)
+                val route = planner.route(origin, destination)
                 val routeGeometry = withContext(Dispatchers.Default) { RouteGeometry(route.points) }
                 val ids = withContext(Dispatchers.Default) { provincesOnRoute(routeGeometry, DOWNLOAD_MARGIN_KM) }
                 val loadArea = if (ids.size > MAX_PROVINCES) LoadArea.All else LoadArea.Provinces(ids)

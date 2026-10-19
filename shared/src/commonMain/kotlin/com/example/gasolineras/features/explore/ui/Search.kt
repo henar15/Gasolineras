@@ -1,7 +1,7 @@
 package com.example.gasolineras.features.explore.ui
 
 import com.example.gasolineras.core.domain.BRAND_OTHERS
-import com.example.gasolineras.core.network.Place
+import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.utils.withoutAccents
 
 /** What is offered while typing in the search field. */

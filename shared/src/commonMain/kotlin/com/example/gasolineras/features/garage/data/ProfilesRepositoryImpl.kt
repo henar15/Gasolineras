@@ -7,6 +7,7 @@ import com.example.gasolineras.core.domain.SearchPreferences
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.VehicleType
+import com.example.gasolineras.features.garage.domain.ProfilesRepository
 import com.example.gasolineras.core.domain.initialProfile
 import com.example.gasolineras.core.platform.moveReplacing
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -36,31 +37,31 @@ import kotlin.time.Clock
  * cannot be read (e.g. a fuel this version does not know) is dropped without taking the others down. If none is left,
  * the file is set aside as profiles.json.corrupt-<epochMs> and a fresh start is made.
  */
-class ProfilesRepository(
+class ProfilesRepositoryImpl(
     directoryPath: String,
     private val newId: () -> String = { Random.nextLong().toULong().toString(36) },
     private val nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() }
-) {
+) : ProfilesRepository {
     private val dir = Path(directoryPath)
     private val fileRef = Path(directoryPath, "profiles.json")
     private val temporary = Path(directoryPath, "profiles.json.tmp")
     private val _profiles = MutableStateFlow(load())
-    val profiles: StateFlow<Profiles> = _profiles.asStateFlow()
+    override val profiles: StateFlow<Profiles> = _profiles.asStateFlow()
 
-    fun activate(id: String) = change { if (it.items.any { p -> p.id == id }) it.copy(activeId = id) else it }
+    override fun activate(id: String) = change { if (it.items.any { p -> p.id == id }) it.copy(activeId = id) else it }
 
-    fun create(name: String, type: VehicleType, vehicle: Vehicle, search: SearchPreferences): String {
+    override fun create(name: String, type: VehicleType, vehicle: Vehicle, search: SearchPreferences): String {
         val id = newId()
         change { it.copy(items = it.items + VehicleProfile(id, sanitizeName(name), type, vehicle, search)) }
         return id
     }
 
-    fun refresh(profile: VehicleProfile) = change { ps ->
+    override fun refresh(profile: VehicleProfile) = change { ps ->
         ps.copy(items = ps.items.map { if (it.id == profile.id) profile.copy(name = sanitizeName(profile.name)) else it })
     }
 
     /** false if it is the last one (one must always remain). */
-    fun delete(id: String): Boolean {
+    override fun delete(id: String): Boolean {
         val ps = _profiles.value
         if (ps.items.size <= 1 || ps.items.none { it.id == id }) return false
         change {

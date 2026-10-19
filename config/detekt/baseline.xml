@@ -144,7 +144,7 @@
     <ID>MagicNumber:PillsLayer.kt:PillLayer$1.2f</ID>
     <ID>MagicNumber:PillsLayer.kt:PillLayer$12</ID>
     <ID>MagicNumber:Price.kt:3</ID>
-    <ID>MagicNumber:ProfilesRepository.kt:ProfilesRepository$36</ID>
+    <ID>MagicNumber:ProfilesRepositoryImpl.kt:ProfilesRepositoryImpl$36</ID>
     <ID>MagicNumber:RealCost.kt:100.0</ID>
     <ID>MagicNumber:RealCost.kt:1e-9</ID>
     <ID>MagicNumber:RefuelsScreen.kt:3</ID>
@@ -239,10 +239,10 @@
     <ID>MaxLineLength:ProfileSelectorSheet.kt:Text("Añadir coche", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:ProfileSelectorSheet.kt:Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
     <ID>MaxLineLength:ProfileSelectorSheet.kt:internal</ID>
-    <ID>MaxLineLength:ProfilesRepository.kt:ProfilesRepository$SystemFileSystem.sink(temporary).buffered().use { it.writeString(json.encodeToString(Profiles.serializer(), value)) }</ID>
-    <ID>MaxLineLength:ProfilesRepository.kt:ProfilesRepository$ps.copy(items = ps.items.map { if (it.id == profile.id) profile.copy(name = sanitizeName(profile.name)) else it })</ID>
-    <ID>MaxLineLength:ProfilesRepository.kt:ProfilesRepository$val readValue = runCatching { decode(SystemFileSystem.source(fileRef).buffered().use { it.readString() }) }.getOrNull()</ID>
-    <ID>MaxLineLength:ProfilesRepository.kt:ProfilesRepository$val valid = if (readValue.items.any { it.id == readValue.activeId }) readValue else readValue.copy(activeId = readValue.items.first().id)</ID>
+    <ID>MaxLineLength:ProfilesRepositoryImpl.kt:ProfilesRepositoryImpl$SystemFileSystem.sink(temporary).buffered().use { it.writeString(json.encodeToString(Profiles.serializer(), value)) }</ID>
+    <ID>MaxLineLength:ProfilesRepositoryImpl.kt:ProfilesRepositoryImpl$ps.copy(items = ps.items.map { if (it.id == profile.id) profile.copy(name = sanitizeName(profile.name)) else it })</ID>
+    <ID>MaxLineLength:ProfilesRepositoryImpl.kt:ProfilesRepositoryImpl$val readValue = runCatching { decode(SystemFileSystem.source(fileRef).buffered().use { it.readString() }) }.getOrNull()</ID>
+    <ID>MaxLineLength:ProfilesRepositoryImpl.kt:ProfilesRepositoryImpl$val valid = if (readValue.items.any { it.id == readValue.activeId }) readValue else readValue.copy(activeId = readValue.items.first().id)</ID>
     <ID>MaxLineLength:RefuelsScreen.kt:FlowRow</ID>
     <ID>MaxLineLength:RefuelsScreen.kt:Metric("Gasto en ${MONTHS[m.month - 1]}", "${formatDecimal(m.amount, 2)} €", "${formatDecimal(m.liters, 1)} L")</ID>
     <ID>MaxLineLength:RefuelsScreen.kt:Row</ID>
@@ -250,6 +250,7 @@
     <ID>MaxLineLength:RouteScreen.kt:"(km ${t.from?.routeKm?.roundToInt()}). Tu autonomía es de unos ${drivingRange.roundToInt()} km."</ID>
     <ID>MaxLineLength:RouteScreen.kt:"Con tu autonomía (unos ${drivingRange.roundToInt()} km) llegas sin problema entre gasolineras."</ID>
     <ID>MaxLineLength:RouteScreen.kt:Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:RoutesApi.kt:RoutesApi$override suspend</ID>
     <ID>MaxLineLength:Search.kt:withoutAccents(x.brandLabel).contains(q) || withoutAccents(x.locality).contains(q) || withoutAccents(x.address).contains(q)</ID>
     <ID>MaxLineLength:StationDetailContent.kt:(fadeIn(expressive.fastEffectsSpec()) + scaleIn(expressive.fastSpatialSpec(), initialScale = 0.8f))</ID>
     <ID>MaxLineLength:StationDetailContent.kt:.</ID>
@@ -283,8 +284,6 @@
     <ID>ReturnCount:Schedule.kt:fun parseSchedule: List&lt;Leg&gt;?</ID>
     <ID>SwallowedException:Browser.android.kt:e2: ActivityNotFoundException</ID>
     <ID>SwallowedException:Browser.android.kt:e: ActivityNotFoundException</ID>
-    <ID>SwallowedException:ExploreViewModel.kt:ExploreViewModel$e: Exception</ID>
-    <ID>TooGenericExceptionCaught:ExploreViewModel.kt:ExploreViewModel$e: Exception</ID>
     <ID>TooGenericExceptionCaught:RouteViewModel.kt:RouteViewModel$e: Exception</ID>
     <ID>TooManyFunctions:ExploreScreen.kt:com.example.gasolineras.features.explore.ui.ExploreScreen.kt</ID>
     <ID>TooManyFunctions:ExploreViewModel.kt:ExploreViewModel : ViewModel</ID>

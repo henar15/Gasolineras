@@ -34,8 +34,8 @@ import com.example.gasolineras.core.theme.LocalSharedTransitionScope
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
 import com.example.gasolineras.features.explore.ui.LocationState
-import com.example.gasolineras.features.favorites.data.FavoritesRepository
-import com.example.gasolineras.features.stationdetail.data.HistoryRepository
+import com.example.gasolineras.features.favorites.domain.FavoritesRepository
+import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 
 /** Map height: 40 % of the screen, between 160 and 300 dp (in landscape it does not eat the detail). */
 private val MIN_MAP_HEIGHT = 160.dp

@@ -28,7 +28,7 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.spokenPrice
-import com.example.gasolineras.features.stationdetail.data.PricePoint
+import com.example.gasolineras.features.stationdetail.domain.PricePoint
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor

@@ -2,8 +2,8 @@ package com.example.gasolineras.features.lpg.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.gasolineras.core.data.LoadArea
-import com.example.gasolineras.core.data.StationRepository
+import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.provincesInRadius

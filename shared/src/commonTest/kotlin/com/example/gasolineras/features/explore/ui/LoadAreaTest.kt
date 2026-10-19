@@ -1,6 +1,6 @@
 package com.example.gasolineras.features.explore.ui
 
-import com.example.gasolineras.core.data.LoadArea
+import com.example.gasolineras.core.domain.LoadArea
 import com.example.gasolineras.core.domain.provincesInRadius
 import com.example.gasolineras.core.utils.titleFormat
 import kotlin.test.Test

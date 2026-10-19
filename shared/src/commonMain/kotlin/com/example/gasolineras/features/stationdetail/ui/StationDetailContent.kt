@@ -104,9 +104,9 @@ import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.LocationState
 import com.example.gasolineras.features.explore.ui.ProvincialAverage
 import com.example.gasolineras.features.explore.ui.StationItem
-import com.example.gasolineras.features.favorites.data.FavoritesRepository
-import com.example.gasolineras.features.stationdetail.data.HistoryRepository
-import com.example.gasolineras.features.stationdetail.data.PricePoint
+import com.example.gasolineras.features.favorites.domain.FavoritesRepository
+import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
+import com.example.gasolineras.features.stationdetail.domain.PricePoint
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs

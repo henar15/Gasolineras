@@ -1,10 +1,11 @@
 package com.example.gasolineras.testing
 
 import com.example.gasolineras.core.data.StationCache
-import com.example.gasolineras.core.data.StationRepository
+import com.example.gasolineras.core.data.StationRepositoryImpl
 import com.example.gasolineras.core.data.toCacheBytes
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationListing
+import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.network.StationApi
 import com.example.gasolineras.core.network.createHttpClient
 import kotlinx.io.files.Path
@@ -30,7 +31,7 @@ internal class SeededRepository(stations: List<Station>, date: String = "19/10/2
         val bytes = StationListing(date = date, stations = stations).toCacheBytes()
         cache.save("todas", bytes)
         for (n in 1..52) cache.save("prov-${n.toString().padStart(2, '0')}", bytes)
-        repository = StationRepository(api = StationApi(createHttpClient()), cache = cache)
+        repository = StationRepositoryImpl(api = StationApi(createHttpClient()), cache = cache)
     }
 
     fun close() {

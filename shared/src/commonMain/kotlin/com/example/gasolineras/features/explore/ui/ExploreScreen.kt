@@ -136,7 +136,7 @@ import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.domain.preferencesOf
 import com.example.gasolineras.core.domain.tankCost
 import com.example.gasolineras.core.error.asString
-import com.example.gasolineras.core.network.Place
+import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.platform.CameraRequest
 import com.example.gasolineras.core.platform.HandleBack
 import com.example.gasolineras.core.platform.MapPoint
@@ -182,9 +182,9 @@ import com.example.gasolineras.core.utils.shortOpeningText
 import com.example.gasolineras.core.utils.spokenDistance
 import com.example.gasolineras.core.utils.spokenPrice
 import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.features.favorites.data.FavoritesRepository
+import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import com.example.gasolineras.features.settings.ui.SettingsSheet
-import com.example.gasolineras.features.stationdetail.data.HistoryRepository
+import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 import com.example.gasolineras.features.stationdetail.ui.StationDetailContent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first

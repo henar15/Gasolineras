@@ -1,5 +1,6 @@
 package com.example.gasolineras.core.data
 
+import com.example.gasolineras.core.domain.ReloadableList
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -17,13 +18,17 @@ import kotlinx.serialization.json.Json
  * List stored as JSON in the settings folder (survives "clear cache"). It is read once when created and every change
  * is written whole: they are dozens of items, a database is not worth it.
  */
-open class PersistentList<T>(directoryPath: String, name: String, private val serializer: KSerializer<T>) {
+open class PersistentList<T>(
+    directoryPath: String,
+    name: String,
+    private val serializer: KSerializer<T>
+) : ReloadableList<T> {
     private val fileRef = Path(directoryPath, name)
     private val _items = MutableStateFlow(read())
-    val items: StateFlow<List<T>> = _items.asStateFlow()
+    override val items: StateFlow<List<T>> = _items.asStateFlow()
 
     /** Reads the file again (it may have been changed by the background job). */
-    fun reload() {
+    override fun reload() {
         _items.value = read()
     }
 

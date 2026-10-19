@@ -5,6 +5,8 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.network.HistoryResponse
 import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.network.StationApi
+import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
+import com.example.gasolineras.features.stationdetail.domain.PricePoint
 import com.example.gasolineras.core.network.translateNetworkErrors
 import com.example.gasolineras.core.utils.runSuspendCatching
 import kotlinx.coroutines.async
@@ -20,26 +22,24 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.serialization.json.Json
 
-data class PricePoint(val date: LocalDate, val price: Double)
-
 /**
  * Price evolution of a station: one point every [step] days over [days] days. Each point is a small request (~7 KB,
  * municipality + product). Past days do not change, so they are kept in memory: opening another station of the same
  * municipality does not repeat requests.
  */
-class HistoryRepository(private val api: StationApi) {
+class HistoryRepositoryImpl(private val api: StationApi) : HistoryRepository {
 
     /** (municipality, product, date) -> price by IDEESS. */
     private val cache = mutableMapOf<String, Map<String, Double>>()
     private val mutex = Mutex()
     private val limit = Semaphore(MAX_CONCURRENT_REQUESTS)
 
-    suspend fun history(
+    override suspend fun history(
         station: Station,
         fuel: FuelType,
         today: LocalDate,
-        days: Int = 30,
-        step: Int = 3
+        days: Int,
+        step: Int
     ): List<PricePoint> {
         val results = coroutineScope {
             (days downTo step step step).map { back ->
@@ -61,7 +61,7 @@ class HistoryRepository(private val api: StationApi) {
      * One price per day over [days] days (for the best day of the week). Shares the cache with [history]: chart
      * points already downloaded are not repeated.
      */
-    suspend fun daily(station: Station, fuel: FuelType, today: LocalDate, days: Int = 28) =
+    override suspend fun daily(station: Station, fuel: FuelType, today: LocalDate, days: Int): List<PricePoint> =
         history(station, fuel, today, days = days, step = 1)
 
     private suspend fun prices(date: LocalDate, municipality: String, product: String): Map<String, Double> {

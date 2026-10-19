@@ -44,7 +44,7 @@ import com.example.gasolineras.core.domain.differenceByWeekday
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.runSuspendCatching
-import com.example.gasolineras.features.stationdetail.data.HistoryRepository
+import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime

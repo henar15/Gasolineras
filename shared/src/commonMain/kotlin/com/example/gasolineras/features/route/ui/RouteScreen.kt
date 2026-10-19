@@ -71,7 +71,7 @@ import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.error.asString
-import com.example.gasolineras.core.network.Place
+import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.platform.MapPoint
 import com.example.gasolineras.core.platform.StationsMap
 import com.example.gasolineras.core.theme.AppIcons

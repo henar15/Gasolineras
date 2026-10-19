@@ -2,8 +2,8 @@ package com.example.gasolineras.features.explore.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.gasolineras.core.data.LoadArea
-import com.example.gasolineras.core.data.StationRepository
+import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.DEFAULT_RADIUS_KM
 import com.example.gasolineras.core.domain.Filters
@@ -23,7 +23,7 @@ import com.example.gasolineras.core.domain.savingsVersus
 import com.example.gasolineras.core.domain.typicalLiters
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.toAppError
-import com.example.gasolineras.core.network.Place
+import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.platform.LocationResult
 import com.example.gasolineras.core.ui.components.localNow
 import com.example.gasolineras.core.utils.GeoCoordinate

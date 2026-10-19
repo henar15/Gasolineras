@@ -1,6 +1,9 @@
 package com.example.gasolineras.core.data
 
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.LoadEvent
+import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationListing
 import com.example.gasolineras.core.domain.brandOf
@@ -23,22 +26,10 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
-/** Which part of Spain to download. */
-sealed interface LoadArea {
-    /** The whole country (~12 MB): without location, "All" radius or text search. */
-    data object All : LoadArea
-
-    /** Only these provinces (INE codes), the ones that touch the user's radius. */
-    data class Provinces(val ids: Set<String>) : LoadArea
-}
-
-/** [stillOnNetwork] = after this result another one downloaded from the network will arrive. */
-data class LoadEvent(val result: Result<StationListing>, val stillOnNetwork: Boolean)
-
-class StationRepository(
+class StationRepositoryImpl(
     private val api: StationApi,
     private val cache: StationCache
-) {
+) : StationRepository {
 
     /**
      * Latest version of every station that has gone through here, whether from the list, a route or the favorites: so
@@ -46,13 +37,13 @@ class StationRepository(
      */
     private val knownOnes = MutableStateFlow<Map<String, Station>>(emptyMap())
 
-    fun knownStation(id: String): Station? = knownOnes.value[id]
+    override fun knownStation(id: String): Station? = knownOnes.value[id]
 
     /**
      * For screens that only need the final result (route, calculator, alerts): the most recent that can be obtained.
      * If the network fails but there is cache, the cache is enough.
      */
-    suspend fun load(loadArea: LoadArea, forceNetwork: Boolean = false): StationListing {
+    override suspend fun load(loadArea: LoadArea, forceNetwork: Boolean): StationListing {
         var last: StationListing? = null
         var error: AppError? = null
         stations(loadArea, forceNetwork).collect { event ->
@@ -66,7 +57,7 @@ class StationRepository(
      * cache and, if something is missing or older than 30 min (or [forceNetwork]), downloads only those chunks, in
      * parallel, and emits the set again.
      */
-    fun stations(loadArea: LoadArea, forceNetwork: Boolean = false): Flow<LoadEvent> = flow {
+    override fun stations(loadArea: LoadArea, forceNetwork: Boolean): Flow<LoadEvent> = flow {
         val chunks: List<Chunk> = when (loadArea) {
             LoadArea.All -> listOf(Chunk("todas") { api.fetchAllJson() })
             is LoadArea.Provinces -> loadArea.ids.sorted().map { id ->

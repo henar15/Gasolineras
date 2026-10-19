@@ -1,6 +1,8 @@
 package com.example.gasolineras.core.data
 
+import com.example.gasolineras.core.data.StationRepositoryImpl
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.LoadArea
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationListing
 import com.example.gasolineras.core.error.AppError
@@ -35,7 +37,7 @@ class StationRepositoryTest {
         SystemFileSystem.delete(dir)
     }
 
-    private fun createRepository(handler: MockHandler) = StationRepository(StationApi(testHttpClient(handler)), cache)
+    private fun createRepository(handler: MockHandler) = StationRepositoryImpl(StationApi(testHttpClient(handler)), cache)
 
     @Test
     fun `given a server error and no cache when loading then it throws ServerError`() = runTest {

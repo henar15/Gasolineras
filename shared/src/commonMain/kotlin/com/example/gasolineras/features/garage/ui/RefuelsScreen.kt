@@ -45,7 +45,7 @@ import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.theme.components.toDecimalText
 import com.example.gasolineras.core.utils.formatDecimal
-import com.example.gasolineras.features.garage.data.RefuelsRepository
+import com.example.gasolineras.features.garage.domain.RefuelsRepository
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
