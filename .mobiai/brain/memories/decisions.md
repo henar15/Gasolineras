@@ -314,3 +314,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion A). commonTest con kotlin-test, kotlinx-coroutines-test, Turbine (maduro, KMP) y fakes escritos a mano (las interfaces de repositorio de D7 los facilitan); sin mocks ni plugins de compilador salvo que los fakes no basten (Mokkery 3.5.1 seria la opcion). TDD obligatorio y tests de caracterizacion de Explorar antes de dividir GasolinerasViewModel. Tests de UI (runComposeUiTest, experimental, emulador en Android) y capturas (Roborazzi 1.76.0, a verificar en KMP; Compose Preview Screenshot Testing es alpha, no soporta targets no Android y su plugin se declara obsoleto desde AGP 9.5.0-alpha03) se plantean cuando la refactorizacion este estable, por indicacion del usuario.
+
+## D12: calidad = minimo (warnings como errores, test de arquitectura, test de tamanos) + spike de detekt 2.0 alpha y compose-rules
+
+- id: d12-calidad-minimo-warnings-como-errores-test-de-arquitectur-20261019-113735
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: quality
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion C). Base (opcion A): allWarningsAsErrors, test de arquitectura (Konsist 0.18.1 usa Kotlin 2.4.21, o fallback de imports) y limites de tamano de D8. Spike en Fase 0: detekt 2.0.0-alpha.6 (compilado contra Kotlin 2.4.10/AGP 9.3.1; la estable 1.23.8 es de Kotlin 2.0.21) con reglas de metodo largo, clase grande y complejidad, mas compose-rules 0.6.8 (estado elevado, modifier, previews). Si falla con Kotlin 2.4.21 o el plugin de libreria de AGP 9: salida limpia a la opcion A. Descartados: ktlint/Spotless por ahora (estable anterior a Kotlin 2.4, reformatea todo) y Kover (solo JVM/Android, sin iOS).
