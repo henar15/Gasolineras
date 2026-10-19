@@ -270,3 +270,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, el usuario confirma la opcion C tras ver que la guia oficial recomienda una funcion por accion y no un manejador unico. MVI ligero solo donde haya >~8 acciones o estado derivado de >=3 fuentes (Explorar, Ruta); MVVM con funciones por accion en el resto. Reglas: no lanzar trabajo asincrono en init ni en el constructor del ViewModel (iniciar con stateIn/WhileSubscribed o un initialize() idempotente); eventos puntuales como estado consumible, nunca canales; la logica sale de los ViewModels a clases normales.
+
+## D9: renombrado a ingles en una fase propia al principio, todo el codigo de golpe
+
+- id: d9-renombrado-a-ingles-en-una-fase-propia-al-principio-todo-20261019-112913
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: conventions
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion A). Una fase propia y mecanica que renombra a ingles identificadores, ficheros, paquetes, comentarios/KDoc y nombres de tests de los ~111 ficheros .kt; los textos de usuario siguen en espanol en recursos. Condiciones: (1) antes de renombrar, tests de caracterizacion y un test que cargue JSON/ajustes.txt antiguos; (2) conservar lo persistido con @SerialName y constantes (valores de enums guardados, claves de ajustes.txt, ids de WorkManager, canales de notificacion, acciones de intent/shortcuts); (3) la cache ProtoBuf es descartable: subir su version; (4) puertas de verificacion tras el renombrado: tests de host, compileKotlinIosSimulatorArm64 y build Android; (5) hacerlo con refactor seguro (IDE o script revisable), un commit por tanda para que el diff sea revisable. Riesgo asumido: diff enorme, ruido en blame y conflictos si algo entra en master mientras tanto; mitigacion: congelar cambios en master durante la fase o rebasar justo antes.
