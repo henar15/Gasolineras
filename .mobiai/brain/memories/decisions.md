@@ -325,3 +325,31 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion C). Base (opcion A): allWarningsAsErrors, test de arquitectura (Konsist 0.18.1 usa Kotlin 2.4.21, o fallback de imports) y limites de tamano de D8. Spike en Fase 0: detekt 2.0.0-alpha.6 (compilado contra Kotlin 2.4.10/AGP 9.3.1; la estable 1.23.8 es de Kotlin 2.0.21) con reglas de metodo largo, clase grande y complejidad, mas compose-rules 0.6.8 (estado elevado, modifier, previews). Si falla con Kotlin 2.4.21 o el plugin de libreria de AGP 9: salida limpia a la opcion A. Descartados: ktlint/Spotless por ahora (estable anterior a Kotlin 2.4, reformatea todo) y Kover (solo JVM/Android, sin iOS).
+
+## D13: verificacion de iOS replicando el CI de IoTInventoryApp (workflow manual, ipa sin firmar, Sideloadly)
+
+- id: d13-verificacion-de-ios-replicando-el-ci-de-iotinventoryapp-20261019-114319
+- type: architecture_decision
+- status: active
+- platform: ios
+- area: ci
+- date: 2026-10-19
+
+2026-10-19, indicacion del usuario: en IoTInventoryApp el CI/CD comprueba y genera el ipa para pasarlo despues a un iPhone y probarlo. Se replica: ci.yml en Ubuntu (tests de host + assembleDebug en PR y rama principal), ios.yml solo manual (workflow_dispatch, macOS, coste en repos privados) que compila con xcodebuild sin firmar (CODE_SIGNING_ALLOWED=NO), empaqueta el .ipa y lo sube como artefacto; instalacion en el iPhone con Sideloadly y Apple ID personal (sin cuenta de pago). El proyecto Xcode (iosApp.xcodeproj + Config.xcconfig con la fase de script de Gradle) se adapta del de IoTInventoryApp en lugar de XcodeGen. Los workflows son locales hasta que el usuario pida push. Puerta local en Windows: compileKotlinIosSimulatorArm64 / compileIosMainKotlinMetadata.
+
+### Files
+- docs/refactor/03-referencia-iotinventoryapp.md
+
+## Referencia: IoTInventoryApp es plantilla probada (stack, estructura, AGENTS.md, CI, tests)
+
+- id: referencia-iotinventoryapp-es-plantilla-probada-stack-estruc-20261019-114319
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: architecture
+- date: 2026-10-19
+
+2026-10-19. Proyecto del mismo propietario con Kotlin 2.4.20, AGP 9.3.0, CMP 1.12.0, KSP 2.3.11, Room 3.0.2, Koin 4.2.2, Nav3 1.1.1 y plugin com.android.kotlin.multiplatform.library: el spike de Fase 0 (KSP+Room 3+plugin de libreria) queda de-riesgado. Estructura :shared + :androidApp + iosApp; core/ + features/<f>/{data,domain,ui}; tarea de tests :shared:testAndroidHostTest; ArchitectureTest por imports sin Konsist; AppModuleGraphTest con verify() de Koin; fakes en vez de mocks; AGENTS.md de 302 lineas usable como modelo. Diferencias con las decisiones del grill: onEvent sellado en todos los ViewModels (D6), AppError con runSuspendCatching en vez de Outcome propio (D5), multiplatform-settings para ajustes (D7), nombre :shared (D2), politica de git del agente (el usuario es dueno de git). Decision pendiente: nivel de alineacion.
+
+### Files
+- docs/refactor/03-referencia-iotinventoryapp.md
