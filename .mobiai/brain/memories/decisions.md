@@ -281,3 +281,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion A). Una fase propia y mecanica que renombra a ingles identificadores, ficheros, paquetes, comentarios/KDoc y nombres de tests de los ~111 ficheros .kt; los textos de usuario siguen en espanol en recursos. Condiciones: (1) antes de renombrar, tests de caracterizacion y un test que cargue JSON/ajustes.txt antiguos; (2) conservar lo persistido con @SerialName y constantes (valores de enums guardados, claves de ajustes.txt, ids de WorkManager, canales de notificacion, acciones de intent/shortcuts); (3) la cache ProtoBuf es descartable: subir su version; (4) puertas de verificacion tras el renombrado: tests de host, compileKotlinIosSimulatorArm64 y build Android; (5) hacerlo con refactor seguro (IDE o script revisable), un commit por tanda para que el diff sea revisable. Riesgo asumido: diff enorme, ruido en blame y conflictos si algo entra en master mientras tanto; mitigacion: congelar cambios en master durante la fase o rebasar justo antes.
+
+## Sin usuarios: no se conservan datos ni se escribe codigo de transicion hasta release
+
+- id: sin-usuarios-no-se-conservan-datos-ni-se-escribe-codigo-de-t-20261019-113030
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: persistence
+- date: 2026-10-19
+
+2026-10-19, indicacion del usuario. La app esta en desarrollo y no tiene usuarios: se desinstala y reinstala, y el codigo se mantiene limpio de transiciones hasta que el avise o haya release. Efectos: (1) D9: el renombrado no necesita @SerialName ni test de compatibilidad con JSON antiguo; ids de WorkManager, canal de notificaciones, acciones de intent y claves de ajustes pueden renombrarse; la cache ProtoBuf sigue siendo descartable. (2) D7: Room 3 sin importador de ficheros; el segundo tiempo es un cambio directo de implementacion. (3) Se elimina el codigo de migracion existente: migracion v1->v2 de perfiles, cocheHeredado y Ajustes.vehiculo legado, clave antigua gasolinaBifuel. (4) Antes de una release hay que introducir versionado/migraciones de esquema (avisar al usuario). Sustituye las condiciones (1) y (2) de la entrada D9 y la cautela de datos persistidos de la convencion de codigo en ingles.
