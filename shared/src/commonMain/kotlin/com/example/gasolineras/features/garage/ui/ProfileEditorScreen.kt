@@ -49,7 +49,7 @@ import com.example.gasolineras.core.ui.components.labelOf
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.explore.ui.FuelRow
 import com.example.gasolineras.features.explore.ui.RADII_KM
-import com.example.gasolineras.features.settings.ui.SwitchRow
+import com.example.gasolineras.core.ui.components.SwitchRow
 import kotlinx.serialization.json.Json
 import kotlin.math.roundToInt
 

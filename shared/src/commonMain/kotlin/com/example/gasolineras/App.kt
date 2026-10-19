@@ -135,7 +135,7 @@ private fun AppContent(
     onResults: (ExploreUiState) -> Unit = {}
 ) {
     val settingsViewModel = koinViewModel<SettingsViewModel>()
-    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
     var showSettings by rememberSaveable { mutableStateOf(false) }
     GasolinerasTheme(mode = settings.themeMode, highContrast = settings.highContrast) {
         val deps = koinInject<AppDependencies>()
@@ -200,9 +200,7 @@ private fun AppContent(
                     navController = navController,
                     deps = deps,
                     viewModel = viewModel,
-                    settings = settings,
                     activeProfile = activeProfile,
-                    settingsViewModel = settingsViewModel,
                     twoPanes = twoPanes,
                     onOpenSettings = { showSettings = true },
                     modifier = Modifier.fillMaxSize()
@@ -212,9 +210,7 @@ private fun AppContent(
 
         if (showSettings) {
             SettingsSheet(
-                settings = settings,
-                onThemeModeChange = settingsViewModel::onThemeModeChange,
-                onHighContrastChange = settingsViewModel::onHighContrastChange,
+                viewModel = settingsViewModel,
                 onClose = { showSettings = false },
                 onAdsPrivacy = rememberAdsPrivacy()
             )
@@ -229,9 +225,7 @@ private fun AppNavigation(
     navController: NavHostController,
     deps: AppDependencies,
     viewModel: ExploreViewModel,
-    settings: UserPreferences,
     activeProfile: VehicleProfile,
-    settingsViewModel: SettingsViewModel,
     twoPanes: Boolean,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
@@ -261,10 +255,10 @@ private fun AppNavigation(
             ) {
                 composable(NavTarget.EXPLORE.route) {
                     if (twoPanes) {
-                        TwoPanes(viewModel, deps, settings, settingsViewModel, onOpenSettings, openTool, editProfile)
+                        TwoPanes(viewModel, deps, onOpenSettings, openTool, editProfile)
                     } else {
                         CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-                            StationList(viewModel, deps, settings, settingsViewModel, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)
+                            StationList(viewModel, deps, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)
                         }
                     }
                 }
@@ -399,8 +393,6 @@ private fun AppNavigation(
 private fun TwoPanes(
     viewModel: ExploreViewModel,
     deps: AppDependencies,
-    settings: UserPreferences,
-    settingsViewModel: SettingsViewModel,
     onOpenSettings: () -> Unit,
     onTool: (Tool) -> Unit,
     onEditProfile: (String?) -> Unit
@@ -417,7 +409,7 @@ private fun TwoPanes(
     }
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.weight(0.45f).fillMaxHeight()) {
-            StationList(viewModel, deps, settings, settingsViewModel, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)
+            StationList(viewModel, deps, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)
         }
         VerticalDivider()
         Box(Modifier.weight(0.55f).fillMaxHeight()) {
@@ -462,8 +454,6 @@ private fun TwoPanes(
 private fun StationList(
     viewModel: ExploreViewModel,
     deps: AppDependencies,
-    settings: UserPreferences,
-    settingsViewModel: SettingsViewModel,
     onStationClick: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onTool: (Tool) -> Unit,
@@ -474,15 +464,11 @@ private fun StationList(
     ExploreScreen(
         detailInSheet = detailInSheet,
         viewModel = viewModel,
-        settings = settings,
         history = deps.history,
         favorites = deps.favorites,
-        onThemeModeChange = settingsViewModel::onThemeModeChange,
-        onHighContrastChange = settingsViewModel::onHighContrastChange,
         onStationClick = onStationClick,
         onOpenSettings = onOpenSettings,
         onTool = onTool,
-        onAdsPrivacy = rememberAdsPrivacy(),
         profiles = profiles,
         onActivateProfile = deps.profiles::activate,
         onSaveToProfile = { id, search ->

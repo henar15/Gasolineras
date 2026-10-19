@@ -185,7 +185,6 @@ import com.example.gasolineras.core.utils.spokenDistance
 import com.example.gasolineras.core.utils.spokenPrice
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.features.favorites.domain.FavoritesRepository
-import com.example.gasolineras.features.settings.ui.SettingsSheet
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 import com.example.gasolineras.features.stationdetail.ui.StationDetailContent
 import kotlinx.coroutines.delay
@@ -216,21 +215,17 @@ private val SUMMARY_HEIGHT = 72.dp
 @Composable
 fun ExploreScreen(
     viewModel: ExploreViewModel,
-    settings: UserPreferences,
     history: HistoryRepository? = null,
     favorites: FavoritesRepository? = null,
-    onThemeModeChange: (ThemeMode) -> Unit,
-    onHighContrastChange: (Boolean) -> Unit,
     /** Only used in two-pane mode (detailInSheet = false): opens the detail in the right pane. */
     onStationClick: (String) -> Unit,
     /** true (mobile): the detail opens inside the sheet. false (two panes): it is delegated to [onStationClick]. */
     detailInSheet: Boolean = true,
-    onOpenSettings: (() -> Unit)? = null,
+    onOpenSettings: () -> Unit,
     onTool: (Tool) -> Unit = {},
     onGarage: () -> Unit = { onTool(Tool.REFUELS) },
     onRouteMode: () -> Unit = { onTool(Tool.ROUTE) },
     onFavorites: () -> Unit = { onTool(Tool.FAVORITES) },
-    onAdsPrivacy: (() -> Unit)? = null,
     profiles: Profiles? = null,
     onActivateProfile: (String) -> Unit = {},
     /** Saves the search into that profile and activates it. */
@@ -260,7 +255,6 @@ fun ExploreScreen(
     // Without saveable: on recreation (rotation) the menu starts closed.
     var fabMenuExpanded by remember { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
-    var showSettings by rememberSaveable { mutableStateOf(false) }
     var showProfileSelector by rememberSaveable { mutableStateOf(false) }
     val modifiedProfile = profiles != null && isModified(profiles.active, state.filters)
     // Search field and chips are measured separately (not their container): the suggestions panel takes the place of
@@ -851,7 +845,7 @@ fun ExploreScreen(
                     onRouteMode = action(onRouteMode),
                     onFavorites = action(onFavorites),
                     onLpg = action { onTool(Tool.LPG) },
-                    onSettings = action { if (onOpenSettings != null) onOpenSettings() else showSettings = true }
+                    onSettings = action { onOpenSettings() }
                 )
             }
         }
@@ -900,15 +894,6 @@ fun ExploreScreen(
         )
     }
 
-    if (showSettings) {
-        SettingsSheet(
-            settings = settings,
-            onThemeModeChange = onThemeModeChange,
-            onHighContrastChange = onHighContrastChange,
-            onClose = { showSettings = false },
-            onAdsPrivacy = onAdsPrivacy
-        )
-    }
 
     if (showProfileSelector && profiles != null) {
         ProfileSelectorSheet(

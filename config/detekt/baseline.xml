@@ -185,8 +185,8 @@
     <ID>MatchingDeclarationName:Search.kt:Suggestions</ID>
     <ID>MatchingDeclarationName:SharedTransitions.kt:SharedScope</ID>
     <ID>MaxLineLength:Ads.android.kt:NativeTemplate$layoutParams</ID>
-    <ID>MaxLineLength:App.kt:StationList(viewModel, deps, settings, settingsViewModel, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)</ID>
-    <ID>MaxLineLength:App.kt:StationList(viewModel, deps, settings, settingsViewModel, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)</ID>
+    <ID>MaxLineLength:App.kt:StationList(viewModel, deps, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)</ID>
+    <ID>MaxLineLength:App.kt:StationList(viewModel, deps, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)</ID>
     <ID>MaxLineLength:App.kt:onSave = { deps.profiles.activate(deps.profiles.create(it.name, it.type, it.vehicle, it.search)) }</ID>
     <ID>MaxLineLength:App.kt:val</ID>
     <ID>MaxLineLength:AppIcons.kt:AppIcons$"c-2.21,0 -4,1.79 -4,4s1.79,4 4,4c2.21,0 4,-1.79 4,-4l2,2h3l3.49,-6.1 1.01,1.01C16.59,12.64 16,13.75 16,15"</ID>
@@ -291,9 +291,9 @@
     <ID>UnusedParameter:PillsLayer.kt:dp: Float</ID>
     <ID>ViewModelForwarding:App.kt:DetailScreen( viewModel = viewModel, history = deps.history, stationId = entry.arguments?.read { getStringOrNull("id") }.orEmpty(), favorites = deps.favorites, onBack = goBack, onStationClick = openDetail )</ID>
     <ID>ViewModelForwarding:App.kt:DetailScreen( viewModel = viewModel, history = deps.history, stationId = id, favorites = deps.favorites, onBack = null, onStationClick = { selection = it } )</ID>
-    <ID>ViewModelForwarding:App.kt:ExploreScreen( detailInSheet = detailInSheet, viewModel = viewModel, settings = settings, history = deps.history, favorites = deps.favorites, onThemeModeChange = settingsViewModel::onThemeModeChange, onHighContrastChange = settingsViewModel::onHighContrastChange, onStationClick = onStationClick, onOpenSettings = onOpenSettings, onTool = onTool, onAdsPrivacy = rememberAdsPrivacy(), profiles = profiles, onActivateProfile = deps.profiles::activate, onSaveToProfile = { id, search -&gt; deps.profiles.profiles.value.items.firstOrNull { it.id == id }?.let { profile -&gt; deps.profiles.refresh(profile.copy(search = search)) deps.profiles.activate(id) } }, onSaveAsNew = { name, type, search -&gt; val vehicle = deps.profiles.profiles.value.active.vehicle deps.profiles.activate(deps.profiles.create(name, type, vehicle, search)) }, onEditProfile = onEditProfile )</ID>
-    <ID>ViewModelForwarding:App.kt:StationList(viewModel, deps, settings, settingsViewModel, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)</ID>
-    <ID>ViewModelForwarding:App.kt:StationList(viewModel, deps, settings, settingsViewModel, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)</ID>
-    <ID>ViewModelForwarding:App.kt:TwoPanes(viewModel, deps, settings, settingsViewModel, onOpenSettings, openTool, editProfile)</ID>
+    <ID>ViewModelForwarding:App.kt:ExploreScreen( detailInSheet = detailInSheet, viewModel = viewModel, history = deps.history, favorites = deps.favorites, onStationClick = onStationClick, onOpenSettings = onOpenSettings, onTool = onTool, profiles = profiles, onActivateProfile = deps.profiles::activate, onSaveToProfile = { id, search -&gt; deps.profiles.profiles.value.items.firstOrNull { it.id == id }?.let { profile -&gt; deps.profiles.refresh(profile.copy(search = search)) deps.profiles.activate(id) } }, onSaveAsNew = { name, type, search -&gt; val vehicle = deps.profiles.profiles.value.active.vehicle deps.profiles.activate(deps.profiles.create(name, type, vehicle, search)) }, onEditProfile = onEditProfile )</ID>
+    <ID>ViewModelForwarding:App.kt:StationList(viewModel, deps, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)</ID>
+    <ID>ViewModelForwarding:App.kt:StationList(viewModel, deps, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)</ID>
+    <ID>ViewModelForwarding:App.kt:TwoPanes(viewModel, deps, onOpenSettings, openTool, editProfile)</ID>
   </CurrentIssues>
 </SmellBaseline>
