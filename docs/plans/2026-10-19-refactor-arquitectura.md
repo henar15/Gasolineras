@@ -27,10 +27,10 @@ Regla: una fase no se cierra con una puerta en rojo. Los renombrados y movimient
 
 ## 1. Decisiones de este plan que necesitan tu confirmación
 
-1. **Versiones — CONFIRMADO por el usuario:** la última estable de todo, y una RC o beta solo si aporta cambios significativos. Tabla verificada y fuentes en `docs/refactor/06-versiones-objetivo.md`. Resumen: Gradle 9.8.1, AGP 9.4.1, Kotlin 2.4.21, CMP 1.12.2, kotlinx-datetime 0.8.0, **kotlinx-serialization 1.12.0-RC** y **Navigation 3 1.2.0-rc01** (RC adoptadas por sus cambios); el resto, ya en su última estable. Plan B si un plugin falla: fijar Kotlin 2.4.20.
+1. **Versiones — CONFIRMADO por el usuario:** la última estable de todo, y una RC o beta solo si aporta cambios significativos. Tabla verificada y fuentes en `docs/refactor/06-versiones-objetivo.md`. Resumen: Gradle 9.8.1, AGP 9.4.1, Kotlin 2.4.21, CMP 1.12.2, kotlinx-datetime 0.8.0, **kotlinx-serialization 1.12.0-RC**, **Navigation 3 1.2.0-rc01** y **DataStore 1.3.0-rc01** (RC adoptadas); el resto, ya en su última estable. Plan B si un plugin falla: fijar Kotlin 2.4.20.
 2. **Lista única de dependencias — CONFIRMADA por el usuario** (con **Kermit 2.2.0 añadido**; sugeridas aparte, sin añadir: `ktor-client-mock` para los tests de red, `ktor-client-content-negotiation` + `ktor-serialization-kotlinx-json` y `HttpRequestRetry` para Ktor). Se añaden:
    - DI: `koin-core`, `koin-compose`, `koin-compose-viewmodel`, `koin-android` (androidMain) y `koin-test` (tests de host).
-   - Persistencia: `androidx.room3:room3-runtime`, `room3-compiler` (KSP), `androidx.sqlite:sqlite-bundled`, plugins `com.google.devtools.ksp` y `androidx.room3`; `androidx.datastore:datastore-preferences-core` (y `datastore-core`).
+   - Persistencia: `androidx.room3:room3-runtime`, `room3-compiler` (KSP), `androidx.sqlite:sqlite-bundled`, plugins `com.google.devtools.ksp` y `androidx.room3`; `androidx.datastore:datastore-preferences-core` y `datastore-core` en 1.3.0-rc01.
    - Navegación: `org.jetbrains.androidx.navigation3:navigation3-ui`, `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3`; `org.jetbrains.compose.material3.adaptive:adaptive-navigation3` 1.3.0, ya estable (escenas de dos paneles).
    - Tests: `app.cash.turbine:turbine`.
    - UI: `compose.uiToolingPreview` también en `commonMain` (para `@Preview`).

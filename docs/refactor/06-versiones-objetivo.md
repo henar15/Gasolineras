@@ -18,7 +18,7 @@
 | Koin | — | 4.2.2 | **4.2.2** | — | 4.2.2 | Fase 6 |
 | Room 3 | — | 3.0.2 | **3.0.3** | 3.1.0-alpha01 | 3.0.3 | Fases 3 y 9 |
 | `sqlite-bundled` | — | 2.7.0 | **2.7.1** | 2.8.0-alpha01 | 2.7.1 | Fases 3 y 9 |
-| DataStore | — | 1.2.x | **1.2.1** | 1.3.0-rc01 (web) | 1.2.1 (la RC solo añade web, que aún no usamos; se adopta con la 1.3 estable) | Fase 6 |
+| DataStore | — | 1.2.x | 1.2.1 | **1.3.0-rc01** (web) | **1.3.0-rc01** (RC pedida por el usuario: web con `localStorage`/OPFS, `DataStore.Builder`) | Fase 6 |
 | Ktor | 3.6.0 | 3.5.2 | **3.6.0** | — | 3.6.0 | — |
 | kotlinx-coroutines | 1.11.0 | 1.11.0 | **1.11.0** | — | 1.11.0 | — |
 | kotlinx-serialization | 1.11.0 | 1.11.0 | 1.11.0 | **1.12.0-RC** | **1.12.0-RC** (RC) | Fase 1 |
@@ -41,6 +41,7 @@
 ## 2. Pre-releases adoptadas y por qué
 
 - **Navigation 3 1.2.0-rc01** (JetBrains): es la que trae como dependencia propia CMP 1.12. Aporta un *Result API* entre entradas, enlaces profundos multiplataforma (`DeepLinkUri`, `UriDeepLinkMatcher`), manejo del gesto de atrás predictivo (`NavigationBackHandler`, `onBackCompleted`/`onBackCancelled`) y correcciones del gesto iniciado durante una transición. Los dos últimos son justo el riesgo conocido de iOS (CMP-9338). La versión de AndroidX ya es estable (1.2.0, 23 de septiembre de 2026); la de JetBrains para multiplataforma aún está en RC.
+- **DataStore 1.3.0-rc01** (12 de octubre): añade soporte web (`WebLocalStorage`, `WebSessionStorage`, `WebOpfsStorage`) y `DataStore.Builder`, que requiere un `CoroutineContext` con `Job` de ámbito de aplicación (encaja con el `appScope` de `AGENTS.md`). Elegida por el usuario para tener ya el camino a la web; riesgo bajo porque solo guarda los ajustes.
 - **kotlinx-serialization 1.12.0-RC** (4 de septiembre, basada en Kotlin 2.4.10): estabiliza buena parte de la API de `Json`, mejora el rendimiento (hasta un 30 % en cadenas grandes y decodificación más rápida desde fuentes de `kotlinx-io`; relevante para la respuesta de ~12 MB del Ministerio) y **cambia el manejo de excepciones**: toda excepción durante la deserialización se envuelve en `JsonException`, con ruta e información de entrada. Esto simplifica la traducción a `AppError` pero es un cambio de comportamiento: los tests de repositorio lo cubren.
 
 ## 3. Pre-releases descartadas
@@ -50,7 +51,6 @@
 | Kotlin 2.5.0-Beta1 | Es una Beta, no una RC; los plugins (KSP, Room, Koin) se verifican contra 2.4.x. |
 | CMP 1.13.0-alpha02, Material3 1.13.0-alpha02 | Alpha. |
 | AGP 9.5.0-alpha10 | Alpha. |
-| DataStore 1.3.0-rc01 | Solo añade web, que no se usa todavía. |
 | Room 3.1.0-alpha01, `sqlite-bundled` 2.8.0-alpha01, Glance 1.3.0-alpha02, activity-compose 1.14.0-alpha03 | Alpha sin necesidad. |
 
 ## 4. Si algo falla

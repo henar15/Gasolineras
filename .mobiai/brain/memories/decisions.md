@@ -520,3 +520,17 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 ### Files
 - docs/refactor/06-versiones-objetivo.md
 - docs/plans/2026-10-19-fase1-modulos-agp9.md
+
+## DataStore 1.3.0-rc01 adoptada (peticion del usuario)
+
+- id: datastore-1-3-0-rc01-adoptada-peticion-del-usuario-20261019-141638
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: persistence
+- date: 2026-10-19
+
+2026-10-19. El usuario quiere DataStore 1.3.0-rc01 en lugar de la 1.2.1: anade web (localStorage, sessionStorage, OPFS) y DataStore.Builder (requiere CoroutineContext con Job de ambito de aplicacion). Se usa en la Fase 6 para los ajustes. El usuario autoriza encadenar fases y avanzar sin preguntar salvo bloqueo o decision que le corresponda.
+
+### Files
+- docs/refactor/06-versiones-objetivo.md
