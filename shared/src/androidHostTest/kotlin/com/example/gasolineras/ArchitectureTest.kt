@@ -8,9 +8,9 @@ import kotlin.test.assertTrue
 /**
  * Reads the imports of the production sources so the layer rules of AGENTS.md cannot erode unnoticed.
  *
- * It encodes the CURRENT layout (domain / data / ui / platform packages); Phase 5 rewrites it for core/ and
- * features/. Known violations live in [KNOWN_VIOLATIONS] and the lists must match exactly: a new violation fails,
- * and so does a fixed one that is still listed, so the allowlist can only shrink.
+ * Layout: `core/<module>` (shared code) and `features/<feature>/{data,domain,ui}` (vertical slices).
+ * Known violations live in [KNOWN_VIOLATIONS] and the lists must match exactly: a new violation fails, and so does a
+ * fixed one that is still listed, so the allowlist can only shrink.
  */
 class ArchitectureTest {
 
@@ -27,62 +27,143 @@ class ArchitectureTest {
     }
 
     @Test
-    fun `given the domain layer when its imports are read then it reaches no ui, data or platform code`() {
-        val violations = sources.filter { it.layer == "domain" }.violations { import ->
-            import.startsWith("$APP.ui.") || import.startsWith("$APP.data.") || import.startsWith("$APP.platform.")
+    fun `given the domain layer when its imports are read then it stays pure Kotlin`() {
+        val violations = sources.filter { it.layer == Layer.DOMAIN }.violations("domain") { import ->
+            DOMAIN_FORBIDDEN.any(import::startsWith) || import.isFeatureLayer("ui") || import.isFeatureLayer("data")
         }
 
-        assertEquals(KNOWN_VIOLATIONS.filter { it.startsWith("domain:") }.sorted(), violations.sorted())
+        assertKnown("domain", violations)
     }
 
     @Test
-    fun `given the data layer when its imports are read then it reaches no ui or platform code`() {
-        val violations = sources.filter { it.layer == "data" }.violations { import ->
-            import.startsWith("$APP.ui.") || import.startsWith("$APP.platform.")
+    fun `given the data layer when its imports are read then it reaches no ui code`() {
+        val violations = sources.filter { it.layer == Layer.DATA }.violations("data") { import ->
+            DATA_FORBIDDEN.any(import::startsWith) || import.isFeatureLayer("ui")
         }
 
-        assertEquals(KNOWN_VIOLATIONS.filter { it.startsWith("data:") }.sorted(), violations.sorted())
+        assertKnown("data", violations)
+    }
+
+    @Test
+    fun `given the ui layer when its imports are read then it reaches no storage or network library`() {
+        val violations = sources.filter { it.layer == Layer.UI }.violations("ui") { import ->
+            UI_FORBIDDEN.any(import::startsWith)
+        }
+
+        assertKnown("ui", violations)
+    }
+
+    @Test
+    fun `given a feature when its imports are read then it does not depend on another feature`() {
+        val violations = sources.filter { it.feature != null }.violations("feature") { import ->
+            val other = import.featureOf()
+            other != null && other != feature
+        }
+
+        assertKnown("feature", violations)
+    }
+
+    @Test
+    fun `given core when its imports are read then it does not depend on any feature`() {
+        val violations = sources.filter { it.isCore }.violations("core") { import -> import.featureOf() != null }
+
+        assertKnown("core", violations)
     }
 
     @Test
     fun `given commonMain when its imports are read then it reaches no Android or Apple platform API`() {
-        val violations = sources.filter { it.sourceSet == "commonMain" }.violations { import ->
+        val violations = sources.filter { it.sourceSet == "commonMain" }.violations("common") { import ->
             COMMON_FORBIDDEN.any(import::startsWith)
         }
 
         assertEquals(emptyList(), violations)
     }
 
-    private fun List<SourceFile>.violations(isForbidden: (String) -> Boolean): List<String> =
-        flatMap { file -> file.imports.filter(isForbidden).map { "${file.layer}:${file.path}: $it" } }
+    private fun assertKnown(rule: String, violations: List<String>) {
+        assertEquals(KNOWN_VIOLATIONS.filter { it.startsWith("$rule:") }.sorted(), violations.sorted())
+    }
+
+    private fun List<SourceFile>.violations(rule: String, isForbidden: SourceFile.(String) -> Boolean): List<String> =
+        flatMap { file -> file.imports.filter { file.isForbidden(it) }.map { "$rule:${file.path}: $it" } }
+
+    private fun String.featureOf(): String? =
+        takeIf { startsWith("$APP.features.") }?.removePrefix("$APP.features.")?.substringBefore('.')
+
+    private fun String.isFeatureLayer(layer: String): Boolean =
+        featureOf() != null && removePrefix("$APP.features.").split('.').getOrNull(1) == layer
+
+    private enum class Layer { DOMAIN, DATA, UI, OTHER }
 
     private class SourceFile(val sourceSet: String, file: File) {
         private val lines = file.readLines()
-        val path: String = file.invariantSeparatorsPath.substringAfter("src/")
-        val packageName: String = lines.firstOrNull { it.startsWith("package ") }
+        val path: String = file.invariantSeparatorsPath.substringAfter("$sourceSet/kotlin/")
+            .removePrefix(APP.replace('.', '/') + "/")
+        private val packageName: String = lines.firstOrNull { it.startsWith("package ") }
             ?.removePrefix("package ")?.trim().orEmpty()
         val imports: List<String> = lines.filter { it.startsWith("import ") }
             .map { it.removePrefix("import ").substringBefore(" as ").trim() }
 
-        /** First package segment under the app package: domain, data, ui or platform. */
-        val layer: String? = packageName.takeIf { it.startsWith("$APP.") }
-            ?.removePrefix("$APP.")?.substringBefore('.')
+        private val segments = packageName.removePrefix(APP).removePrefix(".").split('.').filter { it.isNotEmpty() }
+        val isCore: Boolean = segments.firstOrNull() == "core"
+        val feature: String? = segments.takeIf { it.firstOrNull() == "features" }?.getOrNull(1)
+
+        val layer: Layer = when {
+            feature != null -> when (segments.getOrNull(2)) {
+                "domain" -> Layer.DOMAIN
+                "data" -> Layer.DATA
+                "ui" -> Layer.UI
+                else -> Layer.OTHER
+            }
+            isCore -> when (segments.getOrNull(1)) {
+                "domain" -> Layer.DOMAIN
+                "data", "network", "settings" -> Layer.DATA
+                "ui", "theme" -> Layer.UI
+                else -> Layer.OTHER
+            }
+            else -> Layer.OTHER
+        }
     }
 
     private companion object {
         const val APP = "com.example.gasolineras"
 
+        val DOMAIN_FORBIDDEN = listOf(
+            "$APP.core.ui.", "$APP.core.theme.", "$APP.core.data.", "$APP.core.network.", "$APP.core.settings.",
+            "$APP.core.platform.", "androidx.compose.", "io.ktor.", "androidx.room", "androidx.datastore", "org.koin."
+        )
+        val DATA_FORBIDDEN = listOf(
+            "$APP.core.ui.", "$APP.core.theme.", "$APP.core.platform.", "androidx.compose."
+        )
+        val UI_FORBIDDEN = listOf("io.ktor.", "androidx.room", "androidx.datastore", "kotlinx.io.")
         val COMMON_FORBIDDEN = listOf(
             "android.", "androidx.activity.", "androidx.work.", "androidx.glance.",
             "com.google.android.", "org.osmdroid.", "platform."
         )
 
-        // Exact list of today's violations (Phase 4 baseline). Fix them in Phases 5-6 and delete the lines.
+        // Exact list of today's violations (Phase 5 baseline). Fix them in Phases 6-8 and delete the lines.
         val KNOWN_VIOLATIONS = listOf(
-            "domain:commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt: $APP.ui.list.Filters",
-            "domain:commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt: $APP.ui.list.SortOrder",
-            "domain:commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt: $APP.ui.list.DEFAULT_RADIUS_KM",
-            "data:commonMain/kotlin/com/example/gasolineras/data/local/PerfilesRepositorio.kt: $APP.platform.moveReplacing"
+            "core:core/network/RoutesApi.kt: $APP.features.route.domain.decodePolyline",
+            "core:core/platform/Alerts.android.kt: $APP.features.favorites.data.FavoritesRepository",
+            "core:core/platform/Alerts.android.kt: $APP.features.favorites.domain.Favorite",
+            "data:features/garage/data/ProfilesRepository.kt: $APP.core.platform.moveReplacing",
+            "feature:features/explore/ui/ExploreScreen.kt: $APP.features.favorites.data.FavoritesRepository",
+            "feature:features/explore/ui/ExploreScreen.kt: $APP.features.settings.ui.SettingsSheet",
+            "feature:features/explore/ui/ExploreScreen.kt: $APP.features.stationdetail.data.HistoryRepository",
+            "feature:features/explore/ui/ExploreScreen.kt: $APP.features.stationdetail.ui.StationDetailContent",
+            "feature:features/garage/ui/ProfileEditorScreen.kt: $APP.features.explore.ui.FuelRow",
+            "feature:features/garage/ui/ProfileEditorScreen.kt: $APP.features.explore.ui.RADII_KM",
+            "feature:features/garage/ui/ProfileEditorScreen.kt: $APP.features.settings.ui.SwitchRow",
+            "feature:features/lpg/ui/LpgScreen.kt: $APP.features.explore.ui.LocationState",
+            "feature:features/route/ui/RouteScreen.kt: $APP.features.explore.ui.FuelRow",
+            "feature:features/route/ui/RouteScreen.kt: $APP.features.explore.ui.LocationState",
+            "feature:features/stationdetail/ui/DetailScreen.kt: $APP.features.explore.ui.ExploreViewModel",
+            "feature:features/stationdetail/ui/DetailScreen.kt: $APP.features.explore.ui.LocationState",
+            "feature:features/stationdetail/ui/DetailScreen.kt: $APP.features.favorites.data.FavoritesRepository",
+            "feature:features/stationdetail/ui/StationDetailContent.kt: $APP.features.explore.ui.ExploreUiState",
+            "feature:features/stationdetail/ui/StationDetailContent.kt: $APP.features.explore.ui.LocationState",
+            "feature:features/stationdetail/ui/StationDetailContent.kt: $APP.features.explore.ui.ProvincialAverage",
+            "feature:features/stationdetail/ui/StationDetailContent.kt: $APP.features.explore.ui.StationItem",
+            "feature:features/stationdetail/ui/StationDetailContent.kt: $APP.features.favorites.data.FavoritesRepository"
         )
     }
 }

@@ -9,8 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
-import com.example.gasolineras.platform.Ads
-import com.example.gasolineras.platform.AppIntentActions
+import com.example.gasolineras.core.platform.Ads
+import com.example.gasolineras.core.platform.AppIntentActions
 import com.example.gasolineras.widget.GasolinerasWidget
 import kotlinx.coroutines.launch
 

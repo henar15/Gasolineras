@@ -1,12 +1,12 @@
 package com.example.gasolineras.testing
 
-import com.example.gasolineras.data.local.StationCache
-import com.example.gasolineras.data.local.toCacheBytes
-import com.example.gasolineras.data.remote.StationApi
-import com.example.gasolineras.data.remote.createHttpClient
-import com.example.gasolineras.data.repository.StationRepository
-import com.example.gasolineras.domain.model.Station
-import com.example.gasolineras.domain.model.StationListing
+import com.example.gasolineras.core.data.StationCache
+import com.example.gasolineras.core.data.StationRepository
+import com.example.gasolineras.core.data.toCacheBytes
+import com.example.gasolineras.core.domain.Station
+import com.example.gasolineras.core.domain.StationListing
+import com.example.gasolineras.core.network.StationApi
+import com.example.gasolineras.core.network.createHttpClient
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory

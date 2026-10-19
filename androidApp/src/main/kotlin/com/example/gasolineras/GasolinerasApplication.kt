@@ -1,9 +1,9 @@
 package com.example.gasolineras
 
 import android.app.Application
-import com.example.gasolineras.platform.AdsConfig
-import com.example.gasolineras.platform.AndroidAppConfig
-import com.example.gasolineras.platform.NotificationConfig
+import com.example.gasolineras.core.platform.AdsConfig
+import com.example.gasolineras.core.platform.AndroidAppConfig
+import com.example.gasolineras.core.platform.NotificationConfig
 
 class GasolinerasApplication : Application() {
 
