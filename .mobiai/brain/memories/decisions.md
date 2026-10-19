@@ -205,3 +205,18 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, indicacion del usuario durante el grill-me. Medido: GasolinerasScreen 1719 lineas con 17 composables en un fichero y firma de ~20 parametros (recibe ViewModel y repositorios Favoritas/Historico); ContenidoDetalleGasolinera 729, RutaScreen 643, MiCocheScreen 498, FavoritasScreen 461, EditorPerfilScreen 432, GlpScreen 429. Ya hay ui/componentes (BotonesConectados, BottomSheet3Anclajes, ChipCombustible, LogoMarca, MenuFabExpressive, Pantalla, Precio...), usados por 2-7 ficheros. Regla propuesta (por cerrar en el grill-me, D8): contenedor con estado + contenido sin estado por pantalla; un componente que usan >=2 funcionalidades sube a un design system compartido, el resto vive en su feature; limite orientativo de tamano por fichero/composable; previews. Los componentes no reciben ViewModels ni repositorios.
+
+## D7 investigacion de persistencia: Room 3 estable, DataStore web en 1.3, SQLDelight 2.4.1
+
+- id: d7-investigacion-de-persistencia-room-3-estable-datastore-we-20261019-105126
+- type: architecture_decision
+- status: temporary
+- platform: shared
+- area: persistence
+- date: 2026-10-19
+- review_after: 2026-12-31
+
+2026-10-19. Hechos verificados (detalle y fuentes en docs/refactor/01-investigacion-persistencia.md): Room 3.0.3 estable (2026-09-09), targets Android/iOS/JVM/JS/WasmJS, solo KSP, web sin worker por defecto; DataStore 1.2.1 estable y 1.3.0-rc01 con web (localStorage/session/OPFS), la doc de KMP solo da soporte oficial a Preferences DataStore; SQLDelight 2.4.1 activo, compatible AGP 9 desde 2.3.2; Multiplatform Settings sin push desde 2025-09; KStore Beta pero casi 1:1 con el modelo actual. Corrige un planteamiento erroneo previo de D7 (Room en alpha, DataStore sin web). Riesgo abierto: KSP + com.android.kotlin.multiplatform.library (google/ksp#2476 abierto; KSP 2.3.12 actual) exige spike antes de elegir Room. Decision de D7 pendiente del usuario.
+
+### Files
+- docs/refactor/01-investigacion-persistencia.md
