@@ -234,3 +234,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/01-investigacion-persistencia.md
+
+## D8: componentes de UI en tres niveles (designsystem, compartidos de dominio, locales de feature)
+
+- id: d8-componentes-de-ui-en-tres-niveles-designsystem-compartido-20261019-112140
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: ui_components
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion B). designsystem = primitivas visuales sin dominio (tema, glass, botones conectados, sheet de 3 anclajes, menu FAB, haptics); compartidos de dominio = piezas con significado de la app usadas por >=2 funcionalidades (StationCard, BrandLogo, PriceText...); locales = feature/x/ui/components. Reglas: un componente sube de nivel cuando lo usa una segunda funcionalidad; sin estado y solo datos+callbacks (nunca ViewModel ni repositorio); @Preview en los publicos cuando sea posible; tope orientativo ~300 lineas por fichero y ~100 por composable vigilado con un test sencillo. Descartados: un unico design system (A) y modulo Gradle :designsystem (C, contradice D2).
