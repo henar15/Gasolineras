@@ -446,3 +446,15 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion A). Difiere de IoTInventoryApp, donde el agente nunca toca git. Permitido: git add de ficheros concretos y git commit local en la rama de trabajo (refactor/arquitectura-kmp), un commit por paso del plan, mensajes en espanol con prefijo conventional commits (feat/fix/docs/refactor/test/chore) y la linea Co-Authored-By. Prohibido sin orden explicita: git push, merge, PR, rebase, reset, stash, force y cualquier cambio de ramas remotas; no commitear secretos (keystore.properties, admob.properties, local.properties). Antes de integrar se usa mobiai-create-pr / mobiai-mobile-finishing-branch.
+
+## D19: se mantiene com.example.gasolineras de momento
+
+- id: d19-se-mantiene-com-example-gasolineras-de-momento-20261019-130151
+- type: architecture_decision
+- status: temporary
+- platform: shared
+- area: conventions
+- date: 2026-10-19
+- review_after: 2026-12-31
+
+2026-10-19, decision del usuario (opcion B): paquete raiz, namespace y applicationId siguen siendo com.example.gasolineras hasta nuevo aviso. Antes de cualquier subida a Google Play hay que cambiarlo (los hilos de foros indican que Play rechaza com.example; sin pagina oficial verificada) y despues no se puede cambiar. Aparece en build.gradle.kts (namespace, applicationId, packageOfResClass), shortcuts.xml (accion, targetPackage, targetClass), README y todos los paquetes Kotlin. Candidato de referencia: com.tidop.gasolineras, como com.tidop.iotinventoryapp en IoTInventoryApp.
