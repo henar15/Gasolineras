@@ -435,3 +435,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/01-investigacion-persistencia.md
+
+## D18: el agente puede hacer commits locales en la rama de trabajo; nunca push, merge, PR, rebase, reset ni stash sin orden
+
+- id: d18-el-agente-puede-hacer-commits-locales-en-la-rama-de-trab-20261019-121437
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: workflow
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion A). Difiere de IoTInventoryApp, donde el agente nunca toca git. Permitido: git add de ficheros concretos y git commit local en la rama de trabajo (refactor/arquitectura-kmp), un commit por paso del plan, mensajes en espanol con prefijo conventional commits (feat/fix/docs/refactor/test/chore) y la linea Co-Authored-By. Prohibido sin orden explicita: git push, merge, PR, rebase, reset, stash, force y cualquier cambio de ramas remotas; no commitear secretos (keystore.properties, admob.properties, local.properties). Antes de integrar se usa mobiai-create-pr / mobiai-mobile-finishing-branch.
