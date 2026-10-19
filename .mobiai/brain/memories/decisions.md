@@ -220,3 +220,17 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/01-investigacion-persistencia.md
+
+## D7: persistencia = interfaces de repositorio + Room 3 (datos de usuario) + DataStore Preferences (ajustes), en dos tiempos
+
+- id: d7-persistencia-interfaces-de-repositorio-room-3-datos-de-us-20261019-111855
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: persistence
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion B). Tiempo 1: interfaces de repositorio en domain (devuelven Flow y Outcome) con la implementacion actual en ficheros, tests en verde. Tiempo 2: spike de KSP + com.android.kotlin.multiplatform.library + Room 3 con Kotlin 2.4.21; si funciona, cada repositorio pasa a Room 3 con importador de una vez (leer ficheros antiguos, insertar en una transaccion, conservar el fichero como respaldo) y los ajustes a DataStore Preferences (con carga inicial para el tema sin parpadeo). La cache de precios sigue en ficheros (descartable). Si el spike falla: interfaces + ficheros/KStore (opcion A). Alcance web: solo dejar el contrato listo; Room web necesita worker propio y DataStore web llega con 1.3.
+
+### Files
+- docs/refactor/01-investigacion-persistencia.md
