@@ -56,9 +56,6 @@
     <ID>LongMethod:ExploreViewModel.kt:internal fun buildUiState: ExploreUiState</ID>
     <ID>LongMethod:FiltersSheet.kt:@Composable fun FiltersSheet</ID>
     <ID>LongMethod:FuelChip.kt:@Composable internal fun FuelChip</ID>
-    <ID>LongMethod:GarageScreen.kt:@Composable fun GarageScreen</ID>
-    <ID>LongMethod:GarageScreen.kt:@Composable private fun GarageBody</ID>
-    <ID>LongMethod:GarageScreen.kt:@Composable private fun GarageProfiles</ID>
     <ID>LongMethod:LpgScreen.kt:@Composable fun LpgScreen</ID>
     <ID>LongMethod:LpgScreen.kt:@Composable private fun ComparisonCard</ID>
     <ID>LongMethod:Map.android.kt:@Composable actual fun SingleStationMap</ID>
@@ -68,6 +65,8 @@
     <ID>LongMethod:ProfileEditorScreen.kt:@Composable fun ProfileEditorScreen</ID>
     <ID>LongMethod:ProfileEditorScreen.kt:@Composable internal fun BifuelSection</ID>
     <ID>LongMethod:ProfileSelectorSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ProfileSelectorSheet</ID>
+    <ID>LongMethod:ProfilesCard.kt:@Composable internal fun ProfilesCard</ID>
+    <ID>LongMethod:RefuelsSummaryCard.kt:@Composable internal fun RefuelsSummaryCard</ID>
     <ID>LongMethod:RouteScreen.kt:@Composable fun RouteScreen</ID>
     <ID>LongMethod:RouteScreen.kt:@Composable private fun RangeSection</ID>
     <ID>LongMethod:RouteScreen.kt:@Composable private fun RouteRow</ID>
@@ -75,6 +74,7 @@
     <ID>LongMethod:StationDetailContent.kt:@Composable private fun Header</ID>
     <ID>LongMethod:StationDetailContent.kt:@Composable private fun PriceTable</ID>
     <ID>LongMethod:StationsMap.android.kt:@Composable actual fun StationsMap</ID>
+    <ID>LongMethod:VehicleHeroCard.kt:@Composable internal fun VehicleHeroCard</ID>
     <ID>LoopWithTooManyJumpStatements:Alerts.android.kt:AlertsWorker$for</ID>
     <ID>LoopWithTooManyJumpStatements:ExploreViewModel.kt:ExploreViewModel$for</ID>
     <ID>LoopWithTooManyJumpStatements:ExploreViewModel.kt:for</ID>
@@ -207,10 +207,6 @@
     <ID>MaxLineLength:ExploreScreen.kt:val menuCeilingPx = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp).toPx() }</ID>
     <ID>MaxLineLength:ExploreViewModel.kt:internal</ID>
     <ID>MaxLineLength:ExpressiveFabMenu.kt:Row</ID>
-    <ID>MaxLineLength:GarageScreen.kt:Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:GarageScreen.kt:Text("A\u00f1adir coche", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)</ID>
-    <ID>MaxLineLength:GarageScreen.kt:Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:GarageScreen.kt:text = "${vehicle.tankLiters} L depósito · ${formatDecimal(vehicle.consumptionL100, 1)} L/100 km"</ID>
     <ID>MaxLineLength:Glass.kt:.</ID>
     <ID>MaxLineLength:Glass.kt:val background = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = base + (panel - base) * opaqueProgress.coerceIn(0f, 1f))</ID>
     <ID>MaxLineLength:LpgScreen.kt:Text("${km.roundToInt()} km", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)</ID>
@@ -231,6 +227,10 @@
     <ID>MaxLineLength:ProfileSelectorSheet.kt:Text("Añadir coche", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:ProfileSelectorSheet.kt:Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
     <ID>MaxLineLength:ProfileSelectorSheet.kt:internal</ID>
+    <ID>MaxLineLength:ProfilesCard.kt:Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.garage_edit_description, p.name))</ID>
+    <ID>MaxLineLength:ProfilesCard.kt:Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:ProfilesCard.kt:Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:ProfilesCard.kt:Text(stringResource(Res.string.garage_add_car), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:ProfilesRepositoryImpl.kt:ProfilesRepositoryImpl$SystemFileSystem.sink(temporary).buffered().use { it.writeString(json.encodeToString(Profiles.serializer(), value)) }</ID>
     <ID>MaxLineLength:ProfilesRepositoryImpl.kt:ProfilesRepositoryImpl$ps.copy(items = ps.items.map { if (it.id == profile.id) profile.copy(name = sanitizeName(profile.name)) else it })</ID>
     <ID>MaxLineLength:ProfilesRepositoryImpl.kt:ProfilesRepositoryImpl$val readValue = runCatching { decode(SystemFileSystem.source(fileRef).buffered().use { it.readString() }) }.getOrNull()</ID>
@@ -239,6 +239,10 @@
     <ID>MaxLineLength:RefuelsScreen.kt:Metric("Gasto en ${MONTHS[m.month - 1]}", "${formatDecimal(m.amount, 2)} €", "${formatDecimal(m.liters, 1)} L")</ID>
     <ID>MaxLineLength:RefuelsScreen.kt:Row</ID>
     <ID>MaxLineLength:RefuelsScreen.kt:Text("${MONTHS[m.month - 1].replaceFirstChar { it.uppercase() }} ${m.year}", Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:RefuelsSummaryCard.kt:text = stringResource(Res.string.garage_consumption_value, formatDecimal(consumption.l100, 1))</ID>
+    <ID>MaxLineLength:RefuelsSummaryCard.kt:text = stringResource(Res.string.garage_spend_amount, formatDecimal(lastMonth.amount, 2))</ID>
+    <ID>MaxLineLength:RefuelsSummaryCard.kt:text = stringResource(Res.string.garage_spend_liters, formatDecimal(lastMonth.liters, 1))</ID>
+    <ID>MaxLineLength:RefuelsSummaryCard.kt:text = stringResource(Res.string.garage_spend_month, monthNames.getOrElse(lastMonth.month - 1) { "" })</ID>
     <ID>MaxLineLength:RouteScreen.kt:"(km ${t.from?.routeKm?.roundToInt()}). Tu autonomía es de unos ${drivingRange.roundToInt()} km."</ID>
     <ID>MaxLineLength:RouteScreen.kt:"Con tu autonomía (unos ${drivingRange.roundToInt()} km) llegas sin problema entre gasolineras."</ID>
     <ID>MaxLineLength:RouteScreen.kt:Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
@@ -252,6 +256,7 @@
     <ID>MaxLineLength:StationDetailContent.kt:val mapInstance = if (lat != null &amp;&amp; lon != null) "\nhttps://www.google.com/maps/search/?api=1&amp;query=$lat,$lon" else ""</ID>
     <ID>MaxLineLength:StationsMap.android.kt:LaunchedEffect</ID>
     <ID>MaxLineLength:Vehicle.kt:Vehicle$get() = if (isDualFuelDiesel) consumptionL100 * dieselSubstitution * LPG_LITERS_PER_DIESEL_LITER else lpgConsumptionL100</ID>
+    <ID>MaxLineLength:VehicleHeroCard.kt:text = stringResource(Res.string.garage_hero_tank, vehicle.tankLiters, formatDecimal(vehicle.consumptionL100, 1))</ID>
     <ID>ModifierMissing:DetailScreen.kt:@Composable fun DetailScreen</ID>
     <ID>ModifierMissing:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
     <ID>ModifierMissing:ExpressiveFabMenu.kt:@Composable fun MenuScrim</ID>
@@ -262,7 +267,6 @@
     <ID>ModifierMissing:ToolScreen.kt:@Composable fun ToolScreen</ID>
     <ID>ModifierWithoutDefault:ConnectedButtons.kt:modifier: Modifier</ID>
     <ID>MultipleEmitters:BestDay.kt:@Composable private fun BestDayResult</ID>
-    <ID>MultipleEmitters:GarageScreen.kt:@Composable private fun GarageBody</ID>
     <ID>MultipleEmitters:LpgScreen.kt:@Composable private fun ComparisonCard</ID>
     <ID>MultipleEmitters:RouteScreen.kt:@Composable private fun SuggestionRow</ID>
     <ID>ReturnCount:Alerts.android.kt:AlertsWorker$override suspend fun doWork: Result</ID>

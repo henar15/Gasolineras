@@ -3,12 +3,20 @@ package com.example.gasolineras.testing
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.LoadArea
 import com.example.gasolineras.core.domain.LoadEvent
+import com.example.gasolineras.core.domain.Profiles
+import com.example.gasolineras.core.domain.Refuel
+import com.example.gasolineras.core.domain.SearchPreferences
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationListing
 import com.example.gasolineras.core.domain.StationRepository
+import com.example.gasolineras.core.domain.Vehicle
+import com.example.gasolineras.core.domain.VehicleProfile
+import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.features.favorites.domain.Favorite
 import com.example.gasolineras.features.favorites.domain.FavoritesRepository
+import com.example.gasolineras.features.garage.domain.ProfilesRepository
+import com.example.gasolineras.features.garage.domain.RefuelsRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -61,5 +69,46 @@ class FakeFavoritesRepository(initial: List<Favorite> = emptyList()) : Favorites
 
     override fun refresh(favorite: Favorite) = state.update { list ->
         list.map { if (it.id == favorite.id) favorite else it }
+    }
+}
+
+/** In-memory [RefuelsRepository]. */
+class FakeRefuelsRepository(initial: List<Refuel> = emptyList()) : RefuelsRepository {
+    private val state = MutableStateFlow(initial)
+
+    override val items: StateFlow<List<Refuel>> = state.asStateFlow()
+
+    override fun reload() = Unit
+
+    override fun add(refuel: Refuel) = state.update { (it + refuel).sortedByDescending { r -> r.dateMs } }
+
+    override fun delete(id: Long) = state.update { list -> list.filterNot { it.id == id } }
+}
+
+/** In-memory [ProfilesRepository] that follows the real one's rules (last profile cannot be deleted). */
+class FakeProfilesRepository(initial: Profiles) : ProfilesRepository {
+    private val state = MutableStateFlow(initial)
+    private var nextId = 0
+
+    override val profiles: StateFlow<Profiles> = state.asStateFlow()
+
+    override fun activate(id: String) = state.update { if (it.items.any { p -> p.id == id }) it.copy(activeId = id) else it }
+
+    override fun create(name: String, type: VehicleType, vehicle: Vehicle, search: SearchPreferences): String {
+        val id = "new${nextId++}"
+        state.update { it.copy(items = it.items + VehicleProfile(id, name, type, vehicle, search)) }
+        return id
+    }
+
+    override fun refresh(profile: VehicleProfile) = state.update { current ->
+        current.copy(items = current.items.map { if (it.id == profile.id) profile else it })
+    }
+
+    override fun delete(id: String): Boolean {
+        val current = state.value
+        if (current.items.size <= 1 || current.items.none { it.id == id }) return false
+        val rest = current.items.filterNot { it.id == id }
+        state.value = current.copy(items = rest, activeId = if (current.activeId == id) rest.first().id else current.activeId)
+        return true
     }
 }

@@ -34,4 +34,42 @@
     <string name="favorites_dialog_threshold">Avísame si baja de (€/L)</string>
     <string name="favorites_dialog_note">Se comprueba unas 4 veces al día y avisa una vez por cada bajada.</string>
     <string name="favorites_dialog_remove">Quitar aviso</string>
+    <string name="garage_title">Mi Coche</string>
+    <string name="garage_edit_description">Editar %1$s</string>
+    <string name="garage_hero_bifuel">%1$s + GLP (Bifuel)</string>
+    <string name="garage_hero_tank">%1$d L depósito · %2$s L/100 km</string>
+    <string name="garage_range_label">Autonomía estimada</string>
+    <string name="garage_range_value">~%1$d km</string>
+    <string name="garage_range_note">Teórica con depósito lleno según tu consumo configurado</string>
+    <string name="garage_profiles_title">Mis coches</string>
+    <string name="garage_add_car">Añadir coche</string>
+    <string name="garage_refuels_title">Mis Repostajes</string>
+    <string name="garage_refuels_empty">Apunta tus repostajes con los km para calcular tu consumo real L/100 y coste/km.</string>
+    <string name="garage_refuels_first">Registrar primer repostaje</string>
+    <string name="garage_spend_month">Gasto %1$s</string>
+    <string name="garage_spend_amount">%1$s €</string>
+    <string name="garage_spend_liters">%1$s L repostados</string>
+    <string name="garage_consumption_label">Consumo real</string>
+    <string name="garage_consumption_value">%1$s L/100</string>
+    <string name="garage_consumption_km">en %1$d km</string>
+    <string name="garage_missing_data">Faltan datos</string>
+    <string name="garage_missing_two">Faltan dos llenados con km</string>
+    <string name="garage_cost_average">Coste medio acumulado: %1$s € / 100 km</string>
+    <string name="garage_lpg_title">¿Me conviene el GLP?</string>
+    <string name="garage_lpg_bifuel">Tu vehículo ya es Bifuel. Comprueba cuánto ahorras respecto a circular solo con gasolina o diésel.</string>
+    <string name="garage_lpg_convert">Calcula si te compensa adaptar tu vehículo a GLP según tus kilómetros anuales y consumo.</string>
+    <string-array name="month_names">
+        <item>enero</item>
+        <item>febrero</item>
+        <item>marzo</item>
+        <item>abril</item>
+        <item>mayo</item>
+        <item>junio</item>
+        <item>julio</item>
+        <item>agosto</item>
+        <item>septiembre</item>
+        <item>octubre</item>
+        <item>noviembre</item>
+        <item>diciembre</item>
+    </string-array>
 </resources>

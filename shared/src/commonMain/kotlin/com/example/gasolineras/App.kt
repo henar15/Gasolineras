@@ -78,6 +78,7 @@ import com.example.gasolineras.features.favorites.ui.FavoritesViewModel
 import com.example.gasolineras.features.garage.domain.ProfilesRepository
 import com.example.gasolineras.features.garage.domain.RefuelsRepository
 import com.example.gasolineras.features.garage.ui.GarageScreen
+import com.example.gasolineras.features.garage.ui.GarageViewModel
 import com.example.gasolineras.features.garage.ui.ProfileEditorScreen
 import com.example.gasolineras.features.garage.ui.RefuelsScreen
 import com.example.gasolineras.features.lpg.ui.LpgScreen
@@ -301,12 +302,8 @@ private fun AppNavigation(
                     )
                 }
                 composable(NavTarget.CAR.route) {
-                    val refuels by deps.refuels.items.collectAsStateWithLifecycle()
-                    val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()
                     GarageScreen(
-                        profiles = profiles,
-                        refuels = refuels,
-                        onActivate = deps.profiles::activate,
+                        viewModel = koinViewModel<GarageViewModel>(),
                         onEdit = editProfile,
                         onViewRefuels = { navController.navigate(ROUTE_REFUELS) },
                         onViewLpg = { navController.navigate(ROUTE_LPG) },

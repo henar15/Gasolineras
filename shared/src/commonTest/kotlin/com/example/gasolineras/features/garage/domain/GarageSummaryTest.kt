@@ -1,0 +1,80 @@
+package com.example.gasolineras.features.garage.domain
+
+import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.Refuel
+import com.example.gasolineras.core.domain.SearchPreferences
+import com.example.gasolineras.core.domain.Vehicle
+import com.example.gasolineras.core.domain.VehicleProfile
+import com.example.gasolineras.core.domain.VehicleType
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+
+class GarageSummaryTest {
+
+    private fun profile(vehicle: Vehicle = Vehicle(), fuel: FuelType = FuelType.GASOLINE_95_E5) = VehicleProfile(
+        id = "a", name = "Car", type = VehicleType.CAR, vehicle = vehicle, search = SearchPreferences(fuel)
+    )
+
+    private fun refuel(id: Long, day: Int, fuel: FuelType, liters: Double, price: Double, km: Int?) = Refuel(
+        id = id, dateMs = 1_700_000_000_000L + day * 86_400_000L, fuel = fuel, liters = liters,
+        pricePerLiter = price, odometerKm = km, full = true
+    )
+
+    @Test
+    fun `given a tank and a consumption when summarizing then the theoretical range is computed`() {
+        val summary = garageSummary(profile(Vehicle(tankLiters = 50, consumptionL100 = 5.0)), emptyList())
+
+        assertEquals(1000, summary.drivingRangeKm)
+    }
+
+    @Test
+    fun `given no refuels when summarizing then there is no month or consumption or cost`() {
+        val summary = garageSummary(profile(), emptyList())
+
+        assertNull(summary.lastMonth)
+        assertNull(summary.consumption)
+        assertNull(summary.costPer100Km)
+    }
+
+    @Test
+    fun `given full refuels with km when summarizing then consumption and cost appear`() {
+        val refuels = listOf(
+            refuel(2, day = 10, FuelType.GASOLINE_95_E5, liters = 35.0, price = 1.7, km = 1500),
+            refuel(1, day = 0, FuelType.GASOLINE_95_E5, liters = 40.0, price = 1.6, km = 1000)
+        )
+
+        val summary = garageSummary(profile(), refuels)
+
+        assertNotNull(summary.consumption)
+        assertNotNull(summary.costPer100Km)
+        assertNotNull(summary.lastMonth)
+    }
+
+    @Test
+    fun `given a bifuel car when choosing the fuel for consumption then its base fuel is used`() {
+        val bifuel = Vehicle(bifuelLpg = true, baseFuel = FuelType.DIESEL_A)
+        val refuels = listOf(
+            refuel(2, day = 10, FuelType.LPG, liters = 30.0, price = 1.0, km = 1500),
+            refuel(1, day = 0, FuelType.LPG, liters = 30.0, price = 1.0, km = 1000)
+        )
+
+        val summary = garageSummary(profile(bifuel), refuels)
+
+        // Only LPG refuels exist and the base fuel is diesel: there is nothing to compute the consumption from.
+        assertNull(summary.consumption)
+    }
+
+    @Test
+    fun `given refuels of another fuel when summarizing then the latest refuel fuel is used for consumption`() {
+        val refuels = listOf(
+            refuel(2, day = 10, FuelType.DIESEL_A, liters = 35.0, price = 1.7, km = 1500),
+            refuel(1, day = 0, FuelType.DIESEL_A, liters = 40.0, price = 1.6, km = 1000)
+        )
+
+        val summary = garageSummary(profile(fuel = FuelType.GASOLINE_95_E5), refuels)
+
+        assertNotNull(summary.consumption)
+    }
+}
