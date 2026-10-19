@@ -1,0 +1,304 @@
+<?xml version="1.0" ?>
+<SmellBaseline>
+  <ManuallySuppressedIssues/>
+  <CurrentIssues>
+    <ID>ComplexCondition:ExploreScreen.kt:mapSelection != null &amp;&amp; !selectionInResults &amp;&amp; !viewFullDetail &amp;&amp; !state.loading</ID>
+    <ID>ComplexCondition:ExploreScreen.kt:wasUpdating &amp;&amp; !state.updating &amp;&amp; state.error == null &amp;&amp; !areaLoad</ID>
+    <ID>ComplexCondition:NewRefuelSheet.kt:amt != null &amp;&amp; amt &gt; 0 &amp;&amp; p != null &amp;&amp; p &gt; 0</ID>
+    <ID>ComplexCondition:NewRefuelSheet.kt:l != null &amp;&amp; l &gt; 0 &amp;&amp; p != null &amp;&amp; p &gt; 0</ID>
+    <ID>ComplexCondition:RouteScreen.kt:editing != null &amp;&amp; (state.suggestions.isNotEmpty() || state.searching || editing == Endpoint.ORIGIN)</ID>
+    <ID>ComposableParamOrder:BottomSheet3Anchors.kt:@OptIn(ExperimentalFoundationApi::class) @Composable fun BottomSheet3Anclajes</ID>
+    <ID>ComposableParamOrder:ConnectedButtons.kt:@Composable internal fun &lt;T&gt; ConnectedButtons</ID>
+    <ID>ComposableParamOrder:ExploreScreen.kt:@Composable internal fun StationCard</ID>
+    <ID>ComposableParamOrder:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
+    <ID>ComposableParamOrder:Glass.kt:@Composable fun Modifier.floatingGlass: Modifier</ID>
+    <ID>ComposableParamOrder:NewRefuelSheet.kt:@Composable fun NewRefuelSheet</ID>
+    <ID>ComposableParamOrder:PagedList.kt:@Composable fun PagedList</ID>
+    <ID>ComposableParamOrder:Platform.kt:@Composable expect fun StationsMap</ID>
+    <ID>ComposableParamOrder:ProfileEditorScreen.kt:@Composable fun ProfileEditorScreen</ID>
+    <ID>ComposableParamOrder:RouteScreen.kt:@Composable private fun PlaceField</ID>
+    <ID>ComposableParamOrder:StationDetailContent.kt:@Composable fun StationDetailContent</ID>
+    <ID>CompositionLocalAllowlist:SharedTransitions.kt:/** * Scope of the sheet AnimatedContent (list ↔ detail), with its own SharedTransitionLayout. Null outside the sheet: * then the navigation one is used ([navigationScope]). */ val LocalSheetAnimatedScope = staticCompositionLocalOf&lt;SharedScope?&gt; { null }</ID>
+    <ID>CompositionLocalAllowlist:Theme.kt:/** Effective app theme (may differ from the system one if the user forces it). */ val LocalDarkTheme = staticCompositionLocalOf { false }</ID>
+    <ID>CompositionLocalAllowlist:Theme.kt:/** High contrast: opaque surfaces instead of glass (see GlassSurface). */ val LocalHighContrast = staticCompositionLocalOf { false }</ID>
+    <ID>CompositionLocalAllowlist:Theme.kt:@OptIn(ExperimentalSharedTransitionApi::class) val LocalSharedTransitionScope = staticCompositionLocalOf&lt;SharedTransitionScope?&gt; { null }</ID>
+    <ID>CompositionLocalAllowlist:Theme.kt:val LocalNavAnimatedVisibilityScope = staticCompositionLocalOf&lt;AnimatedVisibilityScope?&gt; { null }</ID>
+    <ID>CompositionLocalAllowlist:Theme.kt:val LocalPriceColors = staticCompositionLocalOf&lt;PriceColors&gt; { error("Sin TemaGasolineras") }</ID>
+    <ID>CyclomaticComplexMethod:BestDay.kt:@Composable private fun BestDayResult</ID>
+    <ID>CyclomaticComplexMethod:ExploreScreen.kt:@Composable internal fun StationCard</ID>
+    <ID>CyclomaticComplexMethod:ExploreScreen.kt:@Composable private fun StationsSheetContent</ID>
+    <ID>CyclomaticComplexMethod:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
+    <ID>CyclomaticComplexMethod:ExploreViewModel.kt:internal fun buildUiState: ExploreUiState</ID>
+    <ID>CyclomaticComplexMethod:FavoritesScreen.kt:@Composable private fun FavoriteRow</ID>
+    <ID>CyclomaticComplexMethod:LpgScreen.kt:@Composable private fun ComparisonCard</ID>
+    <ID>CyclomaticComplexMethod:Map.android.kt:@Composable actual fun SingleStationMap</ID>
+    <ID>CyclomaticComplexMethod:NewRefuelSheet.kt:@Composable fun NewRefuelSheet</ID>
+    <ID>CyclomaticComplexMethod:PillsLayer.kt:PillLayer$override fun draw</ID>
+    <ID>CyclomaticComplexMethod:ProfileEditorScreen.kt:@Composable fun ProfileEditorScreen</ID>
+    <ID>CyclomaticComplexMethod:RouteScreen.kt:@Composable fun RouteScreen</ID>
+    <ID>CyclomaticComplexMethod:RouteScreen.kt:@Composable private fun RangeSection</ID>
+    <ID>CyclomaticComplexMethod:RouteScreen.kt:@Composable private fun RouteRow</ID>
+    <ID>CyclomaticComplexMethod:Schedule.kt:fun openingStatus: OpeningStatus?</ID>
+    <ID>CyclomaticComplexMethod:StationsMap.android.kt:@Composable actual fun StationsMap</ID>
+    <ID>DestructuringDeclarationWithTooManyEntries:Schedule.kt:val (h1, m1, h2, m2) = h.destructured</ID>
+    <ID>FunctionNaming:MainViewController.kt:fun MainViewController</ID>
+    <ID>LambdaParameterInRestartableEffect:App.kt:onResults: (ExploreUiState) -&gt; Unit = {}</ID>
+    <ID>LambdaParameterInRestartableEffect:ExploreScreen.kt:onCardHeight: (Dp) -&gt; Unit</ID>
+    <ID>LongMethod:App.kt:@Composable fun App</ID>
+    <ID>LongMethod:App.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable private fun AppNavigation</ID>
+    <ID>LongMethod:BestDay.kt:@Composable private fun BestDayResult</ID>
+    <ID>LongMethod:ConnectedButtons.kt:@Composable private fun ConnectedButton</ID>
+    <ID>LongMethod:DetailScreen.kt:@Composable fun DetailScreen</ID>
+    <ID>LongMethod:ExploreScreen.kt:@Composable internal fun StationCard</ID>
+    <ID>LongMethod:ExploreScreen.kt:@Composable private fun SearchWithPanel</ID>
+    <ID>LongMethod:ExploreScreen.kt:@Composable private fun StationsSheetContent</ID>
+    <ID>LongMethod:ExploreScreen.kt:@Composable private fun SuggestionsPanel</ID>
+    <ID>LongMethod:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
+    <ID>LongMethod:ExploreViewModel.kt:internal fun buildUiState: ExploreUiState</ID>
+    <ID>LongMethod:FavoritesScreen.kt:@Composable fun FavoritesScreen</ID>
+    <ID>LongMethod:FavoritesScreen.kt:@Composable private fun AlertsDialog</ID>
+    <ID>LongMethod:FavoritesScreen.kt:@Composable private fun FavoriteRow</ID>
+    <ID>LongMethod:FiltersSheet.kt:@Composable fun FiltersSheet</ID>
+    <ID>LongMethod:FuelChip.kt:@Composable internal fun FuelChip</ID>
+    <ID>LongMethod:GarageScreen.kt:@Composable fun GarageScreen</ID>
+    <ID>LongMethod:GarageScreen.kt:@Composable private fun GarageBody</ID>
+    <ID>LongMethod:GarageScreen.kt:@Composable private fun GarageProfiles</ID>
+    <ID>LongMethod:LpgScreen.kt:@Composable fun LpgScreen</ID>
+    <ID>LongMethod:LpgScreen.kt:@Composable private fun ComparisonCard</ID>
+    <ID>LongMethod:Map.android.kt:@Composable actual fun SingleStationMap</ID>
+    <ID>LongMethod:NewRefuelSheet.kt:@Composable fun NewRefuelSheet</ID>
+    <ID>LongMethod:PriceChart.kt:@Composable fun PriceChart</ID>
+    <ID>LongMethod:ProfileChangesBar.kt:@Composable fun ProfileChangesBar</ID>
+    <ID>LongMethod:ProfileEditorScreen.kt:@Composable fun ProfileEditorScreen</ID>
+    <ID>LongMethod:ProfileEditorScreen.kt:@Composable internal fun BifuelSection</ID>
+    <ID>LongMethod:ProfileSelectorSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ProfileSelectorSheet</ID>
+    <ID>LongMethod:RouteScreen.kt:@Composable fun RouteScreen</ID>
+    <ID>LongMethod:RouteScreen.kt:@Composable private fun RangeSection</ID>
+    <ID>LongMethod:RouteScreen.kt:@Composable private fun RouteRow</ID>
+    <ID>LongMethod:StationDetailContent.kt:@Composable fun StationDetailContent</ID>
+    <ID>LongMethod:StationDetailContent.kt:@Composable private fun Header</ID>
+    <ID>LongMethod:StationDetailContent.kt:@Composable private fun PriceTable</ID>
+    <ID>LongMethod:StationsMap.android.kt:@Composable actual fun StationsMap</ID>
+    <ID>LoopWithTooManyJumpStatements:Alerts.android.kt:AlertsWorker$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ExploreViewModel.kt:ExploreViewModel$for</ID>
+    <ID>LoopWithTooManyJumpStatements:ExploreViewModel.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:PillsLayer.kt:PillLayer$for</ID>
+    <ID>LoopWithTooManyJumpStatements:PillsLayer.kt:for</ID>
+    <ID>LoopWithTooManyJumpStatements:Route.kt:RouteGeometry$for</ID>
+    <ID>MagicNumber:Ads.android.kt:NativeTemplate$50</ID>
+    <ID>MagicNumber:App.kt:0.45f</ID>
+    <ID>MagicNumber:App.kt:0.55f</ID>
+    <ID>MagicNumber:App.kt:150</ID>
+    <ID>MagicNumber:BestDay.kt:0.55f</ID>
+    <ID>MagicNumber:BestDay.kt:0.9f</ID>
+    <ID>MagicNumber:BestDay.kt:100</ID>
+    <ID>MagicNumber:BestDay.kt:7</ID>
+    <ID>MagicNumber:Bifuel.kt:100.0</ID>
+    <ID>MagicNumber:BrandLogo.kt:0.12f</ID>
+    <ID>MagicNumber:BrandLogo.kt:0.28f</ID>
+    <ID>MagicNumber:Consumption.kt:100.0</ID>
+    <ID>MagicNumber:ExploreViewModel.kt:3</ID>
+    <ID>MagicNumber:ExploreViewModel.kt:4</ID>
+    <ID>MagicNumber:ExploreViewModel.kt:ExploreViewModel$3</ID>
+    <ID>MagicNumber:Extras.ios.kt:1200.0</ID>
+    <ID>MagicNumber:FillUp.kt:1e-9</ID>
+    <ID>MagicNumber:FillUp.kt:3</ID>
+    <ID>MagicNumber:FiltersSheet.kt:0.001f</ID>
+    <ID>MagicNumber:FiltersSheet.kt:100</ID>
+    <ID>MagicNumber:FiltersSheet.kt:100.0</ID>
+    <ID>MagicNumber:Formats.kt:10</ID>
+    <ID>MagicNumber:Formats.kt:1000</ID>
+    <ID>MagicNumber:Formats.kt:24</ID>
+    <ID>MagicNumber:Formats.kt:3</ID>
+    <ID>MagicNumber:Formats.kt:60</ID>
+    <ID>MagicNumber:Geo.kt:180.0</ID>
+    <ID>MagicNumber:Geo.kt:19.0</ID>
+    <ID>MagicNumber:Geo.kt:27.0</ID>
+    <ID>MagicNumber:Geo.kt:44.5</ID>
+    <ID>MagicNumber:Geo.kt:5.0</ID>
+    <ID>MagicNumber:Glass.kt:0.78f</ID>
+    <ID>MagicNumber:Glass.kt:0.86f</ID>
+    <ID>MagicNumber:HttpClientFactory.kt:30_000</ID>
+    <ID>MagicNumber:HttpClientFactory.kt:90_000</ID>
+    <ID>MagicNumber:LpgScreen.kt:0.05</ID>
+    <ID>MagicNumber:LpgScreen.kt:0.9</ID>
+    <ID>MagicNumber:LpgScreen.kt:100</ID>
+    <ID>MagicNumber:LpgScreen.kt:3</ID>
+    <ID>MagicNumber:Map.android.kt:11</ID>
+    <ID>MagicNumber:Map.android.kt:16.5</ID>
+    <ID>MagicNumber:Map.android.kt:8</ID>
+    <ID>MagicNumber:Map.android.kt:IgnTiles$19</ID>
+    <ID>MagicNumber:Map.android.kt:IgnTiles$256</ID>
+    <ID>MagicNumber:Map.ios.kt:800.0</ID>
+    <ID>MagicNumber:PillsLayer.kt:0.03928</ID>
+    <ID>MagicNumber:PillsLayer.kt:0.055</ID>
+    <ID>MagicNumber:PillsLayer.kt:0.0722</ID>
+    <ID>MagicNumber:PillsLayer.kt:0.2126</ID>
+    <ID>MagicNumber:PillsLayer.kt:0.7152</ID>
+    <ID>MagicNumber:PillsLayer.kt:0.85</ID>
+    <ID>MagicNumber:PillsLayer.kt:1.055</ID>
+    <ID>MagicNumber:PillsLayer.kt:12.92</ID>
+    <ID>MagicNumber:PillsLayer.kt:2.4</ID>
+    <ID>MagicNumber:PillsLayer.kt:LogoCache$0.12f</ID>
+    <ID>MagicNumber:PillsLayer.kt:PillLayer$0.5f</ID>
+    <ID>MagicNumber:PillsLayer.kt:PillLayer$1.2f</ID>
+    <ID>MagicNumber:PillsLayer.kt:PillLayer$12</ID>
+    <ID>MagicNumber:Price.kt:3</ID>
+    <ID>MagicNumber:ProfilesRepository.kt:ProfilesRepository$36</ID>
+    <ID>MagicNumber:RealCost.kt:100.0</ID>
+    <ID>MagicNumber:RealCost.kt:1e-9</ID>
+    <ID>MagicNumber:RefuelsScreen.kt:3</ID>
+    <ID>MagicNumber:RefuelsScreen.kt:6</ID>
+    <ID>MagicNumber:Route.kt:0x20</ID>
+    <ID>MagicNumber:Route.kt:10.0</ID>
+    <ID>MagicNumber:Route.kt:5</ID>
+    <ID>MagicNumber:Route.kt:6.0</ID>
+    <ID>MagicNumber:Route.kt:63</ID>
+    <ID>MagicNumber:RouteViewModel.kt:RouteViewModel$3</ID>
+    <ID>MagicNumber:RoutesApi.kt:RoutesApi$1000.0</ID>
+    <ID>MagicNumber:RoutesApi.kt:RoutesApi$60.0</ID>
+    <ID>MagicNumber:Schedule.kt:7</ID>
+    <ID>MagicNumber:StationDetailContent.kt:3</ID>
+    <ID>MagicNumber:StationsMap.android.kt:12.5</ID>
+    <ID>MagicNumber:StationsMap.android.kt:14.5</ID>
+    <ID>MagicNumber:StationsMap.android.kt:150</ID>
+    <ID>MagicNumber:StationsMap.android.kt:2.5f</ID>
+    <ID>MagicNumber:StationsMap.android.kt:4f</ID>
+    <ID>MagicNumber:StationsMap.android.kt:6</ID>
+    <ID>MagicNumber:Theme.kt:0.05</ID>
+    <ID>MagicNumber:Theme.kt:10.0</ID>
+    <ID>MagicNumber:Theme.kt:100.0</ID>
+    <ID>MagicNumber:Theme.kt:20.0</ID>
+    <ID>MagicNumber:Theme.kt:30.0</ID>
+    <ID>MagicNumber:Theme.kt:32.0</ID>
+    <ID>MagicNumber:Theme.kt:40.0</ID>
+    <ID>MagicNumber:Theme.kt:48.0</ID>
+    <ID>MagicNumber:Theme.kt:80.0</ID>
+    <ID>MagicNumber:Theme.kt:86.0</ID>
+    <ID>MagicNumber:Theme.kt:90.0</ID>
+    <ID>MatchingDeclarationName:Alerts.kt:AlertsControl</ID>
+    <ID>MatchingDeclarationName:BottomSheet3Anchors.kt:SheetAnchor</ID>
+    <ID>MatchingDeclarationName:ExploreScreen.kt:Tool</ID>
+    <ID>MatchingDeclarationName:Geo.kt:GeoCoordinate</ID>
+    <ID>MatchingDeclarationName:Map.android.kt:IgnTiles : OnlineTileSourceBase</ID>
+    <ID>MatchingDeclarationName:Price.kt:PriceLevel</ID>
+    <ID>MatchingDeclarationName:Provinces.kt:Province</ID>
+    <ID>MatchingDeclarationName:Search.kt:Suggestions</ID>
+    <ID>MatchingDeclarationName:SharedTransitions.kt:SharedScope</ID>
+    <ID>MaxLineLength:Ads.android.kt:NativeTemplate$layoutParams</ID>
+    <ID>MaxLineLength:App.kt:StationList(viewModel, deps, settings, settingsViewModel, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)</ID>
+    <ID>MaxLineLength:App.kt:StationList(viewModel, deps, settings, settingsViewModel, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)</ID>
+    <ID>MaxLineLength:App.kt:onSave = { deps.profiles.activate(deps.profiles.create(it.name, it.type, it.vehicle, it.search)) }</ID>
+    <ID>MaxLineLength:App.kt:val</ID>
+    <ID>MaxLineLength:AppIcons.kt:AppIcons$"c-2.21,0 -4,1.79 -4,4s1.79,4 4,4c2.21,0 4,-1.79 4,-4l2,2h3l3.49,-6.1 1.01,1.01C16.59,12.64 16,13.75 16,15"</ID>
+    <ID>MaxLineLength:AppIcons.kt:AppIcons$"c0,2.21 1.79,4 4,4s4,-1.79 4,-4S22.21,11 20,11zM4,17c-1.1,0 -2,-0.9 -2,-2c0,-1.1 0.9,-2 2,-2c1.1,0 2,0.9 2,2"</ID>
+    <ID>MaxLineLength:BestDay.kt:Box(Modifier.height(height).fillMaxWidth(width).padding(vertical = 3.dp).background(bone, RoundedCornerShape(4.dp)))</ID>
+    <ID>MaxLineLength:BottomSheet3Anchors.kt:val y = if (state.anchors.size &gt; 0) state.requireOffset() else sheetAnchors.positionOf(state.currentValue)</ID>
+    <ID>MaxLineLength:BrandLogo.kt:border = if (logo?.background == WHITE_BACKGROUND) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null</ID>
+    <ID>MaxLineLength:BrandLogo.kt:else -&gt; Text(brandMonogram(brandLabel), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)</ID>
+    <ID>MaxLineLength:Browser.android.kt:val web = Uri.parse("https://www.openstreetmap.org/?mlat=$latitude&amp;mlon=$longitude#map=17/$latitude/$longitude")</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:HandleBack</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:Row</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:Text("Llenar ${formatEuros(cost)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:Text(formatDistance(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:Text(opening, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:color = if (savings != null &amp;&amp; savings &gt; 0 &amp;&amp; !item.isReference) priceColors.cheap else MaterialTheme.colorScheme.onSurfaceVariant</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.92f, animationSpec = motion.fastSpatialSpec())</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:sheetState.currentValue == SheetAnchor.EXPANDED -&gt; coroutineScope.launch { sheetState.animateTo(SheetAnchor.HALF) }</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:sheetState.currentValue == SheetAnchor.HALF -&gt; coroutineScope.launch { sheetState.animateTo(SheetAnchor.PEEK) }</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:val destination = if (sheetState.targetValue == SheetAnchor.EXPANDED) SheetAnchor.HALF else sheetState.targetValue</ID>
+    <ID>MaxLineLength:ExploreScreen.kt:val menuCeilingPx = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp).toPx() }</ID>
+    <ID>MaxLineLength:ExploreViewModel.kt:internal</ID>
+    <ID>MaxLineLength:ExpressiveFabMenu.kt:Row</ID>
+    <ID>MaxLineLength:FavoritesScreen.kt:Icon(Icons.Filled.Notifications, contentDescription = null, modifier = Modifier.size(12.dp))</ID>
+    <ID>MaxLineLength:FavoritesScreen.kt:tint = if (threshold != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant</ID>
+    <ID>MaxLineLength:FavoritesScreen.kt:val openingLabel = currentOpeningStatus?.let { openingText(it) } ?: if (station?.opens24h == true) "Abierta · 24 h" else null</ID>
+    <ID>MaxLineLength:GarageScreen.kt:Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:GarageScreen.kt:Text("A\u00f1adir coche", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:GarageScreen.kt:Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:GarageScreen.kt:text = "${vehicle.tankLiters} L depósito · ${formatDecimal(vehicle.consumptionL100, 1)} L/100 km"</ID>
+    <ID>MaxLineLength:Glass.kt:.</ID>
+    <ID>MaxLineLength:Glass.kt:val background = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = base + (panel - base) * opaqueProgress.coerceIn(0f, 1f))</ID>
+    <ID>MaxLineLength:LpgScreen.kt:Text("${km.roundToInt()} km", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Black)</ID>
+    <ID>MaxLineLength:LpgScreen.kt:text = "La comparativa usa las gasolineras de ${vehicle.baseFuel.shortName} y de GLP que tienes cerca."</ID>
+    <ID>MaxLineLength:NewRefuelSheet.kt:Text("Depósito lleno", style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)</ID>
+    <ID>MaxLineLength:PillsLayer.kt:PillLayer$paintScaled(canvas, points[selectedIndex], selectionRect, tipSelectionX, tipSelectionY, selectionScale, shadowBackground)</ID>
+    <ID>MaxLineLength:PillsLayer.kt:c.drawBitmap(png, null, RectF(inset, inset, side - inset, side - inset), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))</ID>
+    <ID>MaxLineLength:PillsLayer.kt:return 0.2126 * channel(Color.red(color)) + 0.7152 * channel(Color.green(color)) + 0.0722 * channel(Color.blue(color))</ID>
+    <ID>MaxLineLength:PriceChart.kt:detectTapGestures { selectedItem = indexIn(it.x, size.width.toFloat(), LEFT_AXIS.toPx(), points.size) }</ID>
+    <ID>MaxLineLength:PriceChart.kt:val ye = (yy - axisMeasurement.size.height / 2f).coerceIn(0f, size.height - axisMeasurement.size.height)</ID>
+    <ID>MaxLineLength:ProfileChangesBar.kt:Text(p.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:ProfileEditorScreen.kt:description = "Activa la comparativa con GLP y la autonomía con GLP en las rutas. Gasolina bifuel o diésel dual-fuel."</ID>
+    <ID>MaxLineLength:ProfileSelectorSheet.kt:(fadeIn(expressive.fastEffectsSpec()) + scaleIn(expressive.fastSpatialSpec(), initialScale = 0.92f))</ID>
+    <ID>MaxLineLength:ProfileSelectorSheet.kt:(slideInVertically(expressive.fastSpatialSpec()) { it / 2 } + fadeIn(expressive.fastEffectsSpec()))</ID>
+    <ID>MaxLineLength:ProfileSelectorSheet.kt:(slideOutVertically(expressive.fastSpatialSpec()) { -it / 2 } + fadeOut(expressive.fastEffectsSpec()))</ID>
+    <ID>MaxLineLength:ProfileSelectorSheet.kt:Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:ProfileSelectorSheet.kt:Icon(iconOf(type), contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp))</ID>
+    <ID>MaxLineLength:ProfileSelectorSheet.kt:Text("Añadir coche", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)</ID>
+    <ID>MaxLineLength:ProfileSelectorSheet.kt:Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:ProfileSelectorSheet.kt:internal</ID>
+    <ID>MaxLineLength:ProfilesRepository.kt:ProfilesRepository$SystemFileSystem.sink(temporary).buffered().use { it.writeString(json.encodeToString(Profiles.serializer(), value)) }</ID>
+    <ID>MaxLineLength:ProfilesRepository.kt:ProfilesRepository$ps.copy(items = ps.items.map { if (it.id == profile.id) profile.copy(name = sanitizeName(profile.name)) else it })</ID>
+    <ID>MaxLineLength:ProfilesRepository.kt:ProfilesRepository$val readValue = runCatching { decode(SystemFileSystem.source(fileRef).buffered().use { it.readString() }) }.getOrNull()</ID>
+    <ID>MaxLineLength:ProfilesRepository.kt:ProfilesRepository$val valid = if (readValue.items.any { it.id == readValue.activeId }) readValue else readValue.copy(activeId = readValue.items.first().id)</ID>
+    <ID>MaxLineLength:RefuelsScreen.kt:FlowRow</ID>
+    <ID>MaxLineLength:RefuelsScreen.kt:Metric("Gasto en ${MONTHS[m.month - 1]}", "${formatDecimal(m.amount, 2)} €", "${formatDecimal(m.liters, 1)} L")</ID>
+    <ID>MaxLineLength:RefuelsScreen.kt:Row</ID>
+    <ID>MaxLineLength:RefuelsScreen.kt:Text("${MONTHS[m.month - 1].replaceFirstChar { it.uppercase() }} ${m.year}", Modifier.weight(1f))</ID>
+    <ID>MaxLineLength:RouteScreen.kt:"(km ${t.from?.routeKm?.roundToInt()}). Tu autonomía es de unos ${drivingRange.roundToInt()} km."</ID>
+    <ID>MaxLineLength:RouteScreen.kt:"Con tu autonomía (unos ${drivingRange.roundToInt()} km) llegas sin problema entre gasolineras."</ID>
+    <ID>MaxLineLength:RouteScreen.kt:Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:Search.kt:withoutAccents(x.brandLabel).contains(q) || withoutAccents(x.locality).contains(q) || withoutAccents(x.address).contains(q)</ID>
+    <ID>MaxLineLength:StationDetailContent.kt:(fadeIn(expressive.fastEffectsSpec()) + scaleIn(expressive.fastSpatialSpec(), initialScale = 0.8f))</ID>
+    <ID>MaxLineLength:StationDetailContent.kt:.</ID>
+    <ID>MaxLineLength:StationDetailContent.kt:Surface</ID>
+    <ID>MaxLineLength:StationDetailContent.kt:diff &lt; 0 -&gt; Chip("${formatDecimal(-diff, 3)} €", Icons.Filled.KeyboardArrowDown, p.cheapContainer, p.onCheapContainer)</ID>
+    <ID>MaxLineLength:StationDetailContent.kt:else -&gt; Chip("${formatDecimal(diff, 3)} €", Icons.Filled.KeyboardArrowUp, p.expensiveContainer, p.onExpensiveContainer)</ID>
+    <ID>MaxLineLength:StationDetailContent.kt:val mapInstance = if (lat != null &amp;&amp; lon != null) "\nhttps://www.google.com/maps/search/?api=1&amp;query=$lat,$lon" else ""</ID>
+    <ID>MaxLineLength:StationsMap.android.kt:LaunchedEffect</ID>
+    <ID>MaxLineLength:Vehicle.kt:Vehicle$get() = if (isDualFuelDiesel) consumptionL100 * dieselSubstitution * LPG_LITERS_PER_DIESEL_LITER else lpgConsumptionL100</ID>
+    <ID>ModifierMissing:App.kt:@Composable fun App</ID>
+    <ID>ModifierMissing:DetailScreen.kt:@Composable fun DetailScreen</ID>
+    <ID>ModifierMissing:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
+    <ID>ModifierMissing:ExpressiveFabMenu.kt:@Composable fun MenuScrim</ID>
+    <ID>ModifierMissing:FavoritesScreen.kt:@Composable fun FavoritesScreen</ID>
+    <ID>ModifierMissing:LpgScreen.kt:@Composable fun LpgScreen</ID>
+    <ID>ModifierMissing:ProfileEditorScreen.kt:@Composable fun ProfileEditorScreen</ID>
+    <ID>ModifierMissing:RefuelsScreen.kt:@Composable fun RefuelsScreen</ID>
+    <ID>ModifierMissing:RouteScreen.kt:@Composable fun RouteScreen</ID>
+    <ID>ModifierMissing:ToolScreen.kt:@Composable fun ToolScreen</ID>
+    <ID>ModifierWithoutDefault:ConnectedButtons.kt:modifier: Modifier</ID>
+    <ID>MultipleEmitters:BestDay.kt:@Composable private fun BestDayResult</ID>
+    <ID>MultipleEmitters:GarageScreen.kt:@Composable private fun GarageBody</ID>
+    <ID>MultipleEmitters:LpgScreen.kt:@Composable private fun ComparisonCard</ID>
+    <ID>MultipleEmitters:RouteScreen.kt:@Composable private fun SuggestionRow</ID>
+    <ID>ReturnCount:Alerts.android.kt:AlertsWorker$override suspend fun doWork: Result</ID>
+    <ID>ReturnCount:Consumption.kt:fun costPer100Km: Double?</ID>
+    <ID>ReturnCount:Formats.kt:fun readableSchedule: String</ID>
+    <ID>ReturnCount:PillsLayer.kt:LogoCache$fun forBrand: Bitmap?</ID>
+    <ID>ReturnCount:PillsLayer.kt:LogoCache$private fun create: Bitmap?</ID>
+    <ID>ReturnCount:Schedule.kt:fun openingStatus: OpeningStatus?</ID>
+    <ID>ReturnCount:Schedule.kt:fun parseSchedule: List&lt;Leg&gt;?</ID>
+    <ID>SwallowedException:Browser.android.kt:e2: ActivityNotFoundException</ID>
+    <ID>SwallowedException:Browser.android.kt:e: ActivityNotFoundException</ID>
+    <ID>SwallowedException:ExploreViewModel.kt:ExploreViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:ExploreViewModel.kt:ExploreViewModel$e: Exception</ID>
+    <ID>TooGenericExceptionCaught:RouteViewModel.kt:RouteViewModel$e: Exception</ID>
+    <ID>TooManyFunctions:ExploreScreen.kt:com.example.gasolineras.features.explore.ui.ExploreScreen.kt</ID>
+    <ID>TooManyFunctions:ExploreViewModel.kt:ExploreViewModel : ViewModel</ID>
+    <ID>TooManyFunctions:Formats.kt:com.example.gasolineras.core.utils.Formats.kt</ID>
+    <ID>TooManyFunctions:PillsLayer.kt:PillLayer : Overlay</ID>
+    <ID>TooManyFunctions:StationDetailContent.kt:com.example.gasolineras.features.stationdetail.ui.StationDetailContent.kt</ID>
+    <ID>UnusedParameter:PillsLayer.kt:dp: Float</ID>
+    <ID>ViewModelForwarding:App.kt:DetailScreen( viewModel = viewModel, history = deps.history, stationId = entry.arguments?.read { getStringOrNull("id") }.orEmpty(), favorites = deps.favorites, onBack = goBack, onStationClick = openDetail )</ID>
+    <ID>ViewModelForwarding:App.kt:DetailScreen( viewModel = viewModel, history = deps.history, stationId = id, favorites = deps.favorites, onBack = null, onStationClick = { selection = it } )</ID>
+    <ID>ViewModelForwarding:App.kt:ExploreScreen( detailInSheet = detailInSheet, viewModel = viewModel, settings = settings, history = deps.history, favorites = deps.favorites, onThemeModeChange = settingsViewModel::onThemeModeChange, onHighContrastChange = settingsViewModel::onHighContrastChange, onStationClick = onStationClick, onOpenSettings = onOpenSettings, onTool = onTool, onAdsPrivacy = rememberAdsPrivacy(), profiles = profiles, onActivateProfile = deps.profiles::activate, onSaveToProfile = { id, search -&gt; deps.profiles.profiles.value.items.firstOrNull { it.id == id }?.let { profile -&gt; deps.profiles.refresh(profile.copy(search = search)) deps.profiles.activate(id) } }, onSaveAsNew = { name, type, search -&gt; val vehicle = deps.profiles.profiles.value.active.vehicle deps.profiles.activate(deps.profiles.create(name, type, vehicle, search)) }, onEditProfile = onEditProfile )</ID>
+    <ID>ViewModelForwarding:App.kt:StationList(viewModel, deps, settings, settingsViewModel, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)</ID>
+    <ID>ViewModelForwarding:App.kt:StationList(viewModel, deps, settings, settingsViewModel, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)</ID>
+    <ID>ViewModelForwarding:App.kt:TwoPanes(viewModel, deps, settings, settingsViewModel, onOpenSettings, openTool, editProfile)</ID>
+    <ID>ViewModelInjection:App.kt:val settingsViewModel = viewModel { SettingsViewModel(SettingsRepository(settingsDir)) }</ID>
+    <ID>ViewModelInjection:App.kt:val viewModel = viewModel { ExploreViewModel(deps.repository, deps.routes::searchPlaces) }</ID>
+  </CurrentIssues>
+</SmellBaseline>

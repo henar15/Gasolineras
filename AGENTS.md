@@ -23,15 +23,15 @@
 Objetivo, alineado con `IoTInventoryApp`: Kotlin 2.4.x, AGP 9.x con `com.android.kotlin.multiplatform.library` en el módulo compartido, Compose Multiplatform 1.12.x con Material 3 Expressive, Koin, Ktor (OkHttp / Darwin), **Room 3 KMP** (`androidx.room3`, SQLite incluido, KSP) para datos de usuario, **DataStore Preferences** para ajustes, **Navigation 3**, kotlinx-serialization / coroutines / datetime / io, Turbine para tests de `Flow`. Detalle y fuentes: `docs/refactor/`.
 
 - **Añadir una dependencia requiere confirmación expresa del usuario.**
-- **detekt 2.0 alpha + compose-rules**: el spike salió bien (`docs/refactor/09-spikes-fase3.md`); se activa tras la Fase 5, con línea base, para que solo fallen los hallazgos nuevos.
+- **detekt 2.0 alpha + compose-rules**: el spike salió bien (`docs/refactor/09-spikes-fase3.md`); activo desde la Fase 5 (`./gradlew :shared:detekt`); `config/detekt/detekt.yml` y la línea base `config/detekt/baseline.xml` (298 hallazgos de hoy) hacen que solo fallen los hallazgos nuevos. Regenerar la línea base solo al limpiar hallazgos: `./gradlew :shared:detektBaseline`.
 
-### Estructura (`:androidApp` + `:shared` desde la Fase 1; `core/` y `features/` llegan en las Fases 5–8)
+### Estructura (`:androidApp` + `:shared` desde la Fase 1; `core/` y `features/` desde la Fase 5)
 
 ```
 shared/src/
   commonMain/kotlin/com/example/gasolineras/
     App.kt, ...                          # raíz de composición
-    core/{database,di,domain,error,navigation,network,platform,settings,theme,utils}/
+    core/{data,database,di,domain,error,navigation,network,platform,settings,theme,ui,utils}/   # los de §6 que aún no existen llegan en las Fases 6–9
     features/<feature>/{data,domain,ui}/ # vertical slices
   androidMain/   iosMain/                # implementaciones de plataforma
   commonTest/                            # tests de todas las plataformas; ayudas en testing/
@@ -47,7 +47,8 @@ Nunca importar paquetes de plataforma (`android.*`, `platform.*`) en `commonMain
 
 | Qué | Comando |
 |---|---|
-| Tests (línea base: 117 en verde) | `./gradlew :shared:testAndroidHostTest` |
+| Tests (línea base: 134 en verde) | `./gradlew :shared:testAndroidHostTest` |
+| Análisis estático (solo hallazgos nuevos) | `./gradlew :shared:detekt` |
 | APK debug | `./gradlew :androidApp:assembleDebug` |
 | iOS (puerta en Windows) | `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 :shared:compileIosMainKotlinMetadata :shared:compileTestKotlinIosSimulatorArm64` (en verde desde la Fase 2) |
 

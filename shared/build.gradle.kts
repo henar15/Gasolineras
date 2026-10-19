@@ -6,6 +6,7 @@ plugins {
     alias(libs.plugins.composeMultiplatform)
     alias(libs.plugins.composeCompiler)
     alias(libs.plugins.kotlinSerialization)
+    alias(libs.plugins.detekt)
 }
 
 kotlin {
@@ -93,4 +94,16 @@ compose.resources {
 
 dependencies {
     androidRuntimeClasspath(libs.compose.ui.tooling)
+}
+
+// Static analysis (detekt 2.0 alpha + compose-rules). The baseline holds today's findings: only NEW ones fail.
+detekt {
+    buildUponDefaultConfig = true
+    config.setFrom(rootProject.file("config/detekt/detekt.yml"))
+    baseline = rootProject.file("config/detekt/baseline.xml")
+    source.setFrom("src/commonMain/kotlin", "src/androidMain/kotlin", "src/iosMain/kotlin")
+}
+
+dependencies {
+    detektPlugins("io.nlopez.compose.rules:detekt:0.6.8")
 }
