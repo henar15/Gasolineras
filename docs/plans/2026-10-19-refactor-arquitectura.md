@@ -56,14 +56,14 @@ Regla: una fase no se cierra con una puerta en rojo. Los renombrados y movimient
 - Crear `.github/workflows/ci.yml` (Ubuntu: tests de host + `assembleDebug` en PR y rama principal) y `.github/workflows/ios.yml` (**manual**, macOS: `xcodebuild` sin firmar, empaqueta `.ipa`, artefacto; instalación con Sideloadly). Los ficheros quedan locales hasta que pidas el `push`.
 - **Cierre:** `compileKotlinIosSimulatorArm64` y `compileIosMainKotlinMetadata` en verde; workflows revisados.
 
-### Fase 3 — Spikes (cada uno con salida limpia)
+### Fase 3 — Spikes (cada uno con salida limpia) — ✅ COMPLETADA (2026-10-19; ver `docs/refactor/09-spikes-fase3.md`)
 1. KSP + Room 3 + plugin de librería de AGP 9 con Kotlin 2.4.21 (compilar una base de prueba y un test de host).
 2. Navigation 3 en iOS: pila de rutas serializables y **cascada de atrás** (CMP-9338) en el simulador/`.ipa`; animaciones compartidas.
 3. detekt 2.0 alpha + compose-rules (método largo, clase grande, complejidad, reglas de Compose).
 4. `verify()` de Koin en un test de host con un módulo mínimo.
 - **Cierre:** informe en `docs/refactor/` y decisión de seguir o activar el plan B de cada spike.
 
-### Fase 4 — Red de seguridad
+### Fase 4 — Red de seguridad (incluye activar detekt con línea base, por el resultado del spike)
 - Utilidades de test: `FakeClock`, `MainDispatcherHelper`, `TestHttpClientFactory`, *builders* y *object mothers*, `awaitStateMatching`.
 - **Tests de caracterización** de `GasolinerasViewModel` (carga, filtros, orden Mejor, perfiles, ubicación) y de los repositorios actuales, con fakes y Turbine.
 - `ArchitectureTest` inicial (importes de capas, `runCatching`, funciones públicas en ViewModels) con las violaciones conocidas en una lista de excepciones que se irá vaciando.

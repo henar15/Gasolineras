@@ -1,0 +1,407 @@
+diff --git a/build.gradle.kts b/build.gradle.kts
+index febdb87..44889ba 100644
+--- a/build.gradle.kts
++++ b/build.gradle.kts
+@@ -5,4 +5,8 @@ plugins {
+     alias(libs.plugins.composeCompiler) apply false
+     alias(libs.plugins.kotlinMultiplatform) apply false
+     alias(libs.plugins.kotlinSerialization) apply false
++    alias(libs.plugins.ksp) apply false
++    alias(libs.plugins.room) apply false
++    alias(libs.plugins.koinCompiler) apply false
++    alias(libs.plugins.detekt) apply false
+ }
+diff --git a/gradle/libs.versions.toml b/gradle/libs.versions.toml
+index a33d6e9..7a858cf 100644
+--- a/gradle/libs.versions.toml
++++ b/gradle/libs.versions.toml
+@@ -1,4 +1,11 @@
+ [versions]
++navigation3 = "1.2.0-rc01"
++adaptive-navigation3 = "1.3.0"
++datastore = "1.3.0-rc01"
++koin = "4.2.2"
++ksp = "2.3.12"
++room3 = "3.0.3"
++sqlite = "2.7.1"
+ agp = "9.4.1"
+ kotlin = "2.4.21"
+ compose-multiplatform = "1.12.2"
+@@ -58,8 +65,25 @@ play-services-ads = { module = "com.google.android.gms:play-services-ads", versi
+ user-messaging-platform = { module = "com.google.android.ump:user-messaging-platform", version.ref = "user-messaging-platform" }
+ androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "work" }
+ kotlin-test = { module = "org.jetbrains.kotlin:kotlin-test", version.ref = "kotlin" }
++room-runtime = { module = "androidx.room3:room3-runtime", version.ref = "room3" }
++room-compiler = { module = "androidx.room3:room3-compiler", version.ref = "room3" }
++sqlite-bundled = { module = "androidx.sqlite:sqlite-bundled", version.ref = "sqlite" }
++sqlite-bundled-jvm = { module = "androidx.sqlite:sqlite-bundled-jvm", version.ref = "sqlite" }
++koin-core = { module = "io.insert-koin:koin-core", version.ref = "koin" }
++koin-android = { module = "io.insert-koin:koin-android", version.ref = "koin" }
++koin-compose-viewmodel = { module = "io.insert-koin:koin-compose-viewmodel", version.ref = "koin" }
++koin-test = { module = "io.insert-koin:koin-test", version.ref = "koin" }
++datastore-core = { module = "androidx.datastore:datastore-core", version.ref = "datastore" }
++datastore-preferences-core = { module = "androidx.datastore:datastore-preferences-core", version.ref = "datastore" }
++navigation3-ui = { module = "org.jetbrains.androidx.navigation3:navigation3-ui", version.ref = "navigation3" }
++lifecycle-viewmodel-navigation3 = { module = "org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3", version.ref = "androidx-lifecycle" }
++adaptive-navigation3 = { module = "org.jetbrains.compose.material3.adaptive:adaptive-navigation3", version.ref = "adaptive-navigation3" }
+ 
+ [plugins]
++detekt = { id = "dev.detekt", version = "2.0.0-alpha.6" }
++koinCompiler = { id = "io.insert-koin.compiler.plugin", version = "1.2.1" }
++ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
++room = { id = "androidx.room3", version.ref = "room3" }
+ androidApplication = { id = "com.android.application", version.ref = "agp" }
+ androidLibrary = { id = "com.android.kotlin.multiplatform.library", version.ref = "agp" }
+ composeMultiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
+diff --git a/shared/build.gradle.kts b/shared/build.gradle.kts
+index 682c0e0..437fa19 100644
+--- a/shared/build.gradle.kts
++++ b/shared/build.gradle.kts
+@@ -1,3 +1,4 @@
++import javax.inject.Inject
+ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
+ 
+ plugins {
+@@ -6,6 +7,10 @@ plugins {
+     alias(libs.plugins.composeMultiplatform)
+     alias(libs.plugins.composeCompiler)
+     alias(libs.plugins.kotlinSerialization)
++    alias(libs.plugins.ksp)
++    alias(libs.plugins.room)
++    alias(libs.plugins.koinCompiler)
++    alias(libs.plugins.detekt)
+ }
+ 
+ kotlin {
+@@ -37,6 +42,7 @@ kotlin {
+     }
+ 
+     compilerOptions {
++        freeCompilerArgs.add("-Xexpect-actual-classes")
+         optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
+         optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
+     }
+@@ -52,6 +58,7 @@ kotlin {
+             implementation(libs.play.services.ads)
+             implementation(libs.user.messaging.platform)
+             implementation(libs.androidx.work.runtime)
++            implementation(libs.koin.android)
+         }
+         commonMain.dependencies {
+             implementation(libs.compose.runtime)
+@@ -74,11 +81,23 @@ kotlin {
+             implementation(libs.kotlinx.io.core)
+             implementation(libs.kotlinx.datetime)
+             implementation(libs.ktor.client.core)
++            implementation(libs.room.runtime)
++            implementation(libs.koin.core)
++            implementation(libs.koin.compose.viewmodel)
++            implementation(libs.navigation3.ui)
++            implementation(libs.lifecycle.viewmodel.navigation3)
++            implementation(libs.adaptive.navigation3)
++            implementation(libs.datastore.core)
++            implementation(libs.datastore.preferences.core)
++            implementation(libs.sqlite.bundled)
+         }
+         commonTest.dependencies {
+             implementation(libs.kotlin.test)
+             implementation(libs.kotlinx.coroutines.test)
+         }
++        getByName("androidHostTest").dependencies {
++            implementation(libs.koin.test)
++        }
+         iosMain.dependencies {
+             implementation(libs.ktor.client.darwin)
+         }
+@@ -94,3 +113,64 @@ compose.resources {
+ dependencies {
+     androidRuntimeClasspath(libs.compose.ui.tooling)
+ }
++
++dependencies {
++    add("kspAndroid", libs.room.compiler)
++    add("kspIosArm64", libs.room.compiler)
++    add("kspIosSimulatorArm64", libs.room.compiler)
++}
++
++room3 {
++    schemaDirectory("$projectDir/schemas")
++}
++
++// Host tests run Room on the desktop JVM, but sqlite-bundled's Android artifact only ships Android natives.
++// The desktop library comes from sqlite-bundled-jvm (same version) and is handed to the driver.
++val sqliteHostNatives: Configuration by configurations.creating {
++    isCanBeConsumed = false
++    isTransitive = false
++}
++dependencies { sqliteHostNatives(libs.sqlite.bundled.jvm) }
++
++val sqliteHostNative: Pair<String, String> = run {
++    val os = System.getProperty("os.name").lowercase()
++    val arm = System.getProperty("os.arch") in setOf("aarch64", "arm64")
++    when {
++        "windows" in os -> "windows_x64" to "sqliteJni.dll"
++        "mac" in os -> "osx_arm64" to "libsqliteJni.dylib"
++        arm -> "linux_arm64" to "libsqliteJni.so"
++        else -> "linux_x64" to "libsqliteJni.so"
++    }
++}
++
++abstract class Archives @Inject constructor(val operations: ArchiveOperations)
++
++val extractSqliteHostNative by tasks.registering(Sync::class) {
++    val archiveOperations = objects.newInstance<Archives>().operations
++    val nativePath = "natives/${sqliteHostNative.first}/${sqliteHostNative.second}"
++    from(sqliteHostNatives.elements.map { jars -> jars.map { archiveOperations.zipTree(it.asFile) } }) {
++        include(nativePath)
++        eachFile { path = name }
++        includeEmptyDirs = false
++    }
++    into(layout.buildDirectory.dir("sqlite-host-native"))
++}
++
++tasks.withType<Test>().configureEach {
++    val nativeDir = extractSqliteHostNative.map { it.destinationDir.absolutePath }
++    val nativeName = sqliteHostNative.second
++    inputs.files(extractSqliteHostNative)
++    jvmArgumentProviders.add(CommandLineArgumentProvider {
++        listOf("-Dandroidx.sqlite.driver.bundled.path=${nativeDir.get()}", "-Dandroidx.sqlite.driver.bundled.name=$nativeName")
++    })
++}
++
++detekt {
++    buildUponDefaultConfig = true
++    ignoreFailures = true
++    source.setFrom("src/commonMain/kotlin", "src/androidMain/kotlin", "src/iosMain/kotlin")
++}
++
++dependencies {
++    detektPlugins("io.nlopez.compose.rules:detekt:0.6.8")
++}
+diff --git a/shared/src/androidHostTest/kotlin/com/example/gasolineras/spike/SpikeDataStoreTest.kt b/shared/src/androidHostTest/kotlin/com/example/gasolineras/spike/SpikeDataStoreTest.kt
+new file mode 100644
+index 0000000..37f838b
+--- /dev/null
++++ b/shared/src/androidHostTest/kotlin/com/example/gasolineras/spike/SpikeDataStoreTest.kt
+@@ -0,0 +1,26 @@
++package com.example.gasolineras.spike
++
++import androidx.datastore.preferences.core.edit
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.runBlocking
++import java.io.File
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++class SpikeDataStoreTest {
++
++    @Test
++    fun `given a DataStore Preferences file when writing then reading returns the value`() = runBlocking {
++        // GIVEN
++        val file = File.createTempFile("spike", ".preferences_pb").also { it.delete() }
++        val store = createSpikeDataStore(file.absolutePath)
++
++        // WHEN
++        store.edit { it[SPIKE_THEME_KEY] = "dark" }
++
++        // THEN
++        assertEquals("dark", store.data.first()[SPIKE_THEME_KEY])
++        file.delete()
++        Unit
++    }
++}
+diff --git a/shared/src/androidHostTest/kotlin/com/example/gasolineras/spike/SpikeDbTest.kt b/shared/src/androidHostTest/kotlin/com/example/gasolineras/spike/SpikeDbTest.kt
+new file mode 100644
+index 0000000..0e19109
+--- /dev/null
++++ b/shared/src/androidHostTest/kotlin/com/example/gasolineras/spike/SpikeDbTest.kt
+@@ -0,0 +1,28 @@
++package com.example.gasolineras.spike
++
++import androidx.room3.Room
++import androidx.sqlite.driver.bundled.BundledSQLiteDriver
++import kotlinx.coroutines.Dispatchers
++import kotlinx.coroutines.flow.first
++import kotlinx.coroutines.runBlocking
++import kotlin.test.Test
++import kotlin.test.assertEquals
++
++class SpikeDbTest {
++
++    @Test
++    fun `given an in-memory Room 3 database when inserting then the flow emits the row`() = runBlocking {
++        // GIVEN
++        val db = Room.inMemoryDatabaseBuilder<SpikeDb>()
++            .setDriver(BundledSQLiteDriver())
++            .setQueryCoroutineContext(Dispatchers.Default)
++            .build()
++
++        // WHEN
++        db.dao().insert(SpikeEntity(1, "uno"))
++
++        // THEN
++        assertEquals(listOf(SpikeEntity(1, "uno")), db.dao().all().first())
++        db.close()
++    }
++}
+diff --git a/shared/src/androidHostTest/kotlin/com/example/gasolineras/spike/SpikeKoinTest.kt b/shared/src/androidHostTest/kotlin/com/example/gasolineras/spike/SpikeKoinTest.kt
+new file mode 100644
+index 0000000..125ea81
+--- /dev/null
++++ b/shared/src/androidHostTest/kotlin/com/example/gasolineras/spike/SpikeKoinTest.kt
+@@ -0,0 +1,22 @@
++package com.example.gasolineras.spike
++
++import org.koin.core.module.dsl.factoryOf
++import org.koin.dsl.module
++import org.koin.test.verify.verify
++import kotlin.test.Test
++import kotlin.test.assertFails
++
++class SpikeKoinTest {
++
++    @Test
++    fun `given the spike module when verifying the graph then every dependency resolves`() {
++        spikeModule.verify()
++    }
++
++    @Test
++    fun `given a module with a missing dependency when verifying then it fails`() {
++        val broken = module { factoryOf(::SpikeUseCase) }
++
++        assertFails { broken.verify() }
++    }
++}
+diff --git a/shared/src/commonMain/kotlin/com/example/gasolineras/spike/SpikeDataStore.kt b/shared/src/commonMain/kotlin/com/example/gasolineras/spike/SpikeDataStore.kt
+new file mode 100644
+index 0000000..cde4316
+--- /dev/null
++++ b/shared/src/commonMain/kotlin/com/example/gasolineras/spike/SpikeDataStore.kt
+@@ -0,0 +1,12 @@
++package com.example.gasolineras.spike
++
++import androidx.datastore.core.DataStore
++import androidx.datastore.preferences.core.PreferenceDataStoreFactory
++import androidx.datastore.preferences.core.Preferences
++import androidx.datastore.preferences.core.stringPreferencesKey
++import okio.Path.Companion.toPath
++
++val SPIKE_THEME_KEY = stringPreferencesKey("theme")
++
++fun createSpikeDataStore(path: String): DataStore<Preferences> =
++    PreferenceDataStoreFactory.createWithPath(produceFile = { path.toPath() })
+diff --git a/shared/src/commonMain/kotlin/com/example/gasolineras/spike/SpikeDb.kt b/shared/src/commonMain/kotlin/com/example/gasolineras/spike/SpikeDb.kt
+new file mode 100644
+index 0000000..2675364
+--- /dev/null
++++ b/shared/src/commonMain/kotlin/com/example/gasolineras/spike/SpikeDb.kt
+@@ -0,0 +1,34 @@
++package com.example.gasolineras.spike
++
++import androidx.room3.ConstructedBy
++import androidx.room3.Dao
++import androidx.room3.Database
++import androidx.room3.Entity
++import androidx.room3.Insert
++import androidx.room3.PrimaryKey
++import androidx.room3.Query
++import androidx.room3.RoomDatabase
++import androidx.room3.RoomDatabaseConstructor
++import kotlinx.coroutines.flow.Flow
++
++@Entity
++data class SpikeEntity(@PrimaryKey val id: Long, val name: String)
++
++@Dao
++interface SpikeDao {
++    @Insert
++    suspend fun insert(entity: SpikeEntity)
++
++    @Query("SELECT * FROM SpikeEntity ORDER BY id")
++    fun all(): Flow<List<SpikeEntity>>
++}
++
++@Database(entities = [SpikeEntity::class], version = 1)
++@ConstructedBy(SpikeDbConstructor::class)
++abstract class SpikeDb : RoomDatabase() {
++    abstract fun dao(): SpikeDao
++}
++
++expect object SpikeDbConstructor : RoomDatabaseConstructor<SpikeDb> {
++    override fun initialize(): SpikeDb
++}
+diff --git a/shared/src/commonMain/kotlin/com/example/gasolineras/spike/SpikeKoin.kt b/shared/src/commonMain/kotlin/com/example/gasolineras/spike/SpikeKoin.kt
+new file mode 100644
+index 0000000..42b496d
+--- /dev/null
++++ b/shared/src/commonMain/kotlin/com/example/gasolineras/spike/SpikeKoin.kt
+@@ -0,0 +1,14 @@
++package com.example.gasolineras.spike
++
++import org.koin.core.module.dsl.factoryOf
++import org.koin.core.module.dsl.singleOf
++import org.koin.dsl.module
++
++class SpikeRepository
++
++class SpikeUseCase(val repository: SpikeRepository)
++
++val spikeModule = module {
++    singleOf(::SpikeRepository)
++    factoryOf(::SpikeUseCase)
++}
+diff --git a/shared/src/commonMain/kotlin/com/example/gasolineras/spike/SpikeNav.kt b/shared/src/commonMain/kotlin/com/example/gasolineras/spike/SpikeNav.kt
+new file mode 100644
+index 0000000..a2bd158
+--- /dev/null
++++ b/shared/src/commonMain/kotlin/com/example/gasolineras/spike/SpikeNav.kt
+@@ -0,0 +1,49 @@
++package com.example.gasolineras.spike
++
++import androidx.compose.foundation.layout.Column
++import androidx.compose.material3.Text
++import androidx.compose.runtime.Composable
++import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
++import androidx.navigation3.runtime.NavKey
++import androidx.navigation3.runtime.entryProvider
++import androidx.navigation3.runtime.rememberNavBackStack
++import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
++import androidx.navigation3.ui.NavDisplay
++import androidx.savedstate.serialization.SavedStateConfiguration
++import kotlinx.serialization.Serializable
++import kotlinx.serialization.modules.SerializersModule
++import kotlinx.serialization.modules.polymorphic
++import kotlinx.serialization.modules.subclass
++
++@Serializable
++data object SpikeHome : NavKey
++
++@Serializable
++data class SpikeDetail(val id: String) : NavKey
++
++// Off-JVM there is no reflection: every route is registered by hand.
++val spikeNavConfig = SavedStateConfiguration {
++    serializersModule = SerializersModule {
++        polymorphic(NavKey::class) {
++            subclass(SpikeHome::class)
++            subclass(SpikeDetail::class)
++        }
++    }
++}
++
++@Composable
++fun SpikeNav() {
++    val backStack = rememberNavBackStack(spikeNavConfig, SpikeHome)
++    NavDisplay(
++        backStack = backStack,
++        onBack = { backStack.removeLastOrNull() },
++        entryDecorators = listOf(
++            rememberSaveableStateHolderNavEntryDecorator(),
++            rememberViewModelStoreNavEntryDecorator()
++        ),
++        entryProvider = entryProvider {
++            entry<SpikeHome> { Column { Text("home") } }
++            entry<SpikeDetail> { key -> Text("detail ${key.id}") }
++        }
++    )
++}

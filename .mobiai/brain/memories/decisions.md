@@ -562,3 +562,18 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/08-verificacion-fase2.md
+
+## Fase 3 completada: los 5 spikes funcionan con Kotlin 2.4.21; plugin de Koin con entrada en :shared; detekt en Fase 4
+
+- id: fase-3-completada-los-5-spikes-funcionan-con-kotlin-2-4-21-p-20261019-145313
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: planning
+- date: 2026-10-19
+
+2026-10-19. Room 3.0.3 + KSP 2.3.12 + androidx.room3 con el plugin de libreria de AGP 9 funcionan en Android e iOS (test de host con SQLite de escritorio en Windows). Koin 4.2.2 verify() en host test; plugin de compilador 1.2.1 funciona con Kotlin 2.4.21 (avisa, usa adaptador 2.4.20) y con un startKoin en commonMain detecta en compilacion la dependencia ausente (KOIN-D001) en Android e iOS: corrige la afirmacion previa, el compile de iOS SI valida el grafo si el punto de entrada esta en el mismo modulo; se adopta en Fase 6. DataStore 1.3.0-rc01 createWithPath + okio compila y pasa test de host. Navigation 3 1.2.0-rc01 + lifecycle-viewmodel-navigation3 + adaptive-navigation3 1.3.0 compilan; la cascada de atras en iOS (CMP-9338) queda para la Fase 8 con el ipa. detekt 2.0.0-alpha.6 + compose-rules 0.6.8 funcionan; 499 hallazgos por defecto (LongMethod 35, CyclomaticComplexMethod 16, ViewModelForwarding 9...): se activa en Fase 4 con linea base. Se mantiene Kotlin 2.4.21 sin plan B. El codigo de spike no se conserva; patch en docs/refactor/spikes.
+
+### Files
+- docs/refactor/09-spikes-fase3.md
+- docs/refactor/spikes/fase3-spikes.patch
