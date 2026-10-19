@@ -43,7 +43,7 @@ Regla: una fase no se cierra con una puerta en rojo. Los renombrados y movimient
 
 ## 2. Fases
 
-### Fase 1 — Separar módulos para AGP 9 (sin cambiar comportamiento)
+### Fase 1 — Separar módulos para AGP 9 (sin cambiar comportamiento) — ✅ COMPLETADA (2026-10-19)
 - Crear `:androidApp` (`com.android.application`) y convertir `:composeApp` en `:shared` con `com.android.kotlin.multiplatform.library` (`withHostTest`, `androidResources`).
 - A `:androidApp`: `MainActivity`, `AndroidManifest.xml`, `res/` (iconos, tema, `shortcuts.xml`, XML del widget), el widget Glance y su receptor, la configuración de firma y AdMob (`BuildConfig`, `admob.properties`, `keystore.properties`).
 - **Acoplamientos a romper** (lo compartido no puede depender de la app): `Alertas.android.kt` usa `MainActivity` y `R.drawable.ic_launcher_monochrome`; `Anuncios.android.kt` usa `BuildConfig.ADMOB_*`; el widget usa `MainActivity`. Solución: pequeñas interfaces de configuración (`NotificationConfig`, `AdsConfig`) que `:androidApp` implementa y entrega al módulo compartido; el intent de abrir la app se obtiene con `getLaunchIntentForPackage`.

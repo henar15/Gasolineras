@@ -26,7 +26,7 @@ gasolineras de Espana con los datos del Ministerio (API REST de Precios de Carbu
 ## Estructura (MVVM)
 
 ```
-composeApp/src/commonMain/kotlin/com/example/gasolineras/
+shared/src/commonMain/kotlin/com/example/gasolineras/
 ├── App.kt                         # NavHost (lista -> detalle) + DI manual + ViewModel compartido
 ├── data/
 │   ├── local/                     # CacheEstaciones + CacheCodec (ProtoBuf)
@@ -40,13 +40,14 @@ composeApp/src/commonMain/kotlin/com/example/gasolineras/
     ├── list/                      # GasolinerasViewModel (StateFlow), pantalla, hoja de filtros, Filtros.kt
     ├── detail/                    # DetalleScreen
     └── format/                    # formato de precios y distancias
-composeApp/src/androidMain/        # actual: FusedLocation (Play Services), mapa osmdroid con teselas del IGN
-composeApp/src/iosMain/            # actual: CoreLocation, MapKit
+shared/src/androidMain/             # actual: FusedLocation (Play Services), mapa osmdroid con teselas del IGN
+androidApp/                         # aplicacion Android: MainActivity, manifiesto, recursos, widget
+shared/src/iosMain/                 # actual: CoreLocation, MapKit
 ```
 
 ## Android
 1. Android Studio -> Open -> carpeta del proyecto (la que contiene `settings.gradle.kts`).
-2. Ejecuta la configuracion `composeApp`.
+2. Ejecuta la configuracion `androidApp`.
 3. **Emulador:** usa una imagen "Google APIs" o "Google Play" y fija la ubicacion en Espana
    (`...` > Location > busca una ciudad > Set location). La ubicacion por defecto es California.
 
@@ -54,16 +55,15 @@ El mapa usa el mapa base del IGN (WMTS, datos abiertos CC BY 4.0, sin clave; sol
 El servidor publico de OpenStreetMap bloquea (403) a las apps que no cumplen su politica de uso, y CARTO
 ya exige clave.
 
-Requisitos de build: JDK 17, AGP 9.4 / Gradle 9.6 (wrapper incluido), compileSdk 37.
-`android.builtInKotlin=false` y `android.newDsl=false` en `gradle.properties` mantienen el modelo KMP de un solo
-modulo con AGP 9; la migracion recomendada a futuro es separar la app Android en su propio modulo.
+Requisitos de build: JDK 17, AGP 9.4.1 / Gradle 9.8.1 (wrapper incluido), compileSdk 37.
+Los modulos son `:androidApp` (aplicacion) y `:shared` (libreria KMP con `com.android.kotlin.multiplatform.library`).
 
 ## iOS (necesita Mac con Xcode)
 Las fuentes Swift estan en `iosApp/iosApp`, pero falta el `.xcodeproj`. Dos opciones:
 - Crea con el asistente de Android Studio (File > New > New Project > Kotlin Multiplatform) un proyecto
   de prueba y copia su `iosApp.xcodeproj` a `iosApp/`, sustituyendo las fuentes Swift por las de aqui; o
 - Crea un proyecto "App" SwiftUI en Xcode dentro de `iosApp/`, anade una Run Script phase con
-  `cd "$SRCROOT/.." && ./gradlew :composeApp:embedAndSignAppleFrameworkForXcode` y enlaza el framework `ComposeApp`.
+  `cd "$SRCROOT/.." && ./gradlew :shared:embedAndSignAppleFrameworkForXcode` y enlaza el framework `Shared`.
 
 **Obligatorio para la ubicacion:** anade al `Info.plist` de la app iOS la clave
 `NSLocationWhenInUseUsageDescription` con un texto como "Usamos tu ubicacion para mostrar las gasolineras

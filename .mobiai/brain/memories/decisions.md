@@ -534,3 +534,17 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/06-versiones-objetivo.md
+
+## Fase 1 completada: modulos :androidApp y :shared
+
+- id: fase-1-completada-modulos-androidapp-y-shared-20261019-143555
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: build
+- date: 2026-10-19
+
+2026-10-19. Gradle 9.8.1, AGP 9.4.1, CMP 1.12.2, kotlinx-serialization 1.12.0-RC, kotlinx-datetime 0.8.0 y play-services-location 21.4.0. :composeApp pasa a :shared con com.android.kotlin.multiplatform.library (namespace com.example.gasolineras.shared, framework iOS Shared) y nace :androidApp (MainActivity, GasolinerasApplication, manifiesto, recursos, widget, firma y AdMob). Tarea de tests: :shared:testAndroidHostTest (117 tests en verde). Se retiran los flags android.builtInKotlin=false y android.newDsl=false. Transitorio: AndroidAppConfig (AdsConfig, NotificationConfig, AppIntentActions) en shared androidMain, a sustituir por Koin platformModule en la Fase 6. Puerta de iOS: mismos 5 errores, sin regresiones. Prueba manual en emulador correcta (arranque, mapa, precios, acciones MAS_BARATA y FAVORITAS, UMP, notificacion de alerta con icono y apertura de favoritas). Sin comprobar visualmente: widget en pantalla de inicio, banner, rotacion y modo oscuro.
+
+### Files
+- docs/refactor/07-verificacion-fase1.md

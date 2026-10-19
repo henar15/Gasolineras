@@ -25,7 +25,7 @@ Objetivo, alineado con `IoTInventoryApp`: Kotlin 2.4.x, AGP 9.x con `com.android
 - **Añadir una dependencia requiere confirmación expresa del usuario.**
 - Spike pendiente (con salida limpia si falla): detekt 2.0 alpha + compose-rules.
 
-### Estructura (destino; hoy un solo módulo `:composeApp`)
+### Estructura (`:androidApp` + `:shared` desde la Fase 1; `core/` y `features/` llegan en las Fases 5–8)
 
 ```
 shared/src/
@@ -45,11 +45,11 @@ Nunca importar paquetes de plataforma (`android.*`, `platform.*`) en `commonMain
 
 ### Compilar y verificar
 
-| Qué | Hoy (`:composeApp`) | Destino (`:shared`) |
-|---|---|---|
-| Tests | `./gradlew :composeApp:testDebugUnitTest` (línea base: 117 en verde) | `./gradlew :shared:testAndroidHostTest` |
-| APK debug | `./gradlew :composeApp:assembleDebug` | `./gradlew :androidApp:assembleDebug` |
-| iOS (puerta en Windows) | `./gradlew :composeApp:compileKotlinIosSimulatorArm64` (**falla hoy**, 5 errores) | `./gradlew :shared:compileKotlinIosSimulatorArm64` y `:shared:compileIosMainKotlinMetadata` |
+| Qué | Comando |
+|---|---|
+| Tests (línea base: 117 en verde) | `./gradlew :shared:testAndroidHostTest` |
+| APK debug | `./gradlew :androidApp:assembleDebug` |
+| iOS (puerta en Windows) | `./gradlew :shared:compileKotlinIosSimulatorArm64` (**falla hoy**, 5 errores conocidos; los arregla la Fase 2) y `:shared:compileIosMainKotlinMetadata` |
 
 Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS, `.ipa` sin firmar, instalación con Sideloadly), como en `IoTInventoryApp`. Los workflows son locales hasta que el usuario pida el `push`.
 
