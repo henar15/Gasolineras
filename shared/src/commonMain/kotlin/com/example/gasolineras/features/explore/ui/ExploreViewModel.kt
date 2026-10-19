@@ -3,6 +3,7 @@ package com.example.gasolineras.features.explore.ui
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.RoutePlanner
 import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.DEFAULT_RADIUS_KM
@@ -88,8 +89,8 @@ private const val SEARCH_DEBOUNCE_MS = 250L
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class ExploreViewModel(
     private val repository: StationRepository,
-    /** Photon (RoutesApi.searchPlaces); injected so as not to tie the ViewModel to the network. */
-    private val searchPlaces: suspend (String, GeoCoordinate?) -> List<Place> = { _, _ -> emptyList() },
+    /** Place search (Photon); injected so as not to tie the ViewModel to the network. */
+    private val planner: RoutePlanner,
     /** Where the ~12,000 stations are filtered and sorted; tests inject their own dispatcher. */
     private val calculation: CoroutineDispatcher = Dispatchers.Default,
     /** Time the opening clock starts with; tests fix it so as not to depend on the time of day. */
@@ -163,7 +164,7 @@ class ExploreViewModel(
         val activeCenter = effectiveCenter(location.value, area.value) as? LocationState.Available
         // No network or Photon down: the section stays empty, without notice (the user did not ask for it).
         val found = runSuspendCatching {
-            searchPlaces(q, activeCenter?.let { GeoCoordinate(it.latitude, it.longitude) })
+            planner.searchPlaces(q, activeCenter?.let { GeoCoordinate(it.latitude, it.longitude) })
         }.getOrDefault(emptyList())
         emit(SearchedPlaces(found.take(5)))
     }

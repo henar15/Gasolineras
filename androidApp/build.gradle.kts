@@ -30,6 +30,7 @@ dependencies {
     implementation(projects.shared)
 
     implementation(libs.androidx.activity.compose)
+    implementation(libs.koin.android)
     implementation(libs.compose.runtime)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.glance.appwidget)

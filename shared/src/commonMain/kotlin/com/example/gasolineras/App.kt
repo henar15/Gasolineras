@@ -41,7 +41,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import androidx.navigation.NavType
@@ -51,22 +50,20 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.savedstate.read
-import com.example.gasolineras.core.data.StationCache
-import com.example.gasolineras.core.data.StationRepositoryImpl
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
+import com.example.gasolineras.core.di.AppDependencies
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.shouldReturnToProfile
-import com.example.gasolineras.core.network.RoutesApi
-import com.example.gasolineras.core.network.StationApi
-import com.example.gasolineras.core.network.createHttpClient
 import com.example.gasolineras.core.platform.rememberAdsPrivacy
 import com.example.gasolineras.core.platform.rememberAlertsControl
 import com.example.gasolineras.core.platform.rememberLocationService
 import com.example.gasolineras.core.settings.AppSettings
-import com.example.gasolineras.core.settings.SettingsRepository
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.GasolinerasTheme
 import com.example.gasolineras.core.theme.GlassSurface
@@ -77,12 +74,9 @@ import com.example.gasolineras.features.explore.ui.ExploreScreen
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
 import com.example.gasolineras.features.explore.ui.Tool
-import com.example.gasolineras.features.favorites.data.FavoritesRepositoryImpl
 import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import com.example.gasolineras.features.favorites.ui.FavoritesScreen
 import com.example.gasolineras.features.favorites.ui.FavoritesViewModel
-import com.example.gasolineras.features.garage.data.ProfilesRepositoryImpl
-import com.example.gasolineras.features.garage.data.RefuelsRepositoryImpl
 import com.example.gasolineras.features.garage.domain.ProfilesRepository
 import com.example.gasolineras.features.garage.domain.RefuelsRepository
 import com.example.gasolineras.features.garage.ui.GarageScreen
@@ -94,7 +88,6 @@ import com.example.gasolineras.features.route.ui.RouteScreen
 import com.example.gasolineras.features.route.ui.RouteViewModel
 import com.example.gasolineras.features.settings.ui.SettingsSheet
 import com.example.gasolineras.features.settings.ui.SettingsViewModel
-import com.example.gasolineras.features.stationdetail.data.HistoryRepositoryImpl
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 import com.example.gasolineras.features.stationdetail.ui.DetailScreen
 import dev.chrisbanes.haze.rememberHazeState
@@ -118,43 +111,23 @@ private val TWO_PANE_WIDTH = 840.dp
 private val TWO_PANE_WIDTH_LANDSCAPE = 600.dp
 
 /**
- * Dependencies shared by all screens (manual DI: enough for this app).
- */
-private class Dependencies(cacheDir: String, settingsDir: String) {
-    private val http = createHttpClient()
-    val repository = StationRepositoryImpl(
-        api = StationApi(http),
-        cache = StationCache(cacheDir, nowMs = { Clock.System.now().toEpochMilliseconds() })
-    )
-    val history = HistoryRepositoryImpl(StationApi(http))
-    val routes = RoutesApi(http)
-    val favorites = FavoritesRepositoryImpl(settingsDir)
-    val refuels = RefuelsRepositoryImpl(settingsDir)
-    val profiles = ProfilesRepositoryImpl(settingsDir)
-}
-
-/**
- * @param cacheDir disposable data (downloaded prices).
- * @param settingsDir user data that must survive "clear cache" (theme, car, favorites...).
  * @param cheapestRequest each increment (the "Cheapest" shortcut) sorts the list by price.
  * @param favoritesRequest each increment (price-drop notification) opens the favorites.
  * @param onResults called every time the computed list changes (Android: updates the widget).
  */
 @Composable
 fun App(
-    cacheDir: String,
-    settingsDir: String,
     cheapestRequest: Int = 0,
     favoritesRequest: Int = 0,
     onResults: (ExploreUiState) -> Unit = {}
 ) {
-    val settingsViewModel = viewModel { SettingsViewModel(SettingsRepository(settingsDir)) }
+    val settingsViewModel = koinViewModel<SettingsViewModel>()
     val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
     var showSettings by rememberSaveable { mutableStateOf(false) }
     GasolinerasTheme(mode = settings.themeMode, highContrast = settings.highContrast) {
-        val deps = remember { Dependencies(cacheDir, settingsDir) }
+        val deps = koinInject<AppDependencies>()
         // A single ViewModel shared by list and detail (same data, filters and location).
-        val viewModel = viewModel { ExploreViewModel(deps.repository, deps.routes::searchPlaces) }
+        val viewModel = koinViewModel<ExploreViewModel>()
         val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()
         val activeProfile = profiles.active
         // A single effect: the ViewModel remembers the last applied profile and decides. Starting or switching
@@ -240,7 +213,7 @@ fun App(
 @Composable
 private fun AppNavigation(
     navController: NavHostController,
-    deps: Dependencies,
+    deps: AppDependencies,
     viewModel: ExploreViewModel,
     settings: AppSettings,
     activeProfile: VehicleProfile,
@@ -300,7 +273,7 @@ private fun AppNavigation(
                 composable(ROUTE_PLANNER) { entry ->
                     val initial = FuelType.entries.firstOrNull { it.name == entry.arguments?.read { getStringOrNull("combustible") } }
                         ?: state.filters.fuel
-                    val routeViewModel = viewModel { RouteViewModel(deps.repository, deps.routes, initial) }
+                    val routeViewModel = koinViewModel<RouteViewModel> { parametersOf(initial) }
                     RouteScreen(
                         viewModel = routeViewModel,
                         location = state.location,
@@ -310,7 +283,7 @@ private fun AppNavigation(
                     )
                 }
                 composable(NavTarget.ROUTE.route) {
-                    val routeViewModel = viewModel { RouteViewModel(deps.repository, deps.routes, state.filters.fuel) }
+                    val routeViewModel = koinViewModel<RouteViewModel> { parametersOf(state.filters.fuel) }
                     RouteScreen(
                         viewModel = routeViewModel,
                         location = state.location,
@@ -370,7 +343,7 @@ private fun AppNavigation(
                     RefuelsScreen(repository = deps.refuels, vehicle = activeProfile.vehicle, onBack = goBack)
                 }
                 composable(NavTarget.FAVORITES.route) {
-                    val favoritesViewModel = viewModel { FavoritesViewModel(deps.repository, deps.favorites) }
+                    val favoritesViewModel = koinViewModel<FavoritesViewModel>()
                     FavoritesScreen(
                         viewModel = favoritesViewModel,
                         favorites = deps.favorites,
@@ -380,7 +353,7 @@ private fun AppNavigation(
                     )
                 }
                 composable(ROUTE_LPG) {
-                    val lpgViewModel = viewModel { LpgViewModel(deps.repository) }
+                    val lpgViewModel = koinViewModel<LpgViewModel>()
                     val refuels by deps.refuels.items.collectAsStateWithLifecycle()
                     val locationService = rememberLocationService()
                     LpgScreen(
@@ -411,7 +384,7 @@ private fun AppNavigation(
 @Composable
 private fun TwoPanes(
     viewModel: ExploreViewModel,
-    deps: Dependencies,
+    deps: AppDependencies,
     settings: AppSettings,
     settingsViewModel: SettingsViewModel,
     onOpenSettings: () -> Unit,
@@ -474,7 +447,7 @@ private fun TwoPanes(
 @Composable
 private fun StationList(
     viewModel: ExploreViewModel,
-    deps: Dependencies,
+    deps: AppDependencies,
     settings: AppSettings,
     settingsViewModel: SettingsViewModel,
     onStationClick: (String) -> Unit,

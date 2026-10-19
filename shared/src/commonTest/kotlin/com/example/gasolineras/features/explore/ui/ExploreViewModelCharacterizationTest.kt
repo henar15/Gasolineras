@@ -8,6 +8,7 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.initialProfile
 import com.example.gasolineras.core.platform.LocationResult
+import com.example.gasolineras.testing.FakeRoutePlanner
 import com.example.gasolineras.testing.MainDispatcherHelper
 import com.example.gasolineras.testing.SeededRepository
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -82,6 +83,7 @@ class ExploreViewModelCharacterizationTest {
         val repo = SeededRepository(data).also { seeded = it }
         return ExploreViewModel(
             repository = repo.repository,
+            planner = FakeRoutePlanner(),
             calculation = StandardTestDispatcher(main.scheduler),
             initialNow = noon
         ).also { created += it }

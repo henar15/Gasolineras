@@ -23,20 +23,16 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.example.gasolineras.core.data.StationCache
-import com.example.gasolineras.core.data.StationRepositoryImpl
 import com.example.gasolineras.core.domain.LoadArea
 import com.example.gasolineras.core.domain.StationRepository
-import com.example.gasolineras.core.network.StationApi
-import com.example.gasolineras.core.network.createHttpClient
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.features.favorites.data.FavoritesRepositoryImpl
 import com.example.gasolineras.features.favorites.domain.Favorite
 import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import java.util.concurrent.TimeUnit
-import kotlin.time.Clock
+import org.koin.core.component.KoinComponent
+import org.koin.core.component.inject
 
 private const val WORK = "price-alerts"
 private const val CHANNEL = "price-alerts"
@@ -89,27 +85,19 @@ actual fun rememberAlertsControl(): AlertsControl {
  * Downloads only the provinces of the favorites with a threshold and notifies about those that dropped below it. Each
  * drop is notified once: [Favorite.notified] is re-armed when the price goes up again.
  */
-class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params), KoinComponent {
+
+    private val favorites: FavoritesRepository by inject()
+    private val repository: StationRepository by inject()
 
     override suspend fun doWork(): Result {
-        val favorites = FavoritesRepositoryImpl(applicationContext.filesDir.absolutePath)
+        favorites.reload()
         val withNotice = favorites.items.value.filter { it.threshold != null }
         if (withNotice.isEmpty()) return Result.success()
 
-        val httpClient = createHttpClient()
-        val listing = try {
-            runSuspendCatching {
-                StationRepositoryImpl(
-                api = StationApi(httpClient),
-                cache = StationCache(
-                    applicationContext.cacheDir.absolutePath,
-                    nowMs = { Clock.System.now().toEpochMilliseconds() }
-                )
-                ).load(LoadArea.Provinces(withNotice.map { it.provinceId }.toSet()))
-            }.getOrElse { return Result.retry() }
-        } finally {
-            httpClient.close()
-        }
+        val listing = runSuspendCatching {
+            repository.load(LoadArea.Provinces(withNotice.map { it.provinceId }.toSet()))
+        }.getOrElse { return Result.retry() }
 
         val byId = listing.stations.associateBy { it.id }
         for (f in withNotice) {

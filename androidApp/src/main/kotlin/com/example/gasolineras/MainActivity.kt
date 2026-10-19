@@ -30,8 +30,6 @@ class MainActivity : ComponentActivity() {
         Ads.start(this)
         setContent {
             App(
-                cacheDir = cacheDir.absolutePath,
-                settingsDir = filesDir.absolutePath,
                 cheapestRequest = cheapestRequest,
                 favoritesRequest = favoritesRequest,
                 onResults = { state ->

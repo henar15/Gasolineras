@@ -1,14 +1,8 @@
 package com.example.gasolineras
 
 import androidx.compose.ui.window.ComposeUIViewController
-import platform.Foundation.NSCachesDirectory
-import platform.Foundation.NSDocumentDirectory
-import platform.Foundation.NSSearchPathForDirectoriesInDomains
-import platform.Foundation.NSUserDomainMask
+import com.example.gasolineras.core.di.initKoin
 
-private fun directoryPath(type: ULong): String =
-    NSSearchPathForDirectoriesInDomains(type, NSUserDomainMask, true).first() as String
-
-fun MainViewController() = ComposeUIViewController {
-    App(cacheDir = directoryPath(NSCachesDirectory), settingsDir = directoryPath(NSDocumentDirectory))
+fun MainViewController() = ComposeUIViewController(configure = { initKoin() }) {
+    App()
 }

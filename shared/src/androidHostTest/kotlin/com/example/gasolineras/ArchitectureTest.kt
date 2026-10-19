@@ -65,7 +65,9 @@ class ArchitectureTest {
 
     @Test
     fun `given core when its imports are read then it does not depend on any feature`() {
-        val violations = sources.filter { it.isCore }.violations("core") { import -> import.featureOf() != null }
+        // core/di is the composition root: it is the one place allowed to know every feature.
+        val violations = sources.filter { it.isCore && !it.path.startsWith("core/di/") }
+            .violations("core") { import -> import.featureOf() != null }
 
         assertKnown("core", violations)
     }
@@ -180,7 +182,6 @@ class ArchitectureTest {
             "catch:features/garage/data/ProfilesRepositoryImpl.kt: runCatching",
             "core:core/network/RoutesApi.kt: $APP.features.route.domain.decodePolyline",
             "core:core/platform/Alerts.android.kt: $APP.features.favorites.domain.FavoritesRepository",
-            "core:core/platform/Alerts.android.kt: $APP.features.favorites.data.FavoritesRepositoryImpl",
             "core:core/platform/Alerts.android.kt: $APP.features.favorites.domain.Favorite",
             "data:features/garage/data/ProfilesRepositoryImpl.kt: $APP.core.platform.moveReplacing",
             "feature:features/explore/ui/ExploreScreen.kt: $APP.features.favorites.domain.FavoritesRepository",
