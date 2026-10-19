@@ -183,3 +183,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, indicacion del usuario durante el grill-me. Identificadores, paquetes, ficheros, comentarios/KDoc y nombres de tests en ingles; textos de usuario en espanol en recursos. Consecuencias: (1) los nombres decididos antes pasan a ingles: Resultado<T,E> -> Outcome<T, E : AppError>, llamadaSegura -> safeCall, errores SinConexion/Servidor/DatosInvalidos/Almacenamiento/Ubicacion -> NoConnection/Server/InvalidData/Storage/Location; (2) el renombrado del dominio (Gasolinera, Combustible, PerfilCoche, Repostaje, Favorita, Vehiculo, Orden...) afecta a datos persistidos: preservar con @SerialName las propiedades y los valores de enums guardados en perfiles.json, favoritas.json, repostajes.json, claves de ajustes.txt y la cache ProtoBuf (versionada -v3), y mantener ids de WorkManager (alertas-precio), canales de notificacion y acciones de intent/shortcuts; (3) test de compatibilidad con JSON antiguo antes de renombrar. Alcance en commits y documentacion: por confirmar.
+
+## D6: MVVM por defecto, MVI ligero en Explorar y Ruta, logica extraida a clases
+
+- id: d6-mvvm-por-defecto-mvi-ligero-en-explorar-y-ruta-logica-ext-20261019-104455
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: presentation
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion C del grill-me). MVVM con StateFlow<UiState> por defecto (Ajustes, Favoritas, GLP, Repostajes...). MVI ligero (Action sealed + onAction unico) solo si hay >~8 acciones o estado derivado de >=3 fuentes: hoy Explorar y Ruta. La logica sale de los ViewModels a clases normales y testeables: construirUiState -> caso de uso puro de dominio (filtrar, ordenar, coste real, ahorro); sugerencias y lugares del buscador, sincronizacion de perfil y estado de ubicacion -> clases propias; el ViewModel solo coordina. State hoisting: cada pantalla = contenedor con estado (obtiene el ViewModel) + contenido sin estado (solo datos y callbacks). Eventos puntuales como estado consumible, no como canal. El criterio de eleccion MVVM/MVI va en AGENTS.md.
