@@ -367,3 +367,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/03-referencia-iotinventoryapp.md
+
+## D15: onEvent con eventos sellados en todos los ViewModels (sustituye a D6)
+
+- id: d15-onevent-con-eventos-sellados-en-todos-los-viewmodels-sus-20261019-114926
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: presentation
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion A), alineada con IoTInventoryApp, con investigacion posterior de practica actual y guia oficial para validarla. Cada ViewModel expone un uiState: StateFlow y una unica fun onEvent(event: XEvent) con interfaz sellada por pantalla; sin mutadores publicos; eventos puntuales como estado consumible, nunca Channel/SharedFlow; sin trabajo asincrono en init. Pantalla = XScreen (con ViewModel) + XScreenContent sin estado (state hoisting). Sustituye a D6 (MVI ligero solo en Explorar y Ruta). La logica de negocio sigue saliendo de los ViewModels a clases/casos de uso puros.
