@@ -7,8 +7,6 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-data class GeoCoordinate(val lat: Double, val lon: Double)
-
 private const val KM_PER_DEGREE = 111.32
 
 /** Puntos de la ruta mas juntos que esto se descartan: no cambian el resultado y abaratan el calculo. */

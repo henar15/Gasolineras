@@ -8,6 +8,8 @@ import kotlin.math.pow
 import kotlin.math.sin
 import kotlin.math.sqrt
 
+data class GeoCoordinate(val lat: Double, val lon: Double)
+
 private const val EARTH_RADIUS_KM = 6371.0
 
 private fun Double.toRadians(): Double = this * PI / 180.0

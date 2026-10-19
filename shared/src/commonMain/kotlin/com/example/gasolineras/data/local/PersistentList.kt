@@ -1,9 +1,5 @@
 package com.example.gasolineras.data.local
 
-import com.example.gasolineras.domain.model.FuelType
-import com.example.gasolineras.domain.model.Favorite
-import com.example.gasolineras.domain.model.Station
-import com.example.gasolineras.domain.model.Refuel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -52,37 +48,5 @@ open class PersistentList<T>(directoryPath: String, name: String, private val se
 
     private companion object {
         val json = Json { ignoreUnknownKeys = true }
-    }
-}
-
-class RefuelsRepository(directoryPath: String) :
-    PersistentList<Refuel>(directoryPath, "repostajes.json", Refuel.serializer()) {
-
-    fun add(refuel: Refuel) = change { (it + refuel).sortedByDescending { r -> r.dateMs } }
-
-    fun delete(id: Long) = change { items -> items.filterNot { it.id == id } }
-}
-
-class FavoritesRepository(directoryPath: String) :
-    PersistentList<Favorite>(directoryPath, "favoritas.json", Favorite.serializer()) {
-
-    fun toggle(station: Station, fuel: FuelType) = change { items ->
-        if (items.any { it.id == station.id }) {
-            items.filterNot { it.id == station.id }
-        } else {
-            items + Favorite(
-                id = station.id,
-                name = station.brandLabel.ifBlank { "Gasolinera" },
-                locality = station.locality,
-                provinceId = station.provinceId,
-                fuel = fuel
-            )
-        }
-    }
-
-    fun removeItem(id: String) = change { items -> items.filterNot { it.id == id } }
-
-    fun refresh(favorite: Favorite) = change { items ->
-        items.map { if (it.id == favorite.id) favorite else it }
     }
 }
