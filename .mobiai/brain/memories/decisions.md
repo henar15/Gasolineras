@@ -421,3 +421,17 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/05-investigacion-errores.md
+
+## D17: ajustes en DataStore Preferences, con lectura inicial bloqueante para evitar el parpadeo del tema
+
+- id: d17-ajustes-en-datastore-preferences-con-lectura-inicial-blo-20261019-121044
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: persistence
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion B). Ajustes (modo de tema, alto contraste y similares) en DataStore Preferences (1.2.1 estable; 1.3.0-rc01 anade web) detras de una interfaz propia (UserPreferencesRepository). Al arrancar se hace una unica lectura bloqueante del fichero de ajustes antes de dibujar el primer fotograma, en el punto de entrada de cada plataforma (MainActivity / MainViewController), para que el tema salga correcto sin parpadeo; el resto de lecturas son Flow. Descartados: multiplatform-settings 1.3.0 (ultima version 2024-11-29, sin release en ~23 meses; funciona con Kotlin 2.4.20 en IoTInventoryApp) y ajustes dentro de Room. Diferencia asumida con IoTInventoryApp. La interfaz hace trivial un cambio posterior de implementacion. Nota: D3 queda como el usuario lo formulo (Koin con modulo por feature y test de verificacion del grafo, verify() en host test, como IoTInventoryApp); el plugin de compilador de Koin es un spike opcional posterior, no una decision pendiente; con Kotlin 2.4.20 (version de la plantilla) desaparece la duda de la lista de versiones verificadas.
+
+### Files
+- docs/refactor/01-investigacion-persistencia.md
