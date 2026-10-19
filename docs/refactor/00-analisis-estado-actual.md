@@ -59,7 +59,7 @@ No hay: DI, base de datos, logging, gestión de errores propia, análisis estát
 | A11 | Estado de UI que son reglas de negocio | `cambioDePerfil`, `marcarGuardado`, `reseteos`, `debeVolverAlPerfil` coordinados a mano entre `App.kt` y VM |
 | A12 | Build | Módulo único + flags legado; se rompe con AGP 10 |
 | A13 | Testing | Solo funciones puras y repos; 0 tests de ViewModel y de UI; sin `Turbine` |
-| A14 | Riesgo iOS | Código `iosMain` sin compilar nunca desde este equipo (Windows) |
+| A14 | **iOS no compila hoy** | `:composeApp:compileKotlinIosSimulatorArm64` falla con 5 errores: `App.kt:289,297,344,345` (`SavedState.getString/getBoolean` no existen en KMP) y `Ubicacion.ios.kt:47` (`NSDate.timeIntervalSinceNow`). El compilador de klibs sí corre en Windows: sirve de puerta de verificación sin Mac (enlazar y ejecutar siguen necesitando Mac/Xcode). |
 
 ## 5. Referencia actual (documentación oficial, 2026-10)
 
