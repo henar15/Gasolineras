@@ -259,3 +259,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/02-verificacion-decisiones.md
+
+## D6 confirmada: MVI ligero (Action + onAction) en Explorar y Ruta; no lanzar trabajo asincrono en init
+
+- id: d6-confirmada-mvi-ligero-action-onaction-en-explorar-y-ruta-20261019-112733
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: presentation
+- date: 2026-10-19
+
+2026-10-19, el usuario confirma la opcion C tras ver que la guia oficial recomienda una funcion por accion y no un manejador unico. MVI ligero solo donde haya >~8 acciones o estado derivado de >=3 fuentes (Explorar, Ruta); MVVM con funciones por accion en el resto. Reglas: no lanzar trabajo asincrono en init ni en el constructor del ViewModel (iniciar con stateIn/WhileSubscribed o un initialize() idempotente); eventos puntuales como estado consumible, nunca canales; la logica sale de los ViewModels a clases normales.
