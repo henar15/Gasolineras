@@ -407,3 +407,17 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/05-investigacion-errores.md
+
+## D16: AppError como excepcion sellada + runSuspendCatching (sustituye a D5)
+
+- id: d16-apperror-como-excepcion-sellada-runsuspendcatching-susti-20261019-120653
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: error_handling
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion A), como IoTInventoryApp. AppError es una clase sellada que extiende Exception; cada error es una clase final sin jerarquias intermedias. Los repositorios lanzan y traducen las excepciones de bajo nivel (red, E/S) a AppError en la frontera de datos; el ViewModel captura con runSuspendCatching o try/catch con rethrowIfCurrentCoroutineCancelled y toAppError(); el estado guarda AppError? (nunca un String resuelto); la UI lo traduce con un when exhaustivo y recursos (AppError.asString()). ArchitectureTest prohibe runCatching y catch (Throwable) en codigo suspend. Sustituye a D5 (Outcome<T, E>). Reevaluar cuando Rich Errors (KEEP-0462) llegue a estable.
+
+### Files
+- docs/refactor/05-investigacion-errores.md
