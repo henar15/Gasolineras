@@ -4,17 +4,13 @@ import com.example.gasolineras.domain.model.FuelType
 import com.example.gasolineras.domain.model.Station
 import com.example.gasolineras.domain.model.Vehicle
 import com.example.gasolineras.domain.util.GeoCoordinate
-import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
-import kotlinx.serialization.json.JsonNames
 
 const val DEFAULT_RADIUS_KM = 10
 
-@OptIn(ExperimentalSerializationApi::class)
 @Serializable
 enum class SortOrder(val label: String) {
     /** Coste real: repostaje tipico + desvio. Antes "Equilibrada", con otra formula. */
-    @JsonNames("EQUILIBRADA")
     BEST("Mejor"),
     PRICE("Barata"),
     DISTANCE("Cerca")

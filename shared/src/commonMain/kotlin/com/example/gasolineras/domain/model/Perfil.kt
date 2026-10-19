@@ -27,9 +27,9 @@ data class VehicleProfile(
     val search: SearchPreferences
 )
 
-/** [version]: esquema del fichero (1 = anterior al orden Mejor; los ficheros antiguos no lo tienen). Siempre al menos un perfil; [activoId] existe en [lista] (lo garantiza el repositorio). */
+/** Siempre al menos un perfil; [activeId] existe en [items] (lo garantiza el repositorio). */
 @Serializable
-data class Profiles(val items: List<VehicleProfile>, val activeId: String, val version: Int = 1) {
+data class Profiles(val items: List<VehicleProfile>, val activeId: String) {
     val active: VehicleProfile get() = items.firstOrNull { it.id == activeId } ?: items.first()
 }
 

@@ -114,9 +114,8 @@ private val TWO_PANE_WIDTH_LANDSCAPE = 600.dp
 
 /**
  * Dependencias compartidas por todas las pantallas (DI manual: suficiente para esta app).
- * @param cocheHeredado el coche que había en Ajustes: solo se usa para migrarlo al primer perfil.
  */
-private class Dependencies(cacheDir: String, settingsDir: String, legacyCar: Vehicle) {
+private class Dependencies(cacheDir: String, settingsDir: String) {
     private val http = createHttpClient()
     val repository = StationRepository(
         api = StationApi(http),
@@ -126,7 +125,7 @@ private class Dependencies(cacheDir: String, settingsDir: String, legacyCar: Veh
     val routes = RoutesApi(http)
     val favorites = FavoritesRepository(settingsDir)
     val refuels = RefuelsRepository(settingsDir)
-    val profiles = ProfilesRepository(settingsDir, legacyCar)
+    val profiles = ProfilesRepository(settingsDir)
 }
 
 /**
@@ -149,7 +148,7 @@ fun App(
     var showSettings by rememberSaveable { mutableStateOf(false) }
     GasolinerasTheme(mode = settings.themeMode, highContrast = settings.highContrast) {
         // Ajustes ya se leyo de forma sincrona: su coche (legado) se pasa sin volver a leer el fichero.
-        val deps = remember { Dependencies(cacheDir, settingsDir, settingsViewModel.settings.value.vehicle) }
+        val deps = remember { Dependencies(cacheDir, settingsDir) }
         // Un unico ViewModel compartido por lista y detalle (mismos datos, filtros y ubicacion).
         val viewModel = viewModel { ExploreViewModel(deps.repository, deps.routes::searchPlaces) }
         val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()

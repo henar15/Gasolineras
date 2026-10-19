@@ -82,7 +82,6 @@ class ArchitectureTest {
             "domain:commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt: $APP.ui.list.Filters",
             "domain:commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt: $APP.ui.list.SortOrder",
             "domain:commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt: $APP.ui.list.DEFAULT_RADIUS_KM",
-            "data:commonMain/kotlin/com/example/gasolineras/data/local/PerfilesRepositorio.kt: $APP.ui.list.SortOrder",
             "data:commonMain/kotlin/com/example/gasolineras/data/local/PerfilesRepositorio.kt: $APP.platform.moveReplacing"
         )
     }
