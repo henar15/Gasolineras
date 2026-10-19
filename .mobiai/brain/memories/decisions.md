@@ -172,3 +172,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - review_after: 2026-12-31
 
 2026-10-19. NavDisplay admite sharedTransitionScope (envolver en SharedTransitionLayout) y transicion por entrada con metadata (TransitionKey, PopTransitionKey, PredictivePopTransitionKey); la doc leida es la de Android, la paridad en el port multiplataforma no esta confirmada. Gesto de atras de iOS sin confirmar para NavDisplay (las betas de CMP 1.12 mencionan arreglos del gesto UIKit). PredictiveBackHandler esta deprecado en CMP 1.10.3 en favor de NavigationBackHandler (navigationevent). Accion: spike corto al empezar la fase de navegacion; probar en Mac cuando haya uno.
+
+## Convencion: todo lo referente al codigo en ingles (incluye renombrar el dominio actual)
+
+- id: convencion-todo-lo-referente-al-codigo-en-ingles-incluye-ren-20261019-104354
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: conventions
+- date: 2026-10-19
+
+2026-10-19, indicacion del usuario durante el grill-me. Identificadores, paquetes, ficheros, comentarios/KDoc y nombres de tests en ingles; textos de usuario en espanol en recursos. Consecuencias: (1) los nombres decididos antes pasan a ingles: Resultado<T,E> -> Outcome<T, E : AppError>, llamadaSegura -> safeCall, errores SinConexion/Servidor/DatosInvalidos/Almacenamiento/Ubicacion -> NoConnection/Server/InvalidData/Storage/Location; (2) el renombrado del dominio (Gasolinera, Combustible, PerfilCoche, Repostaje, Favorita, Vehiculo, Orden...) afecta a datos persistidos: preservar con @SerialName las propiedades y los valores de enums guardados en perfiles.json, favoritas.json, repostajes.json, claves de ajustes.txt y la cache ProtoBuf (versionada -v3), y mantener ids de WorkManager (alertas-precio), canales de notificacion y acciones de intent/shortcuts; (3) test de compatibilidad con JSON antiguo antes de renombrar. Alcance en commits y documentacion: por confirmar.
