@@ -2,7 +2,7 @@
 
 **Resumen.** App Kotlin Multiplatform (Android + iOS, Compose Multiplatform) que lista las gasolineras de España con los datos del Ministerio, con mapa, ruta, favoritas con alertas, perfiles de coche y registro de repostajes. La web no se toca todavía, pero el código debe quedar preparado para ella. Código en inglés; textos de usuario, commits y documentación en español. **Sin usuarios ni release: no se conservan datos ni se escribe código de transición.**
 
-> **Estado: refactor de arquitectura en curso** (rama `refactor/arquitectura-kmp`, plan en `docs/plans/`). Las reglas de este documento son el **destino** y se aplican a todo código nuevo o que se toque. Lo que aún no se ha migrado se indica como «hoy».
+> **Estado: refactor de arquitectura en curso** (rama `refactor/arquitectura-kmp`; el plan por fases está **pendiente de redactar y aprobar** en `docs/plans/`; las decisiones y su investigación están en `docs/refactor/` y en `.mobiai/brain/`). Las reglas de este documento son el **destino** y se aplican a todo código nuevo o que se toque. Lo que aún no se ha migrado se indica como «hoy».
 
 ---
 
@@ -94,7 +94,7 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 - **Datos de usuario** (perfiles de coche, favoritas con umbral de alerta, repostajes): Room 3 con `BundledSQLiteDriver`. Hasta que se migre cada repositorio, siguen en los ficheros JSON actuales detrás de la misma interfaz.
 - **Ajustes** (tema, alto contraste): DataStore Preferences detrás de `UserPreferencesRepository`. Una única lectura bloqueante al arrancar, en el punto de entrada de cada plataforma, para que el primer fotograma salga con el tema correcto.
 - **Caché de precios**: ficheros descartables (ProtoBuf), con TTL y versión en el nombre; se puede borrar sin consecuencias.
-- **Sin usuarios, sin migraciones**: se puede cambiar cualquier formato de datos sin compatibilidad hacia atrás; se desinstala y reinstala la app. **Antes de una release hay que introducir versionado y migraciones de esquema** (avisar al usuario).
+- **Sin usuarios, sin migraciones**: se puede cambiar cualquier formato de datos sin compatibilidad hacia atrás; se desinstala y reinstala la app. Con Room, un cambio de esquema sin subir la versión falla al abrir la base: **solo en desarrollo** se usa `fallbackToDestructiveMigration(dropAllTables = true)` (firma de la referencia de `androidx.room3`; confirmar al integrarlo) y se exportan los esquemas. **Antes de una release se quita ese fallback, se introducen versionado y migraciones de esquema y se avisa al usuario** (en `IoTInventoryApp` está prohibido porque ya publicó).
 - **Koin**: un módulo por funcionalidad en `core/di/modules` y un `platformModule`; ViewModels con `viewModelOf(::X)`. Un test (`androidHostTest`) ejecuta `verify()` del grafo. El plugin de compilador de Koin es un spike opcional, no una regla.
 
 ---
@@ -102,20 +102,22 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 ## 6. UI, diseño e i18n
 
 - **Navegación**: Navigation 3 con rutas `@Serializable : NavKey`; un ViewModel por entrada (con los *decorators* de entrada). Las escenas adaptativas sustituyen al panel dividido hecho a mano.
-- **Componentes en tres niveles**: `core/theme` (design system: primitivas visuales sin dominio, tema, hápticos), componentes compartidos de dominio (usados por **2 o más** funcionalidades) y `features/<f>/ui/components` (locales). Un componente sube de nivel cuando lo usa una segunda funcionalidad. Los componentes son **sin estado** y reciben solo datos y callbacks, **nunca un ViewModel ni un repositorio**. `@Preview` en los públicos cuando sea posible. Tope orientativo: ~300 líneas por fichero y ~100 por composable.
+- **Componentes en tres niveles**: `core/theme/components` (design system: primitivas visuales sin dominio, tema, hápticos), `core/ui/components` (componentes compartidos con significado de dominio, usados por **2 o más** funcionalidades) y `features/<f>/ui/components` (locales). Un componente sube de nivel cuando lo usa una segunda funcionalidad. Los modelos de dominio que comparten varias funcionalidades (estación, combustible, coche…) viven en `core/domain`, para que `core/ui/components` no dependa de ninguna funcionalidad concreta. Los componentes son **sin estado** y reciben solo datos y callbacks, **nunca un ViewModel ni un repositorio**. `@Preview` en los públicos cuando sea posible. Tope orientativo: ~300 líneas por fichero y ~100 por composable.
 - **Tema y movimiento**: `MaterialTheme.colorScheme`, `typography` y `shapes`; movimiento con `MaterialTheme.motionScheme` (nunca `spring(...)` suelto); sin `fontWeight` ni `.sp` a mano. Criterio de animación y hápticos: skill `compose-ui-feel`.
 - **Accesibilidad**: objetivos táctiles de al menos 48 dp, `contentDescription` en todo icono con significado, filas conmutables con `toggleable(role = Role.Switch)`.
 - **Textos**: nunca texto visible en línea; siempre `stringResource(Res.string.xxx)` desde `composeResources/values/strings.xml` (español por defecto). Se pasan a recursos **por funcionalidad al tocarla** (los de `AppError`, primero) con un repaso final; un test impide literales nuevos en los paquetes de interfaz. El inglés (`values-en`) se decide más adelante.
 - **Mapa**: un componente con contrato estable (`StationMap`: estado y eventos) en el nivel de compartidos de dominio. Hoy: osmdroid en Android y MapKit básico en iOS detrás del contrato. La migración a un mapa multiplataforma se decide en una fase aparte, con spike.
 - **Estados**: `isLoading` en el estado de UI; una lista vacía siempre muestra un estado vacío.
-- **Preparado para pantallas anchas**: sin decisiones por ancho de pantalla en componentes, sin truncar texto fijo, sin bloquear la orientación.
+- **Pantallas anchas**: la app tiene modo de dos paneles (tableta, plegable, horizontal). Las decisiones por tamaño de ventana viven **solo en la capa de navegación/escenas**, nunca dentro de componentes; sin truncar texto fijo ni bloquear la orientación.
 
 ---
 
 ## 7. Tests
 
 - **Disposición**: `commonTest` (todas las plataformas, con ayudas en `testing/`) y `androidHostTest` (solo JVM: Room, `ArchitectureTest`, `verify()` de Koin). Los paquetes de test replican los de producción.
-- **TDD**: ninguna línea de producción sin un test fallido antes. Antes de dividir `GasolinerasViewModel`, tests de caracterización de su comportamiento.
+- **TDD**: ninguna línea de producción sin un test fallido antes. Antes de dividir `GasolinerasViewModel`, tests de caracterización de su comportamiento. **Excepción**: los movimientos y renombrados puramente mecánicos (separación de módulos, renombrado a inglés, mover paquetes) no llevan un test fallido nuevo; se verifican con los tests existentes en verde y las puertas de compilación (Android e iOS).
+- **SQLite en tests de host**: el artefacto Android de `sqlite-bundled` solo trae nativos de Android; para los tests de Room en JVM hay que extraer la librería de escritorio de `sqlite-bundled-jvm` (misma versión) y pasársela al driver, como resuelve `IoTInventoryApp` (§8 de su `AGENTS.md`, `shared/build.gradle.kts`).
+- **Advertencias como errores**: se activa `allWarningsAsErrors` solo cuando el build no emita advertencias; hoy hay obsoletas (`rememberModalBottomSheetState`, `TextFieldLabelPosition.Attached`) que hay que corregir antes.
 - **Nombres**: con acentos graves, `` `given <estado> when <acción> then <resultado>`() ``, con comentarios `// GIVEN`, `// WHEN`, `// THEN`.
 - **Aserciones**: solo `kotlin.test`; `assertIs`/`assertNotNull` con smart-cast, nunca `!!`; preferir una igualdad sobre el valor completo.
 - **Fakes, no mocks**: fakes escritos a mano que implementan la interfaz de dominio, en memoria y apoyados en `MutableStateFlow`; los fallos se provocan con interruptores del fake; un fake nunca es más listo que producción. Sin MockK (solo JVM); Mokkery únicamente con confirmación.
