@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
 import com.example.gasolineras.platform.Anuncios
+import com.example.gasolineras.platform.AppIntentActions
 import com.example.gasolineras.widget.GasolinerasWidget
 import kotlinx.coroutines.launch
 
@@ -53,13 +54,8 @@ class MainActivity : ComponentActivity() {
 
     private fun procesar(intent: Intent?) {
         when (intent?.action) {
-            ACCION_MAS_BARATA -> peticionMasBarata++
-            ACCION_FAVORITAS -> peticionFavoritas++
+            AppIntentActions.CHEAPEST -> peticionMasBarata++
+            AppIntentActions.FAVORITES -> peticionFavoritas++
         }
-    }
-
-    companion object {
-        private const val ACCION_MAS_BARATA = "com.example.gasolineras.MAS_BARATA"
-        const val ACCION_FAVORITAS = "com.example.gasolineras.FAVORITAS"
     }
 }

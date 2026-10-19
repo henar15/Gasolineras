@@ -38,7 +38,6 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import com.example.gasolineras.BuildConfig
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
@@ -131,7 +130,7 @@ object Anuncios {
             return
         }
         pendientes[hueco] = mutableListOf(alCargar)
-        AdLoader.Builder(context, BuildConfig.ADMOB_NATIVO)
+        AdLoader.Builder(context, AndroidAppConfig.ads.nativeUnitId)
             .forNativeAd { ad ->
                 nativos.put(hueco, ad)?.destroy()
                 pendientes.remove(hueco)?.forEach { it(ad) }
@@ -192,7 +191,7 @@ actual fun AnuncioBanner(modifier: Modifier) {
         val tamano = remember(ancho) { AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, ancho) }
         val vista = remember(ancho) {
             AdView(context).apply {
-                adUnitId = BuildConfig.ADMOB_BANNER
+                adUnitId = AndroidAppConfig.ads.bannerUnitId
                 setAdSize(tamano)
                 adListener = object : AdListener() {
                     override fun onAdLoaded() {

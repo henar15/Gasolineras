@@ -23,8 +23,6 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.example.gasolineras.MainActivity
-import com.example.gasolineras.R
 import com.example.gasolineras.data.local.CacheEstaciones
 import com.example.gasolineras.data.local.FavoritasRepositorio
 import com.example.gasolineras.data.remote.GasolineraApi
@@ -140,16 +138,19 @@ class AlertasWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                 }
             )
         }
-        val abrir = PendingIntent.getActivity(
-            context,
-            f.id.hashCode(),
-            Intent(context, MainActivity::class.java)
-                .setAction(MainActivity.ACCION_FAVORITAS)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
-            PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
-        )
+        val abrir = context.packageManager.getLaunchIntentForPackage(context.packageName)
+            ?.setAction(AppIntentActions.FAVORITES)
+            ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            ?.let { launch ->
+                PendingIntent.getActivity(
+                    context,
+                    f.id.hashCode(),
+                    launch,
+                    PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
+                )
+            }
         val notificacion = NotificationCompat.Builder(context, CANAL)
-            .setSmallIcon(R.drawable.ic_launcher_monochrome)
+            .setSmallIcon(AndroidAppConfig.notifications.smallIconRes)
             .setContentTitle("${f.nombre}: ${formatearPrecio(precio)}")
             .setContentText(
                 "${f.combustible.etiqueta} en ${f.localidad.formatoTitulo()} ha bajado de " + formatearPrecio(f.umbral!!)
