@@ -49,7 +49,7 @@ Nunca importar paquetes de plataforma (`android.*`, `platform.*`) en `commonMain
 |---|---|
 | Tests (línea base: 117 en verde) | `./gradlew :shared:testAndroidHostTest` |
 | APK debug | `./gradlew :androidApp:assembleDebug` |
-| iOS (puerta en Windows) | `./gradlew :shared:compileKotlinIosSimulatorArm64` (**falla hoy**, 5 errores conocidos; los arregla la Fase 2) y `:shared:compileIosMainKotlinMetadata` |
+| iOS (puerta en Windows) | `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 :shared:compileIosMainKotlinMetadata :shared:compileTestKotlinIosSimulatorArm64` (en verde desde la Fase 2) |
 
 Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS, `.ipa` sin firmar, instalación con Sideloadly), como en `IoTInventoryApp`. Los workflows son locales hasta que el usuario pida el `push`.
 

@@ -58,19 +58,22 @@ ya exige clave.
 Requisitos de build: JDK 17, AGP 9.4.1 / Gradle 9.8.1 (wrapper incluido), compileSdk 37.
 Los modulos son `:androidApp` (aplicacion) y `:shared` (libreria KMP con `com.android.kotlin.multiplatform.library`).
 
-## iOS (necesita Mac con Xcode)
-Las fuentes Swift estan en `iosApp/iosApp`, pero falta el `.xcodeproj`. Dos opciones:
-- Crea con el asistente de Android Studio (File > New > New Project > Kotlin Multiplatform) un proyecto
-  de prueba y copia su `iosApp.xcodeproj` a `iosApp/`, sustituyendo las fuentes Swift por las de aqui; o
-- Crea un proyecto "App" SwiftUI en Xcode dentro de `iosApp/`, anade una Run Script phase con
-  `cd "$SRCROOT/.." && ./gradlew :shared:embedAndSignAppleFrameworkForXcode` y enlaza el framework `Shared`.
+## iOS
+El proyecto Xcode esta en `iosApp/iosApp.xcodeproj`; su fase de script "Compile Kotlin Framework" ejecuta
+`./gradlew :shared:embedAndSignAppleFrameworkForXcode` y enlaza el framework `Shared`. Version minima de iOS: 16.
 
-**Obligatorio para la ubicacion:** anade al `Info.plist` de la app iOS la clave
-`NSLocationWhenInUseUsageDescription` con un texto como "Usamos tu ubicacion para mostrar las gasolineras
-mas cercanas". Sin ella iOS cierra la app al pedir el permiso.
+- **En Windows** se comprueba que el codigo de iOS compila con `./gradlew :shared:compileKotlinIosSimulatorArm64`
+  (enlazar y ejecutar necesitan un Mac).
+- **Sin Mac:** el workflow manual `.github/workflows/ios.yml` (GitHub Actions > "iOS build" > Run workflow)
+  compila en un runner de macOS sin firmar y sube `Gasolineras.ipa` como artefacto. Se instala en el iPhone con
+  Sideloadly, que lo firma con un Apple ID personal. Los minutos de macOS cuestan mucho mas que los de Linux en
+  repositorios privados: se lanza solo a mano.
+- **Con Mac:** abre `iosApp/iosApp.xcodeproj` en Xcode, pon tu `TEAM_ID` en `iosApp/Configuration/Config.xcconfig`
+  y ejecuta.
 
-El codigo iOS (ubicacion y mapa) no se ha podido compilar en un Mac: es la parte mas probable de necesitar
-retoques menores.
+La clave `NSLocationWhenInUseUsageDescription` ya esta en `iosApp/iosApp/Info.plist`.
+El codigo de plataforma de iOS (ubicacion y mapa) esta sin probar en un dispositivo; el mapa de iOS es una version
+basica (sin colores por precio, ruta ni toque en un punto).
 
 ## Notas
 - La respuesta del servicio pesa ~12 MB sin comprimir (el servidor no admite gzip); la primera carga puede

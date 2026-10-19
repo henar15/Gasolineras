@@ -20,7 +20,7 @@
 |---|---|---|
 | Tests | `./gradlew :composeApp:testDebugUnitTest` (línea base: 117 en verde) | `./gradlew :shared:testAndroidHostTest` |
 | Android | `./gradlew :composeApp:assembleDebug` | `./gradlew :androidApp:assembleDebug` |
-| iOS (Windows) | `compileKotlinIosSimulatorArm64` — **roja hoy** (5 errores) | verde desde la Fase 2 |
+| iOS (Windows) | `compileKotlinIosSimulatorArm64` y compañeras — en verde desde la Fase 2 | en verde |
 | Arquitectura | — | `ArchitectureTest` desde la Fase 4 |
 
 Regla: una fase no se cierra con una puerta en rojo. Los renombrados y movimientos mecánicos se verifican con los tests existentes y las puertas; el resto, con TDD (test fallido primero).
@@ -50,7 +50,7 @@ Regla: una fase no se cierra con una puerta en rojo. Los renombrados y movimient
 - `App()` sigue recibiendo `cacheDir`/`ajustesDir`/callbacks hasta la Fase 6.
 - **Cierre:** 117 tests en verde con la nueva tarea; `:androidApp:assembleDebug` verde; APK instalable y probado en el emulador (misma pantalla, mismo comportamiento).
 
-### Fase 2 — iOS en verde y verificación sin Mac
+### Fase 2 — iOS en verde y verificación sin Mac — ✅ COMPLETADA (2026-10-19; el workflow de iOS está sin ejecutar hasta que se pueda hacer `push`)
 - Corregir los 5 errores de compilación de iOS: 4 de `SavedState.getString/getBoolean` en `App.kt` (parche mínimo, la navegación se reescribe en la Fase 8) y `NSDate.timeIntervalSinceNow` en `Ubicacion.ios.kt`.
 - Adaptar `iosApp.xcodeproj` y `Config.xcconfig` desde `IoTInventoryApp` (fase de script que ejecuta `embedAndSignAppleFrameworkForXcode`), ajustando nombre del framework, identificador y versión mínima de iOS.
 - Crear `.github/workflows/ci.yml` (Ubuntu: tests de host + `assembleDebug` en PR y rama principal) y `.github/workflows/ios.yml` (**manual**, macOS: `xcodebuild` sin firmar, empaqueta `.ipa`, artefacto; instalación con Sideloadly). Los ficheros quedan locales hasta que pidas el `push`.

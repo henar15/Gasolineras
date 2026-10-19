@@ -548,3 +548,17 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/07-verificacion-fase1.md
+
+## Fase 2 completada: iOS compila y proyecto Xcode + workflows
+
+- id: fase-2-completada-ios-compila-y-proyecto-xcode-workflows-20261019-144027
+- type: architecture_decision
+- status: active
+- platform: ios
+- area: ci
+- date: 2026-10-19
+
+2026-10-19. Las puertas de iOS en Windows (compileKotlinIosSimulatorArm64, compileKotlinIosArm64, compileIosMainKotlinMetadata, compileTestKotlinIosSimulatorArm64) estan en verde. Arreglos: SavedState.read en App.kt, import de timeIntervalSinceNow y separacion del delegado NSObject de IosUbicacionService (Kotlin/Native no permite mezclar un supertipo Objective-C con una interfaz Kotlin). Proyecto Xcode adaptado de IoT sin MapLibre, producto Gasolineras, iOS minimo 16, Info.plist con ubicacion en espanol, icono generado del glifo de Android. Workflows ci.yml (Ubuntu) e ios.yml (manual, macos-26, ipa sin firmar para Sideloadly). Sin verificar: abrir/compilar el xcodeproj y ejecutar los workflows requieren macOS y push.
+
+### Files
+- docs/refactor/08-verificacion-fase2.md
