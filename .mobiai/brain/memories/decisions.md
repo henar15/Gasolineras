@@ -469,3 +469,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion C). En este refactor el mapa de estaciones se extrae como componente con contrato estable (StationMap con su estado y eventos, nivel de componentes de dominio de D8) y las implementaciones actuales (osmdroid en Android, MapKit basico en iOS) quedan detras del contrato. La migracion a un mapa multiplataforma se decide mas adelante con un spike. Datos: el mapa de iOS no tiene colores por precio, ruta, toque en punto ni eventos de camara; alertas y anuncios desactivados en iOS. MapLibre Compose esta en 0.20.0 (2026-10-10), cinco versiones en un mes, API no estable segun su documentacion, plataformas Android/iOS/escritorio/web (JS, sin Wasm); sin verificar rendimiento con ~12.000 estaciones, agrupacion ni tiles WMTS del IGN. IoTInventoryApp lo usa solo en una pantalla de seleccion de punto con la 0.13.0 y el estilo OpenFreeMap liberty.
+
+## D21: textos a recursos por funcionalidad al tocarla (AppError primero), con repaso final
+
+- id: d21-textos-a-recursos-por-funcionalidad-al-tocarla-apperror-20261019-131033
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: i18n
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion B): los textos visibles se pasan a Compose resources (composeResources/values/strings.xml, espanol por defecto) funcionalidad a funcionalidad, a medida que se tocan al componentizar; los mensajes de AppError van primero; al final se hace un repaso para cazar los que queden. Un test impide literales nuevos en los paquetes de interfaz. Medido: ~93 Text("...") y ~51 literales en etiquetas/titulos en 18 ficheros, sin contar plantillas ni ViewModels. El ingles (values-en) se decide aparte mas adelante. Hoy solo existe un strings.xml de Android con textos de la propia app.
