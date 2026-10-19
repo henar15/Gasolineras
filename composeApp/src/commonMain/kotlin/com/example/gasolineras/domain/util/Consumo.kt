@@ -11,6 +11,13 @@ import kotlinx.datetime.number
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Instant
+import kotlin.math.roundToInt
+
+/** Autonomia teorica en kilometros dados los litros del deposito y el consumo medio a los 100 km. */
+fun autonomiaEstimadaKm(litros: Int, l100: Double): Int {
+    if (l100 <= 0.0 || litros <= 0) return 0
+    return ((litros * 100.0) / l100).roundToInt()
+}
 
 data class ConsumoReal(val l100: Double, val km: Int, val litros: Double)
 

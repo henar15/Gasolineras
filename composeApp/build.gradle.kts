@@ -51,6 +51,7 @@ kotlin {
             implementation(libs.compose.material3)
             implementation(libs.compose.material.icons.core)
             implementation(libs.compose.ui)
+            implementation(libs.compose.components.resources)
             implementation(libs.materialkolor)
             implementation(libs.haze)
             implementation(libs.haze.blur)
@@ -74,6 +75,12 @@ kotlin {
             implementation(libs.ktor.client.darwin)
         }
     }
+}
+
+// Recursos de CMP (logos de marca): Res en un paquete propio y estable.
+compose.resources {
+    packageOfResClass = "com.example.gasolineras.resources"
+    publicResClass = false
 }
 
 android {

@@ -1,5 +1,10 @@
 package com.example.gasolineras.ui.detail
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -11,7 +16,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -25,6 +29,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -57,6 +64,7 @@ private val INICIALES = mapOf(
 )
 
 private sealed interface EstadoMejorDia {
+    /** Aún no se ha visto la sección: se pinta el skeleton, pero no se pide nada. */
     data object Inicial : EstadoMejorDia
     data object Cargando : EstadoMejorDia
     data object Error : EstadoMejorDia
@@ -64,15 +72,19 @@ private sealed interface EstadoMejorDia {
 }
 
 /**
- * Bajo demanda: son 28 peticiones pequenas (una por dia), asi que no se lanzan al abrir la ficha.
- * Compara cada dia con la media de su propia semana, para que una subida general no lo enturbie.
+ * Se calcula solo cuando la sección entra en pantalla: son 28 peticiones pequeñas (una por día) y
+ * la ficha es un Column con scroll, así que componerla no basta para saber que se va a ver.
+ * Compara cada día con la media de su propia semana, para que una subida general no lo enturbie.
  */
 @Composable
 internal fun MejorDia(gasolinera: Gasolinera, combustible: Combustible, historico: HistoricoRepository) {
     var estado by remember(gasolinera.id, combustible) { mutableStateOf<EstadoMejorDia>(EstadoMejorDia.Inicial) }
-    var peticiones by remember(gasolinera.id, combustible) { mutableIntStateOf(0) }
-    LaunchedEffect(gasolinera.id, combustible, peticiones) {
-        if (peticiones == 0) return@LaunchedEffect
+    var reintentos by remember(gasolinera.id, combustible) { mutableIntStateOf(0) }
+    // De ida: una vez vista, cambiar de combustible recalcula aunque la sección no se mueva (si se
+    // reiniciara, onGloballyPositioned podría no volver a llamarse y el skeleton se quedaría).
+    var vista by remember(gasolinera.id) { mutableStateOf(false) }
+    LaunchedEffect(gasolinera.id, combustible, reintentos, vista) {
+        if (!vista) return@LaunchedEffect
         estado = EstadoMejorDia.Cargando
         val hoy = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
         estado = runCatching { historico.diario(gasolinera, combustible, hoy) }.fold(
@@ -81,7 +93,13 @@ internal fun MejorDia(gasolinera: Gasolinera, combustible: Combustible, historic
         )
     }
 
-    Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
+    val motion = MaterialTheme.motionScheme
+    Surface(
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        shape = MaterialTheme.shapes.large,
+        // boundsInWindow recorta con los padres: fuera del scroll visible el alto es 0.
+        modifier = Modifier.onGloballyPositioned { if (!vista && it.boundsInWindow().height > 0f) vista = true }
+    ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "¿Qué día es más barato?",
@@ -89,28 +107,60 @@ internal fun MejorDia(gasolinera: Gasolinera, combustible: Combustible, historic
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.semantics { heading() }
             )
-            when (val e = estado) {
-                EstadoMejorDia.Inicial -> Row(verticalAlignment = Alignment.CenterVertically) {
+            AnimatedContent(
+                targetState = estado,
+                // Inicial y Cargando son el mismo skeleton: pasar de uno a otro no cruza nada.
+                contentKey = { if (it is EstadoMejorDia.Inicial) EstadoMejorDia.Cargando else it },
+                transitionSpec = {
+                    (fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()))
+                        .using(SizeTransform(clip = false) { _, _ -> motion.defaultSpatialSpec() })
+                }
+            ) { e ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    when (e) {
+                        EstadoMejorDia.Inicial, EstadoMejorDia.Cargando -> SkeletonMejorDia()
+                        EstadoMejorDia.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                "No se pudo descargar el histórico.",
+                                style = MaterialTheme.typography.bodyMedium,
+                                modifier = Modifier.weight(1f)
+                            )
+                            TextButton(onClick = { reintentos++ }) { Text("Reintentar") }
+                        }
+                        is EstadoMejorDia.Datos -> ResultadoMejorDia(e.porDia)
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Misma forma que [ResultadoMejorDia]: dos líneas de texto y las siete barras con su inicial. */
+@Composable
+private fun SkeletonMejorDia() {
+    val hueso = MaterialTheme.colorScheme.surfaceContainerHighest
+    val alto = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.semantics { contentDescription = "Calculando el día más barato" }
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            listOf(1f, 0.9f, 0.55f).forEach { ancho ->
+                Box(Modifier.height(alto).fillMaxWidth(ancho).padding(vertical = 3.dp).background(hueso, RoundedCornerShape(4.dp)))
+            }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+            DayOfWeek.entries.forEach { d ->
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Box(Modifier.height(30.dp))
+                    Box(Modifier.width(20.dp).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
+                    Box(Modifier.height(30.dp), contentAlignment = Alignment.TopCenter) { Barra(10.dp, hueso) }
                     Text(
-                        "Analiza las 4 últimas semanas de ${combustible.etiqueta} aquí.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f)
+                        INICIALES.getValue(d),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
-                    TextButton(onClick = { peticiones++ }) { Text("Calcular") }
                 }
-                EstadoMejorDia.Cargando -> Box(Modifier.fillMaxWidth().height(72.dp), Alignment.Center) {
-                    LoadingIndicator(Modifier.size(48.dp))
-                }
-                EstadoMejorDia.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        "No se pudo descargar el histórico.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier = Modifier.weight(1f)
-                    )
-                    TextButton(onClick = { peticiones++ }) { Text("Reintentar") }
-                }
-                is EstadoMejorDia.Datos -> ResultadoMejorDia(e.porDia)
             }
         }
     }

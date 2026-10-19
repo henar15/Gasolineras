@@ -19,6 +19,15 @@ class ConsumoYBifuelTest {
     private fun r(km: Int?, litros: Double, lleno: Boolean = true, c: Combustible = Combustible.GLP, precio: Double = 1.0) =
         Repostaje(id = km?.toLong() ?: 0, fechaMs = 0, combustible = c, litros = litros, precioLitro = precio,
             kmCuentakilometros = km, lleno = lleno)
+    @Test
+    fun autonomiaEstimadaCalculaKmTeoricosConDepositoYConsumo() {
+        val v = Vehiculo(litrosDeposito = 50, consumoL100 = 6.5)
+        val km = autonomiaEstimadaKm(v.litrosDeposito, v.consumoL100)
+        assertEquals(769, km)
+        assertEquals(0, autonomiaEstimadaKm(0, 6.5))
+        assertEquals(0, autonomiaEstimadaKm(50, 0.0))
+        assertEquals(0, autonomiaEstimadaKm(-10, 6.5))
+    }
 
     @Test
     fun consumoLlenoALleno() {

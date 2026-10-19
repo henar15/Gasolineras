@@ -3,19 +3,27 @@ package com.example.gasolineras.ui.list
 import com.example.gasolineras.domain.model.Combustible
 import com.example.gasolineras.domain.model.Gasolinera
 import com.example.gasolineras.domain.model.Vehiculo
+import com.example.gasolineras.domain.util.PuntoGeo
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonNames
 
 const val RADIO_POR_DEFECTO_KM = 10
 
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
 enum class Orden(val etiqueta: String) {
+    /** Coste real: repostaje tipico + desvio. Antes "Equilibrada", con otra formula. */
+    @JsonNames("EQUILIBRADA")
+    MEJOR("Mejor"),
     PRECIO("Barata"),
-    DISTANCIA("Cercana"),
-    EQUILIBRADA("Equilibrada")
+    DISTANCIA("Cerca")
 }
 
 data class Filtros(
     val busqueda: String = "",
     val combustible: Combustible = Combustible.GASOLINA_95_E5,
-    val orden: Orden = Orden.PRECIO,
+    val orden: Orden = Orden.MEJOR,
     /** null = sin limite de distancia. Solo se aplica si hay ubicacion y no se esta buscando por texto. */
     val radioKm: Int? = RADIO_POR_DEFECTO_KM,
     /** null = sin limite de precio. */
@@ -40,7 +48,15 @@ data class ItemGasolinera(
     /** Precio del combustible seleccionado en los filtros. */
     val precio: Double,
     /** null si no hay ubicacion o la estacion no tiene coordenadas. */
-    val distanciaKm: Double?
+    val distanciaKm: Double?,
+    /** Cerrada a la hora del calculo (segun su horario); si el horario no se entiende, se da por abierta. */
+    val cerrada: Boolean = false,
+    /** Repostaje tipico + combustible del desvio de ida y vuelta; null sin distancia. */
+    val costeReal: Double? = null,
+    /** Ahorro (positivo) o sobrecoste (negativo) frente a la referencia; null si no llega al umbral. */
+    val ahorro: Double? = null,
+    /** La abierta mas cercana: contra ella se calcula el ahorro de las demas. */
+    val esReferencia: Boolean = false
 )
 
 data class MediaProvincial(val media: Double, val muestras: Int)
@@ -61,5 +77,10 @@ data class GasolinerasUiState(
     val precioBarato: Double? = null,
     /** De donde salen los datos: "Avila", "Madrid y 3 mas", "toda Espana". */
     val ambito: String? = null,
-    val precioCaro: Double? = null
+    val precioCaro: Double? = null,
+    /** Precio más bajo entre los resultados (el que se anuncia en la cabecera; precioBarato es un percentil). */
+    val precioMinimo: Double? = null,
+    val mediasProvinciales: Map<String, MediaProvincial> = emptyMap(),
+    /** Centro elegido con "Buscar en esta zona"; null = alrededor del usuario. */
+    val zona: PuntoGeo? = null
 )

@@ -10,6 +10,10 @@ import com.example.gasolineras.domain.util.PuntoGeo
 import com.example.gasolineras.ui.theme.LocalTemaOscuro
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreLocation.CLLocationCoordinate2DMake
+import kotlin.math.abs
+import platform.MapKit.MKCoordinateRegionMake
+import platform.MapKit.MKCoordinateRegionMakeWithDistance
+import platform.MapKit.MKCoordinateSpanMake
 import platform.MapKit.MKMapView
 import platform.MapKit.MKPointAnnotation
 import platform.UIKit.UIUserInterfaceStyle
@@ -20,6 +24,7 @@ private const val MAX_ANOTACIONES = 1500
 /**
  * Version basica: anotaciones con el precio como titulo. Pendiente en iOS: colores por precio,
  * dibujar la ruta (MKPolyline + delegado) y avisar del toque en un punto.
+ * Pendiente en iOS: onCamaraMovidaPorUsuario y peticionCamara.
  */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
@@ -31,6 +36,8 @@ actual fun MapaGasolineras(
     onPuntoClick: (String) -> Unit,
     claveEncuadre: Any?,
     contentPadding: PaddingValues,
+    onCamaraMovidaPorUsuario: (PuntoGeo) -> Unit,
+    peticionCamara: PeticionCamara?,
     modifier: Modifier
 ) {
     val oscuro = LocalTemaOscuro.current
@@ -52,6 +59,24 @@ actual fun MapaGasolineras(
 
     LaunchedEffect(claveEncuadre) {
         mapa.showAnnotations(mapa.annotations, animated = false)
+    }
+
+    LaunchedEffect(seleccionado, usuario, puntos.isNotEmpty()) {
+        val p = puntos.firstOrNull { it.id == seleccionado } ?: return@LaunchedEffect
+        val coordEstacion = CLLocationCoordinate2DMake(p.lat, p.lon)
+        if (usuario != null) {
+            val centerLat = (p.lat + usuario.first) / 2.0
+            val centerLon = (p.lon + usuario.second) / 2.0
+            val spanLat = (abs(p.lat - usuario.first) * 1.5 + 0.01).coerceAtLeast(0.01)
+            val spanLon = (abs(p.lon - usuario.second) * 1.5 + 0.01).coerceAtLeast(0.01)
+            val region = MKCoordinateRegionMake(
+                CLLocationCoordinate2DMake(centerLat, centerLon),
+                MKCoordinateSpanMake(spanLat, spanLon)
+            )
+            mapa.setRegion(region, animated = true)
+        } else {
+            mapa.setRegion(MKCoordinateRegionMakeWithDistance(coordEstacion, 1200.0, 1200.0), animated = true)
+        }
     }
 
     LaunchedEffect(oscuro) {

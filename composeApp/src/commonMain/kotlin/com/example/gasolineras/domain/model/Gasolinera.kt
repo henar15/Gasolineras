@@ -1,5 +1,7 @@
 package com.example.gasolineras.domain.model
 
+import com.example.gasolineras.domain.util.sinTildes
+
 /**
  * [principal] = aparece como chip en la pantalla de lista; el resto va en el menu "Otros".
  * [idProducto] = ID del Ministerio (Listados/ProductosPetroliferos), para pedir el historico.
@@ -59,14 +61,17 @@ data class Gasolinera(
 ) {
     val abre24h: Boolean = horario.contains("24H", ignoreCase = true)
 
-    /** Busqueda de texto libre por poblacion, provincia, rotulo, direccion o codigo postal. */
-    fun coincide(texto: String): Boolean =
-        localidad.contains(texto, ignoreCase = true) ||
-            municipio.contains(texto, ignoreCase = true) ||
-            provincia.contains(texto, ignoreCase = true) ||
-            rotulo.contains(texto, ignoreCase = true) ||
-            direccion.contains(texto, ignoreCase = true) ||
-            codigoPostal.startsWith(texto)
+    /** Texto de busqueda ya sin tildes: se normaliza una vez por estacion, no en cada tecla. */
+    private val claveBusqueda: String by lazy {
+        sinTildes(listOf(localidad, municipio, provincia, rotulo, direccion).joinToString("|"))
+    }
+
+    /**
+     * Busqueda de texto libre por poblacion, provincia, rotulo, direccion o codigo postal, sin
+     * tildes ni mayusculas. [normalizado] permite normalizar la consulta una sola vez para miles.
+     */
+    fun coincide(texto: String, normalizado: String = sinTildes(texto)): Boolean =
+        claveBusqueda.contains(normalizado) || codigoPostal.startsWith(texto)
 }
 
 data class ListadoGasolineras(

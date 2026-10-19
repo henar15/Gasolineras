@@ -24,6 +24,10 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.platform.AnuncioNativo
 import com.example.gasolineras.platform.anunciosDisponibles
 import com.example.gasolineras.ui.componentes.nivelPrecio
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Clock
 
 /** Cuantas gasolineras se muestran de golpe y cuantas se anaden cada vez. */
 const val TAMANO_PAGINA = 20
@@ -49,6 +53,8 @@ fun ListaPaginada(
     claveReinicio: Any,
     precioBarato: Double?,
     precioCaro: Double?,
+    minutoActual: LocalDateTime = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
+    litrosDeposito: Int,
     onGasolineraClick: (String) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier
@@ -75,7 +81,7 @@ fun ListaPaginada(
             state = listState,
             modifier = modifier,
             contentPadding = contentPadding,
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Bloques de gasolineras con un anuncio nativo entre medias (tras la 5.a y luego cada 15).
             var desde = 0
@@ -86,6 +92,8 @@ fun ListaPaginada(
                     GasolineraCard(
                         item = item,
                         nivel = nivelPrecio(item.precio, precioBarato, precioCaro),
+                        minutoActual = minutoActual,
+                        litrosDeposito = litrosDeposito,
                         onClick = { onGasolineraClick(item.gasolinera.id) },
                         // Reordenar (p. ej. al llegar la ubicacion fresca) se ve como movimiento, no como salto.
                         modifier = Modifier.animateItem()

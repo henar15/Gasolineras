@@ -30,6 +30,12 @@ fun formatearDiferencia(diferencia: Double): String {
 fun formatearDistancia(km: Double): String =
     if (km < 1.0) "${(km * 1000).roundToInt()} m" else formatearDecimal(km, 1) + " km"
 
+/** Calcula el volumen en litros a partir del importe total pagado y el precio por litro. */
+fun deducirLitros(importe: Double, precioLitro: Double): Double {
+    if (precioLitro <= 0.0 || importe <= 0.0) return 0.0
+    return importe / precioLitro
+}
+
 private val MINUSCULAS = setOf("de", "del", "la", "las", "los", "el", "y", "e", "en", "a", "al")
 private const val VOCALES = "aeiou\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc"
 private val ARTICULO_FINAL =Regex("""^(.*)\s+\((\w+)\)$""")
@@ -112,3 +118,35 @@ fun textoApertura(estado: EstadoApertura): String = when (estado) {
         "Cerrada \u00b7 abre ${cuando}a las ${hora(estado.abreMin)}"
     }
 }
+
+private val DIA_CORTO = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
+
+/** Versión para la tarjeta: "24 h", "Cierra 22:00", "Abre lun 6:00". */
+fun textoAperturaCorto(estado: EstadoApertura): String = when (estado) {
+    EstadoApertura.Abierta24h -> "24 h"
+    is EstadoApertura.Abierta -> "Cierra ${hora(estado.cierraMin)}"
+    is EstadoApertura.Cerrada -> {
+        val dia = estado.abreDia?.let { "${DIA_CORTO[it.ordinal]} " }.orEmpty()
+        "Abre $dia${hora(estado.abreMin)}"
+    }
+}
+
+/** "83 €" para importes de depósito; "9,50 €" para importes pequeños. */
+fun formatearEuros(importe: Double): String =
+    if (importe >= 10) "${importe.roundToInt()} €" else formatearDecimal(importe, 2) + " €"
+
+/** Ambito del resumen de la cabecera del sheet. */
+enum class AmbitoResumen(val texto: String) {
+    CERCA("cerca"),
+    ZONA("en esta zona"),
+    ESPANA("en España")
+}
+
+/** "1 gasolinera cerca", "12.034 gasolineras en España". */
+fun resumenResultados(n: Int, ambito: AmbitoResumen): String = when (n) {
+    0 -> "Sin gasolineras ${ambito.texto}"
+    1 -> "1 gasolinera ${ambito.texto}"
+    else -> "${conMiles(n)} gasolineras ${ambito.texto}"
+}
+
+private fun conMiles(n: Int): String = n.toString().reversed().chunked(3).joinToString(".").reversed()
