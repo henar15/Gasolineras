@@ -353,3 +353,17 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/03-referencia-iotinventoryapp.md
+
+## D14: IoTInventoryApp es la plantilla base completa (estructura, versiones, CI, tests y AGENTS.md)
+
+- id: d14-iotinventoryapp-es-la-plantilla-base-completa-estructura-20261019-114509
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: architecture
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion A). Se adopta como base: modulo :shared + :androidApp + iosApp (el compartido se llama shared, no composeApp), core/ + features/<feature>/{data,domain,ui}, versiones del stack (Kotlin 2.4.20, AGP 9.3.0, CMP 1.12.0, KSP 2.3.11, Room 3.0.2, Koin 4.2.2, Nav3 1.1.1, Turbine 1.2.1), CI (ci.yml Ubuntu, ios.yml manual, release.yml), tests (ArchitectureTest por imports, AppModuleGraphTest con verify(), fakes, builders, mothers) y AGENTS.md como modelo. Las diferencias con el grill-me se deciden una a una: eventos (onEvent sellado en todos los VM vs MVI ligero), errores (AppError + runSuspendCatching vs Outcome propio), ajustes (multiplatform-settings vs DataStore) y politica de git del agente. Sustituye en lo estructural a D2 (nombre del modulo) y a la propuesta de paquetes por feature, y hace innecesario el spike de Konsist (se usa ArchitectureTest por imports).
+
+### Files
+- docs/refactor/03-referencia-iotinventoryapp.md
