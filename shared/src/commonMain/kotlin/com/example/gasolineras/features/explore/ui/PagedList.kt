@@ -23,7 +23,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.platform.NativeAdSlot
 import com.example.gasolineras.core.platform.adsAvailable
+import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.priceLevel
+import com.example.gasolineras.core.utils.localNow
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
@@ -52,7 +54,7 @@ fun PagedList(
     resetKey: Any,
     cheapPrice: Double?,
     expensivePrice: Double?,
-    currentMinute: LocalDateTime = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
+    currentMinute: LocalDateTime = LocalClock.current.localNow(),
     tankLiters: Int,
     onStationClick: (String) -> Unit,
     contentPadding: PaddingValues,

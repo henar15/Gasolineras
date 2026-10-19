@@ -42,7 +42,9 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.differenceByWeekday
 import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.utils.formatDecimal
+import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 import kotlinx.datetime.DayOfWeek
@@ -79,6 +81,7 @@ private sealed interface BestDayState {
  */
 @Composable
 internal fun BestDay(station: Station, fuel: FuelType, history: HistoryRepository) {
+    val clock = LocalClock.current
     var state by remember(station.id, fuel) { mutableStateOf<BestDayState>(BestDayState.Initial) }
     var retries by remember(station.id, fuel) { mutableIntStateOf(0) }
     // One-way: once seen, changing the fuel recomputes even if the section does not move (if it were reset,
@@ -87,7 +90,7 @@ internal fun BestDay(station: Station, fuel: FuelType, history: HistoryRepositor
     LaunchedEffect(station.id, fuel, retries, view) {
         if (!view) return@LaunchedEffect
         state = BestDayState.Loading
-        val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        val today = clock.localNow().date
         state = runSuspendCatching { history.daily(station, fuel, today) }.fold(
             onSuccess = { points -> BestDayState.Data(differenceByWeekday(points.map { it.date to it.price })) },
             onFailure = { BestDayState.Error }

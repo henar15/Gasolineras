@@ -7,9 +7,10 @@ import com.example.gasolineras.core.domain.SearchPreferences
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.VehicleType
-import com.example.gasolineras.features.garage.domain.ProfilesRepository
 import com.example.gasolineras.core.domain.initialProfile
 import com.example.gasolineras.core.platform.moveReplacing
+import com.example.gasolineras.core.utils.IdGenerator
+import com.example.gasolineras.features.garage.domain.ProfilesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -39,8 +40,8 @@ import kotlin.time.Clock
  */
 class ProfilesRepositoryImpl(
     directoryPath: String,
-    private val newId: () -> String = { Random.nextLong().toULong().toString(36) },
-    private val nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() }
+    private val ids: IdGenerator,
+    private val clock: Clock
 ) : ProfilesRepository {
     private val dir = Path(directoryPath)
     private val fileRef = Path(directoryPath, "profiles.json")
@@ -51,7 +52,7 @@ class ProfilesRepositoryImpl(
     override fun activate(id: String) = change { if (it.items.any { p -> p.id == id }) it.copy(activeId = id) else it }
 
     override fun create(name: String, type: VehicleType, vehicle: Vehicle, search: SearchPreferences): String {
-        val id = newId()
+        val id = ids.next()
         change { it.copy(items = it.items + VehicleProfile(id, sanitizeName(name), type, vehicle, search)) }
         return id
     }
@@ -88,9 +89,10 @@ class ProfilesRepositoryImpl(
             }
             // Corrupt or empty: set aside (not lost silently, nor does it overwrite one set aside before) and a fresh
             // start is made.
-            runCatching { moveReplacing(fileRef.toString(), Path(dir, "profiles.json.corrupt-${nowMs()}").toString()) }
+            val setAside = Path(dir, "profiles.json.corrupt-${clock.now().toEpochMilliseconds()}")
+            runCatching { moveReplacing(fileRef.toString(), setAside.toString()) }
         }
-        val initial = initialProfile(Vehicle(), newId())
+        val initial = initialProfile(Vehicle(), ids.next())
         return Profiles(listOf(initial), initial.id).also { save(it) }
     }
 

@@ -126,9 +126,12 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
+import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.Profiles
 import com.example.gasolineras.core.domain.SearchPreferences
 import com.example.gasolineras.core.domain.SortOrder
+import com.example.gasolineras.core.domain.ThemeMode
+import com.example.gasolineras.core.domain.UserPreferences
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.core.domain.isModified
@@ -136,15 +139,12 @@ import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.domain.preferencesOf
 import com.example.gasolineras.core.domain.tankCost
 import com.example.gasolineras.core.error.asString
-import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.platform.CameraRequest
 import com.example.gasolineras.core.platform.HandleBack
 import com.example.gasolineras.core.platform.MapPoint
 import com.example.gasolineras.core.platform.StationsMap
 import com.example.gasolineras.core.platform.rememberBrowser
 import com.example.gasolineras.core.platform.rememberLocationService
-import com.example.gasolineras.core.domain.UserPreferences
-import com.example.gasolineras.core.domain.ThemeMode
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.LocalHighContrast
 import com.example.gasolineras.core.theme.LocalPriceColors
@@ -163,6 +163,7 @@ import com.example.gasolineras.core.theme.components.sharedLimits
 import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.FuelChip
+import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.PriceLevel
 import com.example.gasolineras.core.ui.components.PricePill
 import com.example.gasolineras.core.ui.components.ProfileChangesBar
@@ -176,6 +177,7 @@ import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.formatEuros
 import com.example.gasolineras.core.utils.formatPrice
+import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.resultsSummary
 import com.example.gasolineras.core.utils.shortOpeningText
@@ -1580,7 +1582,7 @@ private fun NoResults(
 internal fun StationCard(
     item: StationItem,
     level: PriceLevel,
-    currentMinute: LocalDateTime = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
+    currentMinute: LocalDateTime = LocalClock.current.localNow(),
     tankLiters: Int = 0,
     onClick: () -> Unit,
     modifier: Modifier = Modifier

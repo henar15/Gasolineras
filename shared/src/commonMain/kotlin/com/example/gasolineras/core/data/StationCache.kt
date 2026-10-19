@@ -6,6 +6,7 @@ import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readByteArray
 import kotlinx.io.readString
 import kotlinx.io.writeString
+import kotlin.time.Clock
 
 class CacheEntry(val data: ByteArray, val savedAtMs: Long)
 
@@ -13,7 +14,9 @@ class CacheEntry(val data: ByteArray, val savedAtMs: Long)
  * Stores already processed listings on disk (compact binary, see CacheCodec), one per [key] ("todas", "prov-05"...),
  * to paint the list instantly while it refreshes from the network.
  */
-class StationCache(private val directoryPath: String, private val nowMs: () -> Long) {
+class StationCache(private val directoryPath: String, private val clock: Clock) {
+
+    private fun nowMs(): Long = clock.now().toEpochMilliseconds()
 
     // Version in the name: if the format changes, the old cache is simply ignored.
     private fun data(key: String) = Path(directoryPath, "$key-v3.pb")

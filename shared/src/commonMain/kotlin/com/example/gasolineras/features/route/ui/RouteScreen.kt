@@ -68,10 +68,10 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
+import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.error.asString
-import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.platform.MapPoint
 import com.example.gasolineras.core.platform.StationsMap
 import com.example.gasolineras.core.theme.AppIcons
@@ -80,6 +80,7 @@ import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.FuelChip
+import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.PriceLevel
 import com.example.gasolineras.core.ui.components.PricePill
 import com.example.gasolineras.core.ui.components.priceLevel
@@ -87,6 +88,7 @@ import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.formatPrice
+import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.features.explore.ui.FuelRow
@@ -522,7 +524,8 @@ private fun RouteRow(e: RouteStation, level: PriceLevel, selected: Boolean, onCl
     val g = e.station
     val brandLabel = g.brandLabel.ifBlank { "Gasolinera" }
     val locality = g.locality.titleFormat()
-    val now = remember(g.id, g.schedule) { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
+    val clock = LocalClock.current
+    val now = remember(g.id, g.schedule) { clock.localNow() }
     val currentOpeningStatus = remember(g.id, g.schedule) { openingStatus(g.schedule, now) }
     val openingLabel = currentOpeningStatus?.let { openingText(it) } ?: if (g.opens24h) "Abierta · 24 h" else null
 

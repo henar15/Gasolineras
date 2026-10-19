@@ -9,5 +9,5 @@ import org.koin.dsl.module
 
 val garageModule = module {
     single<RefuelsRepository> { RefuelsRepositoryImpl(get<AppDirectories>().settings) }
-    single<ProfilesRepository> { ProfilesRepositoryImpl(get<AppDirectories>().settings) }
+    single<ProfilesRepository> { ProfilesRepositoryImpl(get<AppDirectories>().settings, get(), get()) }
 }

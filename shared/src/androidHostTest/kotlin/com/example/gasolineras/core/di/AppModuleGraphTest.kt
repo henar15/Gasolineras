@@ -17,6 +17,6 @@ class AppModuleGraphTest {
         // provides, and the runtime parameter of RouteViewModel, are declared as external types.
 
         // WHEN & THEN: verify() throws on the first definition nobody provides
-        appModule.verify(extraTypes = listOf(AppDirectories::class, FuelType::class, HttpClientEngine::class, Storage::class, Function0::class))
+        appModule.verify(extraTypes = listOf(AppDirectories::class, FuelType::class, HttpClientEngine::class, Storage::class))
     }
 }

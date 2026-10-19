@@ -50,25 +50,23 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.savedstate.read
-import org.koin.compose.koinInject
-import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 import com.example.gasolineras.core.di.AppDependencies
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.StationRepository
+import com.example.gasolineras.core.domain.UserPreferences
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.shouldReturnToProfile
 import com.example.gasolineras.core.platform.rememberAdsPrivacy
 import com.example.gasolineras.core.platform.rememberAlertsControl
 import com.example.gasolineras.core.platform.rememberLocationService
-import com.example.gasolineras.core.domain.UserPreferences
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.GasolinerasTheme
 import com.example.gasolineras.core.theme.GlassSurface
 import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.core.theme.LocalSharedTransitionScope
+import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.rememberCurrentMinute
 import com.example.gasolineras.features.explore.ui.ExploreScreen
 import com.example.gasolineras.features.explore.ui.ExploreUiState
@@ -91,6 +89,9 @@ import com.example.gasolineras.features.settings.ui.SettingsViewModel
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 import com.example.gasolineras.features.stationdetail.ui.DetailScreen
 import dev.chrisbanes.haze.rememberHazeState
+import org.koin.compose.koinInject
+import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 import kotlin.time.Clock
 
 private enum class NavTarget(val route: String, val label: String, val icon: ImageVector) {
@@ -115,8 +116,20 @@ private val TWO_PANE_WIDTH_LANDSCAPE = 600.dp
  * @param favoritesRequest each increment (price-drop notification) opens the favorites.
  * @param onResults called every time the computed list changes (Android: updates the widget).
  */
+/** The app root. Provides the injected clock to every composable below. */
 @Composable
 fun App(
+    cheapestRequest: Int = 0,
+    favoritesRequest: Int = 0,
+    onResults: (ExploreUiState) -> Unit = {}
+) {
+    CompositionLocalProvider(LocalClock provides koinInject<Clock>()) {
+        AppContent(cheapestRequest, favoritesRequest, onResults)
+    }
+}
+
+@Composable
+private fun AppContent(
     cheapestRequest: Int = 0,
     favoritesRequest: Int = 0,
     onResults: (ExploreUiState) -> Unit = {}
@@ -146,9 +159,10 @@ fun App(
         // profile. Here (outside the NavHost) the lifecycle is the activity's, not each destination's. The screen
         // finds out through viewModel.resets and closes the detail and the selection.
         var exitMs by rememberSaveable { mutableStateOf<Long?>(null) }
-        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { exitMs = Clock.System.now().toEpochMilliseconds() }
+        val clock = koinInject<Clock>()
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { exitMs = clock.now().toEpochMilliseconds() }
         LifecycleEventEffect(Lifecycle.Event.ON_START) {
-            if (shouldReturnToProfile(exitMs, Clock.System.now().toEpochMilliseconds())) {
+            if (shouldReturnToProfile(exitMs, clock.now().toEpochMilliseconds())) {
                 viewModel.applyProfile(deps.profiles.profiles.value.active)
             }
             exitMs = null

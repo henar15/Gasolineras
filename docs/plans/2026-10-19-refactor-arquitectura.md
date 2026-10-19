@@ -76,7 +76,7 @@ Regla: una fase no se cierra con una puerta en rojo. Los renombrados y movimient
 - El paquete raíz `com.example.gasolineras` **no cambia**.
 - **Cierre:** mismas puertas en verde; se actualiza la lista de excepciones de `ArchitectureTest`.
 
-### Fase 6 — Cimientos
+### Fase 6 — ✅ COMPLETADA (2026-10-19; ver `docs/refactor/12-verificacion-fase6.md`) Cimientos
 - `AppError` + `runSuspendCatching` + `AppError.asString()` con recursos (primeros textos a `composeResources`); los repositorios traducen las excepciones de bajo nivel.
 - Koin: `core/di` con un módulo por funcionalidad y `platformModule`; sustituye a la clase `Dependencias` de `App.kt`; el worker de alertas deja de crear su propio grafo; test `verify()`.
 - Interfaces de repositorio en `domain` (devuelven `Flow` y lanzan `AppError`) con las implementaciones actuales en ficheros detrás.

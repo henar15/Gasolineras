@@ -8,6 +8,7 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.initialProfile
 import com.example.gasolineras.core.platform.LocationResult
+import com.example.gasolineras.testing.FakeClock
 import com.example.gasolineras.testing.FakeRoutePlanner
 import com.example.gasolineras.testing.MainDispatcherHelper
 import com.example.gasolineras.testing.SeededRepository
@@ -19,6 +20,8 @@ import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
 import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -85,7 +88,7 @@ class ExploreViewModelCharacterizationTest {
             repository = repo.repository,
             planner = FakeRoutePlanner(),
             calculation = StandardTestDispatcher(main.scheduler),
-            initialNow = noon
+            clock = FakeClock(noon.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds())
         ).also { created += it }
     }
 

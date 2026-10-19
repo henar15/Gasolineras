@@ -7,6 +7,7 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationListing
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.network.StationApi
+import com.example.gasolineras.testing.FakeClock
 import com.example.gasolineras.testing.network.MockHandler
 import com.example.gasolineras.testing.network.status
 import com.example.gasolineras.testing.network.testHttpClient
@@ -28,8 +29,8 @@ class StationRepositoryTest {
     private val dir = Path(SystemTemporaryDirectory, "repo-test-${Random.nextLong()}").also {
         SystemFileSystem.createDirectories(it)
     }
-    private var now = 1_000_000L
-    private val cache = StationCache(dir.toString()) { now }
+    private val clock = FakeClock(1_000_000L)
+    private val cache = StationCache(dir.toString(), clock)
 
     @AfterTest
     fun cleanUp() {
@@ -74,7 +75,7 @@ class StationRepositoryTest {
     @Test
     fun `given a failing network and a stale cache when loading then the cached listing is returned`() = runTest {
         cache.save("todas", StationListing("13/10/2026 10:00:00", listOf(sampleStation())).toCacheBytes())
-        now += StationCache.TTL_MS + 1
+        clock.advance(StationCache.TTL_MS + 1)
         val repository = createRepository { throw IOException("offline") }
 
         val listing = repository.load(LoadArea.All)

@@ -6,7 +6,6 @@ import android.content.ContextWrapper
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.text.TextUtils
-import android.util.Log
 import android.util.TypedValue
 import android.view.Gravity
 import android.view.View
@@ -38,6 +37,7 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import co.touchlab.kermit.Logger
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
@@ -69,7 +69,7 @@ object Ads {
     private val _privacyRequired = MutableStateFlow(false)
     val privacyRequired: StateFlow<Boolean> = _privacyRequired.asStateFlow()
 
-    private const val TAG = "Ads"
+    private val log = Logger.withTag("Ads")
 
     private var initializing = false
 
@@ -84,14 +84,14 @@ object Ads {
             ConsentRequestParameters.Builder().build(),
             {
                 UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { error ->
-                    if (error != null) Log.w(TAG, "Formulario de consentimiento: ${error.errorCode} ${error.message}")
+                    if (error != null) log.w { "Consent form: ${error.errorCode} ${error.message}" }
                     refresh(activity, info)
                 }
             },
             { error ->
                 // Without a GDPR form published in AdMob (or without network) there is no consent and no ads in the
                 // EEA.
-                Log.w(TAG, "Consentimiento no disponible: ${error.errorCode} ${error.message}")
+                log.w { "Consent not available: ${error.errorCode} ${error.message}" }
                 refresh(activity, info)
             }
         )
@@ -108,7 +108,7 @@ object Ads {
     private fun refresh(activity: Activity, info: ConsentInformation) {
         _privacyRequired.value =
             info.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
-        Log.i(TAG, "Consentimiento: estado=${info.consentStatus} puedePedirAnuncios=${info.canRequestAds()}")
+        log.i { "Consent: status=${info.consentStatus} canRequestAds=${info.canRequestAds()}" }
         if (!info.canRequestAds() || initializing) return
         initializing = true
         val app = activity.applicationContext
@@ -138,7 +138,7 @@ object Ads {
             }
             .withAdListener(object : AdListener() {
                 override fun onAdFailedToLoad(error: LoadAdError) {
-                    Log.w(TAG, "Nativo sin anuncio: ${error.code} ${error.message}")
+                    log.w { "Native ad failed to load: ${error.code} ${error.message}" }
                     pendingItems.remove(gap)
                 }
             })

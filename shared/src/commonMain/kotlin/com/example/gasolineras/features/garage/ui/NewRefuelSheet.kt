@@ -35,6 +35,7 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.theme.components.toDecimalText
+import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.utils.deduceLiters
 import com.example.gasolineras.core.utils.formatDecimal
 import kotlin.time.Clock
@@ -51,6 +52,7 @@ fun NewRefuelSheet(
     onClose: () -> Unit
 ) {
     val haptics = rememberHaptics()
+    val clock = LocalClock.current
     var fuel by rememberSaveable {
         mutableStateOf(last?.fuel?.takeIf { it in options } ?: options.first())
     }
@@ -267,7 +269,7 @@ fun NewRefuelSheet(
                 Button(
                     enabled = valid,
                     onClick = {
-                        val now = Clock.System.now().toEpochMilliseconds()
+                        val now = clock.now().toEpochMilliseconds()
                         haptics.confirm()
                         onSave(
                             Refuel(

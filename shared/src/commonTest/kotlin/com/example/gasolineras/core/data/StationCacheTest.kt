@@ -3,6 +3,7 @@ package com.example.gasolineras.core.data
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationListing
+import com.example.gasolineras.testing.FakeClock
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
@@ -20,8 +21,8 @@ class StationCacheTest {
     private val dir = Path(SystemTemporaryDirectory, "cache-test-${Random.nextLong()}").also {
         SystemFileSystem.createDirectories(it)
     }
-    private var now = 1_000_000L
-    private val cache = StationCache(dir.toString()) { now }
+    private val clock = FakeClock(1_000_000L)
+    private val cache = StationCache(dir.toString(), clock)
 
     @AfterTest
     fun reset() {
@@ -46,9 +47,9 @@ class StationCacheTest {
     fun `given an entry older than 30 minutes when reading then it is expired`() {
         cache.save("prov-28", byteArrayOf(0))
         val entry = cache.read("prov-28")!!
-        now += 29 * 60 * 1000L
+        clock.advance(29 * 60 * 1000L)
         assertFalse(cache.expired(entry))
-        now += 2 * 60 * 1000L
+        clock.advance(2 * 60 * 1000L)
         assertTrue(cache.expired(entry))
     }
 

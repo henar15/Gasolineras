@@ -2,18 +2,19 @@ package com.example.gasolineras.features.explore.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.gasolineras.core.domain.LoadArea
-import com.example.gasolineras.core.domain.RoutePlanner
-import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.DEFAULT_RADIUS_KM
 import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.LoadArea
 import com.example.gasolineras.core.domain.OpeningStatus
+import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.Refuel
+import com.example.gasolineras.core.domain.RoutePlanner
 import com.example.gasolineras.core.domain.SearchPreferences
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.Station
+import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.openingStatus
@@ -24,12 +25,11 @@ import com.example.gasolineras.core.domain.savingsVersus
 import com.example.gasolineras.core.domain.typicalLiters
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.toAppError
-import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.platform.LocationResult
-import com.example.gasolineras.core.ui.components.localNow
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.distanceKm
 import com.example.gasolineras.core.utils.isInSpain
+import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.core.utils.withoutAccents
@@ -55,6 +55,7 @@ import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
+import kotlin.time.Clock
 
 internal data class Data(
     /** true only if there is nothing to show yet. */
@@ -91,10 +92,10 @@ class ExploreViewModel(
     private val repository: StationRepository,
     /** Place search (Photon); injected so as not to tie the ViewModel to the network. */
     private val planner: RoutePlanner,
+    /** Source of the time the opening clock starts with; tests fix it so as not to depend on the time of day. */
+    clock: Clock,
     /** Where the ~12,000 stations are filtered and sorted; tests inject their own dispatcher. */
-    private val calculation: CoroutineDispatcher = Dispatchers.Default,
-    /** Time the opening clock starts with; tests fix it so as not to depend on the time of day. */
-    initialNow: LocalDateTime = localNow()
+    private val calculation: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
     private val data = MutableStateFlow(Data(loading = true))
@@ -118,7 +119,7 @@ class ExploreViewModel(
     private val refuels = MutableStateFlow<List<Refuel>>(emptyList())
 
     /** Local time, per minute: decides which stations are closed. */
-    private val minute = MutableStateFlow(initialNow)
+    private val minute = MutableStateFlow(clock.localNow())
 
     /** Recomputed when the refuels or the car tank change (vehicle or profile change). */
     private val liters = combine(refuels, filters.map { it.vehicle.tankLiters }.distinctUntilChanged()) { r, dep ->

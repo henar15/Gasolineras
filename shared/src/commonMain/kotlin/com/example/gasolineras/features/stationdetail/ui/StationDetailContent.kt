@@ -90,12 +90,14 @@ import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.theme.components.sharedItem
 import com.example.gasolineras.core.theme.components.sharedLimits
 import com.example.gasolineras.core.ui.components.BrandLogo
+import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.PriceLevel
 import com.example.gasolineras.core.ui.components.levelColors
 import com.example.gasolineras.core.utils.distanceKm
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.formatPrice
+import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.readableSchedule
 import com.example.gasolineras.core.utils.runSuspendCatching
@@ -239,12 +241,13 @@ private fun Header(
     comparison: Comparison,
     onClose: (() -> Unit)?
 ) {
+    val clock = LocalClock.current
     val scope = LocalSheetAnimatedScope.current
     val locality = station.locality.titleFormat()
     val place = listOf(station.postalCode.trim(), locality).filter { it.isNotBlank() }.joinToString(" ")
     val directionLine = listOf(address, place).filter { it.isNotBlank() }.joinToString(" · ")
     val opening = remember(station.id) {
-        openingStatus(station.schedule, Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()))
+        openingStatus(station.schedule, clock.localNow())
     }
 
     Column(
@@ -463,11 +466,12 @@ private sealed interface HistoryState {
 
 @Composable
 private fun PriceTrend(station: Station, fuel: FuelType, history: HistoryRepository) {
+    val clock = LocalClock.current
     var state by remember(station.id, fuel) { mutableStateOf<HistoryState>(HistoryState.Loading) }
     var retries by remember { mutableIntStateOf(0) }
     LaunchedEffect(station.id, fuel, retries) {
         state = HistoryState.Loading
-        val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
+        val today = clock.localNow().date
         state = runSuspendCatching { history.history(station, fuel, today) }.fold(
             onSuccess = { points ->
                 val actual = station.prices[fuel]?.let { PricePoint(today, it) }

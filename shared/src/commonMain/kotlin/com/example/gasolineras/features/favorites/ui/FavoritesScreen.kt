@@ -53,11 +53,11 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.example.gasolineras.core.domain.LoadArea
-import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.LoadArea
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Station
+import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.asString
@@ -68,15 +68,17 @@ import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.theme.components.toDecimalText
 import com.example.gasolineras.core.ui.components.BrandLogo
+import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.PriceLevel
 import com.example.gasolineras.core.ui.components.PricePill
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatPrice
+import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import com.example.gasolineras.features.favorites.domain.Favorite
+import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -253,9 +255,8 @@ private fun FavoriteRow(
     val price = station?.prices?.get(f.fuel)
     val threshold = f.threshold
 
-    val now = remember(station?.id, station?.schedule) {
-        Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
-    }
+    val clock = LocalClock.current
+    val now = remember(station?.id, station?.schedule) { clock.localNow() }
     val currentOpeningStatus = remember(station?.id, station?.schedule) {
         station?.schedule?.let { openingStatus(it, now) }
     }
