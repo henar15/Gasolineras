@@ -26,15 +26,15 @@ import kotlin.random.Random
 import kotlin.time.Clock
 
 /**
- * Car profiles in perfiles.json (settings folder: survives "clear cache").
+ * Car profiles in profiles.json (settings folder: survives "clear cache").
  *
- * Atomic write: perfiles.json.tmp is written and moved on top with [moveReplacing] (Android: rename(2) via
+ * Atomic write: profiles.json.tmp is written and moved on top with [moveReplacing] (Android: rename(2) via
  * File.renameTo, which also works on API 24-25; iOS: rename(2) from kotlinx-io). If it fails, the previous file stays
  * intact.
  *
  * Tolerant reading: unknown keys are ignored, unknown enums with a default value are coerced, and a profile that
  * cannot be read (e.g. a fuel this version does not know) is dropped without taking the others down. If none is left,
- * the file is set aside as perfiles.json.corrupto-<epochMs> and a fresh start is made.
+ * the file is set aside as profiles.json.corrupt-<epochMs> and a fresh start is made.
  */
 class ProfilesRepository(
     directoryPath: String,
@@ -42,8 +42,8 @@ class ProfilesRepository(
     private val nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() }
 ) {
     private val dir = Path(directoryPath)
-    private val fileRef = Path(directoryPath, "perfiles.json")
-    private val temporary = Path(directoryPath, "perfiles.json.tmp")
+    private val fileRef = Path(directoryPath, "profiles.json")
+    private val temporary = Path(directoryPath, "profiles.json.tmp")
     private val _profiles = MutableStateFlow(load())
     val profiles: StateFlow<Profiles> = _profiles.asStateFlow()
 
@@ -87,7 +87,7 @@ class ProfilesRepository(
             }
             // Corrupt or empty: set aside (not lost silently, nor does it overwrite one set aside before) and a fresh
             // start is made.
-            runCatching { moveReplacing(fileRef.toString(), Path(dir, "perfiles.json.corrupto-${nowMs()}").toString()) }
+            runCatching { moveReplacing(fileRef.toString(), Path(dir, "profiles.json.corrupt-${nowMs()}").toString()) }
         }
         val initial = initialProfile(Vehicle(), newId())
         return Profiles(listOf(initial), initial.id).also { save(it) }

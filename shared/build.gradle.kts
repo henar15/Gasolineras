@@ -85,7 +85,7 @@ kotlin {
     }
 }
 
-// Recursos de CMP (logos de marca): Res en un paquete propio y estable.
+// CMP resources (brand logos): Res in its own stable package.
 compose.resources {
     packageOfResClass = "com.example.gasolineras.resources"
     publicResClass = false

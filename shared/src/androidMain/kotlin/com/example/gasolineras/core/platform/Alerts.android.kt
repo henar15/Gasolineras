@@ -35,8 +35,8 @@ import com.example.gasolineras.features.favorites.domain.Favorite
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 
-private const val WORK = "alertas-precio"
-private const val CHANNEL = "alertas-precio"
+private const val WORK = "price-alerts"
+private const val CHANNEL = "price-alerts"
 
 /** How often to check: the Ministry prices change at most a few times a day. */
 private const val HOURS_BETWEEN_CHECKS = 6L

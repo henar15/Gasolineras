@@ -7,15 +7,15 @@ plugins {
     alias(libs.plugins.composeCompiler)
 }
 
-// AdMob: IDs reales en admob.properties (fuera de git, como keystore.properties), solo en release.
-// Debug y cualquier build sin ese fichero usan los IDs de prueba de Google: anuncios de ejemplo que
-// se pueden pulsar sin riesgo (pulsar anuncios reales propios puede hacer que bloqueen la cuenta).
+// AdMob: real IDs in admob.properties (outside git, like keystore.properties), release only.
+// Debug and any build without that file use Google's test IDs: sample ads that can be tapped safely
+// (tapping your own real ads can get the account blocked).
 val admob = rootProject.file("admob.properties").takeIf { it.exists() }?.let { fichero ->
     Properties().apply { fichero.inputStream().use { load(it) } }
 }
 
-// Firma de release desde keystore.properties (fuera de git). Sin ese fichero, el release sale sin
-// firmar, asi que el proyecto sigue compilando en cualquier maquina.
+// Release signing from keystore.properties (outside git). Without that file the release comes out
+// unsigned, so the project still builds on any machine.
 val firma = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { fichero ->
     Properties().apply { fichero.inputStream().use { load(it) } }
 }

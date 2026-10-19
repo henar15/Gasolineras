@@ -16,7 +16,7 @@ data class AppSettings(
 
 /** A few keys in a "key=value" text file: a library is not worth it for this. */
 class SettingsRepository(directoryPath: String) {
-    private val fileRef = Path(directoryPath, "ajustes.txt")
+    private val fileRef = Path(directoryPath, "settings.txt")
 
     fun read(): AppSettings = runCatching {
         if (!SystemFileSystem.exists(fileRef)) return AppSettings()
@@ -25,8 +25,8 @@ class SettingsRepository(directoryPath: String) {
             .mapNotNull { line -> line.split('=', limit = 2).takeIf { it.size == 2 } }
             .associate { (k, v) -> k.trim() to v.trim() }
         AppSettings(
-            themeMode = ThemeMode.entries.firstOrNull { it.name == values["modoTema"] } ?: ThemeMode.SYSTEM,
-            highContrast = values["altoContraste"] == "true"
+            themeMode = ThemeMode.entries.firstOrNull { it.name == values["themeMode"] } ?: ThemeMode.SYSTEM,
+            highContrast = values["highContrast"] == "true"
         )
     }.getOrDefault(AppSettings())
 
@@ -35,8 +35,8 @@ class SettingsRepository(directoryPath: String) {
             SystemFileSystem.sink(fileRef).buffered().use {
                 it.writeString(
                     listOf(
-                        "modoTema=${settings.themeMode.name}",
-                        "altoContraste=${settings.highContrast}"
+                        "themeMode=${settings.themeMode.name}",
+                        "highContrast=${settings.highContrast}"
                     ).joinToString(separator = "\n", postfix = "\n")
                 )
             }

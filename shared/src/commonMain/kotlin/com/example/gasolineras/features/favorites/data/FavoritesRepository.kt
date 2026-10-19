@@ -6,7 +6,7 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.features.favorites.domain.Favorite
 
 class FavoritesRepository(directoryPath: String) :
-    PersistentList<Favorite>(directoryPath, "favoritas.json", Favorite.serializer()) {
+    PersistentList<Favorite>(directoryPath, "favorites.json", Favorite.serializer()) {
 
     fun toggle(station: Station, fuel: FuelType) = change { items ->
         if (items.any { it.id == station.id }) {

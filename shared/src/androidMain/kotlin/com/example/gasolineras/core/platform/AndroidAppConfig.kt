@@ -8,8 +8,8 @@ data class NotificationConfig(val smallIconRes: Int)
 
 /** Intent actions shared by the app module (entry point, shortcuts) and platform code (notifications). */
 object AppIntentActions {
-    const val CHEAPEST = "com.example.gasolineras.MAS_BARATA"
-    const val FAVORITES = "com.example.gasolineras.FAVORITAS"
+    const val CHEAPEST = "com.example.gasolineras.CHEAPEST"
+    const val FAVORITES = "com.example.gasolineras.FAVORITES"
 }
 
 /**

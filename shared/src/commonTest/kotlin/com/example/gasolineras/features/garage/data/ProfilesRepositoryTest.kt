@@ -64,27 +64,27 @@ class ProfilesRepositoryTest {
     @Test
     fun `given a corrupt json when reading then it is set aside and a fresh start is made`() {
         val dir = newDir()
-        write(dir, "perfiles.json", "{esto no es json")
+        write(dir, "profiles.json", "{esto no es json")
         val repo = ProfilesRepository(dir, newId = { "n" }, nowMs = { 1234L })
         assertEquals(1, repo.profiles.value.items.size)
-        assertTrue(exists(dir, "perfiles.json.corrupto-1234"))
+        assertTrue(exists(dir, "profiles.json.corrupt-1234"))
     }
 
     @Test
     fun `given a new corrupt file when setting aside then the previous backup is not overwritten`() {
         val dir = newDir()
-        write(dir, "perfiles.json.corrupto-1", "viejo")
-        write(dir, "perfiles.json", "{roto")
+        write(dir, "profiles.json.corrupt-1", "viejo")
+        write(dir, "profiles.json", "{roto")
         ProfilesRepository(dir, newId = { "n" }, nowMs = { 2L })
-        assertTrue(exists(dir, "perfiles.json.corrupto-1"))
-        assertTrue(exists(dir, "perfiles.json.corrupto-2"))
+        assertTrue(exists(dir, "profiles.json.corrupt-1"))
+        assertTrue(exists(dir, "profiles.json.corrupt-2"))
     }
 
     @Test
     fun `given a profile with an unknown fuel when reading then the other profiles survive`() {
         val dir = newDir()
         write(
-            dir, "perfiles.json",
+            dir, "profiles.json",
             """{"items":[""" +
                 """{"id":"a","name":"Bueno","vehicle":{},"search":{"fuel":"DIESEL_A"}},""" +
                 """{"id":"b","name":"Raro","vehicle":{},"search":{"fuel":"INVENTADO"}}""" +
@@ -93,14 +93,14 @@ class ProfilesRepositoryTest {
         val p = ProfilesRepository(dir, newId = { "n" }).profiles.value
         assertEquals(listOf("a"), p.items.map { it.id })
         assertEquals("a", p.activeId)
-        assertTrue(SystemFileSystem.list(Path(dir)).none { it.name.startsWith("perfiles.json.corrupto") })
+        assertTrue(SystemFileSystem.list(Path(dir)).none { it.name.startsWith("profiles.json.corrupto") })
     }
 
     @Test
     fun `given enums with invalid values when reading then defaults are coerced`() {
         val dir = newDir()
         write(
-            dir, "perfiles.json",
+            dir, "profiles.json",
             """{"items":[{"id":"a","name":"X","type":"TRACTOR","vehicle":{},""" +
                 """"search":{"fuel":"LPG","sortOrder":"RARO"}}],"activeId":"a"}"""
         )
@@ -113,23 +113,23 @@ class ProfilesRepositoryTest {
     fun `given only invalid profiles when reading then the file counts as corrupt`() {
         val dir = newDir()
         write(
-            dir, "perfiles.json",
+            dir, "profiles.json",
             """{"items":[{"id":"b","name":"Raro","vehicle":{},"search":{"fuel":"INVENTADO"}}],"activeId":"b"}"""
         )
         val repo = ProfilesRepository(dir, newId = { "n" }, nowMs = { 7L })
         assertEquals(listOf("n"), repo.profiles.value.items.map { it.id })
-        assertTrue(exists(dir, "perfiles.json.corrupto-7"))
+        assertTrue(exists(dir, "profiles.json.corrupt-7"))
     }
 
     @Test
     fun `given a default profile when writing then default values are written`() {
         val dir = newDir()
         ProfilesRepository(dir, newId = { "n" })
-        val text = SystemFileSystem.source(Path(dir, "perfiles.json")).buffered().use { it.readString() }
+        val text = SystemFileSystem.source(Path(dir, "profiles.json")).buffered().use { it.readString() }
         assertTrue("\"radiusKm\"" in text, text)
         assertTrue("\"sortOrder\"" in text, text)
         assertTrue("\"tankLiters\"" in text, text)
-        assertFalse(exists(dir, "perfiles.json.tmp"))
+        assertFalse(exists(dir, "profiles.json.tmp"))
     }
 
     @Test

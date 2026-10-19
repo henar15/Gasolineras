@@ -69,7 +69,7 @@ object Ads {
     private val _privacyRequired = MutableStateFlow(false)
     val privacyRequired: StateFlow<Boolean> = _privacyRequired.asStateFlow()
 
-    private const val TAG = "Anuncios"
+    private const val TAG = "Ads"
 
     private var initializing = false
 
