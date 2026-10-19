@@ -1,5 +1,6 @@
 package com.example.gasolineras.core.network
 
+import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.features.route.domain.decodePolyline
 import io.ktor.client.HttpClient
@@ -22,7 +23,7 @@ data class ComputedRoute(val points: List<GeoCoordinate>, val km: Double, val mi
  */
 class RoutesApi(private val client: HttpClient) {
 
-    suspend fun searchPlaces(text: String, near: GeoCoordinate?): List<Place> {
+    suspend fun searchPlaces(text: String, near: GeoCoordinate?): List<Place> = translateNetworkErrors {
         val raw = client.get(PHOTON) {
             header(HttpHeaders.UserAgent, USER_AGENT)
             parameter("q", text)
@@ -34,7 +35,7 @@ class RoutesApi(private val client: HttpClient) {
                 parameter("lon", near.lon)
             }
         }.bodyAsText()
-        return json.decodeFromString<PhotonResponse>(raw).features.mapNotNull { f ->
+        json.decodeFromString<PhotonResponse>(raw).features.mapNotNull { f ->
             val c = f.geometry.coordinates
             if (c.size < 2) return@mapNotNull null
             val p = f.properties
@@ -46,7 +47,7 @@ class RoutesApi(private val client: HttpClient) {
         }.distinctBy { it.name to it.detail }
     }
 
-    suspend fun route(origin: GeoCoordinate, destination: GeoCoordinate): ComputedRoute {
+    suspend fun route(origin: GeoCoordinate, destination: GeoCoordinate): ComputedRoute = translateNetworkErrors {
         val coordinatesList = "${origin.lon},${origin.lat};${destination.lon},${destination.lat}"
         val raw = client.get("$OSRM/$coordinatesList") {
             header(HttpHeaders.UserAgent, USER_AGENT)
@@ -54,9 +55,8 @@ class RoutesApi(private val client: HttpClient) {
             parameter("geometries", "polyline")
         }.bodyAsText()
         val response = json.decodeFromString<OsrmResponse>(raw)
-        val route = response.routes.firstOrNull()
-            ?: throw IllegalStateException("No hay ruta por carretera entre esos puntos")
-        return ComputedRoute(decodePolyline(route.geometry), route.distance / 1000.0, route.duration / 60.0)
+        val route = response.routes.firstOrNull() ?: throw AppError.RouteNotFound()
+        ComputedRoute(decodePolyline(route.geometry), route.distance / 1000.0, route.duration / 60.0)
     }
 
     private companion object {

@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.vector.PathParser
 import com.example.gasolineras.core.theme.logoOf
 import com.example.gasolineras.core.ui.components.PriceLevel
+import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.resources.Res
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -56,7 +57,7 @@ internal suspend fun loadPinLogos(
         if (brand in cache) continue
         val logo = logoOf(brand) ?: continue
         val file = logo.file ?: continue
-        val bytes = runCatching { Res.readBytes(file) }.getOrNull() ?: continue
+        val bytes = runSuspendCatching { Res.readBytes(file) }.getOrNull() ?: continue
         val png = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: continue
         cache[brand] = circular(png, logo.background.toInt(), side, dp)
         png.recycle()

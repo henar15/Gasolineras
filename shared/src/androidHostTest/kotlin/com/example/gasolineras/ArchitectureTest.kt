@@ -71,6 +71,27 @@ class ArchitectureTest {
     }
 
     @Test
+    fun `given production code when it is read then it never uses the stdlib runCatching around suspend code`() {
+        val violations = sources.flatMap { file ->
+            file.codeLines.filter { RUN_CATCHING.containsMatchIn(it) }.map { "catch:${file.path}: runCatching" }
+        }
+
+        assertKnown("catch", violations)
+    }
+
+    @Test
+    fun `given production code when it is read then a broad catch rethrows the cancellation first`() {
+        val violations = sources.flatMap { file ->
+            val lines = file.codeLines
+            lines.indices.filter { BROAD_CATCH.containsMatchIn(lines[it]) }
+                .filterNot { i -> lines.drop(i + 1).take(3).any { "rethrowIfCurrentCoroutineCancelled" in it } }
+                .map { "cancel:${file.path}: ${lines[it].trim()}" }
+        }
+
+        assertKnown("cancel", violations)
+    }
+
+    @Test
     fun `given commonMain when its imports are read then it reaches no Android or Apple platform API`() {
         val violations = sources.filter { it.sourceSet == "commonMain" }.violations("common") { import ->
             COMMON_FORBIDDEN.any(import::startsWith)
@@ -100,6 +121,8 @@ class ArchitectureTest {
             .removePrefix(APP.replace('.', '/') + "/")
         private val packageName: String = lines.firstOrNull { it.startsWith("package ") }
             ?.removePrefix("package ")?.trim().orEmpty()
+        /** Lines without full-line comments. */
+        val codeLines: List<String> = lines.filterNot { line -> listOf("//", "/*", "*").any { line.trimStart().startsWith(it) } }
         val imports: List<String> = lines.filter { it.startsWith("import ") }
             .map { it.removePrefix("import ").substringBefore(" as ").trim() }
 
@@ -127,6 +150,9 @@ class ArchitectureTest {
     private companion object {
         const val APP = "com.example.gasolineras"
 
+        val RUN_CATCHING = Regex("""(?<![\w.])runCatching\b""")
+        val BROAD_CATCH = Regex("""catch \((\w+|_): (Throwable|Exception)\)""")
+
         val DOMAIN_FORBIDDEN = listOf(
             "$APP.core.ui.", "$APP.core.theme.", "$APP.core.data.", "$APP.core.network.", "$APP.core.settings.",
             "$APP.core.platform.", "androidx.compose.", "io.ktor.", "androidx.room", "androidx.datastore", "org.koin."
@@ -140,8 +166,18 @@ class ArchitectureTest {
             "com.google.android.", "org.osmdroid.", "platform."
         )
 
-        // Exact list of today's violations (Phase 5 baseline). Fix them in Phases 6-8 and delete the lines.
+        // Exact list of today's violations (Phase 5 baseline). The `catch` ones are non-suspend file reads that disappear
+        // with DataStore and Room. Fix them in Phases 6-9 and delete the lines.
         val KNOWN_VIOLATIONS = listOf(
+            "catch:core/data/PersistentList.kt: runCatching",
+            "catch:core/data/PersistentList.kt: runCatching",
+            "catch:core/data/StationCache.kt: runCatching",
+            "catch:core/settings/SettingsRepository.kt: runCatching",
+            "catch:core/settings/SettingsRepository.kt: runCatching",
+            "catch:features/garage/data/ProfilesRepository.kt: runCatching",
+            "catch:features/garage/data/ProfilesRepository.kt: runCatching",
+            "catch:features/garage/data/ProfilesRepository.kt: runCatching",
+            "catch:features/garage/data/ProfilesRepository.kt: runCatching",
             "core:core/network/RoutesApi.kt: $APP.features.route.domain.decodePolyline",
             "core:core/platform/Alerts.android.kt: $APP.features.favorites.data.FavoritesRepository",
             "core:core/platform/Alerts.android.kt: $APP.features.favorites.domain.Favorite",

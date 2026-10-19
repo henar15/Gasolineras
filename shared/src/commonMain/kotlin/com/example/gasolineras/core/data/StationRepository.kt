@@ -4,9 +4,13 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationListing
 import com.example.gasolineras.core.domain.brandOf
+import com.example.gasolineras.core.error.AppError
+import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.network.FuelPricesResponse
 import com.example.gasolineras.core.network.StationApi
 import com.example.gasolineras.core.network.StationDto
+import com.example.gasolineras.core.network.mapNetworkError
+import com.example.gasolineras.core.utils.runSuspendCatching
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -50,11 +54,11 @@ class StationRepository(
      */
     suspend fun load(loadArea: LoadArea, forceNetwork: Boolean = false): StationListing {
         var last: StationListing? = null
-        var error: Throwable? = null
+        var error: AppError? = null
         stations(loadArea, forceNetwork).collect { event ->
-            event.result.onSuccess { last = it }.onFailure { error = it }
+            event.result.onSuccess { last = it }.onFailure { error = it.toAppError() }
         }
-        return last ?: throw (error ?: IllegalStateException("Sin datos"))
+        return last ?: throw (error ?: AppError.NoDataAvailable())
     }
 
     /**
@@ -73,7 +77,7 @@ class StationRepository(
         val cached = withContext(Dispatchers.Default) {
             chunks.associateWith { t ->
                 cache.read(t.key)?.let { e ->
-                    runCatching { e.data.toListing() }.getOrNull()?.let { it to cache.expired(e) }
+                    runSuspendCatching { e.data.toListing() }.getOrNull()?.let { it to cache.expired(e) }
                 }
             }
         }
@@ -84,14 +88,14 @@ class StationRepository(
         }
         if (pendingItems.isEmpty()) return@flow
 
-        val network = runCatching {
+        val network = runSuspendCatching {
             val downloaded = coroutineScope {
                 pendingItems.map { t ->
                     async {
                         val listing = parseValue(t.download())
                         // Only what was parsed correctly is stored: a broken response does not overwrite the cache.
                         withContext(Dispatchers.Default) {
-                            runCatching { cache.save(t.key, listing.toCacheBytes()) }
+                            runSuspendCatching { cache.save(t.key, listing.toCacheBytes()) }
                         }
                         t to listing
                     }
@@ -99,7 +103,7 @@ class StationRepository(
             }
             merge(chunks.mapNotNull { t -> downloaded[t] ?: cached[t]?.first })
         }
-        emit(LoadEvent(network, stillOnNetwork = false))
+        emit(LoadEvent(network.mapNetworkError(), stillOnNetwork = false))
     }.onEach { event ->
         event.result.getOrNull()?.let { listing ->
             knownOnes.update { it + listing.stations.associateBy(Station::id) }

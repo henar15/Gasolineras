@@ -3,7 +3,10 @@ package com.example.gasolineras.features.stationdetail.data
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.network.HistoryResponse
+import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.network.StationApi
+import com.example.gasolineras.core.network.translateNetworkErrors
+import com.example.gasolineras.core.utils.runSuspendCatching
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -42,7 +45,7 @@ class HistoryRepository(private val api: StationApi) {
             (days downTo step step step).map { back ->
                 async {
                     val date = today.minus(DatePeriod(days = back))
-                    runCatching {
+                    runSuspendCatching {
                         prices(date, station.municipalityId, fuel.productId)[station.id]
                             ?.let { PricePoint(date, it) }
                     }
@@ -50,7 +53,7 @@ class HistoryRepository(private val api: StationApi) {
             }.awaitAll()
         }
         // A single failed day only leaves a gap; if all fail, it is a real error.
-        if (results.all { it.isFailure }) throw results.first().exceptionOrNull()!!
+        if (results.all { it.isFailure }) throw results.first().exceptionOrNull().toAppError()
         return results.mapNotNull { it.getOrNull() }
     }
 
@@ -64,8 +67,10 @@ class HistoryRepository(private val api: StationApi) {
     private suspend fun prices(date: LocalDate, municipality: String, product: String): Map<String, Double> {
         val key = "$municipality/$product/$date"
         mutex.withLock { cache[key] }?.let { return it }
-        val text = limit.withPermit { api.fetchHistoryJson(date.apiFormat(), municipality, product) }
-        val response = json.decodeFromString<HistoryResponse>(text)
+        val response = translateNetworkErrors {
+            val text = limit.withPermit { api.fetchHistoryJson(date.apiFormat(), municipality, product) }
+            json.decodeFromString<HistoryResponse>(text)
+        }
         val mapInstance = response.items.mapNotNull { e ->
             e.price.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { e.id to it }
         }.toMap()

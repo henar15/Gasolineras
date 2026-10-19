@@ -7,8 +7,11 @@ import com.example.gasolineras.core.data.StationRepository
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.provincesInRadius
+import com.example.gasolineras.core.error.AppError
+import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.distanceKm
+import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.features.lpg.domain.RefuelOption
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -24,7 +27,7 @@ val LPG_RADII_KM = listOf(10, 25, 50)
 
 data class LpgUiState(
     val loading: Boolean = false,
-    val error: String? = null,
+    val error: AppError? = null,
     val radiusKm: Int = 25,
     /** Stations with the car's primary fuel within the radius, from the nearest to the farthest. */
     val primary: List<RefuelOption> = emptyList(),
@@ -62,14 +65,14 @@ class LpgViewModel(private val repository: StationRepository) : ViewModel() {
         loadJob?.cancel()
         loadJob = viewModelScope.launch {
             _state.update { it.copy(loading = true, error = null) }
-            runCatching {
+            runSuspendCatching {
                 repository.load(LoadArea.Provinces(provincesInRadius(p.lat, p.lon, _state.value.radiusKm.toDouble())))
             }.onSuccess {
                 stations = it.stations
                 recompute()
                 _state.update { s -> s.copy(loading = false) }
             }.onFailure { e ->
-                _state.update { it.copy(loading = false, error = e.message ?: "No se pudieron descargar los precios") }
+                _state.update { it.copy(loading = false, error = e.toAppError()) }
             }
         }
     }

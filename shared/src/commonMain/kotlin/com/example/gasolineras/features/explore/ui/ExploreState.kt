@@ -2,6 +2,7 @@ package com.example.gasolineras.features.explore.ui
 
 import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.Station
+import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.utils.GeoCoordinate
 
 sealed interface LocationState {
@@ -39,7 +40,7 @@ data class ExploreUiState(
     val loading: Boolean = false,
     /** Showing cache data while the new data is downloaded. */
     val updating: Boolean = false,
-    val error: String? = null,
+    val error: AppError? = null,
     val date: String = "",
     val filters: Filters = Filters(),
     val location: LocationState = LocationState.Unknown,

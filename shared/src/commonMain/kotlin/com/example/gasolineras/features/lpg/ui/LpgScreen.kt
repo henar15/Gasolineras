@@ -42,6 +42,7 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.realConsumption
+import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.utils.GeoCoordinate
@@ -125,7 +126,7 @@ fun LpgScreen(
             when {
                 state.loading && state.lpg.isEmpty() && state.primary.isEmpty() ->
                     LoadingIndicator(Modifier.align(Alignment.CenterHorizontally).size(64.dp))
-                error != null -> Notice("No se pudieron descargar los precios", error) {
+                error != null -> Notice("No se pudieron descargar los precios", error.asString()) {
                     Button(onClick = viewModel::load) { Text("Reintentar") }
                 }
                 else -> ComparisonCard(

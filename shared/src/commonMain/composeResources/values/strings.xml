@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="error_network_unavailable">Sin conexión. Comprueba tu conexión a internet e inténtalo de nuevo.</string>
+    <string name="error_server">El servidor ha respondido con un error (%1$d).</string>
+    <string name="error_invalid_response">Los datos recibidos no son válidos.</string>
+    <string name="error_no_data">No hay datos disponibles todavía.</string>
+    <string name="error_location_unavailable">No se pudo obtener tu ubicación.</string>
+    <string name="error_origin_unknown">Sin ubicación: elige un origen o activa el GPS.</string>
+    <string name="error_route_not_found">No hay ruta por carretera entre esos puntos.</string>
+    <string name="error_unknown">Algo ha fallado.</string>
+</resources>

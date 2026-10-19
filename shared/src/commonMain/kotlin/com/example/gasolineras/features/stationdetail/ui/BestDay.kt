@@ -43,6 +43,7 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.differenceByWeekday
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.utils.formatDecimal
+import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.features.stationdetail.data.HistoryRepository
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
@@ -87,7 +88,7 @@ internal fun BestDay(station: Station, fuel: FuelType, history: HistoryRepositor
         if (!view) return@LaunchedEffect
         state = BestDayState.Loading
         val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
-        state = runCatching { history.daily(station, fuel, today) }.fold(
+        state = runSuspendCatching { history.daily(station, fuel, today) }.fold(
             onSuccess = { points -> BestDayState.Data(differenceByWeekday(points.map { it.date to it.price })) },
             onFailure = { BestDayState.Error }
         )

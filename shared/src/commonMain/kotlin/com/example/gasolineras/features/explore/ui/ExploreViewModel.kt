@@ -21,12 +21,15 @@ import com.example.gasolineras.core.domain.provincesInRadius
 import com.example.gasolineras.core.domain.realCost
 import com.example.gasolineras.core.domain.savingsVersus
 import com.example.gasolineras.core.domain.typicalLiters
+import com.example.gasolineras.core.error.AppError
+import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.network.Place
 import com.example.gasolineras.core.platform.LocationResult
 import com.example.gasolineras.core.ui.components.localNow
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.distanceKm
 import com.example.gasolineras.core.utils.isInSpain
+import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.core.utils.withoutAccents
 import kotlinx.coroutines.CancellationException
@@ -57,7 +60,7 @@ internal data class Data(
     val loading: Boolean = false,
     /** There is data on screen (from the cache) and a more recent version is being downloaded. */
     val updating: Boolean = false,
-    val error: String? = null,
+    val error: AppError? = null,
     val date: String = "",
     val stations: List<Station> = emptyList(),
     val brands: List<String> = emptyList(),
@@ -158,14 +161,10 @@ class ExploreViewModel(
         emit(SearchedPlaces(searching = true))
         delay(PLACES_WAIT_MS)
         val activeCenter = effectiveCenter(location.value, area.value) as? LocationState.Available
-        val found = try {
+        // No network or Photon down: the section stays empty, without notice (the user did not ask for it).
+        val found = runSuspendCatching {
             searchPlaces(q, activeCenter?.let { GeoCoordinate(it.latitude, it.longitude) })
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            // No network or Photon down: the section stays empty, without notice (the user did not ask for it).
-            emptyList()
-        }
+        }.getOrDefault(emptyList())
         emit(SearchedPlaces(found.take(5)))
     }
 
@@ -233,7 +232,7 @@ class ExploreViewModel(
                         it.copy(
                             loading = false,
                             updating = false,
-                            error = e.message ?: "No se pudo cargar el listado"
+                            error = e.toAppError()
                         )
                     }
                 }

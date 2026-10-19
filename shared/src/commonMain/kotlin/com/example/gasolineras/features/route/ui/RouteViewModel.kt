@@ -6,10 +6,14 @@ import com.example.gasolineras.core.data.LoadArea
 import com.example.gasolineras.core.data.StationRepository
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
+import com.example.gasolineras.core.error.AppError
+import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.network.ComputedRoute
 import com.example.gasolineras.core.network.Place
 import com.example.gasolineras.core.network.RoutesApi
 import com.example.gasolineras.core.utils.GeoCoordinate
+import com.example.gasolineras.core.utils.rethrowIfCurrentCoroutineCancelled
+import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.features.route.domain.LegWithoutStation
 import com.example.gasolineras.features.route.domain.RouteGeometry
 import com.example.gasolineras.features.route.domain.RouteStation
@@ -50,7 +54,7 @@ data class RouteUiState(
     val suggestions: List<Place> = emptyList(),
     val searching: Boolean = false,
     val computing: Boolean = false,
-    val error: String? = null,
+    val error: AppError? = null,
     val route: ComputedRoute? = null,
     val fuel: FuelType = FuelType.GASOLINE_95_E5,
     val detourKm: Double = 2.0,
@@ -97,7 +101,7 @@ class RouteViewModel(
         search = viewModelScope.launch {
             delay(SEARCH_WAIT_MS)
             _state.update { it.copy(searching = true) }
-            val places = runCatching { api.searchPlaces(text.trim(), user) }.getOrDefault(emptyList())
+            val places = runSuspendCatching { api.searchPlaces(text.trim(), user) }.getOrDefault(emptyList())
             _state.update { it.copy(suggestions = places, searching = false) }
         }
     }
@@ -129,7 +133,7 @@ class RouteViewModel(
         val destination = s.destination?.point ?: return
         val origin = s.origin?.point ?: user
         if (origin == null) {
-            _state.update { it.copy(error = "Sin ubicación: elige un origen o activa el GPS.") }
+            _state.update { it.copy(error = AppError.OriginUnknown()) }
             return
         }
         calculation?.cancel()
@@ -145,10 +149,8 @@ class RouteViewModel(
                 _state.update { it.copy(route = route) }
                 recomputeStations()
             } catch (e: Exception) {
-                if (e is kotlinx.coroutines.CancellationException) throw e
-                _state.update {
-                    it.copy(error = "No se pudo calcular la ruta. Comprueba la conexión.\n(${e.message})")
-                }
+                e.rethrowIfCurrentCoroutineCancelled()
+                _state.update { it.copy(error = e.toAppError()) }
             } finally {
                 _state.update { it.copy(computing = false) }
             }

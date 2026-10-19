@@ -70,6 +70,7 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.openingStatus
+import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.network.Place
 import com.example.gasolineras.core.platform.MapPoint
 import com.example.gasolineras.core.platform.StationsMap
@@ -199,7 +200,7 @@ fun RouteScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
                 ) {
-                    Text(error, style = MaterialTheme.typography.bodyLarge)
+                    Text(error.asString(), style = MaterialTheme.typography.bodyLarge)
                     Button(onClick = viewModel::compute) { Text("Reintentar") }
                 }
                 route == null -> Column(

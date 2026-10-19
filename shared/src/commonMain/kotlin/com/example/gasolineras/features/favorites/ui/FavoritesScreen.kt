@@ -59,6 +59,9 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.openingStatus
+import com.example.gasolineras.core.error.AppError
+import com.example.gasolineras.core.error.asString
+import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.platform.AlertsControl
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.theme.components.ToolScreen
@@ -70,6 +73,7 @@ import com.example.gasolineras.core.ui.components.PricePill
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.openingText
+import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.features.favorites.data.FavoritesRepository
 import com.example.gasolineras.features.favorites.domain.Favorite
@@ -84,7 +88,7 @@ import kotlin.time.Clock
 
 data class FavoritesUiState(
     val loading: Boolean = false,
-    val error: Boolean = false,
+    val error: AppError? = null,
     /** Current detail of each favorite (today's prices), by id. */
     val stations: Map<String, Station> = emptyMap()
 )
@@ -103,8 +107,8 @@ class FavoritesViewModel(
         val provinces = favorites.items.value.map { it.provinceId }.toSet()
         if (provinces.isEmpty()) return
         viewModelScope.launch {
-            _state.update { it.copy(loading = true, error = false) }
-            runCatching { repository.load(LoadArea.Provinces(provinces)) }
+            _state.update { it.copy(loading = true, error = null) }
+            runSuspendCatching { repository.load(LoadArea.Provinces(provinces)) }
                 .onSuccess { listing ->
                     val ids = favorites.items.value.map { it.id }.toSet()
                     _state.update {
@@ -114,7 +118,7 @@ class FavoritesViewModel(
                         )
                     }
                 }
-                .onFailure { _state.update { it.copy(loading = false, error = true) } }
+                .onFailure { e -> _state.update { it.copy(loading = false, error = e.toAppError()) } }
         }
     }
 }
@@ -150,10 +154,10 @@ fun FavoritesScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.weight(1f)
             ) {
-                if (state.error) {
+                state.error?.let { error ->
                     item {
                         Text(
-                            "No se pudieron descargar los precios de hoy.",
+                            error.asString(),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.error
                         )

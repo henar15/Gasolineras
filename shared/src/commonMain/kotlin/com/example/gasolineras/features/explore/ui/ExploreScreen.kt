@@ -135,6 +135,7 @@ import com.example.gasolineras.core.domain.isModified
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.domain.preferencesOf
 import com.example.gasolineras.core.domain.tankCost
+import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.network.Place
 import com.example.gasolineras.core.platform.CameraRequest
 import com.example.gasolineras.core.platform.HandleBack
@@ -1039,7 +1040,7 @@ private fun StationsSheetContent(
                 state.loading -> InitialLoad(state.location, Modifier.padding(16.dp))
                 state.error != null && state.date.isEmpty() -> Message(
                     title = "No se pudo descargar el listado",
-                    text = "Comprueba la conexión con el Ministerio.\n\n(${state.error})",
+                    text = state.error.asString(),
                     modifier = Modifier.padding(16.dp)
                 ) {
                     Button(onClick = onRetry) { Text("Reintentar") }

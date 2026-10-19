@@ -29,6 +29,7 @@ import com.example.gasolineras.core.data.StationRepository
 import com.example.gasolineras.core.network.StationApi
 import com.example.gasolineras.core.network.createHttpClient
 import com.example.gasolineras.core.utils.formatPrice
+import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.features.favorites.data.FavoritesRepository
 import com.example.gasolineras.features.favorites.domain.Favorite
@@ -95,15 +96,15 @@ class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker
 
         val httpClient = createHttpClient()
         val listing = try {
-            StationRepository(
+            runSuspendCatching {
+                StationRepository(
                 api = StationApi(httpClient),
                 cache = StationCache(
                     applicationContext.cacheDir.absolutePath,
                     nowMs = { Clock.System.now().toEpochMilliseconds() }
                 )
-            ).load(LoadArea.Provinces(withNotice.map { it.provinceId }.toSet()))
-        } catch (_: Exception) {
-            return Result.retry()
+                ).load(LoadArea.Provinces(withNotice.map { it.provinceId }.toSet()))
+            }.getOrElse { return Result.retry() }
         } finally {
             httpClient.close()
         }

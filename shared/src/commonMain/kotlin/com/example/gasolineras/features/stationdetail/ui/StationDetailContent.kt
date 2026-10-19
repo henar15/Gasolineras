@@ -98,6 +98,7 @@ import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.readableSchedule
+import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.LocationState
@@ -467,7 +468,7 @@ private fun PriceTrend(station: Station, fuel: FuelType, history: HistoryReposit
     LaunchedEffect(station.id, fuel, retries) {
         state = HistoryState.Loading
         val today = Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date
-        state = runCatching { history.history(station, fuel, today) }.fold(
+        state = runSuspendCatching { history.history(station, fuel, today) }.fold(
             onSuccess = { points ->
                 val actual = station.prices[fuel]?.let { PricePoint(today, it) }
                 HistoryState.Data(points + listOfNotNull(actual))
