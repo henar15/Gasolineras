@@ -149,3 +149,26 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, decision del usuario (opcion B del grill-me). Sustituye a Navigation Compose 2.9.2 con rutas string, que ademas rompe iOS (SavedState.getString/getBoolean). Back stack propio, rutas @Serializable : NavKey registradas con SavedStateConfiguration/SerializersModule (obligatorio en iOS), escenas adaptativas en lugar de DosPaneles a mano. Descartados: Nav2 con rutas tipadas (A, parche que se rehace) y navegacion propia (C). Riesgos a verificar antes de planificar: shared element transitions del detalle y gesto de atras en iOS; adaptive-navigation3 esta en beta.
+
+## D5: errores con tipo propio Resultado<T, E> y AppError sealed en domain
+
+- id: d5-errores-con-tipo-propio-resultado-t-e-y-apperror-sealed-e-20261019-104309
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: error_handling
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion B del grill-me). domain define sealed interface AppError (SinConexion, Timeout, Servidor(codigo), DatosInvalidos, Almacenamiento, Ubicacion, ...) y Resultado<T, E : AppError> (Ok/Fallo, unas 40 lineas, sin dependencias). La capa data traduce excepciones con un unico llamadaSegura {} que SIEMPRE reenvia CancellationException. domain no contiene textos: ui resuelve el mensaje con recursos (prepara i18n y web). Motivo: hoy hay 25 runCatching/catch, e.message llega al usuario y runCatching sobre funciones suspend (GlpViewModel, FavoritasViewModel) se traga CancellationException. Descartados: Result stdlib + excepciones (A) y kotlin-result/Arrow (C). Reevaluar kotlin-result si hacen falta muchos operadores.
+
+## D4 verificacion: Nav3 shared transitions documentadas; gesto atras iOS pendiente de prueba
+
+- id: d4-verificacion-nav3-shared-transitions-documentadas-gesto-a-20261019-104309
+- type: architecture_decision
+- status: temporary
+- platform: kmp
+- area: navigation
+- date: 2026-10-19
+- review_after: 2026-12-31
+
+2026-10-19. NavDisplay admite sharedTransitionScope (envolver en SharedTransitionLayout) y transicion por entrada con metadata (TransitionKey, PopTransitionKey, PredictivePopTransitionKey); la doc leida es la de Android, la paridad en el port multiplataforma no esta confirmada. Gesto de atras de iOS sin confirmar para NavDisplay (las betas de CMP 1.12 mencionan arreglos del gesto UIKit). PredictiveBackHandler esta deprecado en CMP 1.10.3 en favor de NavigationBackHandler (navigationevent). Accion: spike corto al empezar la fase de navegacion; probar en Mac cuando haya uno.
