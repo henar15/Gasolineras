@@ -292,3 +292,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - date: 2026-10-19
 
 2026-10-19, indicacion del usuario. La app esta en desarrollo y no tiene usuarios: se desinstala y reinstala, y el codigo se mantiene limpio de transiciones hasta que el avise o haya release. Efectos: (1) D9: el renombrado no necesita @SerialName ni test de compatibilidad con JSON antiguo; ids de WorkManager, canal de notificaciones, acciones de intent y claves de ajustes pueden renombrarse; la cache ProtoBuf sigue siendo descartable. (2) D7: Room 3 sin importador de ficheros; el segundo tiempo es un cambio directo de implementacion. (3) Se elimina el codigo de migracion existente: migracion v1->v2 de perfiles, cocheHeredado y Ajustes.vehiculo legado, clave antigua gasolinaBifuel. (4) Antes de una release hay que introducir versionado/migraciones de esquema (avisar al usuario). Sustituye las condiciones (1) y (2) de la entrada D9 y la cautela de datos persistidos de la convencion de codigo en ingles.
+
+## D10: el ingles cubre solo el codigo; commits y documentacion siguen en espanol
+
+- id: d10-el-ingles-cubre-solo-el-codigo-commits-y-documentacion-s-20261019-113225
+- type: architecture_decision
+- status: active
+- platform: shared
+- area: conventions
+- date: 2026-10-19
+
+2026-10-19, decision del usuario (opcion A). Ingles: identificadores, ficheros, paquetes, comentarios/KDoc y nombres de tests. Espanol: mensajes de commit (con prefijo conventional commits feat/fix/docs/refactor), AGENTS.md, README, docs/ (designs, plans, refactor), conversacion y textos de usuario (recursos). Descartados: commits y docs tecnicas en ingles (B) y todo en ingles (C).
