@@ -27,18 +27,19 @@ Regla: una fase no se cierra con una puerta en rojo. Los renombrados y movimient
 
 ## 1. Decisiones de este plan que necesitan tu confirmación
 
-1. **Versiones.** La plantilla (`IoTInventoryApp`) usa Kotlin 2.4.20, AGP 9.3.0, CMP 1.12.0, Room 3.0.2, KSP 2.3.11, Ktor 3.5.2. Tomarlas literalmente **bajaría** versiones de este repo (Kotlin 2.4.21, CMP 1.12.1, Ktor 3.6.0). Propuesta: **la plantilla como mínimo, conservando parches más nuevos** (AGP sube a ≥ 9.3.0; Kotlin, CMP y Ktor se quedan donde están). Si algún plugin (KSP, Room) falla con Kotlin 2.4.21, plan B: fijar 2.4.20.
-2. **Lista única de dependencias** (el `AGENTS.md` exige confirmación expresa). Se añaden:
+1. **Versiones — CONFIRMADO por el usuario:** la última estable de todo, y una RC o beta solo si aporta cambios significativos. Tabla verificada y fuentes en `docs/refactor/06-versiones-objetivo.md`. Resumen: Gradle 9.8.1, AGP 9.4.1, Kotlin 2.4.21, CMP 1.12.2, kotlinx-datetime 0.8.0, **kotlinx-serialization 1.12.0-RC** y **Navigation 3 1.2.0-rc01** (RC adoptadas por sus cambios); el resto, ya en su última estable. Plan B si un plugin falla: fijar Kotlin 2.4.20.
+2. **Lista única de dependencias — CONFIRMADA por el usuario** (con **Kermit 2.2.0 añadido**; sugeridas aparte, sin añadir: `ktor-client-mock` para los tests de red, `ktor-client-content-negotiation` + `ktor-serialization-kotlinx-json` y `HttpRequestRetry` para Ktor). Se añaden:
    - DI: `koin-core`, `koin-compose`, `koin-compose-viewmodel`, `koin-android` (androidMain) y `koin-test` (tests de host).
    - Persistencia: `androidx.room3:room3-runtime`, `room3-compiler` (KSP), `androidx.sqlite:sqlite-bundled`, plugins `com.google.devtools.ksp` y `androidx.room3`; `androidx.datastore:datastore-preferences-core` (y `datastore-core`).
-   - Navegación: `org.jetbrains.androidx.navigation3:navigation3-ui`, `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3`; opcional y en beta: `org.jetbrains.compose.material3.adaptive:adaptive-navigation3` (escenas de dos paneles).
+   - Navegación: `org.jetbrains.androidx.navigation3:navigation3-ui`, `org.jetbrains.androidx.lifecycle:lifecycle-viewmodel-navigation3`; `org.jetbrains.compose.material3.adaptive:adaptive-navigation3` 1.3.0, ya estable (escenas de dos paneles).
    - Tests: `app.cash.turbine:turbine`.
    - UI: `compose.uiToolingPreview` también en `commonMain` (para `@Preview`).
    - Spike con salida limpia: detekt 2.0 alpha y compose-rules.
    - Se **quitan**: `org.jetbrains.androidx.navigation:navigation-compose` y `kotlinx-io-core` cuando deje de usarse.
-   - **No se añaden**: Kermit, Coil, MapLibre, kmpworkmanager, multiplatform-settings.
-3. **Proyecto Xcode.** Se adapta el `iosApp.xcodeproj` de `IoTInventoryApp` (sin XcodeGen). Esto requiere copiar y adaptar ficheros de ese proyecto (solo lectura del original).
-4. **Orden de fases** (sección siguiente).
+   - Registro de eventos: **Kermit** 2.2.0 (añadido a petición del usuario).
+   - **No se añaden**: Coil, MapLibre, kmpworkmanager, multiplatform-settings.
+3. **Proyecto Xcode — APROBADO:** se adapta el `iosApp.xcodeproj` de `IoTInventoryApp` (sin XcodeGen), con solo lectura del original.
+4. **Orden de fases — APROBADO** tal como está (sección siguiente).
 
 ## 2. Fases
 

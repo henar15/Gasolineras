@@ -505,3 +505,18 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/plans/2026-10-19-refactor-arquitectura.md
+
+## Versiones objetivo y plan detallado de la Fase 1
+
+- id: versiones-objetivo-y-plan-detallado-de-la-fase-1-20261019-141251
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: planning
+- date: 2026-10-19
+
+2026-10-19. El usuario pide la ultima version estable de todo y RC solo con cambios significativos; Kermit aprobado, xcodeproj adaptado de IoT aprobado y orden de fases aprobado. Versiones objetivo (docs/refactor/06): Gradle 9.8.1, AGP 9.4.1, Kotlin 2.4.21 (no 2.5.0-Beta1), CMP 1.12.2, kotlinx-serialization 1.12.0-RC y Navigation 3 1.2.0-rc01 como RC adoptadas, kotlinx-datetime 0.8.0, adaptive-navigation3 1.3.0 estable, DataStore 1.2.1 (1.3.0-rc01 solo anade web), Room 3.0.3, KSP 2.3.12, Kermit 2.2.0. El resto ya estaba en su ultima estable. Plan detallado de Fase 1 en docs/plans/2026-10-19-fase1-modulos-agp9.md: 7 tareas (toolchain, serialization RC, datetime, desacoplo con AndroidAppConfig/GasolinerasApplication/AppIntentActions, separacion atomica de modulos, verificacion con 117 tests + iOS sin regresiones + emulador, documentacion). Pendiente de aprobacion para ejecutar.
+
+### Files
+- docs/refactor/06-versiones-objetivo.md
+- docs/plans/2026-10-19-fase1-modulos-agp9.md
