@@ -1,7 +1,7 @@
 package com.example.gasolineras.ui.list
 
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Gasolinera
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Station
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -9,156 +9,156 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class ConstruirUiStateTest {
+class BuildUiStateTest {
 
     // Madrid, Puerta del Sol. 0,01 grados de latitud ~ 1,11 km.
-    private val sol = EstadoUbicacion.Disponible(40.4168, -3.7038)
+    private val sun = LocationState.Available(40.4168, -3.7038)
 
-    private fun gasolinera(id: String, precio: Double, dLat: Double) = Gasolinera(
-        id = id, rotulo = "G$id", marca = "OTRAS", direccion = "", codigoPostal = "28001", idProvincia = "28", idMunicipio = "4354", margen = "D",
-        localidad = "Madrid", municipio = "Madrid", provincia = "Madrid", horario = "",
-        latitud = sol.latitud + dLat, longitud = sol.longitud,
-        precios = mapOf(Combustible.GASOLINA_95_E5 to precio)
+    private fun station(id: String, price: Double, dLat: Double) = Station(
+        id = id, brandLabel = "G$id", brand = "OTRAS", address = "", postalCode = "28001", provinceId = "28", municipalityId = "4354", margin = "D",
+        locality = "Madrid", municipality = "Madrid", province = "Madrid", schedule = "",
+        latitude = sun.latitude + dLat, longitude = sun.longitude,
+        prices = mapOf(FuelType.GASOLINE_95_E5 to price)
     )
 
-    private val datos = Datos(
-        gasolineras = listOf(
-            gasolinera("cerca-cara", 1.70, 0.01),   // ~1,1 km
-            gasolinera("media", 1.60, 0.05),        // ~5,6 km
-            gasolinera("lejos-barata", 1.50, 0.11)  // ~12,2 km
+    private val data = Data(
+        stations = listOf(
+            station("cerca-cara", 1.70, 0.01),   // ~1,1 km
+            station("media", 1.60, 0.05),        // ~5,6 km
+            station("lejos-barata", 1.50, 0.11)  // ~12,2 km
         )
     )
 
     @Test
-    fun elRadioExcluyeLasMasLejanas() {
-        val estado = construirUiState(datos, Filtros(radioKm = 10), sol, litrosTipicos = LITROS, ahora = AHORA)
-        assertEquals(listOf("media", "cerca-cara"), estado.resultados.map { it.gasolinera.id })
+    fun `given a radius when building the state then farther stations are excluded`() {
+        val state = buildUiState(data, Filters(radiusKm = 10), sun, typicalLiters = LITERS, now = NOW)
+        assertEquals(listOf("media", "cerca-cara"), state.results.map { it.station.id })
     }
 
     @Test
-    fun ordenPorDistancia() {
-        val estado = construirUiState(datos, Filtros(radioKm = null, orden = Orden.DISTANCIA), sol, litrosTipicos = LITROS, ahora = AHORA)
-        assertEquals(listOf("cerca-cara", "media", "lejos-barata"), estado.resultados.map { it.gasolinera.id })
+    fun `given the distance order when building the state then stations are sorted by distance`() {
+        val state = buildUiState(data, Filters(radiusKm = null, sortOrder = SortOrder.DISTANCE), sun, typicalLiters = LITERS, now = NOW)
+        assertEquals(listOf("cerca-cara", "media", "lejos-barata"), state.results.map { it.station.id })
     }
 
     @Test
-    fun sinUbicacionSeOrdenaPorPrecioYNoHayRadio() {
-        val estado = construirUiState(datos, Filtros(orden = Orden.DISTANCIA), EstadoUbicacion.Denegada, litrosTipicos = LITROS, ahora = AHORA)
-        assertEquals(listOf("lejos-barata", "media", "cerca-cara"), estado.resultados.map { it.gasolinera.id })
+    fun `given no location when building the state then price order applies and there is no radius`() {
+        val state = buildUiState(data, Filters(sortOrder = SortOrder.DISTANCE), LocationState.Denied, typicalLiters = LITERS, now = NOW)
+        assertEquals(listOf("lejos-barata", "media", "cerca-cara"), state.results.map { it.station.id })
     }
 
     @Test
-    fun distanciasDeOtraPosicionSeIgnoran() {
-        val otra = EstadoUbicacion.Disponible(0.0, 0.0)
-        val obsoletas = calcularDistancias(datos.gasolineras, otra)
-        val estado = construirUiState(datos, Filtros(radioKm = 10), sol, obsoletas, LITROS, AHORA)
-        assertEquals(2, estado.resultados.size)
+    fun `given distances from another position when building the state then they are ignored`() {
+        val other = LocationState.Available(0.0, 0.0)
+        val stale = computeDistances(data.stations, other)
+        val state = buildUiState(data, Filters(radiusKm = 10), sun, stale, LITERS, NOW)
+        assertEquals(2, state.results.size)
     }
 
     @Test
-    fun precioMinimoEsElMenorDeLosResultados() {
+    fun `given results when building the state then the minimum price is the lowest`() {
         // precioBarato es el percentil 25 (para colorear); la cabecera necesita el mínimo real.
-        val varias = Datos(
-            gasolineras = listOf(
-                gasolinera("a", 1.739, 0.01),
-                gasolinera("b", 1.659, 0.02),
-                gasolinera("c", 1.800, 0.03),
-                gasolinera("d", 1.750, 0.04),
-                gasolinera("e", 1.700, 0.05)
+        val several = Data(
+            stations = listOf(
+                station("a", 1.739, 0.01),
+                station("b", 1.659, 0.02),
+                station("c", 1.800, 0.03),
+                station("d", 1.750, 0.04),
+                station("e", 1.700, 0.05)
             )
         )
-        val estado = construirUiState(varias, Filtros(radioKm = null), sol, litrosTipicos = LITROS, ahora = AHORA)
-        assertEquals(1.659, estado.precioMinimo)
+        val state = buildUiState(several, Filters(radiusKm = null), sun, typicalLiters = LITERS, now = NOW)
+        assertEquals(1.659, state.minPrice)
     }
 
     @Test
-    fun sinResultadosNoHayPrecioMinimo() {
-        val estado = construirUiState(Datos(gasolineras = emptyList()), Filtros(), sol, litrosTipicos = LITROS, ahora = AHORA)
-        assertNull(estado.precioMinimo)
+    fun `given no results when building the state then there is no minimum price`() {
+        val state = buildUiState(Data(stations = emptyList()), Filters(), sun, typicalLiters = LITERS, now = NOW)
+        assertNull(state.minPrice)
     }
 
     @Test
-    fun uiStateIncluyeMapaDeMediasProvincialesParaElCombustibleSeleccionado() {
-        val g1 = gasolinera("1", 1.40, 0.01)
-        val g2 = gasolinera("2", 1.60, 0.02)
-        val estado = construirUiState(
-            Datos(gasolineras = listOf(g1, g2)),
-            Filtros(combustible = Combustible.GASOLINA_95_E5),
-            EstadoUbicacion.Desconocida,
-            litrosTipicos = LITROS,
-            ahora = AHORA
+    fun `given a selected fuel when building the state then it includes the provincial averages map`() {
+        val g1 = station("1", 1.40, 0.01)
+        val g2 = station("2", 1.60, 0.02)
+        val state = buildUiState(
+            Data(stations = listOf(g1, g2)),
+            Filters(fuel = FuelType.GASOLINE_95_E5),
+            LocationState.Unknown,
+            typicalLiters = LITERS,
+            now = NOW
         )
-        val media28 = estado.mediasProvinciales["28"]
-        assertNotNull(media28)
-        assertEquals(1.50, media28.media, 0.001)
+        val average28 = state.provincialAverages["28"]
+        assertNotNull(average28)
+        assertEquals(1.50, average28.average, 0.001)
     }
 
     // ------------------------------------------------ orden Mejor, referencia, ahorro y cerradas
 
-    private data class Est(val g: Gasolinera, val km: Double?)
+    private data class StationEntry(val g: Station, val km: Double?)
 
     /** [km] null = sin coordenadas. Las cerradas tienen un horario que a [AHORA] (martes 13:00) no abre. */
-    private fun est(id: String, precio: Double, km: Double?, cerrada: Boolean = false) = Est(
-        gasolineraDePrueba(
+    private fun stationItem(id: String, price: Double, km: Double?, closed: Boolean = false) = StationEntry(
+        testStation(
             id = id,
-            horario = if (cerrada) "L-D: 06:00-07:00" else "L-D: 24H",
-            latitud = if (km == null) null else sol.latitud,
-            longitud = if (km == null) null else sol.longitud,
-            precios = mapOf(Combustible.GASOLINA_95_E5 to precio)
+            schedule = if (closed) "L-D: 06:00-07:00" else "L-D: 24H",
+            latitude = if (km == null) null else sun.latitude,
+            longitude = if (km == null) null else sun.longitude,
+            prices = mapOf(FuelType.GASOLINE_95_E5 to price)
         ),
         km
     )
 
     /** Con ubicacion y [Distancias] hechas a mano: la distancia de cada estacion es exactamente su km. */
-    private fun construir(orden: Orden, estaciones: List<Est>): GasolinerasUiState {
-        val d = Datos(gasolineras = estaciones.map { it.g })
-        val dist = Distancias(sol, DoubleArray(estaciones.size) { estaciones[it].km ?: Double.NaN })
-        return construirUiState(d, Filtros(orden = orden, radioKm = null), sol, dist, LITROS, AHORA)
+    private fun build(sortOrder: SortOrder, stations: List<StationEntry>): ExploreUiState {
+        val d = Data(stations = stations.map { it.g })
+        val dist = Distances(sun, DoubleArray(stations.size) { stations[it].km ?: Double.NaN })
+        return buildUiState(d, Filters(sortOrder = sortOrder, radiusKm = null), sun, dist, LITERS, NOW)
     }
 
-    private fun construirSinUbicacion(orden: Orden, estaciones: List<Est>): GasolinerasUiState =
-        construirUiState(
-            Datos(gasolineras = estaciones.map { it.g }),
-            Filtros(orden = orden, radioKm = null),
-            EstadoUbicacion.Denegada,
-            litrosTipicos = LITROS,
-            ahora = AHORA
+    private fun buildWithoutLocation(sortOrder: SortOrder, stations: List<StationEntry>): ExploreUiState =
+        buildUiState(
+            Data(stations = stations.map { it.g }),
+            Filters(sortOrder = sortOrder, radiusKm = null),
+            LocationState.Denied,
+            typicalLiters = LITERS,
+            now = NOW
         )
 
     @Test
-    fun mejorPrefiereLaCercanaAUnaLejanaPorUnCentimo() {
+    fun `given best order when a far station is one cent cheaper then the near one is preferred`() {
         // A: 1,700 a 0,5 km; B: 1,690 a 9,8 km. Barata pone B primero; Mejor pone A.
-        val s = construir(orden = Orden.MEJOR, estaciones = listOf(est("A", 1.700, 0.5), est("B", 1.690, 9.8)))
-        assertEquals(listOf("A", "B"), s.resultados.map { it.gasolinera.id })
+        val s = build(sortOrder = SortOrder.BEST, stations = listOf(stationItem("A", 1.700, 0.5), stationItem("B", 1.690, 9.8)))
+        assertEquals(listOf("A", "B"), s.results.map { it.station.id })
     }
 
     @Test
-    fun lasCerradasVanAlFinalEnLosTresOrdenes() {
-        Orden.entries.forEach { o ->
-            val s = construir(orden = o, estaciones = listOf(est("C", 1.50, 0.2, cerrada = true), est("A", 1.70, 1.0), est("B", 1.80, 2.0)))
-            assertEquals("C", s.resultados.last().gasolinera.id, "orden $o")
-            assertTrue(s.resultados.last().cerrada, "orden $o")
+    fun `given closed stations when sorting then they go last in the three orders`() {
+        SortOrder.entries.forEach { o ->
+            val s = build(sortOrder = o, stations = listOf(stationItem("C", 1.50, 0.2, closed = true), stationItem("A", 1.70, 1.0), stationItem("B", 1.80, 2.0)))
+            assertEquals("C", s.results.last().station.id, "orden $o")
+            assertTrue(s.results.last().closed, "orden $o")
         }
     }
 
     @Test
-    fun laReferenciaEsLaAbiertaMasCercanaYTieneAhorroNulo() {
-        val s = construir(orden = Orden.MEJOR, estaciones = listOf(est("C", 1.50, 0.2, cerrada = true), est("A", 1.70, 1.0), est("B", 1.60, 2.0)))
-        val a = s.resultados.first { it.gasolinera.id == "A" }
-        assertTrue(a.esReferencia); assertNull(a.ahorro)
-        assertTrue((s.resultados.first { it.gasolinera.id == "B" }.ahorro ?: 0.0) > 0.0)
+    fun `given stations when picking the reference then it is the nearest open one with null savings`() {
+        val s = build(sortOrder = SortOrder.BEST, stations = listOf(stationItem("C", 1.50, 0.2, closed = true), stationItem("A", 1.70, 1.0), stationItem("B", 1.60, 2.0)))
+        val a = s.results.first { it.station.id == "A" }
+        assertTrue(a.isReference); assertNull(a.savings)
+        assertTrue((s.results.first { it.station.id == "B" }.savings ?: 0.0) > 0.0)
     }
 
     @Test
-    fun sinUbicacionSeOrdenaPorPrecioYSinAhorro() {
-        val s = construirSinUbicacion(orden = Orden.MEJOR, estaciones = listOf(est("A", 1.80, null), est("B", 1.60, null)))
-        assertEquals(listOf("B", "A"), s.resultados.map { it.gasolinera.id })
-        assertTrue(s.resultados.all { it.ahorro == null && !it.esReferencia })
+    fun `given no location when sorting then price order applies and savings are missing`() {
+        val s = buildWithoutLocation(sortOrder = SortOrder.BEST, stations = listOf(stationItem("A", 1.80, null), stationItem("B", 1.60, null)))
+        assertEquals(listOf("B", "A"), s.results.map { it.station.id })
+        assertTrue(s.results.all { it.savings == null && !it.isReference })
     }
 
     private companion object {
-        const val LITROS = 35.0
+        const val LITERS = 35.0
         /** Martes 13/10/2026 a las 13:00. */
-        val AHORA = LocalDateTime(2026, 10, 13, 13, 0)
+        val NOW = LocalDateTime(2026, 10, 13, 13, 0)
     }
 }

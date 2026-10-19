@@ -26,7 +26,7 @@ import com.example.gasolineras.resources.logo_tamoil
 import org.jetbrains.compose.resources.DrawableResource
 
 /** Un trazo SVG (caja 24×24) con su color de relleno ARGB. */
-data class TrazoLogo(val path: String, val color: Long)
+data class LogoStroke(val path: String, val color: Long)
 
 /**
  * Identidad visual de una marca para el badge de la tarjeta y el pin del mapa.
@@ -38,44 +38,44 @@ data class TrazoLogo(val path: String, val color: Long)
  *
  * [fondo] es el color del badge/círculo sobre el que se pinta el logo.
  */
-data class IdentidadMarca(
-    val marca: String,
-    val fondo: Long,
-    val trazos: List<TrazoLogo> = emptyList(),
-    val recurso: DrawableResource? = null,
-    val archivo: String? = null,
+data class BrandIdentity(
+    val brand: String,
+    val background: Long,
+    val strokes: List<LogoStroke> = emptyList(),
+    val resource: DrawableResource? = null,
+    val file: String? = null,
 )
 
-private const val BLANCO = 0xFFFFFFFF
+private const val WHITE = 0xFFFFFFFF
 
 /** Logo oficial sobre fondo blanco: [nombre] es el sufijo de drawable/logo_<nombre>.png. */
-private fun oficial(marca: String, nombre: String, recurso: DrawableResource) =
-    IdentidadMarca(marca, BLANCO, recurso = recurso, archivo = "drawable/logo_$nombre.png")
+private fun official(brand: String, name: String, resource: DrawableResource) =
+    BrandIdentity(brand, WHITE, resource = resource, file = "drawable/logo_$name.png")
 
-internal val LOGOS: Map<String, IdentidadMarca> = listOf(
+internal val LOGOS: Map<String, BrandIdentity> = listOf(
     // Logos oficiales (fuentes y licencias en Ajustes > Créditos).
-    oficial("REPSOL", "repsol", Res.drawable.logo_repsol),
-    oficial("CEPSA", "cepsa", Res.drawable.logo_cepsa),
-    oficial("MOEVE", "moeve", Res.drawable.logo_moeve),
-    oficial("SHELL", "shell", Res.drawable.logo_shell),
-    oficial("GALP", "galp", Res.drawable.logo_galp),
-    oficial("PLENOIL", "plenoil", Res.drawable.logo_plenoil),
-    oficial("BALLENOIL", "ballenoil", Res.drawable.logo_ballenoil),
-    oficial("PETRONOR", "petronor", Res.drawable.logo_petronor),
-    oficial("ALCAMPO", "alcampo", Res.drawable.logo_alcampo),
-    oficial("PETROPRIX", "petroprix", Res.drawable.logo_petroprix),
-    oficial("Q8", "q8", Res.drawable.logo_q8),
-    oficial("AVIA", "avia", Res.drawable.logo_avia),
-    oficial("DISA", "disa", Res.drawable.logo_disa),
-    oficial("EROSKI", "eroski", Res.drawable.logo_eroski),
-    oficial("TAMOIL", "tamoil", Res.drawable.logo_tamoil),
-    oficial("AGLA", "agla", Res.drawable.logo_agla),
-    oficial("PLENERGY", "plenergy", Res.drawable.logo_plenergy),
+    official("REPSOL", "repsol", Res.drawable.logo_repsol),
+    official("CEPSA", "cepsa", Res.drawable.logo_cepsa),
+    official("MOEVE", "moeve", Res.drawable.logo_moeve),
+    official("SHELL", "shell", Res.drawable.logo_shell),
+    official("GALP", "galp", Res.drawable.logo_galp),
+    official("PLENOIL", "plenoil", Res.drawable.logo_plenoil),
+    official("BALLENOIL", "ballenoil", Res.drawable.logo_ballenoil),
+    official("PETRONOR", "petronor", Res.drawable.logo_petronor),
+    official("ALCAMPO", "alcampo", Res.drawable.logo_alcampo),
+    official("PETROPRIX", "petroprix", Res.drawable.logo_petroprix),
+    official("Q8", "q8", Res.drawable.logo_q8),
+    official("AVIA", "avia", Res.drawable.logo_avia),
+    official("DISA", "disa", Res.drawable.logo_disa),
+    official("EROSKI", "eroski", Res.drawable.logo_eroski),
+    official("TAMOIL", "tamoil", Res.drawable.logo_tamoil),
+    official("AGLA", "agla", Res.drawable.logo_agla),
+    official("PLENERGY", "plenergy", Res.drawable.logo_plenergy),
     // Respaldo: aproximaciones propias (NO son el logo oficial) de las marcas cuya web no ofrece
     // un logo descargable.
     // Flor helios: disco con 8 pétalos, anillo blanco y centro amarillo.
-    IdentidadMarca("BP", 0xFF007F00, listOf(
-        TrazoLogo(
+    BrandIdentity("BP", 0xFF007F00, listOf(
+        LogoStroke(
             "M5.7,12A6.3,6.3 0 1,1 18.3,12A6.3,6.3 0 1,1 5.7,12Z" +
                 "M15.8,12A2.5,2.5 0 1,1 20.8,12A2.5,2.5 0 1,1 15.8,12Z" +
                 "M13.95,16.45A2.5,2.5 0 1,1 18.95,16.45A2.5,2.5 0 1,1 13.95,16.45Z" +
@@ -87,45 +87,45 @@ internal val LOGOS: Map<String, IdentidadMarca> = listOf(
                 "M13.95,7.55A2.5,2.5 0 1,1 18.95,7.55A2.5,2.5 0 1,1 13.95,7.55Z",
             0xFF99CC00
         ),
-        TrazoLogo("M7.2,12A4.8,4.8 0 1,1 16.8,12A4.8,4.8 0 1,1 7.2,12Z", BLANCO),
-        TrazoLogo("M8.7,12A3.3,3.3 0 1,1 15.3,12A3.3,3.3 0 1,1 8.7,12Z", 0xFFFFE600),
+        LogoStroke("M7.2,12A4.8,4.8 0 1,1 16.8,12A4.8,4.8 0 1,1 7.2,12Z", WHITE),
+        LogoStroke("M8.7,12A3.3,3.3 0 1,1 15.3,12A3.3,3.3 0 1,1 8.7,12Z", 0xFFFFE600),
     )),
     // Escudo rojo con franja amarilla.
-    IdentidadMarca("CAMPSA", BLANCO, listOf(
-        TrazoLogo("M5,3.5H19V11C19,16 15.5,19 12,20.5C8.5,19 5,16 5,11Z", 0xFFC8102E),
-        TrazoLogo("M5,8.2H19V11.2H5Z", 0xFFFFCD00),
+    BrandIdentity("CAMPSA", WHITE, listOf(
+        LogoStroke("M5,3.5H19V11C19,16 15.5,19 12,20.5C8.5,19 5,16 5,11Z", 0xFFC8102E),
+        LogoStroke("M5,8.2H19V11.2H5Z", 0xFFFFCD00),
     )),
     // Dos puntas de flecha espalda con espalda: roja a la izquierda, azul a la derecha.
-    IdentidadMarca("CARREFOUR", BLANCO, listOf(
-        TrazoLogo("M10.8,4.5L3.3,12L10.8,19.5L10.8,14.8L8,12L10.8,9.2Z", 0xFFE30613),
-        TrazoLogo("M13.2,4.5L20.7,12L13.2,19.5L13.2,14.8L16,12L13.2,9.2Z", 0xFF004E9F),
+    BrandIdentity("CARREFOUR", WHITE, listOf(
+        LogoStroke("M10.8,4.5L3.3,12L10.8,19.5L10.8,14.8L8,12L10.8,9.2Z", 0xFFE30613),
+        LogoStroke("M13.2,4.5L20.7,12L13.2,19.5L13.2,14.8L16,12L13.2,9.2Z", 0xFF004E9F),
     )),
     // Gota blanca.
-    IdentidadMarca("ESCLATOIL", 0xFF6CB33F, listOf(
-        TrazoLogo("M12,3.5L17.03,11.23A6,6 0 1,1 6.97,11.23Z", BLANCO),
+    BrandIdentity("ESCLATOIL", 0xFF6CB33F, listOf(
+        LogoStroke("M12,3.5L17.03,11.23A6,6 0 1,1 6.97,11.23Z", WHITE),
     )),
     // Triángulo blanco hacia arriba.
-    IdentidadMarca("VALCARCE", 0xFF0069B4, listOf(
-        TrazoLogo("M12,4.5L20,18.5L4,18.5Z", BLANCO),
+    BrandIdentity("VALCARCE", 0xFF0069B4, listOf(
+        LogoStroke("M12,4.5L20,18.5L4,18.5Z", WHITE),
     )),
-).associateBy { it.marca }
+).associateBy { it.brand }
 
 /** Identidad de una marca ya normalizada con `marcaDe`, o null si no hay logo ni aproximación. */
-fun logoDe(marca: String): IdentidadMarca? = LOGOS[marca]
+fun logoOf(brand: String): BrandIdentity? = LOGOS[brand]
 
 /** La aproximación vectorial como ImageVector de 24×24 (el fondo lo pone el contenedor); null sin trazos. */
-fun IdentidadMarca.imageVector(): ImageVector? =
-    if (trazos.isEmpty()) null else trazos.fold(
+fun BrandIdentity.imageVector(): ImageVector? =
+    if (strokes.isEmpty()) null else strokes.fold(
         ImageVector.Builder(
-            name = "Logo$marca",
+            name = "Logo$brand",
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
             viewportWidth = 24f,
             viewportHeight = 24f
         )
-    ) { builder, trazo ->
+    ) { builder, strokeData ->
         builder.addPath(
-            pathData = PathParser().parsePathString(trazo.path).toNodes(),
-            fill = SolidColor(Color(trazo.color))
+            pathData = PathParser().parsePathString(strokeData.path).toNodes(),
+            fill = SolidColor(Color(strokeData.color))
         )
     }.build()

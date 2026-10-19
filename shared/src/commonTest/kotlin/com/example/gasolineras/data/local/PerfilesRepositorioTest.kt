@@ -1,214 +1,214 @@
 package com.example.gasolineras.data.local
 
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.PreferenciasBusqueda
-import com.example.gasolineras.domain.model.TipoVehiculo
-import com.example.gasolineras.ui.list.Orden
-import com.example.gasolineras.domain.model.Vehiculo
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.SearchPreferences
+import com.example.gasolineras.domain.model.VehicleType
+import com.example.gasolineras.ui.list.SortOrder
+import com.example.gasolineras.domain.model.Vehicle
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
 import kotlinx.io.readString
 import kotlinx.io.writeString
-import com.example.gasolineras.platform.moverReemplazando
+import com.example.gasolineras.platform.moveReplacing
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class PerfilesRepositorioTest {
-    private fun dirNuevo(): String =
+class ProfilesRepositoryTest {
+    private fun newDir(): String =
         Path(SystemTemporaryDirectory, "perfiles-test-${Random.nextLong()}").also {
             SystemFileSystem.createDirectories(it)
         }.toString()
 
-    private fun escribir(dir: String, nombre: String, texto: String) {
-        SystemFileSystem.sink(Path(dir, nombre)).buffered().use { it.writeString(texto) }
+    private fun write(dir: String, name: String, text: String) {
+        SystemFileSystem.sink(Path(dir, name)).buffered().use { it.writeString(text) }
     }
 
-    private fun existe(dir: String, nombre: String): Boolean = SystemFileSystem.exists(Path(dir, nombre))
+    private fun exists(dir: String, name: String): Boolean = SystemFileSystem.exists(Path(dir, name))
 
     @Test
-    fun sinFicheroMigraElCocheDeAjustes() {
-        val dir = dirNuevo()
-        val repo = PerfilesRepositorio(dir, cocheHeredado = Vehiculo(litrosDeposito = 60), nuevoId = { "id1" })
-        val p = repo.perfiles.value
-        assertEquals(1, p.lista.size)
-        assertEquals("Mi coche", p.activo.nombre)
-        assertEquals(60, p.activo.vehiculo.litrosDeposito)
+    fun `given no profiles file when reading then the car from settings is migrated`() {
+        val dir = newDir()
+        val repo = ProfilesRepository(dir, legacyCar = Vehicle(tankLiters = 60), newId = { "id1" })
+        val p = repo.profiles.value
+        assertEquals(1, p.items.size)
+        assertEquals("Mi coche", p.active.name)
+        assertEquals(60, p.active.vehicle.tankLiters)
     }
 
     @Test
-    fun crearActivarActualizarYReleer() {
-        val dir = dirNuevo()
+    fun `given a new profile when creating then activating and updating then a re-read returns the changes`() {
+        val dir = newDir()
         var n = 0
-        val repo = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "id${n++}" })
-        val furgo = repo.crear("Furgo", TipoVehiculo.FURGONETA, Vehiculo(litrosDeposito = 80), PreferenciasBusqueda(Combustible.GASOLEO_A))
-        repo.activar(furgo)
-        repo.actualizar(repo.perfiles.value.activo.copy(nombre = "Furgo curro"))
-        val releido = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "zz" }).perfiles.value
-        assertEquals(2, releido.lista.size)
-        assertEquals(furgo, releido.activoId)
-        assertEquals("Furgo curro", releido.activo.nombre)
+        val repo = ProfilesRepository(dir, Vehicle(), newId = { "id${n++}" })
+        val van = repo.create("Furgo", VehicleType.VAN, Vehicle(tankLiters = 80), SearchPreferences(FuelType.DIESEL_A))
+        repo.activate(van)
+        repo.refresh(repo.profiles.value.active.copy(name = "Furgo curro"))
+        val reread = ProfilesRepository(dir, Vehicle(), newId = { "zz" }).profiles.value
+        assertEquals(2, reread.items.size)
+        assertEquals(van, reread.activeId)
+        assertEquals("Furgo curro", reread.active.name)
     }
 
     @Test
-    fun noSePuedeBorrarElUltimo() {
-        val repo = PerfilesRepositorio(dirNuevo(), Vehiculo(), nuevoId = { "solo" })
-        assertFalse(repo.borrar("solo"))
-        assertEquals(1, repo.perfiles.value.lista.size)
+    fun `given a single profile when deleting it then it is kept`() {
+        val repo = ProfilesRepository(newDir(), Vehicle(), newId = { "solo" })
+        assertFalse(repo.delete("solo"))
+        assertEquals(1, repo.profiles.value.items.size)
     }
 
     @Test
-    fun borrarElActivoActivaElPrimero() {
+    fun `given the active profile when deleting it then the first one becomes active`() {
         var n = 0
-        val repo = PerfilesRepositorio(dirNuevo(), Vehiculo(), nuevoId = { "p${n++}" })
-        val otro = repo.crear("Otro", TipoVehiculo.COCHE, Vehiculo(), PreferenciasBusqueda(Combustible.GASOLINA_95_E5))
-        repo.activar(otro)
-        assertTrue(repo.borrar(otro))
-        assertEquals("p0", repo.perfiles.value.activoId)
+        val repo = ProfilesRepository(newDir(), Vehicle(), newId = { "p${n++}" })
+        val another = repo.create("Otro", VehicleType.CAR, Vehicle(), SearchPreferences(FuelType.GASOLINE_95_E5))
+        repo.activate(another)
+        assertTrue(repo.delete(another))
+        assertEquals("p0", repo.profiles.value.activeId)
     }
 
     @Test
-    fun jsonCorruptoSeApartaYSeEmpiezaDeCero() {
-        val dir = dirNuevo()
-        escribir(dir, "perfiles.json", "{esto no es json")
-        val repo = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" }, ahoraMs = { 1234L })
-        assertEquals(1, repo.perfiles.value.lista.size)
-        assertTrue(existe(dir, "perfiles.json.corrupto-1234"))
+    fun `given a corrupt json when reading then it is set aside and a fresh start is made`() {
+        val dir = newDir()
+        write(dir, "perfiles.json", "{esto no es json")
+        val repo = ProfilesRepository(dir, Vehicle(), newId = { "n" }, nowMs = { 1234L })
+        assertEquals(1, repo.profiles.value.items.size)
+        assertTrue(exists(dir, "perfiles.json.corrupto-1234"))
     }
 
     @Test
-    fun unCorruptoNuevoNoPisaAlAnterior() {
-        val dir = dirNuevo()
-        escribir(dir, "perfiles.json.corrupto-1", "viejo")
-        escribir(dir, "perfiles.json", "{roto")
-        PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" }, ahoraMs = { 2L })
-        assertTrue(existe(dir, "perfiles.json.corrupto-1"))
-        assertTrue(existe(dir, "perfiles.json.corrupto-2"))
+    fun `given a new corrupt file when setting aside then the previous backup is not overwritten`() {
+        val dir = newDir()
+        write(dir, "perfiles.json.corrupto-1", "viejo")
+        write(dir, "perfiles.json", "{roto")
+        ProfilesRepository(dir, Vehicle(), newId = { "n" }, nowMs = { 2L })
+        assertTrue(exists(dir, "perfiles.json.corrupto-1"))
+        assertTrue(exists(dir, "perfiles.json.corrupto-2"))
     }
 
     @Test
-    fun unPerfilConCombustibleDesconocidoNoTiraLosDemas() {
-        val dir = dirNuevo()
-        escribir(
+    fun `given a profile with an unknown fuel when reading then the other profiles survive`() {
+        val dir = newDir()
+        write(
             dir, "perfiles.json",
-            """{"lista":[""" +
-                """{"id":"a","nombre":"Bueno","vehiculo":{},"busqueda":{"combustible":"GASOLEO_A"}},""" +
-                """{"id":"b","nombre":"Raro","vehiculo":{},"busqueda":{"combustible":"INVENTADO"}}""" +
-                """],"activoId":"b","otraCosa":1}"""
+            """{"items":[""" +
+                """{"id":"a","name":"Bueno","vehicle":{},"search":{"fuel":"DIESEL_A"}},""" +
+                """{"id":"b","name":"Raro","vehicle":{},"search":{"fuel":"INVENTADO"}}""" +
+                """],"activeId":"b","somethingElse":1}"""
         )
-        val p = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" }).perfiles.value
-        assertEquals(listOf("a"), p.lista.map { it.id })
-        assertEquals("a", p.activoId)
+        val p = ProfilesRepository(dir, Vehicle(), newId = { "n" }).profiles.value
+        assertEquals(listOf("a"), p.items.map { it.id })
+        assertEquals("a", p.activeId)
         assertTrue(SystemFileSystem.list(Path(dir)).none { it.name.startsWith("perfiles.json.corrupto") })
     }
 
     @Test
-    fun enumsConValorPorDefectoSeCorrigen() {
-        val dir = dirNuevo()
-        escribir(
+    fun `given enums with invalid values when reading then defaults are coerced`() {
+        val dir = newDir()
+        write(
             dir, "perfiles.json",
-            """{"lista":[{"id":"a","nombre":"X","tipo":"TRACTOR","vehiculo":{},""" +
-                """"busqueda":{"combustible":"GLP","orden":"RARO"}}],"activoId":"a"}"""
+            """{"items":[{"id":"a","name":"X","type":"TRACTOR","vehicle":{},""" +
+                """"search":{"fuel":"LPG","sortOrder":"RARO"}}],"activeId":"a"}"""
         )
-        val p = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" }).perfiles.value
-        assertEquals(TipoVehiculo.COCHE, p.activo.tipo)
-        assertEquals(Combustible.GLP, p.activo.busqueda.combustible)
+        val p = ProfilesRepository(dir, Vehicle(), newId = { "n" }).profiles.value
+        assertEquals(VehicleType.CAR, p.active.type)
+        assertEquals(FuelType.LPG, p.active.search.fuel)
     }
 
     @Test
-    fun todosLosPerfilesInvalidosCuentaComoCorrupto() {
-        val dir = dirNuevo()
-        escribir(
+    fun `given only invalid profiles when reading then the file counts as corrupt`() {
+        val dir = newDir()
+        write(
             dir, "perfiles.json",
-            """{"lista":[{"id":"b","nombre":"Raro","vehiculo":{},"busqueda":{"combustible":"INVENTADO"}}],"activoId":"b"}"""
+            """{"items":[{"id":"b","name":"Raro","vehicle":{},"search":{"fuel":"INVENTADO"}}],"activeId":"b"}"""
         )
-        val repo = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" }, ahoraMs = { 7L })
-        assertEquals(listOf("n"), repo.perfiles.value.lista.map { it.id })
-        assertTrue(existe(dir, "perfiles.json.corrupto-7"))
+        val repo = ProfilesRepository(dir, Vehicle(), newId = { "n" }, nowMs = { 7L })
+        assertEquals(listOf("n"), repo.profiles.value.items.map { it.id })
+        assertTrue(exists(dir, "perfiles.json.corrupto-7"))
     }
 
     @Test
-    fun seEscribenLosValoresPorDefecto() {
-        val dir = dirNuevo()
-        PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "n" })
-        val texto = SystemFileSystem.source(Path(dir, "perfiles.json")).buffered().use { it.readString() }
-        assertTrue("\"radioKm\"" in texto, texto)
-        assertTrue("\"orden\"" in texto, texto)
-        assertTrue("\"litrosDeposito\"" in texto, texto)
-        assertFalse(existe(dir, "perfiles.json.tmp"))
+    fun `given a default profile when writing then default values are written`() {
+        val dir = newDir()
+        ProfilesRepository(dir, Vehicle(), newId = { "n" })
+        val text = SystemFileSystem.source(Path(dir, "perfiles.json")).buffered().use { it.readString() }
+        assertTrue("\"radiusKm\"" in text, text)
+        assertTrue("\"sortOrder\"" in text, text)
+        assertTrue("\"tankLiters\"" in text, text)
+        assertFalse(exists(dir, "perfiles.json.tmp"))
     }
 
     @Test
-    fun moverReemplazandoSobrescribeElDestino() {
-        val dir = dirNuevo()
-        escribir(dir, "a", "nuevo")
-        escribir(dir, "b", "viejo")
-        moverReemplazando(Path(dir, "a").toString(), Path(dir, "b").toString())
-        assertFalse(existe(dir, "a"))
+    fun `given an existing destination when moving with replacement then it is overwritten`() {
+        val dir = newDir()
+        write(dir, "a", "nuevo")
+        write(dir, "b", "viejo")
+        moveReplacing(Path(dir, "a").toString(), Path(dir, "b").toString())
+        assertFalse(exists(dir, "a"))
         assertEquals("nuevo", SystemFileSystem.source(Path(dir, "b")).buffered().use { it.readString() })
     }
 
     @Test
-    fun nombreSeRecortaYLimita() {
+    fun `given a long padded name when saving then it is trimmed and limited`() {
         var n = 0
-        val repo = PerfilesRepositorio(dirNuevo(), Vehiculo(), nuevoId = { "q${n++}" })
-        val id = repo.crear("   " + "x".repeat(40) + "  ", TipoVehiculo.COCHE, Vehiculo(), PreferenciasBusqueda(Combustible.GLP))
-        assertEquals(24, repo.perfiles.value.lista.first { it.id == id }.nombre.length)
+        val repo = ProfilesRepository(newDir(), Vehicle(), newId = { "q${n++}" })
+        val id = repo.create("   " + "x".repeat(40) + "  ", VehicleType.CAR, Vehicle(), SearchPreferences(FuelType.LPG))
+        assertEquals(24, repo.profiles.value.items.first { it.id == id }.name.length)
     }
 
-    private val jsonVersionUnoConTresOrdenes =
-        """{"lista":[""" +
-            """{"id":"a","nombre":"A","tipo":"COCHE","vehiculo":{},"busqueda":{"combustible":"GASOLEO_A","orden":"EQUILIBRADA","radioKm":10,"marcas":[]}},""" +
-            """{"id":"b","nombre":"B","tipo":"COCHE","vehiculo":{},"busqueda":{"combustible":"GASOLEO_A","orden":"PRECIO","radioKm":10,"marcas":[]}},""" +
-            """{"id":"c","nombre":"C","tipo":"COCHE","vehiculo":{},"busqueda":{"combustible":"GASOLEO_A","orden":"DISTANCIA","radioKm":10,"marcas":[]}}""" +
-            """],"activoId":"a"}"""
+    private val versionOneJsonWithThreeSortOrders =
+        """{"items":[""" +
+            """{"id":"a","name":"A","type":"CAR","vehicle":{},"search":{"fuel":"DIESEL_A","sortOrder":"EQUILIBRADA","radiusKm":10,"brands":[]}},""" +
+            """{"id":"b","name":"B","type":"CAR","vehicle":{},"search":{"fuel":"DIESEL_A","sortOrder":"PRICE","radiusKm":10,"brands":[]}},""" +
+            """{"id":"c","name":"C","type":"CAR","vehicle":{},"search":{"fuel":"DIESEL_A","sortOrder":"DISTANCE","radiusKm":10,"brands":[]}}""" +
+            """],"activeId":"a"}"""
 
     @Test
-    fun migraOrdenesDeLaVersionUno() {
-        val dir = dirNuevo()
-        escribir(dir, "perfiles.json", jsonVersionUnoConTresOrdenes)
-        val p = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "x" }).perfiles.value
-        assertEquals(listOf(Orden.MEJOR, Orden.MEJOR, Orden.DISTANCIA), p.lista.map { it.busqueda.orden })
+    fun `given version one sort orders when reading then they are migrated`() {
+        val dir = newDir()
+        write(dir, "perfiles.json", versionOneJsonWithThreeSortOrders)
+        val p = ProfilesRepository(dir, Vehicle(), newId = { "x" }).profiles.value
+        assertEquals(listOf(SortOrder.BEST, SortOrder.BEST, SortOrder.DISTANCE), p.items.map { it.search.sortOrder })
         assertEquals(2, p.version)
     }
 
     @Test
-    fun laMigracionSeGuardaYNoSeRepite() {
-        val dir = dirNuevo()
-        escribir(dir, "perfiles.json", jsonVersionUnoConTresOrdenes)
-        val repo = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "x" })
+    fun `given a migrated file when reading again then the migration is not repeated`() {
+        val dir = newDir()
+        write(dir, "perfiles.json", versionOneJsonWithThreeSortOrders)
+        val repo = ProfilesRepository(dir, Vehicle(), newId = { "x" })
         // El usuario elige Barata a proposito tras la migracion: no debe volver a MEJOR al releer.
-        val primero = repo.perfiles.value.lista.first()
-        repo.actualizar(primero.copy(busqueda = primero.busqueda.copy(orden = Orden.PRECIO)))
-        val releido = PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "x" }).perfiles.value
-        assertEquals(Orden.PRECIO, releido.lista.first().busqueda.orden)
+        val firstItem = repo.profiles.value.items.first()
+        repo.refresh(firstItem.copy(search = firstItem.search.copy(sortOrder = SortOrder.PRICE)))
+        val reread = ProfilesRepository(dir, Vehicle(), newId = { "x" }).profiles.value
+        assertEquals(SortOrder.PRICE, reread.items.first().search.sortOrder)
     }
 
     @Test
-    fun laMigracionQuedaEscritaEnDisco() {
-        val dir = dirNuevo()
-        escribir(dir, "perfiles.json", jsonVersionUnoConTresOrdenes)
-        PerfilesRepositorio(dir, Vehiculo(), nuevoId = { "x" })
-        val texto = SystemFileSystem.source(Path(dir, "perfiles.json")).buffered().use { it.readString() }
-        assertTrue("\"version\":2" in texto, texto)
-        assertFalse("EQUILIBRADA" in texto, texto)
+    fun `given a migration when it finishes then the result is written to disk`() {
+        val dir = newDir()
+        write(dir, "perfiles.json", versionOneJsonWithThreeSortOrders)
+        ProfilesRepository(dir, Vehicle(), newId = { "x" })
+        val text = SystemFileSystem.source(Path(dir, "perfiles.json")).buffered().use { it.readString() }
+        assertTrue("\"version\":2" in text, text)
+        assertFalse("EQUILIBRADA" in text, text)
     }
 
     @Test
-    fun losPerfilesNuevosNacenEnLaVersionDos() {
-        val p = PerfilesRepositorio(dirNuevo(), Vehiculo(), nuevoId = { "x" }).perfiles.value
+    fun `given a new profile when creating then it is born in version two`() {
+        val p = ProfilesRepository(newDir(), Vehicle(), newId = { "x" }).profiles.value
         assertEquals(2, p.version)
-        assertEquals(Orden.MEJOR, p.activo.busqueda.orden)
+        assertEquals(SortOrder.BEST, p.active.search.sortOrder)
     }
 
     @Test
-    fun jsonNamesLeeEquilibradaComoMejorSinRecurrirAlValorPorDefecto() {
+    fun `given the legacy balanced name when decoding then it reads as best`() {
         // Json estricto (sin coerceInputValues): si @JsonNames no valiera para constantes de enum, lanzaria.
-        val leido = kotlinx.serialization.json.Json.decodeFromString(Orden.serializer(), "\"EQUILIBRADA\"")
-        assertEquals(Orden.MEJOR, leido)
+        val readValue = kotlinx.serialization.json.Json.decodeFromString(SortOrder.serializer(), "\"EQUILIBRADA\"")
+        assertEquals(SortOrder.BEST, readValue)
     }
 }

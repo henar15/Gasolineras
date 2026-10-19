@@ -1,190 +1,190 @@
 package com.example.gasolineras.domain.util
 
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Gasolinera
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Station
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.sqrt
 
-data class PuntoGeo(val lat: Double, val lon: Double)
+data class GeoCoordinate(val lat: Double, val lon: Double)
 
-private const val KM_POR_GRADO = 111.32
+private const val KM_PER_DEGREE = 111.32
 
 /** Puntos de la ruta mas juntos que esto se descartan: no cambian el resultado y abaratan el calculo. */
-private const val SEPARACION_MINIMA_KM = 0.15
+private const val MIN_SEPARATION_KM = 0.15
 
 /** Polilinea codificada de Google (la que devuelve OSRM con geometries=polyline, precision 5). */
-fun decodificarPolilinea(codificada: String, precision: Int = 5): List<PuntoGeo> {
+fun decodePolyline(encoded: String, precision: Int = 5): List<GeoCoordinate> {
     val factor = 10.0.pow(precision)
-    val puntos = ArrayList<PuntoGeo>()
+    val points = ArrayList<GeoCoordinate>()
     var i = 0
     var lat = 0
     var lon = 0
-    fun siguiente(): Int {
-        var resultado = 0
-        var desplazamiento = 0
+    fun next(): Int {
+        var result = 0
+        var offsetAmount = 0
         var b: Int
         do {
-            b = codificada[i++].code - 63
-            resultado = resultado or ((b and 0x1f) shl desplazamiento)
-            desplazamiento += 5
+            b = encoded[i++].code - 63
+            result = result or ((b and 0x1f) shl offsetAmount)
+            offsetAmount += 5
         } while (b >= 0x20)
-        return if (resultado and 1 != 0) (resultado shr 1).inv() else resultado shr 1
+        return if (result and 1 != 0) (result shr 1).inv() else result shr 1
     }
-    while (i < codificada.length) {
-        lat += siguiente()
-        lon += siguiente()
-        puntos.add(PuntoGeo(lat / factor, lon / factor))
+    while (i < encoded.length) {
+        lat += next()
+        lon += next()
+        points.add(GeoCoordinate(lat / factor, lon / factor))
     }
-    return puntos
+    return points
 }
 
 /** Donde cae una coordenada respecto a la ruta. */
-data class Proyeccion(
+data class Projection(
     /** Kilometro de la ruta (desde la salida) mas cercano al punto. */
-    val kmRuta: Double,
+    val routeKm: Double,
     /** Distancia en linea recta del punto a la ruta. */
-    val desvioKm: Double
+    val detourKm: Double
 )
 
 /** Ruta como polilinea con los kilometros acumulados en cada vertice. */
-class RutaGeo(original: List<PuntoGeo>) {
-    val puntos: List<PuntoGeo> = simplificar(original)
-    private val acumulado = DoubleArray(puntos.size)
-    val kmTotal: Double
+class RouteGeometry(original: List<GeoCoordinate>) {
+    val points: List<GeoCoordinate> = simplify(original)
+    private val accumulated = DoubleArray(points.size)
+    val totalKm: Double
 
     init {
-        for (i in 1 until puntos.size) {
-            val a = puntos[i - 1]
-            val b = puntos[i]
-            acumulado[i] = acumulado[i - 1] + distanciaKm(a.lat, a.lon, b.lat, b.lon)
+        for (i in 1 until points.size) {
+            val a = points[i - 1]
+            val b = points[i]
+            accumulated[i] = accumulated[i - 1] + distanceKm(a.lat, a.lon, b.lat, b.lon)
         }
-        kmTotal = acumulado.lastOrNull() ?: 0.0
+        totalKm = accumulated.lastOrNull() ?: 0.0
     }
 
     /** Punto de la ruta en el kilometro [km] (para muestrear o pintar). */
-    fun puntoEnKm(km: Double): PuntoGeo {
-        if (puntos.isEmpty()) error("Ruta vacia")
-        val objetivo = km.coerceIn(0.0, kmTotal)
+    fun pointAtKm(km: Double): GeoCoordinate {
+        if (points.isEmpty()) error("Ruta vacia")
+        val target = km.coerceIn(0.0, totalKm)
         var i = 1
-        while (i < puntos.size && acumulado[i] < objetivo) i++
-        if (i >= puntos.size) return puntos.last()
-        val tramo = acumulado[i] - acumulado[i - 1]
-        val t = if (tramo > 0) (objetivo - acumulado[i - 1]) / tramo else 0.0
-        val a = puntos[i - 1]
-        val b = puntos[i]
-        return PuntoGeo(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t)
+        while (i < points.size && accumulated[i] < target) i++
+        if (i >= points.size) return points.last()
+        val leg = accumulated[i] - accumulated[i - 1]
+        val t = if (leg > 0) (target - accumulated[i - 1]) / leg else 0.0
+        val a = points[i - 1]
+        val b = points[i]
+        return GeoCoordinate(a.lat + (b.lat - a.lat) * t, a.lon + (b.lon - a.lon) * t)
     }
 
     /**
      * Proyecta el punto sobre el segmento mas cercano (aproximacion plana local, sobrada para
      * distancias de pocos km). null si queda a mas de [maxDesvioKm] de toda la ruta.
      */
-    fun proyectar(lat: Double, lon: Double, maxDesvioKm: Double): Proyeccion? {
-        var mejor: Proyeccion? = null
-        val margenGrados = maxDesvioKm / KM_POR_GRADO
-        for (i in 1 until puntos.size) {
-            val a = puntos[i - 1]
-            val b = puntos[i]
+    fun project(lat: Double, lon: Double, maxDetourKm: Double): Projection? {
+        var best: Projection? = null
+        val marginDegrees = maxDetourKm / KM_PER_DEGREE
+        for (i in 1 until points.size) {
+            val a = points[i - 1]
+            val b = points[i]
             // Descarte rapido: el punto queda fuera de la caja del segmento ampliada con el margen.
-            if (lat < minOf(a.lat, b.lat) - margenGrados || lat > maxOf(a.lat, b.lat) + margenGrados) continue
-            val margenLon = margenGrados / cos(a.lat * PI / 180.0)
-            if (lon < minOf(a.lon, b.lon) - margenLon || lon > maxOf(a.lon, b.lon) + margenLon) continue
+            if (lat < minOf(a.lat, b.lat) - marginDegrees || lat > maxOf(a.lat, b.lat) + marginDegrees) continue
+            val marginLon = marginDegrees / cos(a.lat * PI / 180.0)
+            if (lon < minOf(a.lon, b.lon) - marginLon || lon > maxOf(a.lon, b.lon) + marginLon) continue
 
-            val escalaLon = cos(a.lat * PI / 180.0) * KM_POR_GRADO
-            val bx = (b.lon - a.lon) * escalaLon
-            val by = (b.lat - a.lat) * KM_POR_GRADO
-            val px = (lon - a.lon) * escalaLon
-            val py = (lat - a.lat) * KM_POR_GRADO
-            val largo2 = bx * bx + by * by
-            val t = if (largo2 > 0) ((px * bx + py * by) / largo2).coerceIn(0.0, 1.0) else 0.0
+            val lonScale = cos(a.lat * PI / 180.0) * KM_PER_DEGREE
+            val bx = (b.lon - a.lon) * lonScale
+            val by = (b.lat - a.lat) * KM_PER_DEGREE
+            val px = (lon - a.lon) * lonScale
+            val py = (lat - a.lat) * KM_PER_DEGREE
+            val length2 = bx * bx + by * by
+            val t = if (length2 > 0) ((px * bx + py * by) / length2).coerceIn(0.0, 1.0) else 0.0
             val dx = px - t * bx
             val dy = py - t * by
-            val desvio = sqrt(dx * dx + dy * dy)
-            if (desvio <= maxDesvioKm && (mejor == null || desvio < mejor.desvioKm)) {
-                val km = acumulado[i - 1] + t * (acumulado[i] - acumulado[i - 1])
-                mejor = Proyeccion(km, desvio)
+            val detour = sqrt(dx * dx + dy * dy)
+            if (detour <= maxDetourKm && (best == null || detour < best.detourKm)) {
+                val km = accumulated[i - 1] + t * (accumulated[i] - accumulated[i - 1])
+                best = Projection(km, detour)
             }
         }
-        return mejor
+        return best
     }
 
     private companion object {
-        fun simplificar(puntos: List<PuntoGeo>): List<PuntoGeo> {
-            if (puntos.size <= 2) return puntos
-            val resultado = ArrayList<PuntoGeo>(puntos.size / 2)
-            resultado.add(puntos.first())
-            for (i in 1 until puntos.lastIndex) {
-                val ultimo = resultado.last()
-                val p = puntos[i]
-                if (distanciaKm(ultimo.lat, ultimo.lon, p.lat, p.lon) >= SEPARACION_MINIMA_KM) resultado.add(p)
+        fun simplify(points: List<GeoCoordinate>): List<GeoCoordinate> {
+            if (points.size <= 2) return points
+            val result = ArrayList<GeoCoordinate>(points.size / 2)
+            result.add(points.first())
+            for (i in 1 until points.lastIndex) {
+                val last = result.last()
+                val p = points[i]
+                if (distanceKm(last.lat, last.lon, p.lat, p.lon) >= MIN_SEPARATION_KM) result.add(p)
             }
-            resultado.add(puntos.last())
-            return resultado
+            result.add(points.last())
+            return result
         }
     }
 }
 
-data class GasolineraEnRuta(
-    val gasolinera: Gasolinera,
-    val precio: Double,
-    val kmRuta: Double,
-    val desvioKm: Double
+data class RouteStation(
+    val station: Station,
+    val price: Double,
+    val routeKm: Double,
+    val detourKm: Double
 )
 
 /** Gasolineras con [combustible] a menos de [maxDesvioKm] de la ruta, ordenadas por km de la ruta. */
-fun estacionesEnRuta(
-    ruta: RutaGeo,
-    gasolineras: List<Gasolinera>,
-    combustible: Combustible,
-    maxDesvioKm: Double
-): List<GasolineraEnRuta> = gasolineras.mapNotNull { g ->
-    val precio = g.precios[combustible] ?: return@mapNotNull null
-    val lat = g.latitud ?: return@mapNotNull null
-    val lon = g.longitud ?: return@mapNotNull null
-    ruta.proyectar(lat, lon, maxDesvioKm)?.let { GasolineraEnRuta(g, precio, it.kmRuta, it.desvioKm) }
-}.sortedBy { it.kmRuta }
+fun stationsOnRoute(
+    route: RouteGeometry,
+    stations: List<Station>,
+    fuel: FuelType,
+    maxDetourKm: Double
+): List<RouteStation> = stations.mapNotNull { g ->
+    val price = g.prices[fuel] ?: return@mapNotNull null
+    val lat = g.latitude ?: return@mapNotNull null
+    val lon = g.longitude ?: return@mapNotNull null
+    route.project(lat, lon, maxDetourKm)?.let { RouteStation(g, price, it.routeKm, it.detourKm) }
+}.sortedBy { it.routeKm }
 
 /**
  * Provincias que hay que descargar para cubrir la ruta: se muestrea cada 10 km y se juntan las que
  * tocan un circulo un poco mayor que el pasillo de busqueda.
  */
-fun provinciasEnRuta(ruta: RutaGeo, margenKm: Double): Set<String> {
-    if (ruta.puntos.isEmpty()) return emptySet()
+fun provincesOnRoute(route: RouteGeometry, marginKm: Double): Set<String> {
+    if (route.points.isEmpty()) return emptySet()
     val ids = mutableSetOf<String>()
     var km = 0.0
-    while (km <= ruta.kmTotal) {
-        val p = ruta.puntoEnKm(km)
-        ids += provinciasEnRadio(p.lat, p.lon, margenKm + 6.0)
+    while (km <= route.totalKm) {
+        val p = route.pointAtKm(km)
+        ids += provincesInRadius(p.lat, p.lon, marginKm + 6.0)
         km += 10.0
     }
-    val fin = ruta.puntos.last()
-    ids += provinciasEnRadio(fin.lat, fin.lon, margenKm + 6.0)
+    val end = route.points.last()
+    ids += provincesInRadius(end.lat, end.lon, marginKm + 6.0)
     return ids
 }
 
 /** Tramo de la ruta sin ninguna gasolinera del combustible. [desde]/[hasta] null = salida/destino. */
-data class TramoSinEstacion(
-    val desdeKm: Double,
-    val hastaKm: Double,
-    val desde: GasolineraEnRuta?,
-    val hasta: GasolineraEnRuta?
+data class LegWithoutStation(
+    val fromKm: Double,
+    val untilKm: Double,
+    val from: RouteStation?,
+    val until: RouteStation?
 ) {
-    val km: Double get() = hastaKm - desdeKm
+    val km: Double get() = untilKm - fromKm
 }
 
 /** Huecos entre gasolineras consecutivas (incluidos salida -> primera y ultima -> destino). */
-fun tramosSinEstacion(enRuta: List<GasolineraEnRuta>, kmTotal: Double): List<TramoSinEstacion> {
-    val ordenadas = enRuta.sortedBy { it.kmRuta }
-    if (ordenadas.isEmpty()) return listOf(TramoSinEstacion(0.0, kmTotal, null, null))
-    val tramos = ArrayList<TramoSinEstacion>(ordenadas.size + 1)
-    tramos.add(TramoSinEstacion(0.0, ordenadas.first().kmRuta, null, ordenadas.first()))
-    for (i in 1 until ordenadas.size) {
-        tramos.add(
-            TramoSinEstacion(ordenadas[i - 1].kmRuta, ordenadas[i].kmRuta, ordenadas[i - 1], ordenadas[i])
+fun legsWithoutStation(onRoute: List<RouteStation>, totalKm: Double): List<LegWithoutStation> {
+    val sortedList = onRoute.sortedBy { it.routeKm }
+    if (sortedList.isEmpty()) return listOf(LegWithoutStation(0.0, totalKm, null, null))
+    val legs = ArrayList<LegWithoutStation>(sortedList.size + 1)
+    legs.add(LegWithoutStation(0.0, sortedList.first().routeKm, null, sortedList.first()))
+    for (i in 1 until sortedList.size) {
+        legs.add(
+            LegWithoutStation(sortedList[i - 1].routeKm, sortedList[i].routeKm, sortedList[i - 1], sortedList[i])
         )
     }
-    tramos.add(TramoSinEstacion(ordenadas.last().kmRuta, kmTotal, ordenadas.last(), null))
-    return tramos
+    legs.add(LegWithoutStation(sortedList.last().routeKm, totalKm, sortedList.last(), null))
+    return legs
 }

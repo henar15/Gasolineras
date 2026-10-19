@@ -6,8 +6,8 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.UIKitView
-import com.example.gasolineras.domain.util.PuntoGeo
-import com.example.gasolineras.ui.theme.LocalTemaOscuro
+import com.example.gasolineras.domain.util.GeoCoordinate
+import com.example.gasolineras.ui.theme.LocalDarkTheme
 import kotlinx.cinterop.ExperimentalForeignApi
 import platform.CoreLocation.CLLocationCoordinate2DMake
 import kotlin.math.abs
@@ -19,7 +19,7 @@ import platform.MapKit.MKPointAnnotation
 import platform.UIKit.UIUserInterfaceStyle
 
 /** MapKit no agrupa miles de anotaciones con fluidez: se pintan las mas baratas (vienen ordenadas). */
-private const val MAX_ANOTACIONES = 1500
+private const val MAX_ANNOTATIONS = 1500
 
 /**
  * Version basica: anotaciones con el precio como titulo. Pendiente en iOS: colores por precio,
@@ -28,91 +28,91 @@ private const val MAX_ANOTACIONES = 1500
  */
 @OptIn(ExperimentalForeignApi::class)
 @Composable
-actual fun MapaGasolineras(
-    puntos: List<PuntoMapa>,
-    usuario: Pair<Double, Double>?,
-    ruta: List<PuntoGeo>,
-    seleccionado: String?,
-    onPuntoClick: (String) -> Unit,
-    claveEncuadre: Any?,
+actual fun StationsMap(
+    points: List<MapPoint>,
+    user: Pair<Double, Double>?,
+    route: List<GeoCoordinate>,
+    selectedItem: String?,
+    onPointClick: (String) -> Unit,
+    framingKey: Any?,
     contentPadding: PaddingValues,
-    onCamaraMovidaPorUsuario: (PuntoGeo) -> Unit,
-    peticionCamara: PeticionCamara?,
+    onCameraMovedByUser: (GeoCoordinate) -> Unit,
+    cameraRequest: CameraRequest?,
     modifier: Modifier
 ) {
-    val oscuro = LocalTemaOscuro.current
-    val mapa = remember { MKMapView() }
+    val dark = LocalDarkTheme.current
+    val mapInstance = remember { MKMapView() }
 
-    LaunchedEffect(usuario != null) { mapa.showsUserLocation = usuario != null }
+    LaunchedEffect(user != null) { mapInstance.showsUserLocation = user != null }
 
-    LaunchedEffect(puntos) {
-        mapa.removeAnnotations(mapa.annotations)
-        mapa.addAnnotations(
-            puntos.take(MAX_ANOTACIONES).map { p ->
+    LaunchedEffect(points) {
+        mapInstance.removeAnnotations(mapInstance.annotations)
+        mapInstance.addAnnotations(
+            points.take(MAX_ANNOTATIONS).map { p ->
                 MKPointAnnotation().apply {
                     setCoordinate(CLLocationCoordinate2DMake(p.lat, p.lon))
-                    setTitle(p.etiqueta)
+                    setTitle(p.label)
                 }
             }
         )
     }
 
-    LaunchedEffect(claveEncuadre) {
-        mapa.showAnnotations(mapa.annotations, animated = false)
+    LaunchedEffect(framingKey) {
+        mapInstance.showAnnotations(mapInstance.annotations, animated = false)
     }
 
-    LaunchedEffect(seleccionado, usuario, puntos.isNotEmpty()) {
-        val p = puntos.firstOrNull { it.id == seleccionado } ?: return@LaunchedEffect
-        val coordEstacion = CLLocationCoordinate2DMake(p.lat, p.lon)
-        if (usuario != null) {
-            val centerLat = (p.lat + usuario.first) / 2.0
-            val centerLon = (p.lon + usuario.second) / 2.0
-            val spanLat = (abs(p.lat - usuario.first) * 1.5 + 0.01).coerceAtLeast(0.01)
-            val spanLon = (abs(p.lon - usuario.second) * 1.5 + 0.01).coerceAtLeast(0.01)
+    LaunchedEffect(selectedItem, user, points.isNotEmpty()) {
+        val p = points.firstOrNull { it.id == selectedItem } ?: return@LaunchedEffect
+        val stationCoord = CLLocationCoordinate2DMake(p.lat, p.lon)
+        if (user != null) {
+            val centerLat = (p.lat + user.first) / 2.0
+            val centerLon = (p.lon + user.second) / 2.0
+            val spanLat = (abs(p.lat - user.first) * 1.5 + 0.01).coerceAtLeast(0.01)
+            val spanLon = (abs(p.lon - user.second) * 1.5 + 0.01).coerceAtLeast(0.01)
             val region = MKCoordinateRegionMake(
                 CLLocationCoordinate2DMake(centerLat, centerLon),
                 MKCoordinateSpanMake(spanLat, spanLon)
             )
-            mapa.setRegion(region, animated = true)
+            mapInstance.setRegion(region, animated = true)
         } else {
-            mapa.setRegion(MKCoordinateRegionMakeWithDistance(coordEstacion, 1200.0, 1200.0), animated = true)
+            mapInstance.setRegion(MKCoordinateRegionMakeWithDistance(stationCoord, 1200.0, 1200.0), animated = true)
         }
     }
 
-    LaunchedEffect(oscuro) {
-        mapa.overrideUserInterfaceStyle =
-            if (oscuro) UIUserInterfaceStyle.UIUserInterfaceStyleDark
+    LaunchedEffect(dark) {
+        mapInstance.overrideUserInterfaceStyle =
+            if (dark) UIUserInterfaceStyle.UIUserInterfaceStyleDark
             else UIUserInterfaceStyle.UIUserInterfaceStyleLight
     }
 
-    UIKitView(factory = { mapa }, modifier = modifier)
+    UIKitView(factory = { mapInstance }, modifier = modifier)
 }
 
 // iOS no tiene boton atras del sistema: la navegacion es con los botones de la propia app.
 @Composable
-actual fun ManejarAtras(activo: Boolean, onAtras: () -> Unit) = Unit
+actual fun HandleBack(active: Boolean, onBack: () -> Unit) = Unit
 
 // Anuncios: aun no hay AdMob en iOS. No ocupan sitio.
 
 @Composable
-actual fun anunciosDisponibles(): Boolean = false
+actual fun adsAvailable(): Boolean = false
 
 @Composable
-actual fun AnuncioBanner(modifier: Modifier) = Unit
+actual fun BannerAd(modifier: Modifier) = Unit
 
 @Composable
-actual fun AnuncioNativo(hueco: Int, modifier: Modifier) = Unit
+actual fun NativeAdSlot(gap: Int, modifier: Modifier) = Unit
 
 @Composable
-actual fun rememberPrivacidadAnuncios(): (() -> Unit)? = null
+actual fun rememberAdsPrivacy(): (() -> Unit)? = null
 
 // Alertas: pendiente (BGTaskScheduler + UNUserNotificationCenter).
 
 @Composable
-actual fun rememberControlAlertas(): ControlAlertas = remember {
-    object : ControlAlertas {
-        override val disponible = false
-        override fun programar(activas: Boolean) = Unit
-        override fun pedirPermiso(onResultado: (Boolean) -> Unit) = onResultado(false)
+actual fun rememberAlertsControl(): AlertsControl = remember {
+    object : AlertsControl {
+        override val available = false
+        override fun scheduleWork(activeList: Boolean) = Unit
+        override fun requestPermission(onResult: (Boolean) -> Unit) = onResult(false)
     }
 }

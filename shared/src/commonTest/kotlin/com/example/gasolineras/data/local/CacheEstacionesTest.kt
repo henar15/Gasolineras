@@ -1,8 +1,8 @@
 package com.example.gasolineras.data.local
 
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Gasolinera
-import com.example.gasolineras.domain.model.ListadoGasolineras
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Station
+import com.example.gasolineras.domain.model.StationListing
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
@@ -15,56 +15,56 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class CacheEstacionesTest {
+class StationCacheTest {
 
     private val dir = Path(SystemTemporaryDirectory, "cache-test-${Random.nextLong()}").also {
         SystemFileSystem.createDirectories(it)
     }
-    private var ahora = 1_000_000L
-    private val cache = CacheEstaciones(dir.toString()) { ahora }
+    private var now = 1_000_000L
+    private val cache = StationCache(dir.toString()) { now }
 
     @AfterTest
-    fun limpiar() {
+    fun reset() {
         SystemFileSystem.list(dir).forEach { SystemFileSystem.delete(it) }
         SystemFileSystem.delete(dir)
     }
 
     @Test
-    fun sinFicherosDevuelveNull() {
-        assertNull(cache.leer("prov-28"))
+    fun `given no files when reading the cache then it returns null`() {
+        assertNull(cache.read("prov-28"))
     }
 
     @Test
-    fun guardarYLeerDevuelveLosMismosBytes() {
-        cache.guardar("prov-28", byteArrayOf(1, 2, 3))
-        val entrada = cache.leer("prov-28")!!
-        assertContentEquals(byteArrayOf(1, 2, 3), entrada.datos)
-        assertEquals(1_000_000L, entrada.guardadoEnMs)
+    fun `given saved bytes when reading them back then they are identical`() {
+        cache.save("prov-28", byteArrayOf(1, 2, 3))
+        val entry = cache.read("prov-28")!!
+        assertContentEquals(byteArrayOf(1, 2, 3), entry.data)
+        assertEquals(1_000_000L, entry.savedAtMs)
     }
 
     @Test
-    fun caducaALos30Minutos() {
-        cache.guardar("prov-28", byteArrayOf(0))
-        val entrada = cache.leer("prov-28")!!
-        ahora += 29 * 60 * 1000L
-        assertFalse(cache.caducada(entrada))
-        ahora += 2 * 60 * 1000L
-        assertTrue(cache.caducada(entrada))
+    fun `given an entry older than 30 minutes when reading then it is expired`() {
+        cache.save("prov-28", byteArrayOf(0))
+        val entry = cache.read("prov-28")!!
+        now += 29 * 60 * 1000L
+        assertFalse(cache.expired(entry))
+        now += 2 * 60 * 1000L
+        assertTrue(cache.expired(entry))
     }
 
     @Test
-    fun codecIdaYVueltaConservaPreciosYCoordenadasNulas() {
-        val original = ListadoGasolineras(
-            fecha = "13/10/2026 10:00:00",
-            gasolineras = listOf(
-                Gasolinera(
-                    id = "1", rotulo = "REPSOL", marca = "REPSOL", direccion = "C/ Mayor 1",
-                    codigoPostal = "28001", localidad = "Madrid", municipio = "Madrid", provincia = "MADRID", idProvincia = "28", idMunicipio = "4354", margen = "D",
-                    horario = "L-D: 24H", latitud = 40.4, longitud = null,
-                    precios = mapOf(Combustible.GASOLEO_A to 1.459, Combustible.ADBLUE to 0.899)
+    fun `given a listing with null prices and coordinates when encoding and decoding then they are preserved`() {
+        val original = StationListing(
+            date = "13/10/2026 10:00:00",
+            stations = listOf(
+                Station(
+                    id = "1", brandLabel = "REPSOL", brand = "REPSOL", address = "C/ Mayor 1",
+                    postalCode = "28001", locality = "Madrid", municipality = "Madrid", province = "MADRID", provinceId = "28", municipalityId = "4354", margin = "D",
+                    schedule = "L-D: 24H", latitude = 40.4, longitude = null,
+                    prices = mapOf(FuelType.DIESEL_A to 1.459, FuelType.ADBLUE to 0.899)
                 )
             )
         )
-        assertEquals(original, original.aBytesCache().aListado())
+        assertEquals(original, original.toCacheBytes().toListing())
     }
 }

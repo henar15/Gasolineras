@@ -7,15 +7,15 @@ import kotlin.test.assertTrue
 class BottomSheetAnclajesTest {
 
     @Test
-    fun calculoDeOffsetsRespetaLimites() {
-        val alturaTotal = 1000f
-        val altoPeek = 120f
-        val altoTop = 150f
-        val anchors = calcularAnclajesSheet(alturaTotal, altoPeek, altoTop)
+    fun `given anchors when computing offsets then they respect the limits`() {
+        val fullHeight = 1000f
+        val peekHeight = 120f
+        val topHeight = 150f
+        val anchors = computeSheetAnchors(fullHeight, peekHeight, topHeight)
 
-        val yExpanded = anchors.positionOf(AnclajeSheet.EXPANDED)
-        val yHalf = anchors.positionOf(AnclajeSheet.HALF)
-        val yPeek = anchors.positionOf(AnclajeSheet.PEEK)
+        val yExpanded = anchors.positionOf(SheetAnchor.EXPANDED)
+        val yHalf = anchors.positionOf(SheetAnchor.HALF)
+        val yPeek = anchors.positionOf(SheetAnchor.PEEK)
 
         assertEquals(150f, yExpanded)
         assertEquals(500f, yHalf)
@@ -26,12 +26,12 @@ class BottomSheetAnclajesTest {
     }
 
     @Test
-    fun pantallaPequenaNoLanzaExcepcion() {
+    fun `given a small screen when computing anchors then it does not throw`() {
         // Altura menor que altoPeek + altoTop (e.g. horizontal o teclado abierto)
-        val anchors = calcularAnclajesSheet(altoTotal = 200f, altoPeek = 120f, altoTopBar = 150f)
-        val yExpanded = anchors.positionOf(AnclajeSheet.EXPANDED)
-        val yHalf = anchors.positionOf(AnclajeSheet.HALF)
-        val yPeek = anchors.positionOf(AnclajeSheet.PEEK)
+        val anchors = computeSheetAnchors(totalHeight = 200f, peekHeight = 120f, topBarHeight = 150f)
+        val yExpanded = anchors.positionOf(SheetAnchor.EXPANDED)
+        val yHalf = anchors.positionOf(SheetAnchor.HALF)
+        val yPeek = anchors.positionOf(SheetAnchor.PEEK)
 
         assertEquals(80f, yPeek)
         assertEquals(80f, yExpanded)
@@ -39,10 +39,10 @@ class BottomSheetAnclajesTest {
     }
 
     @Test
-    fun desplazamientoVisualRestaLaZonaDeLaCabecera() {
+    fun `given a header area when computing the visual offset then it is subtracted`() {
         // El sheet mide (altoTotal - yExpanded): en EXPANDED su borde superior queda en yExpanded.
-        assertEquals(0, desplazamientoVisual(offsetAnclaje = 150f, yExpanded = 150f))
-        assertEquals(350, desplazamientoVisual(offsetAnclaje = 500f, yExpanded = 150f))
-        assertEquals(0, desplazamientoVisual(offsetAnclaje = 100f, yExpanded = 150f))
+        assertEquals(0, visualOffset(anchorOffset = 150f, yExpanded = 150f))
+        assertEquals(350, visualOffset(anchorOffset = 500f, yExpanded = 150f))
+        assertEquals(0, visualOffset(anchorOffset = 100f, yExpanded = 150f))
     }
 }

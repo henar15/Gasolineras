@@ -51,82 +51,82 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import androidx.savedstate.read
-import com.example.gasolineras.data.local.Ajustes
-import com.example.gasolineras.data.local.AjustesRepositorio
-import com.example.gasolineras.data.local.CacheEstaciones
-import com.example.gasolineras.data.local.FavoritasRepositorio
-import com.example.gasolineras.data.local.PerfilesRepositorio
-import com.example.gasolineras.data.local.RepostajesRepositorio
-import com.example.gasolineras.data.remote.GasolineraApi
-import com.example.gasolineras.data.remote.RutasApi
+import com.example.gasolineras.data.local.AppSettings
+import com.example.gasolineras.data.local.SettingsRepository
+import com.example.gasolineras.data.local.StationCache
+import com.example.gasolineras.data.local.FavoritesRepository
+import com.example.gasolineras.data.local.ProfilesRepository
+import com.example.gasolineras.data.local.RefuelsRepository
+import com.example.gasolineras.data.remote.StationApi
+import com.example.gasolineras.data.remote.RoutesApi
 import com.example.gasolineras.data.remote.createHttpClient
-import com.example.gasolineras.data.repository.GasolineraRepository
-import com.example.gasolineras.data.repository.HistoricoRepository
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.PerfilCoche
-import com.example.gasolineras.domain.model.Vehiculo
-import com.example.gasolineras.domain.model.debeVolverAlPerfil
-import com.example.gasolineras.platform.rememberControlAlertas
-import com.example.gasolineras.platform.rememberPrivacidadAnuncios
-import com.example.gasolineras.platform.rememberUbicacionService
-import com.example.gasolineras.ui.ajustes.AjustesSheet
-import com.example.gasolineras.ui.ajustes.AjustesViewModel
-import com.example.gasolineras.ui.coche.MiCocheScreen
-import com.example.gasolineras.ui.componentes.rememberMinutoActual
-import com.example.gasolineras.ui.detail.DetalleScreen
-import com.example.gasolineras.ui.favoritas.FavoritasScreen
-import com.example.gasolineras.ui.favoritas.FavoritasViewModel
-import com.example.gasolineras.ui.glp.GlpScreen
-import com.example.gasolineras.ui.glp.GlpViewModel
-import com.example.gasolineras.ui.list.GasolinerasScreen
-import com.example.gasolineras.ui.list.GasolinerasUiState
-import com.example.gasolineras.ui.list.GasolinerasViewModel
-import com.example.gasolineras.ui.list.Herramienta
-import com.example.gasolineras.ui.list.Orden
-import com.example.gasolineras.ui.perfil.EditorPerfilScreen
-import com.example.gasolineras.ui.repostajes.RepostajesScreen
-import com.example.gasolineras.ui.ruta.RutaScreen
-import com.example.gasolineras.ui.ruta.RutaViewModel
-import com.example.gasolineras.ui.theme.Iconos
+import com.example.gasolineras.data.repository.StationRepository
+import com.example.gasolineras.data.repository.HistoryRepository
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.VehicleProfile
+import com.example.gasolineras.domain.model.Vehicle
+import com.example.gasolineras.domain.model.shouldReturnToProfile
+import com.example.gasolineras.platform.rememberAlertsControl
+import com.example.gasolineras.platform.rememberAdsPrivacy
+import com.example.gasolineras.platform.rememberLocationService
+import com.example.gasolineras.ui.ajustes.SettingsSheet
+import com.example.gasolineras.ui.ajustes.SettingsViewModel
+import com.example.gasolineras.ui.coche.GarageScreen
+import com.example.gasolineras.ui.componentes.rememberCurrentMinute
+import com.example.gasolineras.ui.detail.DetailScreen
+import com.example.gasolineras.ui.favoritas.FavoritesScreen
+import com.example.gasolineras.ui.favoritas.FavoritesViewModel
+import com.example.gasolineras.ui.glp.LpgScreen
+import com.example.gasolineras.ui.glp.LpgViewModel
+import com.example.gasolineras.ui.list.ExploreScreen
+import com.example.gasolineras.ui.list.ExploreUiState
+import com.example.gasolineras.ui.list.ExploreViewModel
+import com.example.gasolineras.ui.list.Tool
+import com.example.gasolineras.ui.list.SortOrder
+import com.example.gasolineras.ui.perfil.ProfileEditorScreen
+import com.example.gasolineras.ui.repostajes.RefuelsScreen
+import com.example.gasolineras.ui.ruta.RouteScreen
+import com.example.gasolineras.ui.ruta.RouteViewModel
+import com.example.gasolineras.ui.theme.AppIcons
 import com.example.gasolineras.ui.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.ui.theme.LocalSharedTransitionScope
-import com.example.gasolineras.ui.theme.SuperficieGlass
-import com.example.gasolineras.ui.theme.TemaGasolineras
+import com.example.gasolineras.ui.theme.GlassSurface
+import com.example.gasolineras.ui.theme.GasolinerasTheme
 import dev.chrisbanes.haze.rememberHazeState
 import kotlin.time.Clock
 
-private enum class DestinoNav(val ruta: String, val etiqueta: String, val icono: ImageVector) {
-    EXPLORAR("explorar", "Explorar", Iconos.Surtidor),
-    RUTA("ruta", "Ruta", Iconos.Directions),
-    COCHE("coche", "Mi Coche", Iconos.DirectionsCar),
-    FAVORITAS("favoritas", "Favoritas", Icons.Filled.Favorite)
+private enum class NavTarget(val route: String, val label: String, val icon: ImageVector) {
+    EXPLORE("explorar", "Explorar", AppIcons.Pump),
+    ROUTE("ruta", "Ruta", AppIcons.Directions),
+    CAR("coche", "Mi Coche", AppIcons.DirectionsCar),
+    FAVORITES("favoritas", "Favoritas", Icons.Filled.Favorite)
 }
 
-private const val RUTA_DETALLE = "detalle"
-private const val RUTA_RUTA_PARAMETRIZADA = "ruta/{combustible}"
-private const val RUTA_GLP = "glp"
-private const val RUTA_REPOSTAJES = "repostajes"
-private const val RUTA_PERFIL_NUEVO = "perfil/nuevo"
-private const val RUTA_PERFIL = "perfil/{id}?bifuel={bifuel}"
+private const val ROUTE_DETAIL = "detalle"
+private const val ROUTE_PLANNER = "ruta/{combustible}"
+private const val ROUTE_LPG = "glp"
+private const val ROUTE_REFUELS = "repostajes"
+private const val ROUTE_PROFILE_NEW = "perfil/nuevo"
+private const val ROUTE_PROFILE = "perfil/{id}?bifuel={bifuel}"
 /** A partir de este ancho caben lista y detalle a la vez (tablet, plegable abierto, horizontal). */
-private val ANCHO_DOS_PANELES = 840.dp
-private val ANCHO_DOS_PANELES_HORIZONTAL = 600.dp
+private val TWO_PANE_WIDTH = 840.dp
+private val TWO_PANE_WIDTH_LANDSCAPE = 600.dp
 
 /**
  * Dependencias compartidas por todas las pantallas (DI manual: suficiente para esta app).
  * @param cocheHeredado el coche que había en Ajustes: solo se usa para migrarlo al primer perfil.
  */
-private class Dependencias(cacheDir: String, ajustesDir: String, cocheHeredado: Vehiculo) {
+private class Dependencies(cacheDir: String, settingsDir: String, legacyCar: Vehicle) {
     private val http = createHttpClient()
-    val repository = GasolineraRepository(
-        api = GasolineraApi(http),
-        cache = CacheEstaciones(cacheDir, ahoraMs = { Clock.System.now().toEpochMilliseconds() })
+    val repository = StationRepository(
+        api = StationApi(http),
+        cache = StationCache(cacheDir, nowMs = { Clock.System.now().toEpochMilliseconds() })
     )
-    val historico = HistoricoRepository(GasolineraApi(http))
-    val rutas = RutasApi(http)
-    val favoritas = FavoritasRepositorio(ajustesDir)
-    val repostajes = RepostajesRepositorio(ajustesDir)
-    val perfiles = PerfilesRepositorio(ajustesDir, cocheHeredado)
+    val history = HistoryRepository(StationApi(http))
+    val routes = RoutesApi(http)
+    val favorites = FavoritesRepository(settingsDir)
+    val refuels = RefuelsRepository(settingsDir)
+    val profiles = ProfilesRepository(settingsDir, legacyCar)
 }
 
 /**
@@ -139,59 +139,59 @@ private class Dependencias(cacheDir: String, ajustesDir: String, cocheHeredado: 
 @Composable
 fun App(
     cacheDir: String,
-    ajustesDir: String,
-    peticionMasBarata: Int = 0,
-    peticionFavoritas: Int = 0,
-    onResultados: (GasolinerasUiState) -> Unit = {}
+    settingsDir: String,
+    cheapestRequest: Int = 0,
+    favoritesRequest: Int = 0,
+    onResults: (ExploreUiState) -> Unit = {}
 ) {
-    val ajustesViewModel = viewModel { AjustesViewModel(AjustesRepositorio(ajustesDir)) }
-    val ajustes by ajustesViewModel.ajustes.collectAsStateWithLifecycle()
-    var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
-    TemaGasolineras(modo = ajustes.modoTema, altoContraste = ajustes.altoContraste) {
+    val settingsViewModel = viewModel { SettingsViewModel(SettingsRepository(settingsDir)) }
+    val settings by settingsViewModel.settings.collectAsStateWithLifecycle()
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    GasolinerasTheme(mode = settings.themeMode, highContrast = settings.highContrast) {
         // Ajustes ya se leyo de forma sincrona: su coche (legado) se pasa sin volver a leer el fichero.
-        val deps = remember { Dependencias(cacheDir, ajustesDir, ajustesViewModel.ajustes.value.vehiculo) }
+        val deps = remember { Dependencies(cacheDir, settingsDir, settingsViewModel.settings.value.vehicle) }
         // Un unico ViewModel compartido por lista y detalle (mismos datos, filtros y ubicacion).
-        val viewModel = viewModel { GasolinerasViewModel(deps.repository, deps.rutas::buscarLugares) }
-        val perfiles by deps.perfiles.perfiles.collectAsStateWithLifecycle()
-        val perfilActivo = perfiles.activo
+        val viewModel = viewModel { ExploreViewModel(deps.repository, deps.routes::searchPlaces) }
+        val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()
+        val activeProfile = profiles.active
         // Un solo efecto: el ViewModel recuerda el ultimo perfil aplicado y decide. Arrancar o cambiar de
         // perfil (o de preferencias) lo aplica entero; editar solo el coche no toca los filtros; y rotar
         // (el efecto se relanza con el mismo perfil) no hace nada. Va antes de peticionMasBarata para que
         // el acceso directo gane al arrancar.
-        LaunchedEffect(perfilActivo) { viewModel.sincronizarPerfil(perfilActivo) }
+        LaunchedEffect(activeProfile) { viewModel.syncProfile(activeProfile) }
 
         // Orden Mejor: los repostajes dan los litros tipicos y el minuto decide que estaciones estan cerradas.
-        val repostajesRegistrados by deps.repostajes.items.collectAsStateWithLifecycle()
-        LaunchedEffect(repostajesRegistrados) { viewModel.onRepostajes(repostajesRegistrados) }
-        val minuto = rememberMinutoActual()
-        LaunchedEffect(minuto) { viewModel.onMinuto(minuto) }
+        val recordedRefuels by deps.refuels.items.collectAsStateWithLifecycle()
+        LaunchedEffect(recordedRefuels) { viewModel.onRefuels(recordedRefuels) }
+        val minute = rememberCurrentMinute()
+        LaunchedEffect(minute) { viewModel.onMinute(minute) }
 
         // Vuelta al perfil: tras UMBRAL_VUELTA_PERFIL_MS o mas fuera, Explorar regresa al perfil activo.
         // Aqui (fuera del NavHost) el ciclo de vida es el de la actividad, no el de cada destino.
         // La pantalla se entera por viewModel.reseteos y cierra ficha y selección.
-        var salidaMs by rememberSaveable { mutableStateOf<Long?>(null) }
-        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { salidaMs = Clock.System.now().toEpochMilliseconds() }
+        var exitMs by rememberSaveable { mutableStateOf<Long?>(null) }
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { exitMs = Clock.System.now().toEpochMilliseconds() }
         LifecycleEventEffect(Lifecycle.Event.ON_START) {
-            if (debeVolverAlPerfil(salidaMs, Clock.System.now().toEpochMilliseconds())) {
-                viewModel.aplicarPerfil(deps.perfiles.perfiles.value.activo)
+            if (shouldReturnToProfile(exitMs, Clock.System.now().toEpochMilliseconds())) {
+                viewModel.applyProfile(deps.profiles.profiles.value.active)
             }
-            salidaMs = null
+            exitMs = null
         }
 
-        LaunchedEffect(peticionMasBarata) {
-            if (peticionMasBarata > 0) viewModel.onOrdenChange(Orden.PRECIO)
+        LaunchedEffect(cheapestRequest) {
+            if (cheapestRequest > 0) viewModel.onSortOrderChange(SortOrder.PRICE)
         }
 
         val state by viewModel.uiState.collectAsStateWithLifecycle()
-        LaunchedEffect(state.resultados, state.filtros.combustible) {
-            if (!state.cargando) onResultados(state)
+        LaunchedEffect(state.results, state.filters.fuel) {
+            if (!state.loading) onResults(state)
         }
 
         val navController = rememberNavController()
 
-        LaunchedEffect(peticionFavoritas) {
-            if (peticionFavoritas > 0) {
-                navController.navigate(DestinoNav.FAVORITAS.ruta) {
+        LaunchedEffect(favoritesRequest) {
+            if (favoritesRequest > 0) {
+                navController.navigate(NavTarget.FAVORITES.route) {
                     popUpTo(navController.graph.findStartDestination().id) {
                         saveState = true
                     }
@@ -204,29 +204,29 @@ fun App(
         // Surface raiz: fija onSurface como color de contenido (sin el, el texto suelto sale negro en oscuro).
         Surface(color = MaterialTheme.colorScheme.surface) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                val dosPaneles = maxWidth >= ANCHO_DOS_PANELES ||
-                    (maxWidth >= ANCHO_DOS_PANELES_HORIZONTAL && maxWidth > maxHeight)
-                Navegacion(
+                val twoPanes = maxWidth >= TWO_PANE_WIDTH ||
+                    (maxWidth >= TWO_PANE_WIDTH_LANDSCAPE && maxWidth > maxHeight)
+                AppNavigation(
                     navController = navController,
                     deps = deps,
                     viewModel = viewModel,
-                    ajustes = ajustes,
-                    perfilActivo = perfilActivo,
-                    ajustesViewModel = ajustesViewModel,
-                    dosPaneles = dosPaneles,
-                    onAbrirAjustes = { mostrarAjustes = true },
+                    settings = settings,
+                    activeProfile = activeProfile,
+                    settingsViewModel = settingsViewModel,
+                    twoPanes = twoPanes,
+                    onOpenSettings = { showSettings = true },
                     modifier = Modifier.fillMaxSize()
                 )
             }
         }
 
-        if (mostrarAjustes) {
-            AjustesSheet(
-                ajustes = ajustes,
-                onModoTemaChange = ajustesViewModel::onModoTemaChange,
-                onAltoContrasteChange = ajustesViewModel::onAltoContrasteChange,
-                onCerrar = { mostrarAjustes = false },
-                onPrivacidadAnuncios = rememberPrivacidadAnuncios()
+        if (showSettings) {
+            SettingsSheet(
+                settings = settings,
+                onThemeModeChange = settingsViewModel::onThemeModeChange,
+                onHighContrastChange = settingsViewModel::onHighContrastChange,
+                onClose = { showSettings = false },
+                onAdsPrivacy = rememberAdsPrivacy()
             )
         }
     }
@@ -235,168 +235,168 @@ fun App(
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-private fun Navegacion(
+private fun AppNavigation(
     navController: NavHostController,
-    deps: Dependencias,
-    viewModel: GasolinerasViewModel,
-    ajustes: Ajustes,
-    perfilActivo: PerfilCoche,
-    ajustesViewModel: AjustesViewModel,
-    dosPaneles: Boolean,
-    onAbrirAjustes: () -> Unit,
+    deps: Dependencies,
+    viewModel: ExploreViewModel,
+    settings: AppSettings,
+    activeProfile: VehicleProfile,
+    settingsViewModel: SettingsViewModel,
+    twoPanes: Boolean,
+    onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val abrirFicha: (String) -> Unit = { id -> navController.navigate("$RUTA_DETALLE/$id") }
-    val volver: () -> Unit = { navController.popBackStack() }
-    val abrirHerramienta: (Herramienta) -> Unit = { h ->
+    val openDetail: (String) -> Unit = { id -> navController.navigate("$ROUTE_DETAIL/$id") }
+    val goBack: () -> Unit = { navController.popBackStack() }
+    val openTool: (Tool) -> Unit = { h ->
         when (h) {
-            Herramienta.RUTA -> navController.navigate("ruta/${state.filtros.combustible.name}")
-            Herramienta.GLP -> navController.navigate(RUTA_GLP)
-            Herramienta.REPOSTAJES -> navController.navigate(DestinoNav.COCHE.ruta)
-            Herramienta.FAVORITAS -> navController.navigate(DestinoNav.FAVORITAS.ruta)
+            Tool.ROUTE -> navController.navigate("ruta/${state.filters.fuel.name}")
+            Tool.LPG -> navController.navigate(ROUTE_LPG)
+            Tool.REFUELS -> navController.navigate(NavTarget.CAR.route)
+            Tool.FAVORITES -> navController.navigate(NavTarget.FAVORITES.route)
         }
     }
 
     /** null = coche nuevo. */
-    val editarPerfil: (String?) -> Unit = { id ->
-        navController.navigate(if (id == null) RUTA_PERFIL_NUEVO else "perfil/$id") { launchSingleTop = true }
+    val editProfile: (String?) -> Unit = { id ->
+        navController.navigate(if (id == null) ROUTE_PROFILE_NEW else "perfil/$id") { launchSingleTop = true }
     }
 
     SharedTransitionLayout(modifier = modifier) {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
             NavHost(
                 navController = navController,
-                startDestination = DestinoNav.EXPLORAR.ruta
+                startDestination = NavTarget.EXPLORE.route
             ) {
-                composable(DestinoNav.EXPLORAR.ruta) {
-                    if (dosPaneles) {
-                        DosPaneles(viewModel, deps, ajustes, ajustesViewModel, onAbrirAjustes, abrirHerramienta, editarPerfil)
+                composable(NavTarget.EXPLORE.route) {
+                    if (twoPanes) {
+                        TwoPanes(viewModel, deps, settings, settingsViewModel, onOpenSettings, openTool, editProfile)
                     } else {
                         CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-                            Lista(viewModel, deps, ajustes, ajustesViewModel, abrirFicha, onAbrirAjustes, abrirHerramienta, fichaEnSheet = true, onEditarPerfil = editarPerfil)
+                            StationList(viewModel, deps, settings, settingsViewModel, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)
                         }
                     }
                 }
                 composable(
-                    route = "$RUTA_DETALLE/{id}",
+                    route = "$ROUTE_DETAIL/{id}",
                     enterTransition = { fadeIn(tween(150)) },
                     exitTransition = { fadeOut(tween(150)) }
-                ) { entrada ->
+                ) { entry ->
                     CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-                        DetalleScreen(
+                        DetailScreen(
                             viewModel = viewModel,
-                            historico = deps.historico,
-                            gasolineraId = entrada.arguments?.read { getStringOrNull("id") }.orEmpty(),
-                            favoritas = deps.favoritas,
-                            onBack = volver,
-                            onGasolineraClick = abrirFicha
+                            history = deps.history,
+                            stationId = entry.arguments?.read { getStringOrNull("id") }.orEmpty(),
+                            favorites = deps.favorites,
+                            onBack = goBack,
+                            onStationClick = openDetail
                         )
                     }
                 }
-                composable(RUTA_RUTA_PARAMETRIZADA) { entrada ->
-                    val inicial = Combustible.entries.firstOrNull { it.name == entrada.arguments?.read { getStringOrNull("combustible") } }
-                        ?: state.filtros.combustible
-                    val rutaViewModel = viewModel { RutaViewModel(deps.repository, deps.rutas, inicial) }
-                    RutaScreen(
-                        viewModel = rutaViewModel,
-                        ubicacion = state.ubicacion,
-                        vehiculo = perfilActivo.vehiculo,
-                        onGasolineraClick = abrirFicha,
-                        onBack = volver
+                composable(ROUTE_PLANNER) { entry ->
+                    val initial = FuelType.entries.firstOrNull { it.name == entry.arguments?.read { getStringOrNull("combustible") } }
+                        ?: state.filters.fuel
+                    val routeViewModel = viewModel { RouteViewModel(deps.repository, deps.routes, initial) }
+                    RouteScreen(
+                        viewModel = routeViewModel,
+                        location = state.location,
+                        vehicle = activeProfile.vehicle,
+                        onStationClick = openDetail,
+                        onBack = goBack
                     )
                 }
-                composable(DestinoNav.RUTA.ruta) {
-                    val rutaViewModel = viewModel { RutaViewModel(deps.repository, deps.rutas, state.filtros.combustible) }
-                    RutaScreen(
-                        viewModel = rutaViewModel,
-                        ubicacion = state.ubicacion,
-                        vehiculo = perfilActivo.vehiculo,
-                        onGasolineraClick = abrirFicha,
-                        onBack = volver
+                composable(NavTarget.ROUTE.route) {
+                    val routeViewModel = viewModel { RouteViewModel(deps.repository, deps.routes, state.filters.fuel) }
+                    RouteScreen(
+                        viewModel = routeViewModel,
+                        location = state.location,
+                        vehicle = activeProfile.vehicle,
+                        onStationClick = openDetail,
+                        onBack = goBack
                     )
                 }
-                composable(DestinoNav.COCHE.ruta) {
-                    val repostajes by deps.repostajes.items.collectAsStateWithLifecycle()
-                    val perfiles by deps.perfiles.perfiles.collectAsStateWithLifecycle()
-                    MiCocheScreen(
-                        perfiles = perfiles,
-                        repostajes = repostajes,
-                        onActivar = deps.perfiles::activar,
-                        onEditar = editarPerfil,
-                        onVerRepostajes = { navController.navigate(RUTA_REPOSTAJES) },
-                        onVerGlp = { navController.navigate(RUTA_GLP) },
-                        onBack = volver
+                composable(NavTarget.CAR.route) {
+                    val refuels by deps.refuels.items.collectAsStateWithLifecycle()
+                    val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()
+                    GarageScreen(
+                        profiles = profiles,
+                        refuels = refuels,
+                        onActivate = deps.profiles::activate,
+                        onEdit = editProfile,
+                        onViewRefuels = { navController.navigate(ROUTE_REFUELS) },
+                        onViewLpg = { navController.navigate(ROUTE_LPG) },
+                        onBack = goBack
                     )
                 }
-                composable(RUTA_PERFIL_NUEVO) {
-                    EditorPerfilScreen(
-                        perfil = null,
-                        puedeBorrar = false,
-                        onGuardar = { deps.perfiles.activar(deps.perfiles.crear(it.nombre, it.tipo, it.vehiculo, it.busqueda)) },
-                        onBorrar = {},
-                        onBack = volver
+                composable(ROUTE_PROFILE_NEW) {
+                    ProfileEditorScreen(
+                        profile = null,
+                        canDelete = false,
+                        onSave = { deps.profiles.activate(deps.profiles.create(it.name, it.type, it.vehicle, it.search)) },
+                        onDelete = {},
+                        onBack = goBack
                     )
                 }
                 composable(
-                    RUTA_PERFIL,
+                    ROUTE_PROFILE,
                     arguments = listOf(navArgument("bifuel") { type = NavType.BoolType; defaultValue = false })
-                ) { entrada ->
-                    val id = entrada.arguments?.read { getStringOrNull("id") }.orEmpty()
-                    val activarBifuel = entrada.arguments?.read { getBooleanOrNull("bifuel") } ?: false
-                    val perfiles by deps.perfiles.perfiles.collectAsStateWithLifecycle()
+                ) { entry ->
+                    val id = entry.arguments?.read { getStringOrNull("id") }.orEmpty()
+                    val activateBifuel = entry.arguments?.read { getBooleanOrNull("bifuel") } ?: false
+                    val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()
                     // Se fija al entrar: al borrarlo, la pantalla sigue pintando el suyo mientras sale.
-                    val perfil = remember(id) { deps.perfiles.perfiles.value.lista.firstOrNull { it.id == id } }
-                    if (perfil == null) {
+                    val profile = remember(id) { deps.profiles.profiles.value.items.firstOrNull { it.id == id } }
+                    if (profile == null) {
                         LaunchedEffect(Unit) { navController.popBackStack() }
                     } else {
-                        EditorPerfilScreen(
-                            perfil = perfil,
-                            bifuelInicial = activarBifuel,
-                            puedeBorrar = perfiles.lista.size > 1,
-                            onGuardar = deps.perfiles::actualizar,
-                            onBorrar = {
-                                deps.perfiles.borrar(id)
+                        ProfileEditorScreen(
+                            profile = profile,
+                            initialBifuel = activateBifuel,
+                            canDelete = profiles.items.size > 1,
+                            onSave = deps.profiles::refresh,
+                            onDelete = {
+                                deps.profiles.delete(id)
                                 navController.popBackStack()
                             },
-                            onBack = volver
+                            onBack = goBack
                         )
                     }
                 }
-                composable(RUTA_REPOSTAJES) {
-                    RepostajesScreen(repositorio = deps.repostajes, vehiculo = perfilActivo.vehiculo, onBack = volver)
+                composable(ROUTE_REFUELS) {
+                    RefuelsScreen(repository = deps.refuels, vehicle = activeProfile.vehicle, onBack = goBack)
                 }
-                composable(DestinoNav.FAVORITAS.ruta) {
-                    val favoritasViewModel = viewModel { FavoritasViewModel(deps.repository, deps.favoritas) }
-                    FavoritasScreen(
-                        viewModel = favoritasViewModel,
-                        favoritas = deps.favoritas,
-                        alertas = rememberControlAlertas(),
-                        onGasolineraClick = abrirFicha,
-                        onBack = volver
+                composable(NavTarget.FAVORITES.route) {
+                    val favoritesViewModel = viewModel { FavoritesViewModel(deps.repository, deps.favorites) }
+                    FavoritesScreen(
+                        viewModel = favoritesViewModel,
+                        favorites = deps.favorites,
+                        alerts = rememberAlertsControl(),
+                        onStationClick = openDetail,
+                        onBack = goBack
                     )
                 }
-                composable(RUTA_GLP) {
-                    val glpViewModel = viewModel { GlpViewModel(deps.repository) }
-                    val repostajes by deps.repostajes.items.collectAsStateWithLifecycle()
-                    val ubicacionService = rememberUbicacionService()
-                    GlpScreen(
-                        viewModel = glpViewModel,
-                        ubicacion = state.ubicacion,
-                        vehiculo = perfilActivo.vehiculo,
-                        repostajes = repostajes,
-                        onPedirUbicacion = {
-                            viewModel.onUbicacionSolicitada()
-                            ubicacionService.solicitar(viewModel::onUbicacionResultado)
+                composable(ROUTE_LPG) {
+                    val lpgViewModel = viewModel { LpgViewModel(deps.repository) }
+                    val refuels by deps.refuels.items.collectAsStateWithLifecycle()
+                    val locationService = rememberLocationService()
+                    LpgScreen(
+                        viewModel = lpgViewModel,
+                        location = state.location,
+                        vehicle = activeProfile.vehicle,
+                        refuels = refuels,
+                        onRequestLocation = {
+                            viewModel.onLocationRequested()
+                            locationService.request(viewModel::onLocationResult)
                         },
-                        onEditarCoche = { editarPerfil(perfilActivo.id) },
+                        onEditCar = { editProfile(activeProfile.id) },
                         // No se guarda nada: el editor nace con el bifuel como cambio pendiente.
-                        onActivarBifuel = {
-                            navController.navigate("perfil/${perfilActivo.id}?bifuel=true") { launchSingleTop = true }
+                        onActivateBifuel = {
+                            navController.navigate("perfil/${activeProfile.id}?bifuel=true") { launchSingleTop = true }
                         },
-                        onPlanificarRuta = { navController.navigate("ruta/${Combustible.GLP.name}") },
-                        onGasolineraClick = abrirFicha,
-                        onBack = volver
+                        onPlanRoute = { navController.navigate("ruta/${FuelType.LPG.name}") },
+                        onStationClick = openDetail,
+                        onBack = goBack
                     )
                 }
             }
@@ -406,32 +406,32 @@ private fun Navegacion(
 
 /** Pantallas anchas: lista a la izquierda y la ficha seleccionada a la derecha. */
 @Composable
-private fun DosPaneles(
-    viewModel: GasolinerasViewModel,
-    deps: Dependencias,
-    ajustes: Ajustes,
-    ajustesViewModel: AjustesViewModel,
-    onAbrirAjustes: () -> Unit,
-    onHerramienta: (Herramienta) -> Unit,
-    onEditarPerfil: (String?) -> Unit
+private fun TwoPanes(
+    viewModel: ExploreViewModel,
+    deps: Dependencies,
+    settings: AppSettings,
+    settingsViewModel: SettingsViewModel,
+    onOpenSettings: () -> Unit,
+    onTool: (Tool) -> Unit,
+    onEditProfile: (String?) -> Unit
 ) {
-    var seleccion by rememberSaveable { mutableStateOf<String?>(null) }
+    var selection by rememberSaveable { mutableStateOf<String?>(null) }
     // Igual que en GasolinerasScreen: cada perfil aplicado de verdad cierra la ficha del panel derecho.
-    val reseteos by viewModel.reseteos.collectAsStateWithLifecycle()
-    var reseteoAtendido by rememberSaveable { mutableIntStateOf(reseteos) }
-    LaunchedEffect(reseteos) {
-        if (reseteos != reseteoAtendido) {
-            reseteoAtendido = reseteos
-            seleccion = null
+    val resets by viewModel.resets.collectAsStateWithLifecycle()
+    var resetHandled by rememberSaveable { mutableIntStateOf(resets) }
+    LaunchedEffect(resets) {
+        if (resets != resetHandled) {
+            resetHandled = resets
+            selection = null
         }
     }
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.weight(0.45f).fillMaxHeight()) {
-            Lista(viewModel, deps, ajustes, ajustesViewModel, { seleccion = it }, onAbrirAjustes, onHerramienta, fichaEnSheet = false, onEditarPerfil = onEditarPerfil)
+            StationList(viewModel, deps, settings, settingsViewModel, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)
         }
         VerticalDivider()
         Box(Modifier.weight(0.55f).fillMaxHeight()) {
-            val id = seleccion
+            val id = selection
             if (id == null) {
                 Column(
                     Modifier.fillMaxSize().padding(32.dp),
@@ -441,7 +441,7 @@ private fun DosPaneles(
                         Alignment.CenterVertically
                     )
                 ) {
-                    Icon(Iconos.Surtidor, contentDescription = null, modifier = Modifier.size(48.dp))
+                    Icon(AppIcons.Pump, contentDescription = null, modifier = Modifier.size(48.dp))
                     Text(
                         "Elige una gasolinera de la lista para ver su ficha.",
                         style = MaterialTheme.typography.bodyLarge,
@@ -451,13 +451,13 @@ private fun DosPaneles(
             } else {
                 // key: cada ficha empieza limpia (combustible destacado, scroll, historico).
                 key(id) {
-                    DetalleScreen(
+                    DetailScreen(
                         viewModel = viewModel,
-                        historico = deps.historico,
-                        gasolineraId = id,
-                        favoritas = deps.favoritas,
+                        history = deps.history,
+                        stationId = id,
+                        favorites = deps.favorites,
                         onBack = null,
-                        onGasolineraClick = { seleccion = it }
+                        onStationClick = { selection = it }
                     )
                 }
             }
@@ -467,42 +467,42 @@ private fun DosPaneles(
 
 /** @param onGasolineraClick solo se usa con [fichaEnSheet] = false (dos paneles); en móvil la ficha va en el sheet. */
 @Composable
-private fun Lista(
-    viewModel: GasolinerasViewModel,
-    deps: Dependencias,
-    ajustes: Ajustes,
-    ajustesViewModel: AjustesViewModel,
-    onGasolineraClick: (String) -> Unit,
-    onAbrirAjustes: () -> Unit,
-    onHerramienta: (Herramienta) -> Unit,
-    fichaEnSheet: Boolean,
-    onEditarPerfil: (String?) -> Unit
+private fun StationList(
+    viewModel: ExploreViewModel,
+    deps: Dependencies,
+    settings: AppSettings,
+    settingsViewModel: SettingsViewModel,
+    onStationClick: (String) -> Unit,
+    onOpenSettings: () -> Unit,
+    onTool: (Tool) -> Unit,
+    detailInSheet: Boolean,
+    onEditProfile: (String?) -> Unit
 ) {
-    val perfiles by deps.perfiles.perfiles.collectAsStateWithLifecycle()
-    GasolinerasScreen(
-        fichaEnSheet = fichaEnSheet,
+    val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()
+    ExploreScreen(
+        detailInSheet = detailInSheet,
         viewModel = viewModel,
-        ajustes = ajustes,
-        historico = deps.historico,
-        favoritas = deps.favoritas,
-        onModoTemaChange = ajustesViewModel::onModoTemaChange,
-        onAltoContrasteChange = ajustesViewModel::onAltoContrasteChange,
-        onGasolineraClick = onGasolineraClick,
-        onAbrirAjustes = onAbrirAjustes,
-        onHerramienta = onHerramienta,
-        onPrivacidadAnuncios = rememberPrivacidadAnuncios(),
-        perfiles = perfiles,
-        onActivarPerfil = deps.perfiles::activar,
-        onGuardarEnPerfil = { id, busqueda ->
-            deps.perfiles.perfiles.value.lista.firstOrNull { it.id == id }?.let { perfil ->
-                deps.perfiles.actualizar(perfil.copy(busqueda = busqueda))
-                deps.perfiles.activar(id)
+        settings = settings,
+        history = deps.history,
+        favorites = deps.favorites,
+        onThemeModeChange = settingsViewModel::onThemeModeChange,
+        onHighContrastChange = settingsViewModel::onHighContrastChange,
+        onStationClick = onStationClick,
+        onOpenSettings = onOpenSettings,
+        onTool = onTool,
+        onAdsPrivacy = rememberAdsPrivacy(),
+        profiles = profiles,
+        onActivateProfile = deps.profiles::activate,
+        onSaveToProfile = { id, search ->
+            deps.profiles.profiles.value.items.firstOrNull { it.id == id }?.let { profile ->
+                deps.profiles.refresh(profile.copy(search = search))
+                deps.profiles.activate(id)
             }
         },
-        onGuardarComoNuevo = { nombre, tipo, busqueda ->
-            val vehiculo = deps.perfiles.perfiles.value.activo.vehiculo
-            deps.perfiles.activar(deps.perfiles.crear(nombre, tipo, vehiculo, busqueda))
+        onSaveAsNew = { name, type, search ->
+            val vehicle = deps.profiles.profiles.value.active.vehicle
+            deps.profiles.activate(deps.profiles.create(name, type, vehicle, search))
         },
-        onEditarPerfil = onEditarPerfil
+        onEditProfile = onEditProfile
     )
 }

@@ -11,11 +11,11 @@ import java.io.IOException
  * donde rename no sustituye a un destino que existe) se copia y se borra el origen. Esa vía ya no es
  * atómica: si se corta a mitad de la copia el destino puede quedar a medias, pero el origen sigue intacto.
  */
-actual fun moverReemplazando(origen: String, destino: String) {
-    val de = File(origen)
-    val a = File(destino)
-    if (de.renameTo(a)) return
-    if (!de.exists()) throw IOException("No existe $origen")
-    de.copyTo(a, overwrite = true)
-    if (!de.delete()) throw IOException("No se pudo borrar $origen tras copiarlo")
+actual fun moveReplacing(origin: String, destination: String) {
+    val source = File(origin)
+    val a = File(destination)
+    if (source.renameTo(a)) return
+    if (!source.exists()) throw IOException("No existe $origin")
+    source.copyTo(a, overwrite = true)
+    if (!source.delete()) throw IOException("No se pudo borrar $origin tras copiarlo")
 }

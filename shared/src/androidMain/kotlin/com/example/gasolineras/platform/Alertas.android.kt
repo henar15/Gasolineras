@@ -23,60 +23,60 @@ import androidx.work.NetworkType
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
-import com.example.gasolineras.data.local.CacheEstaciones
-import com.example.gasolineras.data.local.FavoritasRepositorio
-import com.example.gasolineras.data.remote.GasolineraApi
+import com.example.gasolineras.data.local.StationCache
+import com.example.gasolineras.data.local.FavoritesRepository
+import com.example.gasolineras.data.remote.StationApi
 import com.example.gasolineras.data.remote.createHttpClient
-import com.example.gasolineras.data.repository.Alcance
-import com.example.gasolineras.data.repository.GasolineraRepository
-import com.example.gasolineras.domain.model.Favorita
-import com.example.gasolineras.ui.format.formatearPrecio
-import com.example.gasolineras.ui.format.formatoTitulo
+import com.example.gasolineras.data.repository.LoadArea
+import com.example.gasolineras.data.repository.StationRepository
+import com.example.gasolineras.domain.model.Favorite
+import com.example.gasolineras.ui.format.formatPrice
+import com.example.gasolineras.ui.format.titleFormat
 import java.util.concurrent.TimeUnit
 import kotlin.time.Clock
 
-private const val TRABAJO = "alertas-precio"
-private const val CANAL = "alertas-precio"
+private const val WORK = "alertas-precio"
+private const val CHANNEL = "alertas-precio"
 
 /** Cada cuanto se comprueba: los precios del Ministerio cambian como mucho unas pocas veces al dia. */
-private const val HORAS_ENTRE_COMPROBACIONES = 6L
+private const val HOURS_BETWEEN_CHECKS = 6L
 
 @Composable
-actual fun rememberControlAlertas(): ControlAlertas {
+actual fun rememberAlertsControl(): AlertsControl {
     val context = LocalContext.current.applicationContext
     // Quien pidio el permiso, para avisarle con la respuesta (sobrevive a las recomposiciones).
-    val pendiente = remember { mutableListOf<(Boolean) -> Unit>() }
-    val lanzador = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { concedido ->
-        pendiente.forEach { it(concedido) }
-        pendiente.clear()
+    val pending = remember { mutableListOf<(Boolean) -> Unit>() }
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+        pending.forEach { it(granted) }
+        pending.clear()
     }
-    return remember(context, lanzador) {
-        object : ControlAlertas {
-            override val disponible = true
+    return remember(context, launcher) {
+        object : AlertsControl {
+            override val available = true
 
-            override fun programar(activas: Boolean) {
+            override fun scheduleWork(activeList: Boolean) {
                 val wm = WorkManager.getInstance(context)
-                if (!activas) {
-                    wm.cancelUniqueWork(TRABAJO)
+                if (!activeList) {
+                    wm.cancelUniqueWork(WORK)
                     return
                 }
-                val peticion = PeriodicWorkRequestBuilder<AlertasWorker>(HORAS_ENTRE_COMPROBACIONES, TimeUnit.HOURS)
+                val request = PeriodicWorkRequestBuilder<AlertsWorker>(HOURS_BETWEEN_CHECKS, TimeUnit.HOURS)
                     .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                     .build()
                 // KEEP: volver a activar no reinicia el reloj de la comprobacion ya programada.
-                wm.enqueueUniquePeriodicWork(TRABAJO, ExistingPeriodicWorkPolicy.KEEP, peticion)
+                wm.enqueueUniquePeriodicWork(WORK, ExistingPeriodicWorkPolicy.KEEP, request)
             }
 
-            override fun pedirPermiso(onResultado: (Boolean) -> Unit) {
+            override fun requestPermission(onResult: (Boolean) -> Unit) {
                 if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU ||
                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) ==
                     PackageManager.PERMISSION_GRANTED
                 ) {
-                    onResultado(true)
+                    onResult(true)
                     return
                 }
-                pendiente += onResultado
-                lanzador.launch(Manifest.permission.POST_NOTIFICATIONS)
+                pending += onResult
+                launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
             }
         }
     }
@@ -86,44 +86,44 @@ actual fun rememberControlAlertas(): ControlAlertas {
  * Descarga solo las provincias de las favoritas con umbral y avisa de las que han bajado de el.
  * Cada bajada se avisa una vez: [Favorita.avisada] se rearma cuando el precio vuelve a subir.
  */
-class AlertasWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
 
     override suspend fun doWork(): Result {
-        val favoritas = FavoritasRepositorio(applicationContext.filesDir.absolutePath)
-        val conAviso = favoritas.items.value.filter { it.umbral != null }
-        if (conAviso.isEmpty()) return Result.success()
+        val favorites = FavoritesRepository(applicationContext.filesDir.absolutePath)
+        val withNotice = favorites.items.value.filter { it.threshold != null }
+        if (withNotice.isEmpty()) return Result.success()
 
-        val cliente = createHttpClient()
-        val listado = try {
-            GasolineraRepository(
-                api = GasolineraApi(cliente),
-                cache = CacheEstaciones(
+        val httpClient = createHttpClient()
+        val listing = try {
+            StationRepository(
+                api = StationApi(httpClient),
+                cache = StationCache(
                     applicationContext.cacheDir.absolutePath,
-                    ahoraMs = { Clock.System.now().toEpochMilliseconds() }
+                    nowMs = { Clock.System.now().toEpochMilliseconds() }
                 )
-            ).cargar(Alcance.Provincias(conAviso.map { it.idProvincia }.toSet()))
+            ).load(LoadArea.Provinces(withNotice.map { it.provinceId }.toSet()))
         } catch (_: Exception) {
             return Result.retry()
         } finally {
-            cliente.close()
+            httpClient.close()
         }
 
-        val porId = listado.gasolineras.associateBy { it.id }
-        for (f in conAviso) {
-            val precio = porId[f.id]?.precios?.get(f.combustible) ?: continue
-            val umbral = f.umbral ?: continue
+        val byId = listing.stations.associateBy { it.id }
+        for (f in withNotice) {
+            val price = byId[f.id]?.prices?.get(f.fuel) ?: continue
+            val threshold = f.threshold ?: continue
             when {
-                precio <= umbral && !f.avisada -> {
-                    notificar(f, precio)
-                    favoritas.actualizar(f.copy(avisada = true))
+                price <= threshold && !f.notified -> {
+                    postNotification(f, price)
+                    favorites.refresh(f.copy(notified = true))
                 }
-                precio > umbral && f.avisada -> favoritas.actualizar(f.copy(avisada = false))
+                price > threshold && f.notified -> favorites.refresh(f.copy(notified = false))
             }
         }
         return Result.success()
     }
 
-    private fun notificar(f: Favorita, precio: Double) {
+    private fun postNotification(f: Favorite, price: Double) {
         val context = applicationContext
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -133,12 +133,12 @@ class AlertasWorker(context: Context, params: WorkerParameters) : CoroutineWorke
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CANAL, "Bajadas de precio", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                NotificationChannel(CHANNEL, "Bajadas de precio", NotificationManager.IMPORTANCE_DEFAULT).apply {
                     description = "Aviso cuando una gasolinera favorita baja del precio que elegiste"
                 }
             )
         }
-        val abrir = context.packageManager.getLaunchIntentForPackage(context.packageName)
+        val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
             ?.setAction(AppIntentActions.FAVORITES)
             ?.addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP)
             ?.let { launch ->
@@ -149,15 +149,15 @@ class AlertasWorker(context: Context, params: WorkerParameters) : CoroutineWorke
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
             }
-        val notificacion = NotificationCompat.Builder(context, CANAL)
+        val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(AndroidAppConfig.notifications.smallIconRes)
-            .setContentTitle("${f.nombre}: ${formatearPrecio(precio)}")
+            .setContentTitle("${f.name}: ${formatPrice(price)}")
             .setContentText(
-                "${f.combustible.etiqueta} en ${f.localidad.formatoTitulo()} ha bajado de " + formatearPrecio(f.umbral!!)
+                "${f.fuel.label} en ${f.locality.titleFormat()} ha bajado de " + formatPrice(f.threshold!!)
             )
-            .setContentIntent(abrir)
+            .setContentIntent(open)
             .setAutoCancel(true)
             .build()
-        NotificationManagerCompat.from(context).notify(f.id.hashCode(), notificacion)
+        NotificationManagerCompat.from(context).notify(f.id.hashCode(), notification)
     }
 }

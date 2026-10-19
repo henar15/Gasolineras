@@ -32,9 +32,9 @@ import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import com.example.gasolineras.MainActivity
-import com.example.gasolineras.ui.format.formatearDecimal
-import com.example.gasolineras.ui.format.formatearDistancia
-import com.example.gasolineras.ui.list.GasolinerasUiState
+import com.example.gasolineras.ui.format.formatDecimal
+import com.example.gasolineras.ui.format.formatDistance
+import com.example.gasolineras.ui.list.ExploreUiState
 
 /**
  * Widget "La mas barata cerca": muestra la gasolinera mas barata de la ultima lista que calculo la app
@@ -50,39 +50,39 @@ class GasolinerasWidget : GlanceAppWidget() {
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
             // Un widget recien colocado aun no tiene estado: se arranca con la ultima instantanea global.
-            val datos = DatosWidget.desde(currentState<Preferences>()) ?: DatosWidget.leer(context)
-            GlanceTheme { Contenido(datos) }
+            val data = WidgetData.from(currentState<Preferences>()) ?: WidgetData.read(context)
+            GlanceTheme { Content(data) }
         }
     }
 
     @Composable
-    private fun Contenido(datos: DatosWidget?) {
-        val colores = GlanceTheme.colors
+    private fun Content(data: WidgetData?) {
+        val colors = GlanceTheme.colors
         Column(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(colores.primaryContainer)
+                .background(colors.primaryContainer)
                 .cornerRadius(24.dp)
                 // Compacto: tiene que caber en una sola fila de iconos (3x1).
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .clickable(actionStartActivity<MainActivity>())
-                .semantics { contentDescription = datos?.descripcion() ?: "Abrir Gasolineras" },
+                .semantics { contentDescription = data?.description() ?: "Abrir Gasolineras" },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val etiqueta = TextStyle(color = colores.onPrimaryContainer, fontSize = 12.sp)
-            if (datos == null) {
-                Text("Gasolineras", style = etiqueta.copy(fontWeight = FontWeight.Bold))
-                Text("Abre la app para ver la m\u00e1s barata cerca", style = etiqueta)
+            val label = TextStyle(color = colors.onPrimaryContainer, fontSize = 12.sp)
+            if (data == null) {
+                Text("Gasolineras", style = label.copy(fontWeight = FontWeight.Bold))
+                Text("Abre la app para ver la m\u00e1s barata cerca", style = label)
                 return@Column
             }
-            Text("M\u00e1s barata \u00b7 ${datos.combustible}", style = etiqueta, maxLines = 1)
+            Text("M\u00e1s barata \u00b7 ${data.fuel}", style = label, maxLines = 1)
             Text(
-                "${formatearDecimal(datos.precio, 3)} \u20ac/L",
-                style = TextStyle(color = colores.onPrimaryContainer, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                "${formatDecimal(data.price, 3)} \u20ac/L",
+                style = TextStyle(color = colors.onPrimaryContainer, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             )
             Text(
-                listOfNotNull(datos.nombre, datos.distanciaKm?.let { formatearDistancia(it) }).joinToString(" \u00b7 "),
-                style = etiqueta.copy(fontWeight = FontWeight.Medium),
+                listOfNotNull(data.name, data.distanceKm?.let { formatDistance(it) }).joinToString(" \u00b7 "),
+                style = label.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1
             )
         }
@@ -90,18 +90,18 @@ class GasolinerasWidget : GlanceAppWidget() {
 
     companion object {
         /** Guarda la mas barata de [state] y repinta los widgets colocados. */
-        suspend fun actualizar(context: Context, state: GasolinerasUiState) {
-            val masBarata = state.resultados.minByOrNull { it.precio } ?: return
-            DatosWidget(
-                combustible = state.filtros.combustible.etiqueta,
-                nombre = masBarata.gasolinera.rotulo.ifBlank { "Gasolinera" },
-                precio = masBarata.precio,
-                distanciaKm = masBarata.distanciaKm
-            ).let { datos ->
-                datos.guardar(context)
+        suspend fun refresh(context: Context, state: ExploreUiState) {
+            val cheapest = state.results.minByOrNull { it.price } ?: return
+            WidgetData(
+                fuel = state.filters.fuel.label,
+                name = cheapest.station.brandLabel.ifBlank { "Gasolinera" },
+                price = cheapest.price,
+                distanceKm = cheapest.distanceKm
+            ).let { data ->
+                data.save(context)
                 val manager = GlanceAppWidgetManager(context)
                 for (id in manager.getGlanceIds(GasolinerasWidget::class.java)) {
-                    updateAppWidgetState(context, id) { prefs -> datos.escribir(prefs) }
+                    updateAppWidgetState(context, id) { prefs -> data.write(prefs) }
                     GasolinerasWidget().update(context, id)
                 }
             }
@@ -114,59 +114,59 @@ class GasolinerasWidgetReceiver : GlanceAppWidgetReceiver() {
 }
 
 /** Instantanea minima en SharedPreferences: lo unico que el widget necesita pintar. */
-data class DatosWidget(
-    val combustible: String,
-    val nombre: String,
-    val precio: Double,
-    val distanciaKm: Double?
+data class WidgetData(
+    val fuel: String,
+    val name: String,
+    val price: Double,
+    val distanceKm: Double?
 ) {
-    fun descripcion(): String =
-        "M\u00e1s barata cerca: $nombre, ${formatearDecimal(precio, 3)} euros por litro de $combustible" +
-            (distanciaKm?.let { ", a ${formatearDistancia(it)}" } ?: "")
+    fun description(): String =
+        "M\u00e1s barata cerca: $name, ${formatDecimal(price, 3)} euros por litro de $fuel" +
+            (distanceKm?.let { ", a ${formatDistance(it)}" } ?: "")
 
-    fun escribir(prefs: MutablePreferences) {
-        prefs[K_COMBUSTIBLE] = combustible
-        prefs[K_NOMBRE] = nombre
-        prefs[K_PRECIO] = precio
-        prefs[K_DISTANCIA] = distanciaKm ?: -1.0
+    fun write(prefs: MutablePreferences) {
+        prefs[K_FUEL] = fuel
+        prefs[K_NAME] = name
+        prefs[K_PRICE] = price
+        prefs[K_DISTANCE] = distanceKm ?: -1.0
     }
 
     /** Instantanea global (SharedPreferences) para widgets que se colocan despues. */
-    fun guardar(context: Context) {
+    fun save(context: Context) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit()
-            .putString("combustible", combustible)
-            .putString("nombre", nombre)
-            .putFloat("precio", precio.toFloat())
-            .putFloat("distancia", distanciaKm?.toFloat() ?: -1f)
+            .putString("combustible", fuel)
+            .putString("nombre", name)
+            .putFloat("precio", price.toFloat())
+            .putFloat("distancia", distanceKm?.toFloat() ?: -1f)
             .apply()
     }
 
     companion object {
         private const val PREFS = "widget"
-        private val K_COMBUSTIBLE = stringPreferencesKey("combustible")
-        private val K_NOMBRE = stringPreferencesKey("nombre")
-        private val K_PRECIO = doublePreferencesKey("precio")
-        private val K_DISTANCIA = doublePreferencesKey("distancia")
+        private val K_FUEL = stringPreferencesKey("combustible")
+        private val K_NAME = stringPreferencesKey("nombre")
+        private val K_PRICE = doublePreferencesKey("precio")
+        private val K_DISTANCE = doublePreferencesKey("distancia")
 
-        fun desde(prefs: Preferences): DatosWidget? {
-            val nombre = prefs[K_NOMBRE] ?: return null
-            return DatosWidget(
-                combustible = prefs[K_COMBUSTIBLE].orEmpty(),
-                nombre = nombre,
-                precio = prefs[K_PRECIO] ?: return null,
-                distanciaKm = prefs[K_DISTANCIA]?.takeIf { it >= 0.0 }
+        fun from(prefs: Preferences): WidgetData? {
+            val name = prefs[K_NAME] ?: return null
+            return WidgetData(
+                fuel = prefs[K_FUEL].orEmpty(),
+                name = name,
+                price = prefs[K_PRICE] ?: return null,
+                distanceKm = prefs[K_DISTANCE]?.takeIf { it >= 0.0 }
             )
         }
 
-        fun leer(context: Context): DatosWidget? {
+        fun read(context: Context): WidgetData? {
             val p = context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
-            val nombre = p.getString("nombre", null) ?: return null
-            return DatosWidget(
-                combustible = p.getString("combustible", "").orEmpty(),
-                nombre = nombre,
+            val name = p.getString("nombre", null) ?: return null
+            return WidgetData(
+                fuel = p.getString("combustible", "").orEmpty(),
+                name = name,
                 // Float basta para 3 decimales; se redondea al leer para no arrastrar 1.6539999.
-                precio = kotlin.math.round(p.getFloat("precio", 0f) * 1000.0) / 1000.0,
-                distanciaKm = p.getFloat("distancia", -1f).takeIf { it >= 0f }?.toDouble()
+                price = kotlin.math.round(p.getFloat("precio", 0f) * 1000.0) / 1000.0,
+                distanceKm = p.getFloat("distancia", -1f).takeIf { it >= 0f }?.toDouble()
             )
         }
     }

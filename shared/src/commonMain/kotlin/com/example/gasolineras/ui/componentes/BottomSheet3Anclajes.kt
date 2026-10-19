@@ -45,7 +45,7 @@ import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import kotlin.math.roundToInt
 
-enum class AnclajeSheet {
+enum class SheetAnchor {
     EXPANDED,
     HALF,
     PEEK
@@ -53,18 +53,18 @@ enum class AnclajeSheet {
 
 /** Calcula los valores de coordenada Y (offset en px desde el borde superior) para cada anclaje. */
 @OptIn(ExperimentalFoundationApi::class)
-fun calcularAnclajesSheet(
-    altoTotal: Float,
-    altoPeek: Float,
-    altoTopBar: Float
-): DraggableAnchors<AnclajeSheet> {
-    val yPeek = (altoTotal - altoPeek).coerceAtLeast(0f)
-    val yExpanded = altoTopBar.coerceIn(0f, yPeek)
-    val yHalf = (altoTotal * 0.5f).coerceIn(yExpanded, yPeek)
+fun computeSheetAnchors(
+    totalHeight: Float,
+    peekHeight: Float,
+    topBarHeight: Float
+): DraggableAnchors<SheetAnchor> {
+    val yPeek = (totalHeight - peekHeight).coerceAtLeast(0f)
+    val yExpanded = topBarHeight.coerceIn(0f, yPeek)
+    val yHalf = (totalHeight * 0.5f).coerceIn(yExpanded, yPeek)
     return DraggableAnchors {
-        AnclajeSheet.EXPANDED at yExpanded
-        AnclajeSheet.HALF at yHalf
-        AnclajeSheet.PEEK at yPeek
+        SheetAnchor.EXPANDED at yExpanded
+        SheetAnchor.HALF at yHalf
+        SheetAnchor.PEEK at yPeek
     }
 }
 
@@ -72,15 +72,15 @@ fun calcularAnclajesSheet(
  * El sheet mide (altoTotal - yExpanded) y se coloca pegado abajo; el offset de los anclajes se mide
  * desde arriba de la pantalla, así que el desplazamiento visual es la diferencia.
  */
-internal fun desplazamientoVisual(offsetAnclaje: Float, yExpanded: Float): Int =
-    (offsetAnclaje - yExpanded).roundToInt().coerceAtLeast(0)
+internal fun visualOffset(anchorOffset: Float, yExpanded: Float): Int =
+    (anchorOffset - yExpanded).roundToInt().coerceAtLeast(0)
 
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun rememberBottomSheet3AnclajesState(
-    initialValue: AnclajeSheet = AnclajeSheet.PEEK,
+fun rememberBottomSheet3AnchorsState(
+    initialValue: SheetAnchor = SheetAnchor.PEEK,
     animationSpec: AnimationSpec<Float> = spring(dampingRatio = 0.85f, stiffness = 400f)
-): AnchoredDraggableState<AnclajeSheet> {
+): AnchoredDraggableState<SheetAnchor> {
     val density = LocalDensity.current
     val decaySpec = remember { exponentialDecay<Float>() }
     return remember {
@@ -97,38 +97,38 @@ fun rememberBottomSheet3AnclajesState(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BottomSheet3Anclajes(
-    estado: AnchoredDraggableState<AnclajeSheet>,
-    altoTotal: Dp,
-    altoPeek: Dp = 100.dp,
-    altoTopBar: Dp = 140.dp,
+    state: AnchoredDraggableState<SheetAnchor>,
+    totalHeight: Dp,
+    peekHeight: Dp = 100.dp,
+    topBarHeight: Dp = 140.dp,
     modifier: Modifier = Modifier,
     sheetContent: @Composable () -> Unit
 ) {
     val density = LocalDensity.current
-    val totalPx = with(density) { altoTotal.toPx() }
-    val peekPx = with(density) { altoPeek.toPx() }
-    val topBarPx = with(density) { altoTopBar.toPx() }
+    val totalPx = with(density) { totalHeight.toPx() }
+    val peekPx = with(density) { peekHeight.toPx() }
+    val topBarPx = with(density) { topBarHeight.toPx() }
 
-    val anclajes = remember(totalPx, peekPx, topBarPx) { calcularAnclajesSheet(totalPx, peekPx, topBarPx) }
-    val yExpanded = anclajes.positionOf(AnclajeSheet.EXPANDED)
+    val sheetAnchors = remember(totalPx, peekPx, topBarPx) { computeSheetAnchors(totalPx, peekPx, topBarPx) }
+    val yExpanded = sheetAnchors.positionOf(SheetAnchor.EXPANDED)
     // Conservar el destino: por defecto se toma el ancla más cercana y una animación a PEEK en curso
     // (al tocar un pin) se redirigiría a HALF cuando el peek cambia de alto.
-    LaunchedEffect(anclajes) { estado.updateAnchors(anclajes, estado.targetValue) }
+    LaunchedEffect(sheetAnchors) { state.updateAnchors(sheetAnchors, state.targetValue) }
 
     // Arrastre del sheet por sus dos vías: el propio sheet (asa, cabecera) y la lista anidada.
-    val interaccionArrastre = remember { MutableInteractionSource() }
-    val arrastreDirecto by interaccionArrastre.collectIsDraggedAsState()
-    var arrastreAnidado by remember { mutableStateOf(false) }
-    val arrastrando = arrastreDirecto || arrastreAnidado
+    val dragInteraction = remember { MutableInteractionSource() }
+    val directDrag by dragInteraction.collectIsDraggedAsState()
+    var nestedDrag by remember { mutableStateOf(false) }
+    val dragging = directDrag || nestedDrag
 
-    val nestedScrollConnection = remember(estado) {
+    val nestedScrollConnection = remember(state) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
                 return if (delta < 0) {
-                    val consumido = estado.dispatchRawDelta(delta)
-                    if (consumido != 0f && source == NestedScrollSource.UserInput) arrastreAnidado = true
-                    Offset(0f, consumido)
+                    val consumed = state.dispatchRawDelta(delta)
+                    if (consumed != 0f && source == NestedScrollSource.UserInput) nestedDrag = true
+                    Offset(0f, consumed)
                 } else {
                     Offset.Zero
                 }
@@ -141,9 +141,9 @@ fun BottomSheet3Anclajes(
             ): Offset {
                 val delta = available.y
                 return if (delta > 0) {
-                    val consumido = estado.dispatchRawDelta(delta)
-                    if (consumido != 0f && source == NestedScrollSource.UserInput) arrastreAnidado = true
-                    Offset(0f, consumido)
+                    val consumed = state.dispatchRawDelta(delta)
+                    if (consumed != 0f && source == NestedScrollSource.UserInput) nestedDrag = true
+                    Offset(0f, consumed)
                 } else {
                     Offset.Zero
                 }
@@ -151,12 +151,12 @@ fun BottomSheet3Anclajes(
 
             override suspend fun onPreFling(available: Velocity): Velocity {
                 // El dedo se ha levantado: el asa vuelve aunque el fling se cancele.
-                arrastreAnidado = false
+                nestedDrag = false
                 val toFling = available.y
-                val yExpanded = if (estado.anchors.size > 0) estado.anchors.positionOf(AnclajeSheet.EXPANDED) else 0f
-                val noEstaArriba = estado.offset > yExpanded + 1f
-                return if (toFling < 0 && noEstaArriba) {
-                    estado.settle(toFling)
+                val yExpanded = if (state.anchors.size > 0) state.anchors.positionOf(SheetAnchor.EXPANDED) else 0f
+                val notAtTop = state.offset > yExpanded + 1f
+                return if (toFling < 0 && notAtTop) {
+                    state.settle(toFling)
                     available
                 } else {
                     Velocity.Zero
@@ -164,11 +164,11 @@ fun BottomSheet3Anclajes(
             }
 
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
-                arrastreAnidado = false
+                nestedDrag = false
                 try {
-                    estado.settle(available.y)
+                    state.settle(available.y)
                 } finally {
-                    arrastreAnidado = false
+                    nestedDrag = false
                 }
                 return available
             }
@@ -184,10 +184,10 @@ fun BottomSheet3Anclajes(
             // Antes medía altoTotal: en EXPANDED los últimos yExpanded px quedaban fuera de pantalla.
             .height(with(density) { (totalPx - yExpanded).toDp() })
             .offset {
-                val y = if (estado.anchors.size > 0) estado.requireOffset() else anclajes.positionOf(estado.currentValue)
-                IntOffset(0, desplazamientoVisual(y, yExpanded))
+                val y = if (state.anchors.size > 0) state.requireOffset() else sheetAnchors.positionOf(state.currentValue)
+                IntOffset(0, visualOffset(y, yExpanded))
             }
-            .anchoredDraggable(estado, Orientation.Vertical, interactionSource = interaccionArrastre)
+            .anchoredDraggable(state, Orientation.Vertical, interactionSource = dragInteraction)
             .nestedScroll(nestedScrollConnection)
     ) {
         Column(Modifier.fillMaxWidth()) {
@@ -195,10 +195,10 @@ fun BottomSheet3Anclajes(
             // Ancho y alto con spring fast spatial (expressive), color con effects. El hueco es fijo
             // (24 dp, como ALTO_ASA): el asa crece dentro sin mover el contenido.
             val expressive = remember { MotionScheme.expressive() }
-            val anchoAsa by animateDpAsState(if (arrastrando) 48.dp else 36.dp, expressive.fastSpatialSpec())
-            val altoAsa by animateDpAsState(if (arrastrando) 5.dp else 4.dp, expressive.fastSpatialSpec())
-            val colorAsa by animateColorAsState(
-                if (arrastrando) MaterialTheme.colorScheme.onSurfaceVariant
+            val handleWidth by animateDpAsState(if (dragging) 48.dp else 36.dp, expressive.fastSpatialSpec())
+            val handleHeight by animateDpAsState(if (dragging) 5.dp else 4.dp, expressive.fastSpatialSpec())
+            val handleColor by animateColorAsState(
+                if (dragging) MaterialTheme.colorScheme.onSurfaceVariant
                 else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.8f),
                 expressive.fastEffectsSpec()
             )
@@ -210,9 +210,9 @@ fun BottomSheet3Anclajes(
             ) {
                 Box(
                     modifier = Modifier
-                        .size(width = anchoAsa, height = altoAsa)
+                        .size(width = handleWidth, height = handleHeight)
                         .clip(CircleShape)
-                        .background(colorAsa)
+                        .background(handleColor)
                 )
             }
             sheetContent()

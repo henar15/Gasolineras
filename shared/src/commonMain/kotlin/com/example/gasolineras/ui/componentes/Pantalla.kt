@@ -16,31 +16,31 @@ import androidx.compose.ui.text.font.FontWeight
 
 /** Armazon de las pantallas de herramientas (ruta, GLP, repostajes, favoritas). */
 @Composable
-fun PantallaHerramienta(
-    titulo: String,
+fun ToolScreen(
+    title: String,
     onBack: () -> Unit,
-    acciones: @Composable RowScope.() -> Unit = {},
-    flotante: @Composable () -> Unit = {},
-    contenido: @Composable (PaddingValues) -> Unit
+    actions: @Composable RowScope.() -> Unit = {},
+    floating: @Composable () -> Unit = {},
+    content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(titulo, fontWeight = FontWeight.Bold) },
+                title = { Text(title, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás")
                     }
                 },
-                actions = acciones,
+                actions = actions,
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = MaterialTheme.colorScheme.surface)
             )
         },
-        floatingActionButton = flotante,
+        floatingActionButton = floating,
         containerColor = MaterialTheme.colorScheme.surface,
-        content = contenido
+        content = content
     )
 }
 
 /** Acepta "1,459" y "1.459". */
-fun String.aDecimal(): Double? = trim().replace(',', '.').toDoubleOrNull()
+fun String.toDecimalText(): Double? = trim().replace(',', '.').toDoubleOrNull()

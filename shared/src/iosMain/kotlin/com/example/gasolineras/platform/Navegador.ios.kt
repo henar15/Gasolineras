@@ -6,10 +6,10 @@ import platform.Foundation.NSURL
 import platform.UIKit.UIApplication
 
 @Composable
-actual fun rememberNavegador(): (latitud: Double, longitud: Double, nombre: String) -> Unit =
+actual fun rememberBrowser(): (latitude: Double, longitude: Double, name: String) -> Unit =
     remember {
-        val accion: (Double, Double, String) -> Unit = { latitud, longitud, _ ->
-            val url = NSURL.URLWithString("http://maps.apple.com/?daddr=$latitud,$longitud&dirflg=d")
+        val action: (Double, Double, String) -> Unit = { latitude, longitude, _ ->
+            val url = NSURL.URLWithString("http://maps.apple.com/?daddr=$latitude,$longitude&dirflg=d")
             if (url != null) {
                 UIApplication.sharedApplication.openURL(
                     url,
@@ -18,5 +18,5 @@ actual fun rememberNavegador(): (latitud: Double, longitud: Double, nombre: Stri
                 )
             }
         }
-        accion
+        action
     }

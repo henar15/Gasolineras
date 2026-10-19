@@ -1,15 +1,15 @@
 package com.example.gasolineras.data.repository
 
-import com.example.gasolineras.data.local.CacheEstaciones
-import com.example.gasolineras.data.local.aBytesCache
-import com.example.gasolineras.data.local.aListado
-import com.example.gasolineras.data.remote.EstacionDto
-import com.example.gasolineras.data.remote.GasolineraApi
-import com.example.gasolineras.data.remote.PreciosCarburantesResponse
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Gasolinera
-import com.example.gasolineras.domain.model.ListadoGasolineras
-import com.example.gasolineras.domain.util.marcaDe
+import com.example.gasolineras.data.local.StationCache
+import com.example.gasolineras.data.local.toCacheBytes
+import com.example.gasolineras.data.local.toListing
+import com.example.gasolineras.data.remote.StationDto
+import com.example.gasolineras.data.remote.StationApi
+import com.example.gasolineras.data.remote.FuelPricesResponse
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Station
+import com.example.gasolineras.domain.model.StationListing
+import com.example.gasolineras.domain.util.brandOf
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -23,41 +23,41 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 
 /** Que parte de Espana descargar. */
-sealed interface Alcance {
+sealed interface LoadArea {
     /** Todo el pais (~12 MB): sin ubicacion, radio "Todas" o busqueda por texto. */
-    data object Todas : Alcance
+    data object All : LoadArea
 
     /** Solo estas provincias (codigos INE), las que tocan el radio del usuario. */
-    data class Provincias(val ids: Set<String>) : Alcance
+    data class Provinces(val ids: Set<String>) : LoadArea
 }
 
 /** [siguePorRed] = despues de este resultado llegara otro descargado de la red. */
-data class EventoCarga(val resultado: Result<ListadoGasolineras>, val siguePorRed: Boolean)
+data class LoadEvent(val result: Result<StationListing>, val stillOnNetwork: Boolean)
 
-class GasolineraRepository(
-    private val api: GasolineraApi,
-    private val cache: CacheEstaciones
+class StationRepository(
+    private val api: StationApi,
+    private val cache: StationCache
 ) {
 
     /**
      * Ultima version de cada gasolinera que ha pasado por aqui, venga de la lista, de una ruta o de
      * las favoritas: asi la ficha puede abrir cualquiera aunque no este en la lista actual.
      */
-    private val conocidas = MutableStateFlow<Map<String, Gasolinera>>(emptyMap())
+    private val knownOnes = MutableStateFlow<Map<String, Station>>(emptyMap())
 
-    fun gasolineraConocida(id: String): Gasolinera? = conocidas.value[id]
+    fun knownStation(id: String): Station? = knownOnes.value[id]
 
     /**
      * Para pantallas que solo necesitan el resultado final (ruta, calculadora, alertas): lo mas
      * reciente que se consiga. Si la red falla pero hay cache, vale la cache.
      */
-    suspend fun cargar(alcance: Alcance, forzarRed: Boolean = false): ListadoGasolineras {
-        var ultimo: ListadoGasolineras? = null
+    suspend fun load(loadArea: LoadArea, forceNetwork: Boolean = false): StationListing {
+        var last: StationListing? = null
         var error: Throwable? = null
-        gasolineras(alcance, forzarRed).collect { evento ->
-            evento.resultado.onSuccess { ultimo = it }.onFailure { error = it }
+        stations(loadArea, forceNetwork).collect { event ->
+            event.result.onSuccess { last = it }.onFailure { error = it }
         }
-        return ultimo ?: throw (error ?: IllegalStateException("Sin datos"))
+        return last ?: throw (error ?: IllegalStateException("Sin datos"))
     }
 
     /**
@@ -65,68 +65,68 @@ class GasolineraRepository(
      * Emite primero lo que haya en cache y, si falta algo o tiene mas de 30 min (o [forzarRed]),
      * descarga solo esos trozos, en paralelo, y emite de nuevo el conjunto.
      */
-    fun gasolineras(alcance: Alcance, forzarRed: Boolean = false): Flow<EventoCarga> = flow {
-        val trozos: List<Trozo> = when (alcance) {
-            Alcance.Todas -> listOf(Trozo("todas") { api.obtenerTodasJson() })
-            is Alcance.Provincias -> alcance.ids.sorted().map { id ->
-                Trozo("prov-$id") { api.obtenerProvinciaJson(id) }
+    fun stations(loadArea: LoadArea, forceNetwork: Boolean = false): Flow<LoadEvent> = flow {
+        val chunks: List<Chunk> = when (loadArea) {
+            LoadArea.All -> listOf(Chunk("todas") { api.fetchAllJson() })
+            is LoadArea.Provinces -> loadArea.ids.sorted().map { id ->
+                Chunk("prov-$id") { api.fetchProvinceJson(id) }
             }
         }
 
-        val enCache = withContext(Dispatchers.Default) {
-            trozos.associateWith { t ->
-                cache.leer(t.clave)?.let { e ->
-                    runCatching { e.datos.aListado() }.getOrNull()?.let { it to cache.caducada(e) }
+        val cached = withContext(Dispatchers.Default) {
+            chunks.associateWith { t ->
+                cache.read(t.key)?.let { e ->
+                    runCatching { e.data.toListing() }.getOrNull()?.let { it to cache.expired(e) }
                 }
             }
         }
-        val pendientes = trozos.filter { t -> forzarRed || enCache[t]?.second != false }
-        val disponibles = enCache.values.mapNotNull { it?.first }
-        if (disponibles.isNotEmpty()) {
-            emit(EventoCarga(Result.success(unir(disponibles)), siguePorRed = pendientes.isNotEmpty()))
+        val pendingItems = chunks.filter { t -> forceNetwork || cached[t]?.second != false }
+        val availableItems = cached.values.mapNotNull { it?.first }
+        if (availableItems.isNotEmpty()) {
+            emit(LoadEvent(Result.success(merge(availableItems)), stillOnNetwork = pendingItems.isNotEmpty()))
         }
-        if (pendientes.isEmpty()) return@flow
+        if (pendingItems.isEmpty()) return@flow
 
-        val red = runCatching {
-            val descargados = coroutineScope {
-                pendientes.map { t ->
+        val network = runCatching {
+            val downloaded = coroutineScope {
+                pendingItems.map { t ->
                     async {
-                        val listado = parsear(t.descargar())
+                        val listing = parseValue(t.download())
                         // Solo se guarda lo que ha parseado bien: una respuesta rota no pisa la cache.
                         withContext(Dispatchers.Default) {
-                            runCatching { cache.guardar(t.clave, listado.aBytesCache()) }
+                            runCatching { cache.save(t.key, listing.toCacheBytes()) }
                         }
-                        t to listado
+                        t to listing
                     }
                 }.awaitAll().toMap()
             }
-            unir(trozos.mapNotNull { t -> descargados[t] ?: enCache[t]?.first })
+            merge(chunks.mapNotNull { t -> downloaded[t] ?: cached[t]?.first })
         }
-        emit(EventoCarga(red, siguePorRed = false))
-    }.onEach { evento ->
-        evento.resultado.getOrNull()?.let { listado ->
-            conocidas.update { it + listado.gasolineras.associateBy(Gasolinera::id) }
+        emit(LoadEvent(network, stillOnNetwork = false))
+    }.onEach { event ->
+        event.result.getOrNull()?.let { listing ->
+            knownOnes.update { it + listing.stations.associateBy(Station::id) }
         }
     }
 
-    private class Trozo(val clave: String, val descargar: suspend () -> String)
+    private class Chunk(val key: String, val download: suspend () -> String)
 
-    private fun unir(listados: List<ListadoGasolineras>): ListadoGasolineras =
-        if (listados.size == 1) {
-            listados.single()
+    private fun merge(listings: List<StationListing>): StationListing =
+        if (listings.size == 1) {
+            listings.single()
         } else {
-            ListadoGasolineras(
+            StationListing(
                 // Todas las provincias salen del mismo volcado del Ministerio: misma fecha.
-                fecha = listados.first().fecha,
-                gasolineras = listados.flatMap { it.gasolineras }.distinctBy { it.id }
+                date = listings.first().date,
+                stations = listings.flatMap { it.stations }.distinctBy { it.id }
             )
         }
 
-    private suspend fun parsear(crudo: String): ListadoGasolineras = withContext(Dispatchers.Default) {
-        val respuesta = json.decodeFromString<PreciosCarburantesResponse>(crudo)
-        ListadoGasolineras(
-            fecha = respuesta.fecha,
-            gasolineras = respuesta.lista
+    private suspend fun parseValue(raw: String): StationListing = withContext(Dispatchers.Default) {
+        val response = json.decodeFromString<FuelPricesResponse>(raw)
+        StationListing(
+            date = response.date,
+            stations = response.items
                 .map { it.toDomain() }
                 .distinctBy { it.id } // garantiza claves unicas en la lista
         )
@@ -137,54 +137,54 @@ class GasolineraRepository(
     }
 }
 
-private fun EstacionDto.toDomain(): Gasolinera = Gasolinera(
+private fun StationDto.toDomain(): Station = Station(
     id = id,
-    rotulo = rotulo.trim(),
-    marca = marcaDe(rotulo),
-    direccion = direccion.trim(),
-    codigoPostal = codigoPostal,
-    localidad = localidad.trim(),
-    municipio = municipio.trim(),
-    provincia = provincia.trim(),
-    idProvincia = idProvincia,
-    idMunicipio = idMunicipio,
-    margen = margen.trim(),
-    horario = horario.trim(),
-    latitud = latitud.aDouble(),
-    longitud = longitud.aDouble(),
-    precios = precios()
+    brandLabel = brandLabel.trim(),
+    brand = brandOf(brandLabel),
+    address = address.trim(),
+    postalCode = postalCode,
+    locality = locality.trim(),
+    municipality = municipality.trim(),
+    province = province.trim(),
+    provinceId = provinceId,
+    municipalityId = municipalityId,
+    margin = margin.trim(),
+    schedule = schedule.trim(),
+    latitude = latitude.asDouble(),
+    longitude = longitude.asDouble(),
+    prices = prices()
 )
 
-private fun EstacionDto.precios(): Map<Combustible, Double> = buildMap {
-    fun anadir(combustible: Combustible, valor: String) {
-        valor.aPrecio()?.let { put(combustible, it) }
+private fun StationDto.prices(): Map<FuelType, Double> = buildMap {
+    fun add(fuel: FuelType, value: String) {
+        value.toPrice()?.let { put(fuel, it) }
     }
-    anadir(Combustible.GASOLINA_95_E5, gasolina95E5)
-    anadir(Combustible.GASOLINA_95_E10, gasolina95E10)
-    anadir(Combustible.GASOLINA_95_E5_PREMIUM, gasolina95E5Premium)
-    anadir(Combustible.GASOLINA_95_E25, gasolina95E25)
-    anadir(Combustible.GASOLINA_95_E85, gasolina95E85)
-    anadir(Combustible.GASOLINA_98_E5, gasolina98E5)
-    anadir(Combustible.GASOLINA_98_E10, gasolina98E10)
-    anadir(Combustible.GASOLINA_RENOVABLE, gasolinaRenovable)
-    anadir(Combustible.GASOLEO_A, gasoleoA)
-    anadir(Combustible.GASOLEO_PREMIUM, gasoleoPremium)
-    anadir(Combustible.GASOLEO_B, gasoleoB)
-    anadir(Combustible.DIESEL_RENOVABLE, dieselRenovable)
-    anadir(Combustible.BIODIESEL, biodiesel)
-    anadir(Combustible.GLP, glp)
-    anadir(Combustible.GAS_NATURAL_COMPRIMIDO, gnc)
-    anadir(Combustible.GAS_NATURAL_LICUADO, gnl)
-    anadir(Combustible.BIOGAS_COMPRIMIDO, biogasNc)
-    anadir(Combustible.BIOGAS_LICUADO, biogasNl)
-    anadir(Combustible.BIOETANOL, bioetanol)
-    anadir(Combustible.HIDROGENO, hidrogeno)
-    anadir(Combustible.METANOL, metanol)
-    anadir(Combustible.AMONIACO, amoniaco)
-    anadir(Combustible.ADBLUE, adblue)
+    add(FuelType.GASOLINE_95_E5, gasoline95E5)
+    add(FuelType.GASOLINE_95_E10, gasoline95E10)
+    add(FuelType.GASOLINE_95_E5_PREMIUM, gasoline95E5Premium)
+    add(FuelType.GASOLINE_95_E25, gasoline95E25)
+    add(FuelType.GASOLINE_95_E85, gasoline95E85)
+    add(FuelType.GASOLINE_98_E5, gasoline98E5)
+    add(FuelType.GASOLINE_98_E10, gasoline98E10)
+    add(FuelType.RENEWABLE_GASOLINE, renewableGasoline)
+    add(FuelType.DIESEL_A, dieselA)
+    add(FuelType.DIESEL_PREMIUM, dieselPremium)
+    add(FuelType.DIESEL_B, dieselB)
+    add(FuelType.RENEWABLE_DIESEL, renewableDiesel)
+    add(FuelType.BIODIESEL, biodiesel)
+    add(FuelType.LPG, lpg)
+    add(FuelType.CNG, cng)
+    add(FuelType.LNG, lng)
+    add(FuelType.BIOGAS_CNG, biogasCng)
+    add(FuelType.BIOGAS_LNG, biogasLng)
+    add(FuelType.BIOETHANOL, bioethanol)
+    add(FuelType.HYDROGEN, hydrogen)
+    add(FuelType.METHANOL, methanol)
+    add(FuelType.AMMONIA, ammonia)
+    add(FuelType.ADBLUE, adblue)
 }
 
 /** El servicio usa coma decimal ("1,659") y cadena vacia cuando no hay precio. */
-private fun String.aDouble(): Double? = trim().replace(',', '.').toDoubleOrNull()
+private fun String.asDouble(): Double? = trim().replace(',', '.').toDoubleOrNull()
 
-private fun String.aPrecio(): Double? = aDouble()?.takeIf { it > 0.0 }
+private fun String.toPrice(): Double? = asDouble()?.takeIf { it > 0.0 }

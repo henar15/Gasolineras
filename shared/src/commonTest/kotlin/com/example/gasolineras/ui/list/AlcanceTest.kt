@@ -1,57 +1,57 @@
 package com.example.gasolineras.ui.list
 
-import com.example.gasolineras.data.repository.Alcance
-import com.example.gasolineras.domain.util.provinciasEnRadio
-import com.example.gasolineras.ui.format.formatoTitulo
+import com.example.gasolineras.data.repository.LoadArea
+import com.example.gasolineras.domain.util.provincesInRadius
+import com.example.gasolineras.ui.format.titleFormat
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
-class AlcanceTest {
+class LoadAreaTest {
 
     @Test
-    fun avilaCentroCon10KmPideAvilaYComoMuchoUnaVecina() {
+    fun `given Avila center with 10 km when computing the load area then it asks Avila and at most one neighbor`() {
         // Los recuadros son rectangulos: el de Segovia llega hasta Avila capital. Es un superconjunto
         // a proposito (mejor una provincia de mas que perder gasolineras junto a una frontera).
-        val ids = provinciasEnRadio(40.6565, -4.6818, 10.0)
+        val ids = provincesInRadius(40.6565, -4.6818, 10.0)
         assertTrue("05" in ids && ids.size <= 2, "obtenido: $ids")
     }
 
     @Test
-    fun madridCon50KmIncluyeLasVecinas() {
-        val ids = provinciasEnRadio(40.4168, -3.7038, 50.0)
+    fun `given Madrid with 50 km when computing the load area then neighbors are included`() {
+        val ids = provincesInRadius(40.4168, -3.7038, 50.0)
         // Madrid, Guadalajara, Toledo y Segovia quedan a menos de 50 km de Sol.
         assertTrue(ids.containsAll(setOf("28", "19", "45", "40")), "obtenido: $ids")
         assertTrue("08" !in ids, "Barcelona no deberia entrar: $ids")
     }
 
     @Test
-    fun esperandoUbicacionNoSeCargaNada() {
-        assertNull(calcularAlcance(EstadoUbicacion.Solicitando, 10, ""))
+    fun `given the location is pending when computing the load area then nothing is loaded`() {
+        assertNull(computeLoadArea(LocationState.Requesting, 10, ""))
     }
 
     @Test
-    fun conBusquedaOSinUbicacionSeCargaTodaEspana() {
-        val madrid = EstadoUbicacion.Disponible(40.4168, -3.7038)
-        assertEquals(Alcance.Todas, calcularAlcance(madrid, 10, "Burgos"))
-        assertEquals(Alcance.Todas, calcularAlcance(EstadoUbicacion.Denegada, 10, ""))
-        assertEquals(Alcance.Todas, calcularAlcance(madrid, null, ""))
+    fun `given a search or no location when computing the load area then the whole country loads`() {
+        val madrid = LocationState.Available(40.4168, -3.7038)
+        assertEquals(LoadArea.All, computeLoadArea(madrid, 10, "Burgos"))
+        assertEquals(LoadArea.All, computeLoadArea(LocationState.Denied, 10, ""))
+        assertEquals(LoadArea.All, computeLoadArea(madrid, null, ""))
     }
 
     @Test
-    fun fueraDeEspanaSeCaeATodas() {
-        assertEquals(Alcance.Todas, calcularAlcance(EstadoUbicacion.Disponible(48.85, 2.35), 10, ""))
+    fun `given a location outside Spain when computing the load area then it falls back to all`() {
+        assertEquals(LoadArea.All, computeLoadArea(LocationState.Available(48.85, 2.35), 10, ""))
     }
 
     @Test
-    fun formatoTituloRespetaCodigosYArticulos() {
-        assertEquals("Avda. de la Democracia, 15", "AVDA. DE LA DEMOCRACIA, 15".formatoTitulo())
-        assertEquals("Carretera N-403 Km 5", "CARRETERA N-403 KM 5".formatoTitulo())
-        assertEquals("Benito Km. SN", "BENITO KM. SN".formatoTitulo())
-        assertEquals("Calle Mayor S/N", "CALLE MAYOR S/N".formatoTitulo())
-        assertEquals("Las Palmas", "PALMAS (LAS)".formatoTitulo())
-        assertEquals("Calle los Maceros, SN", "CALLE LOS MACEROS, SN".formatoTitulo())
-        assertEquals("Esquina C/Doctor Fleming", "ESQUINA C/DOCTOR FLEMING".formatoTitulo())
+    fun `given codes and articles when title-casing then they are respected`() {
+        assertEquals("Avda. de la Democracia, 15", "AVDA. DE LA DEMOCRACIA, 15".titleFormat())
+        assertEquals("Carretera N-403 Km 5", "CARRETERA N-403 KM 5".titleFormat())
+        assertEquals("Benito Km. SN", "BENITO KM. SN".titleFormat())
+        assertEquals("Calle Mayor S/N", "CALLE MAYOR S/N".titleFormat())
+        assertEquals("Las Palmas", "PALMAS (LAS)".titleFormat())
+        assertEquals("Calle los Maceros, SN", "CALLE LOS MACEROS, SN".titleFormat())
+        assertEquals("Esquina C/Doctor Fleming", "ESQUINA C/DOCTOR FLEMING".titleFormat())
     }
 }

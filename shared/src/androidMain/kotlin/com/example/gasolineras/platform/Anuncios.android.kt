@@ -62,22 +62,22 @@ import kotlinx.coroutines.launch
  * Consentimiento (UMP, obligatorio en el EEE) y ciclo de vida de AdMob. Hasta que el usuario
  * responde al formulario (o ya respondio en otra sesion) no se inicializa AdMob ni se piden anuncios.
  */
-object Anuncios {
-    private val _listos = MutableStateFlow(false)
-    val listos: StateFlow<Boolean> = _listos.asStateFlow()
+object Ads {
+    private val _ready = MutableStateFlow(false)
+    val readyOnes: StateFlow<Boolean> = _ready.asStateFlow()
 
-    private val _privacidadRequerida = MutableStateFlow(false)
-    val privacidadRequerida: StateFlow<Boolean> = _privacidadRequerida.asStateFlow()
+    private val _privacyRequired = MutableStateFlow(false)
+    val privacyRequired: StateFlow<Boolean> = _privacyRequired.asStateFlow()
 
     private const val TAG = "Anuncios"
 
-    private var inicializando = false
+    private var initializing = false
 
     /** Nativos ya cargados por hueco de la lista: se reutilizan durante la sesion. */
-    private val nativos = mutableMapOf<Int, NativeAd>()
-    private val pendientes = mutableMapOf<Int, MutableList<(NativeAd) -> Unit>>()
+    private val natives = mutableMapOf<Int, NativeAd>()
+    private val pendingItems = mutableMapOf<Int, MutableList<(NativeAd) -> Unit>>()
 
-    fun iniciar(activity: Activity) {
+    fun start(activity: Activity) {
         val info = UserMessagingPlatform.getConsentInformation(activity)
         info.requestConsentInfoUpdate(
             activity,
@@ -85,60 +85,60 @@ object Anuncios {
             {
                 UserMessagingPlatform.loadAndShowConsentFormIfRequired(activity) { error ->
                     if (error != null) Log.w(TAG, "Formulario de consentimiento: ${error.errorCode} ${error.message}")
-                    actualizar(activity, info)
+                    refresh(activity, info)
                 }
             },
             { error ->
                 // Sin formulario RGPD publicado en AdMob (o sin red) no hay consentimiento ni anuncios en el EEE.
                 Log.w(TAG, "Consentimiento no disponible: ${error.errorCode} ${error.message}")
-                actualizar(activity, info)
+                refresh(activity, info)
             }
         )
         // Con consentimiento de una sesion anterior se puede empezar sin esperar a la red.
-        actualizar(activity, info)
+        refresh(activity, info)
     }
 
-    fun mostrarPrivacidad(activity: Activity) {
+    fun showPrivacy(activity: Activity) {
         UserMessagingPlatform.showPrivacyOptionsForm(activity) {
-            actualizar(activity, UserMessagingPlatform.getConsentInformation(activity))
+            refresh(activity, UserMessagingPlatform.getConsentInformation(activity))
         }
     }
 
-    private fun actualizar(activity: Activity, info: ConsentInformation) {
-        _privacidadRequerida.value =
+    private fun refresh(activity: Activity, info: ConsentInformation) {
+        _privacyRequired.value =
             info.privacyOptionsRequirementStatus == ConsentInformation.PrivacyOptionsRequirementStatus.REQUIRED
         Log.i(TAG, "Consentimiento: estado=${info.consentStatus} puedePedirAnuncios=${info.canRequestAds()}")
-        if (!info.canRequestAds() || inicializando) return
-        inicializando = true
+        if (!info.canRequestAds() || initializing) return
+        initializing = true
         val app = activity.applicationContext
         // Google recomienda inicializar fuera del hilo principal.
         CoroutineScope(Dispatchers.IO).launch {
-            MobileAds.initialize(app) { _listos.value = true }
+            MobileAds.initialize(app) { _ready.value = true }
         }
     }
 
-    internal fun nativoGuardado(hueco: Int): NativeAd? = nativos[hueco]
+    internal fun savedNative(gap: Int): NativeAd? = natives[gap]
 
-    internal fun cargarNativo(context: Context, hueco: Int, alCargar: (NativeAd) -> Unit) {
-        nativos[hueco]?.let {
-            alCargar(it)
+    internal fun loadNative(context: Context, gap: Int, onLoaded: (NativeAd) -> Unit) {
+        natives[gap]?.let {
+            onLoaded(it)
             return
         }
-        val esperando = pendientes[hueco]
-        if (esperando != null) {
-            esperando += alCargar
+        val waiting = pendingItems[gap]
+        if (waiting != null) {
+            waiting += onLoaded
             return
         }
-        pendientes[hueco] = mutableListOf(alCargar)
+        pendingItems[gap] = mutableListOf(onLoaded)
         AdLoader.Builder(context, AndroidAppConfig.ads.nativeUnitId)
             .forNativeAd { ad ->
-                nativos.put(hueco, ad)?.destroy()
-                pendientes.remove(hueco)?.forEach { it(ad) }
+                natives.put(gap, ad)?.destroy()
+                pendingItems.remove(gap)?.forEach { it(ad) }
             }
             .withAdListener(object : AdListener() {
                 override fun onAdFailedToLoad(error: LoadAdError) {
                     Log.w(TAG, "Nativo sin anuncio: ${error.code} ${error.message}")
-                    pendientes.remove(hueco)
+                    pendingItems.remove(gap)
                 }
             })
             .withNativeAdOptions(
@@ -151,59 +151,59 @@ object Anuncios {
     }
 
     /** Al cerrar la Activity: los nativos retienen vistas y memoria. */
-    fun liberar() {
-        nativos.values.forEach { it.destroy() }
-        nativos.clear()
-        pendientes.clear()
+    fun release() {
+        natives.values.forEach { it.destroy() }
+        natives.clear()
+        pendingItems.clear()
     }
 }
 
-private fun Context.actividad(): Activity? = when (this) {
+private fun Context.activityRef(): Activity? = when (this) {
     is Activity -> this
-    is ContextWrapper -> baseContext.actividad()
+    is ContextWrapper -> baseContext.activityRef()
     else -> null
 }
 
 @Composable
-actual fun rememberPrivacidadAnuncios(): (() -> Unit)? {
-    val requerida by Anuncios.privacidadRequerida.collectAsState()
-    val activity = LocalContext.current.actividad()
-    return if (requerida && activity != null) {
-        remember(activity) { { Anuncios.mostrarPrivacidad(activity) } }
+actual fun rememberAdsPrivacy(): (() -> Unit)? {
+    val required by Ads.privacyRequired.collectAsState()
+    val activity = LocalContext.current.activityRef()
+    return if (required && activity != null) {
+        remember(activity) { { Ads.showPrivacy(activity) } }
     } else {
         null
     }
 }
 
 @Composable
-actual fun anunciosDisponibles(): Boolean = Anuncios.listos.collectAsState().value
+actual fun adsAvailable(): Boolean = Ads.readyOnes.collectAsState().value
 
 // ------------------------------------------------------------------ banner
 
 @Composable
-actual fun AnuncioBanner(modifier: Modifier) {
-    val listos by Anuncios.listos.collectAsState()
-    if (!listos) return
+actual fun BannerAd(modifier: Modifier) {
+    val readyOnes by Ads.readyOnes.collectAsState()
+    if (!readyOnes) return
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val ancho = maxWidth.value.toInt()
+        val width = maxWidth.value.toInt()
         val context = LocalContext.current
-        var cargado by remember(ancho) { mutableStateOf(false) }
-        val tamano = remember(ancho) { AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, ancho) }
-        val vista = remember(ancho) {
+        var loaded by remember(width) { mutableStateOf(false) }
+        val size = remember(width) { AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, width) }
+        val view = remember(width) {
             AdView(context).apply {
                 adUnitId = AndroidAppConfig.ads.bannerUnitId
-                setAdSize(tamano)
+                setAdSize(size)
                 adListener = object : AdListener() {
                     override fun onAdLoaded() {
-                        cargado = true
+                        loaded = true
                     }
                 }
                 loadAd(AdRequest.Builder().build())
             }
         }
-        DisposableEffect(vista) { onDispose { vista.destroy() } }
+        DisposableEffect(view) { onDispose { view.destroy() } }
         Column {
-            AnimatedVisibility(visible = cargado, enter = fadeIn() + expandVertically()) {
+            AnimatedVisibility(visible = loaded, enter = fadeIn() + expandVertically()) {
                 Text(
                     "Anuncio",
                     style = MaterialTheme.typography.labelSmall,
@@ -213,10 +213,10 @@ actual fun AnuncioBanner(modifier: Modifier) {
             }
             // Sin alto hasta que hay anuncio: si no llega ninguno, no queda un hueco vacio.
             AndroidView(
-                factory = { vista },
+                factory = { view },
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(if (cargado) tamano.height.dp else 0.dp)
+                    .height(if (loaded) size.height.dp else 0.dp)
             )
         }
     }
@@ -225,55 +225,55 @@ actual fun AnuncioBanner(modifier: Modifier) {
 // ------------------------------------------------------------------ nativo
 
 /** Colores del tema que la vista nativa (Views, no Compose) necesita. */
-private data class ColoresNativo(
-    val texto: Int,
-    val secundario: Int,
-    val etiquetaFondo: Int,
-    val etiquetaTexto: Int,
-    val accionFondo: Int,
-    val accionTexto: Int
+private data class NativeAdColors(
+    val text: Int,
+    val secondary: Int,
+    val labelBackground: Int,
+    val labelText: Int,
+    val actionBackground: Int,
+    val actionText: Int
 )
 
 @Composable
-actual fun AnuncioNativo(hueco: Int, modifier: Modifier) {
-    val listos by Anuncios.listos.collectAsState()
-    if (!listos) return
+actual fun NativeAdSlot(gap: Int, modifier: Modifier) {
+    val readyOnes by Ads.readyOnes.collectAsState()
+    if (!readyOnes) return
     val context = LocalContext.current
-    var anuncio by remember(hueco) { mutableStateOf(Anuncios.nativoGuardado(hueco)) }
-    LaunchedEffect(hueco) {
-        if (anuncio == null) Anuncios.cargarNativo(context, hueco) { anuncio = it }
+    var savedAd by remember(gap) { mutableStateOf(Ads.savedNative(gap)) }
+    LaunchedEffect(gap) {
+        if (savedAd == null) Ads.loadNative(context, gap) { savedAd = it }
     }
-    val ad = anuncio ?: return
+    val ad = savedAd ?: return
 
-    val esquema = MaterialTheme.colorScheme
-    val colores = ColoresNativo(
-        texto = esquema.onSurface.toArgb(),
-        secundario = esquema.onSurfaceVariant.toArgb(),
-        etiquetaFondo = esquema.tertiaryContainer.toArgb(),
-        etiquetaTexto = esquema.onTertiaryContainer.toArgb(),
-        accionFondo = esquema.primary.toArgb(),
-        accionTexto = esquema.onPrimary.toArgb()
+    val scheme = MaterialTheme.colorScheme
+    val colors = NativeAdColors(
+        text = scheme.onSurface.toArgb(),
+        secondary = scheme.onSurfaceVariant.toArgb(),
+        labelBackground = scheme.tertiaryContainer.toArgb(),
+        labelText = scheme.onTertiaryContainer.toArgb(),
+        actionBackground = scheme.primary.toArgb(),
+        actionText = scheme.onPrimary.toArgb()
     )
     // Misma forma y fondo que las tarjetas de gasolinera, pero con la etiqueta "Anuncio" bien visible.
     Card(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = esquema.surfaceContainerLow)
+        colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow)
     ) {
         AndroidView(
-            factory = { ctx -> PlantillaNativa(ctx).vista },
-            update = { (it.tag as PlantillaNativa).mostrar(ad, colores) },
+            factory = { ctx -> NativeTemplate(ctx).view },
+            update = { (it.tag as NativeTemplate).show(ad, colors) },
             modifier = Modifier.fillMaxWidth()
         )
     }
 }
 
 /** Plantilla compacta (sin imagen grande): icono, titulo, texto y boton, como una fila de la lista. */
-private class PlantillaNativa(context: Context) {
+private class NativeTemplate(context: Context) {
     /** NativeAdView es final: la plantilla la envuelve y se guarda en su tag. */
-    val vista = NativeAdView(context).also { it.tag = this }
+    val view = NativeAdView(context).also { it.tag = this }
     private val dp = context.resources.displayMetrics.density
-    private val icono = ImageView(context).apply {
+    private val icon = ImageView(context).apply {
         layoutParams = LinearLayout.LayoutParams((40 * dp).toInt(), (40 * dp).toInt()).apply {
             marginEnd = (12 * dp).toInt()
         }
@@ -281,13 +281,13 @@ private class PlantillaNativa(context: Context) {
         clipToOutline = true
         background = GradientDrawable().apply { cornerRadius = 10 * dp }
     }
-    private val etiqueta = TextView(context).apply {
+    private val label = TextView(context).apply {
         text = "Anuncio"
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
         typeface = Typeface.DEFAULT_BOLD
         setPadding((6 * dp).toInt(), (1 * dp).toInt(), (6 * dp).toInt(), (1 * dp).toInt())
     }
-    private val titulo = TextView(context).apply {
+    private val title = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 14f)
         typeface = Typeface.DEFAULT_BOLD
         maxLines = 1
@@ -296,12 +296,12 @@ private class PlantillaNativa(context: Context) {
             marginStart = (6 * dp).toInt()
         }
     }
-    private val cuerpo = TextView(context).apply {
+    private val bodyContent = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 12f)
         maxLines = 2
         ellipsize = TextUtils.TruncateAt.END
     }
-    private val accion = TextView(context).apply {
+    private val action = TextView(context).apply {
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
         typeface = Typeface.DEFAULT_BOLD
         maxLines = 1
@@ -313,55 +313,55 @@ private class PlantillaNativa(context: Context) {
     }
 
     init {
-        val cabecera = LinearLayout(context).apply {
+        val header = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
-            addView(etiqueta)
-            addView(titulo)
+            addView(label)
+            addView(title)
         }
-        val textos = LinearLayout(context).apply {
+        val texts = LinearLayout(context).apply {
             orientation = LinearLayout.VERTICAL
             layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-            addView(cabecera)
-            addView(cuerpo)
+            addView(header)
+            addView(bodyContent)
         }
-        val fila = LinearLayout(context).apply {
+        val row = LinearLayout(context).apply {
             orientation = LinearLayout.HORIZONTAL
             gravity = Gravity.CENTER_VERTICAL
             // Hueco a la derecha arriba para el icono de AdChoices que pinta el SDK.
             setPadding((14 * dp).toInt(), (10 * dp).toInt(), (22 * dp).toInt(), (10 * dp).toInt())
-            addView(icono)
-            addView(textos)
-            addView(accion)
+            addView(icon)
+            addView(texts)
+            addView(action)
         }
-        vista.addView(fila)
-        vista.headlineView = titulo
-        vista.bodyView = cuerpo
-        vista.iconView = icono
-        vista.callToActionView = accion
+        view.addView(row)
+        view.headlineView = title
+        view.bodyView = bodyContent
+        view.iconView = icon
+        view.callToActionView = action
     }
 
-    fun mostrar(ad: NativeAd, c: ColoresNativo) {
-        titulo.text = ad.headline
-        titulo.setTextColor(c.texto)
-        cuerpo.text = ad.body
-        cuerpo.setTextColor(c.secundario)
-        cuerpo.visibility = if (ad.body.isNullOrBlank()) View.GONE else View.VISIBLE
-        etiqueta.setTextColor(c.etiquetaTexto)
-        etiqueta.background = GradientDrawable().apply {
+    fun show(ad: NativeAd, c: NativeAdColors) {
+        title.text = ad.headline
+        title.setTextColor(c.text)
+        bodyContent.text = ad.body
+        bodyContent.setTextColor(c.secondary)
+        bodyContent.visibility = if (ad.body.isNullOrBlank()) View.GONE else View.VISIBLE
+        label.setTextColor(c.labelText)
+        label.background = GradientDrawable().apply {
             cornerRadius = 50 * dp
-            setColor(c.etiquetaFondo)
+            setColor(c.labelBackground)
         }
-        val imagen = ad.icon?.drawable
-        icono.setImageDrawable(imagen)
-        icono.visibility = if (imagen == null) View.GONE else View.VISIBLE
-        accion.text = ad.callToAction
-        accion.setTextColor(c.accionTexto)
-        accion.background = GradientDrawable().apply {
+        val image = ad.icon?.drawable
+        icon.setImageDrawable(image)
+        icon.visibility = if (image == null) View.GONE else View.VISIBLE
+        action.text = ad.callToAction
+        action.setTextColor(c.actionText)
+        action.background = GradientDrawable().apply {
             cornerRadius = 50 * dp
-            setColor(c.accionFondo)
+            setColor(c.actionBackground)
         }
-        accion.visibility = if (ad.callToAction.isNullOrBlank()) View.GONE else View.VISIBLE
-        vista.setNativeAd(ad)
+        action.visibility = if (ad.callToAction.isNullOrBlank()) View.GONE else View.VISIBLE
+        view.setNativeAd(ad)
     }
 }

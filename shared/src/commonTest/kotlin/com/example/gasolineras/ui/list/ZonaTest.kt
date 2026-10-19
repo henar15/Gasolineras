@@ -1,30 +1,30 @@
 package com.example.gasolineras.ui.list
 
-import com.example.gasolineras.domain.util.PuntoGeo
+import com.example.gasolineras.domain.util.GeoCoordinate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class ZonaTest {
-    private val sol = EstadoUbicacion.Disponible(40.4168, -3.7038)
+class AreaTest {
+    private val sun = LocationState.Available(40.4168, -3.7038)
 
     @Test
-    fun sinZonaElCentroEsElUsuario() {
-        assertEquals(sol, centroEfectivo(sol, null))
-        assertEquals(EstadoUbicacion.Denegada, centroEfectivo(EstadoUbicacion.Denegada, null))
+    fun `given no area when computing the center then it is the user`() {
+        assertEquals(sun, effectiveCenter(sun, null))
+        assertEquals(LocationState.Denied, effectiveCenter(LocationState.Denied, null))
     }
 
     @Test
-    fun laZonaSustituyeAlUsuarioAunqueNoHayaPermiso() {
-        val toledo = PuntoGeo(39.8628, -4.0273)
-        assertEquals(EstadoUbicacion.Disponible(39.8628, -4.0273), centroEfectivo(EstadoUbicacion.Denegada, toledo))
+    fun `given an area when computing the center then it replaces the user even without permission`() {
+        val toledo = GeoCoordinate(39.8628, -4.0273)
+        assertEquals(LocationState.Available(39.8628, -4.0273), effectiveCenter(LocationState.Denied, toledo))
     }
 
     @Test
-    fun soloSeOfreceBuscarSiLaCamaraSeAlejaMasDelUmbral() {
-        assertFalse(esZonaNueva(sol, PuntoGeo(40.42, -3.70)))      // ~0,4 km
-        assertTrue(esZonaNueva(sol, PuntoGeo(39.8628, -4.0273)))   // Toledo, ~65 km
-        assertTrue(esZonaNueva(EstadoUbicacion.Denegada, PuntoGeo(40.0, -3.0)))
+    fun `given the camera moved when deciding then searching is offered only beyond the threshold`() {
+        assertFalse(isNewArea(sun, GeoCoordinate(40.42, -3.70)))      // ~0,4 km
+        assertTrue(isNewArea(sun, GeoCoordinate(39.8628, -4.0273)))   // Toledo, ~65 km
+        assertTrue(isNewArea(LocationState.Denied, GeoCoordinate(40.0, -3.0)))
     }
 }

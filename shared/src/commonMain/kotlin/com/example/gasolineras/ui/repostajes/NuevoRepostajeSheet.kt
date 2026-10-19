@@ -31,63 +31,63 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Repostaje
-import com.example.gasolineras.ui.componentes.aDecimal
-import com.example.gasolineras.ui.componentes.rememberHaptica
-import com.example.gasolineras.ui.format.deducirLitros
-import com.example.gasolineras.ui.format.formatearDecimal
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Refuel
+import com.example.gasolineras.ui.componentes.toDecimalText
+import com.example.gasolineras.ui.componentes.rememberHaptics
+import com.example.gasolineras.ui.format.deduceLiters
+import com.example.gasolineras.ui.format.formatDecimal
 import kotlin.time.Clock
 
-private val IMPORTES_RAPIDOS = listOf(20, 30, 50, 70)
+private val QUICK_AMOUNTS = listOf(20, 30, 50, 70)
 
 @Composable
-fun NuevoRepostajeSheet(
-    opciones: List<Combustible>,
-    ultimo: Repostaje?,
-    precioSugerido: Double? = null,
-    nombreGasolinera: String? = null,
-    onGuardar: (Repostaje) -> Unit,
-    onCerrar: () -> Unit
+fun NewRefuelSheet(
+    options: List<FuelType>,
+    last: Refuel?,
+    suggestedPrice: Double? = null,
+    stationName: String? = null,
+    onSave: (Refuel) -> Unit,
+    onClose: () -> Unit
 ) {
-    val haptica = rememberHaptica()
-    var combustible by rememberSaveable {
-        mutableStateOf(ultimo?.combustible?.takeIf { it in opciones } ?: opciones.first())
+    val haptics = rememberHaptics()
+    var fuel by rememberSaveable {
+        mutableStateOf(last?.fuel?.takeIf { it in options } ?: options.first())
     }
 
-    val precioInicial = precioSugerido ?: ultimo?.precioLitro
-    var precioTexto by rememberSaveable {
-        mutableStateOf(precioInicial?.let { formatearDecimal(it, 3) } ?: "")
+    val initialPrice = suggestedPrice ?: last?.pricePerLiter
+    var priceText by rememberSaveable {
+        mutableStateOf(initialPrice?.let { formatDecimal(it, 3) } ?: "")
     }
-    var importeTexto by rememberSaveable { mutableStateOf("") }
-    var litrosTexto by rememberSaveable { mutableStateOf("") }
-    var kmTexto by rememberSaveable { mutableStateOf("") }
-    var lleno by rememberSaveable { mutableStateOf(true) }
+    var amountText by rememberSaveable { mutableStateOf("") }
+    var litersText by rememberSaveable { mutableStateOf("") }
+    var kmText by rememberSaveable { mutableStateOf("") }
+    var full by rememberSaveable { mutableStateOf(true) }
 
-    fun recalcularLitrosDesdeImporte(nuevoImporte: String, precioActual: String) {
-        val imp = nuevoImporte.aDecimal()
-        val p = precioActual.aDecimal()
-        if (imp != null && imp > 0 && p != null && p > 0) {
-            val l = deducirLitros(imp, p)
-            litrosTexto = formatearDecimal(l, 2)
+    fun recomputeLitersFromAmount(newAmount: String, currentPrice: String) {
+        val amt = newAmount.toDecimalText()
+        val p = currentPrice.toDecimalText()
+        if (amt != null && amt > 0 && p != null && p > 0) {
+            val l = deduceLiters(amt, p)
+            litersText = formatDecimal(l, 2)
         }
     }
 
-    fun recalcularImporteDesdeLitros(nuevosLitros: String, precioActual: String) {
-        val l = nuevosLitros.aDecimal()
-        val p = precioActual.aDecimal()
+    fun recomputeAmountFromLiters(newLiters: String, currentPrice: String) {
+        val l = newLiters.toDecimalText()
+        val p = currentPrice.toDecimalText()
         if (l != null && l > 0 && p != null && p > 0) {
-            importeTexto = formatearDecimal(l * p, 2)
+            amountText = formatDecimal(l * p, 2)
         }
     }
 
-    val p = precioTexto.aDecimal()?.takeIf { it > 0 }
-    val l = litrosTexto.aDecimal()?.takeIf { it > 0 }
-    val k = kmTexto.trim().toIntOrNull()
-    val valido = l != null && p != null && (kmTexto.isBlank() || k != null)
+    val p = priceText.toDecimalText()?.takeIf { it > 0 }
+    val l = litersText.toDecimalText()?.takeIf { it > 0 }
+    val k = kmText.trim().toIntOrNull()
+    val valid = l != null && p != null && (kmText.isBlank() || k != null)
 
     ModalBottomSheet(
-        onDismissRequest = onCerrar,
+        onDismissRequest = onClose,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
@@ -113,24 +113,24 @@ fun NuevoRepostajeSheet(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    opciones.forEach { c ->
+                    options.forEach { c ->
                         FilterChip(
-                            selected = combustible == c,
-                            onClick = { combustible = c },
-                            label = { Text(c.etiqueta) },
+                            selected = fuel == c,
+                            onClick = { fuel = c },
+                            label = { Text(c.label) },
                             shape = CircleShape
                         )
                     }
                 }
             }
 
-            if (nombreGasolinera != null) {
+            if (stationName != null) {
                 Surface(
                     shape = MaterialTheme.shapes.small,
                     color = MaterialTheme.colorScheme.surfaceContainerHigh
                 ) {
                     Text(
-                        text = "Estación: $nombreGasolinera",
+                        text = "Estación: $stationName",
                         style = MaterialTheme.typography.bodySmall,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                     )
@@ -148,16 +148,16 @@ fun NuevoRepostajeSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    IMPORTES_RAPIDOS.forEach { imp ->
-                        val seleccionado = importeTexto == imp.toString()
+                    QUICK_AMOUNTS.forEach { amt ->
+                        val selectedItem = amountText == amt.toString()
                         FilterChip(
-                            selected = seleccionado,
+                            selected = selectedItem,
                             onClick = {
-                                haptica.seleccion()
-                                importeTexto = imp.toString()
-                                recalcularLitrosDesdeImporte(importeTexto, precioTexto)
+                                haptics.selection()
+                                amountText = amt.toString()
+                                recomputeLitersFromAmount(amountText, priceText)
                             },
-                            label = { Text("$imp €") },
+                            label = { Text("$amt €") },
                             shape = CircleShape
                         )
                     }
@@ -170,10 +170,10 @@ fun NuevoRepostajeSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 OutlinedTextField(
-                    value = importeTexto,
+                    value = amountText,
                     onValueChange = {
-                        importeTexto = it
-                        recalcularLitrosDesdeImporte(it, precioTexto)
+                        amountText = it
+                        recomputeLitersFromAmount(it, priceText)
                     },
                     label = { Text("Total (€)") },
                     singleLine = true,
@@ -182,13 +182,13 @@ fun NuevoRepostajeSheet(
                 )
 
                 OutlinedTextField(
-                    value = precioTexto,
+                    value = priceText,
                     onValueChange = {
-                        precioTexto = it
-                        if (importeTexto.isNotBlank()) {
-                            recalcularLitrosDesdeImporte(importeTexto, it)
-                        } else if (litrosTexto.isNotBlank()) {
-                            recalcularImporteDesdeLitros(litrosTexto, it)
+                        priceText = it
+                        if (amountText.isNotBlank()) {
+                            recomputeLitersFromAmount(amountText, it)
+                        } else if (litersText.isNotBlank()) {
+                            recomputeAmountFromLiters(litersText, it)
                         }
                     },
                     label = { Text("Precio (€/L)") },
@@ -200,10 +200,10 @@ fun NuevoRepostajeSheet(
 
             // Campo de Litros calculados / editables
             OutlinedTextField(
-                value = litrosTexto,
+                value = litersText,
                 onValueChange = {
-                    litrosTexto = it
-                    recalcularImporteDesdeLitros(it, precioTexto)
+                    litersText = it
+                    recomputeAmountFromLiters(it, priceText)
                 },
                 label = { Text("Litros (L)") },
                 supportingText = {
@@ -216,11 +216,11 @@ fun NuevoRepostajeSheet(
 
             // Cuentakilómetros
             OutlinedTextField(
-                value = kmTexto,
-                onValueChange = { kmTexto = it.filter(Char::isDigit) },
+                value = kmText,
+                onValueChange = { kmText = it.filter(Char::isDigit) },
                 label = { Text("Cuentakilómetros (km)") },
                 placeholder = {
-                    ultimo?.kmCuentakilometros?.let { Text("Último registrado: $it km") }
+                    last?.odometerKm?.let { Text("Último registrado: $it km") }
                 },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
@@ -246,7 +246,7 @@ fun NuevoRepostajeSheet(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
-                    Switch(checked = lleno, onCheckedChange = { lleno = it })
+                    Switch(checked = full, onCheckedChange = { full = it })
                 }
             }
 
@@ -258,27 +258,27 @@ fun NuevoRepostajeSheet(
                 horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 TextButton(
-                    onClick = onCerrar,
+                    onClick = onClose,
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Cancelar")
                 }
 
                 Button(
-                    enabled = valido,
+                    enabled = valid,
                     onClick = {
-                        val ahora = Clock.System.now().toEpochMilliseconds()
-                        haptica.confirmar()
-                        onGuardar(
-                            Repostaje(
-                                id = ahora,
-                                fechaMs = ahora,
-                                combustible = combustible,
-                                litros = l ?: return@Button,
-                                precioLitro = p ?: return@Button,
-                                kmCuentakilometros = k,
-                                lleno = lleno,
-                                gasolinera = nombreGasolinera
+                        val now = Clock.System.now().toEpochMilliseconds()
+                        haptics.confirm()
+                        onSave(
+                            Refuel(
+                                id = now,
+                                dateMs = now,
+                                fuel = fuel,
+                                liters = l ?: return@Button,
+                                pricePerLiter = p ?: return@Button,
+                                odometerKm = k,
+                                full = full,
+                                station = stationName
                             )
                         )
                     },

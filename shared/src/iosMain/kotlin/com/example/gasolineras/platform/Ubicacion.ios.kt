@@ -16,72 +16,72 @@ import platform.Foundation.timeIntervalSinceNow
 import platform.darwin.NSObject
 
 /** Edad maxima de la ultima posicion conocida para usarla como primera respuesta. */
-private const val MAX_EDAD_S = 10 * 60.0
+private const val MAX_AGE_S = 10 * 60.0
 
 @Composable
-actual fun rememberUbicacionService(): UbicacionService = remember { IosUbicacionService() }
+actual fun rememberLocationService(): LocationService = remember { IosLocationService() }
 
 // Requiere la clave NSLocationWhenInUseUsageDescription en el Info.plist de la app iOS.
 @OptIn(ExperimentalForeignApi::class)
-private class IosUbicacionService : UbicacionService {
+private class IosLocationService : LocationService {
 
     private val manager = CLLocationManager()
-    private var callback: ((UbicacionResultado) -> Unit)? = null
+    private var callback: ((LocationResult) -> Unit)? = null
 
     // Kotlin/Native no permite mezclar un supertipo Objective-C (NSObject) con una interfaz Kotlin: el delegado
     // es un objeto aparte. CLLocationManager lo guarda con referencia debil, asi que este campo lo mantiene vivo.
-    private val delegado = object : NSObject(), CLLocationManagerDelegateProtocol {
+    private val delegate = object : NSObject(), CLLocationManagerDelegateProtocol {
 
         override fun locationManagerDidChangeAuthorization(manager: CLLocationManager) {
             if (callback != null && manager.authorizationStatus != kCLAuthorizationStatusNotDetermined) {
-                procesarEstado()
+                processState()
             }
         }
 
         override fun locationManager(manager: CLLocationManager, didUpdateLocations: List<*>) {
-            val ubicacion = didUpdateLocations.lastOrNull() as? CLLocation
-            if (ubicacion == null) {
-                entregar(UbicacionResultado.NoDisponible)
+            val location = didUpdateLocations.lastOrNull() as? CLLocation
+            if (location == null) {
+                deliver(LocationResult.Unavailable)
                 return
             }
-            ubicacion.coordinate.useContents {
-                entregar(UbicacionResultado.Ok(latitude, longitude))
+            location.coordinate.useContents {
+                deliver(LocationResult.Ok(latitude, longitude))
             }
         }
 
         override fun locationManager(manager: CLLocationManager, didFailWithError: NSError) {
-            entregar(UbicacionResultado.NoDisponible)
+            deliver(LocationResult.Unavailable)
         }
     }
 
     init {
-        manager.delegate = delegado
+        manager.delegate = delegate
         manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
     }
 
-    override fun solicitar(onResultado: (UbicacionResultado) -> Unit) {
-        callback = onResultado
-        procesarEstado()
+    override fun request(onResult: (LocationResult) -> Unit) {
+        callback = onResult
+        processState()
     }
 
-    private fun procesarEstado() {
+    private fun processState() {
         when (manager.authorizationStatus) {
             kCLAuthorizationStatusNotDetermined -> manager.requestWhenInUseAuthorization()
             kCLAuthorizationStatusDenied,
-            kCLAuthorizationStatusRestricted -> entregar(UbicacionResultado.PermisoDenegado)
+            kCLAuthorizationStatusRestricted -> deliver(LocationResult.PermissionDenied)
             else -> {
                 // Respuesta inmediata con la ultima posicion si es reciente; luego llega la fresca.
-                manager.location?.takeIf { it.timestamp.timeIntervalSinceNow > -MAX_EDAD_S }?.let { ultima ->
-                    ultima.coordinate.useContents { callback?.invoke(UbicacionResultado.Ok(latitude, longitude)) }
+                manager.location?.takeIf { it.timestamp.timeIntervalSinceNow > -MAX_AGE_S }?.let { latest ->
+                    latest.coordinate.useContents { callback?.invoke(LocationResult.Ok(latitude, longitude)) }
                 }
                 manager.requestLocation()
             }
         }
     }
 
-    private fun entregar(resultado: UbicacionResultado) {
+    private fun deliver(result: LocationResult) {
         val cb = callback
         callback = null
-        cb?.invoke(resultado)
+        cb?.invoke(result)
     }
 }

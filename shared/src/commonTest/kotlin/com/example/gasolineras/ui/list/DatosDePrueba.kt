@@ -1,28 +1,28 @@
 package com.example.gasolineras.ui.list
 
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Gasolinera
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Station
 
 /** Gasolinera con valores por defecto en todos los campos: cada test cambia solo lo que mira. */
-internal fun gasolineraDePrueba(
+internal fun testStation(
     id: String = "1",
-    rotulo: String = "G$id",
-    marca: String = "OTRAS",
-    direccion: String = "",
-    codigoPostal: String = "28001",
-    localidad: String = "MADRID",
-    municipio: String = localidad,
-    provincia: String = "MADRID",
-    idProvincia: String = "28",
-    idMunicipio: String = "4354",
-    margen: String = "D",
-    horario: String = "",
-    latitud: Double? = 40.4168,
-    longitud: Double? = -3.7038,
-    precios: Map<Combustible, Double> = mapOf(Combustible.GASOLINA_95_E5 to 1.70)
-) = Gasolinera(
-    id = id, rotulo = rotulo, marca = marca, direccion = direccion, codigoPostal = codigoPostal,
-    localidad = localidad, municipio = municipio, provincia = provincia, idProvincia = idProvincia,
-    idMunicipio = idMunicipio, margen = margen, horario = horario, latitud = latitud, longitud = longitud,
-    precios = precios
+    brandLabel: String = "G$id",
+    brand: String = "OTRAS",
+    address: String = "",
+    postalCode: String = "28001",
+    locality: String = "MADRID",
+    municipality: String = locality,
+    province: String = "MADRID",
+    provinceId: String = "28",
+    municipalityId: String = "4354",
+    margin: String = "D",
+    schedule: String = "",
+    latitude: Double? = 40.4168,
+    longitude: Double? = -3.7038,
+    prices: Map<FuelType, Double> = mapOf(FuelType.GASOLINE_95_E5 to 1.70)
+) = Station(
+    id = id, brandLabel = brandLabel, brand = brand, address = address, postalCode = postalCode,
+    locality = locality, municipality = municipality, province = province, provinceId = provinceId,
+    municipalityId = municipalityId, margin = margin, schedule = schedule, latitude = latitude, longitude = longitude,
+    prices = prices
 )

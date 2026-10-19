@@ -13,34 +13,34 @@ import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
 
-private class CallbackPendiente {
-    var callback: ((UbicacionResultado) -> Unit)? = null
+private class PendingCallback {
+    var callback: ((LocationResult) -> Unit)? = null
 }
 
 @Composable
-actual fun rememberUbicacionService(): UbicacionService {
+actual fun rememberLocationService(): LocationService {
     val context = LocalContext.current
-    val pendiente = remember { CallbackPendiente() }
+    val pending = remember { PendingCallback() }
 
     val launcher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
-    ) { permisos ->
-        val cb = pendiente.callback ?: return@rememberLauncherForActivityResult
-        pendiente.callback = null
-        if (permisos.values.any { it }) {
-            obtenerUbicacion(context, cb)
+    ) { permissions ->
+        val cb = pending.callback ?: return@rememberLauncherForActivityResult
+        pending.callback = null
+        if (permissions.values.any { it }) {
+            getLocation(context, cb)
         } else {
-            cb(UbicacionResultado.PermisoDenegado)
+            cb(LocationResult.PermissionDenied)
         }
     }
 
     return remember(context, launcher) {
-        object : UbicacionService {
-            override fun solicitar(onResultado: (UbicacionResultado) -> Unit) {
-                if (tienePermiso(context)) {
-                    obtenerUbicacion(context, onResultado)
+        object : LocationService {
+            override fun request(onResult: (LocationResult) -> Unit) {
+                if (hasPermission(context)) {
+                    getLocation(context, onResult)
                 } else {
-                    pendiente.callback = onResultado
+                    pending.callback = onResult
                     launcher.launch(
                         arrayOf(
                             Manifest.permission.ACCESS_FINE_LOCATION,
@@ -53,38 +53,38 @@ actual fun rememberUbicacionService(): UbicacionService {
     }
 }
 
-private fun tienePermiso(context: Context): Boolean =
+private fun hasPermission(context: Context): Boolean =
     context.checkSelfPermission(Manifest.permission.ACCESS_FINE_LOCATION) ==
         PackageManager.PERMISSION_GRANTED ||
         context.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) ==
         PackageManager.PERMISSION_GRANTED
 
 /** Edad maxima de la ultima posicion conocida para usarla como primera respuesta. */
-private const val MAX_EDAD_MS = 10 * 60 * 1000L
+private const val MAX_AGE_MS = 10 * 60 * 1000L
 
 /**
  * Dos pasos para no hacer esperar al usuario: la ultima posicion conocida (instantanea) si es
  * reciente, y despues una lectura fresca. El ViewModel ignora la segunda si apenas se ha movido.
  */
 @SuppressLint("MissingPermission")
-private fun obtenerUbicacion(context: Context, onResultado: (UbicacionResultado) -> Unit) {
-    val cliente = LocationServices.getFusedLocationProviderClient(context)
-    var frescaEntregada = false // ambos listeners corren en el hilo principal
-    cliente.lastLocation.addOnSuccessListener { ultima ->
-        if (!frescaEntregada && ultima != null && System.currentTimeMillis() - ultima.time < MAX_EDAD_MS) {
-            onResultado(UbicacionResultado.Ok(ultima.latitude, ultima.longitude))
+private fun getLocation(context: Context, onResult: (LocationResult) -> Unit) {
+    val httpClient = LocationServices.getFusedLocationProviderClient(context)
+    var freshDelivered = false // ambos listeners corren en el hilo principal
+    httpClient.lastLocation.addOnSuccessListener { latest ->
+        if (!freshDelivered && latest != null && System.currentTimeMillis() - latest.time < MAX_AGE_MS) {
+            onResult(LocationResult.Ok(latest.latitude, latest.longitude))
         }
     }
-    cliente.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, CancellationTokenSource().token)
-        .addOnSuccessListener { ubicacion ->
-            frescaEntregada = true
-            onResultado(
-                if (ubicacion != null) {
-                    UbicacionResultado.Ok(ubicacion.latitude, ubicacion.longitude)
+    httpClient.getCurrentLocation(Priority.PRIORITY_HIGH_ACCURACY, CancellationTokenSource().token)
+        .addOnSuccessListener { location ->
+            freshDelivered = true
+            onResult(
+                if (location != null) {
+                    LocationResult.Ok(location.latitude, location.longitude)
                 } else {
-                    UbicacionResultado.NoDisponible
+                    LocationResult.Unavailable
                 }
             )
         }
-        .addOnFailureListener { onResultado(UbicacionResultado.NoDisponible) }
+        .addOnFailureListener { onResult(LocationResult.Unavailable) }
 }

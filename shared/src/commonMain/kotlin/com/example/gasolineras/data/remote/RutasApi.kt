@@ -1,7 +1,7 @@
 package com.example.gasolineras.data.remote
 
-import com.example.gasolineras.domain.util.PuntoGeo
-import com.example.gasolineras.domain.util.decodificarPolilinea
+import com.example.gasolineras.domain.util.GeoCoordinate
+import com.example.gasolineras.domain.util.decodePolyline
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header
@@ -11,52 +11,52 @@ import io.ktor.http.HttpHeaders
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-data class Lugar(val nombre: String, val detalle: String, val punto: PuntoGeo)
+data class Place(val name: String, val detail: String, val point: GeoCoordinate)
 
-data class RutaCalculada(val puntos: List<PuntoGeo>, val km: Double, val minutos: Double)
+data class ComputedRoute(val points: List<GeoCoordinate>, val km: Double, val minutes: Double)
 
 /**
  * Busqueda de destinos (Photon, de komoot) y calculo de rutas (OSRM). Son los servidores publicos:
  * gratis y sin clave, pero con uso razonable. Si la app crece, cambiar las URLs por una instancia
  * propia o un servicio con clave no afecta al resto del codigo.
  */
-class RutasApi(private val client: HttpClient) {
+class RoutesApi(private val client: HttpClient) {
 
-    suspend fun buscarLugares(texto: String, cerca: PuntoGeo?): List<Lugar> {
-        val crudo = client.get(PHOTON) {
+    suspend fun searchPlaces(text: String, near: GeoCoordinate?): List<Place> {
+        val raw = client.get(PHOTON) {
             header(HttpHeaders.UserAgent, USER_AGENT)
-            parameter("q", texto)
+            parameter("q", text)
             parameter("limit", 6)
             // Solo Espana: es lo que cubren los precios del Ministerio.
             parameter("bbox", "-18.5,27.4,4.6,44.0")
-            if (cerca != null) {
-                parameter("lat", cerca.lat)
-                parameter("lon", cerca.lon)
+            if (near != null) {
+                parameter("lat", near.lat)
+                parameter("lon", near.lon)
             }
         }.bodyAsText()
-        return json.decodeFromString<PhotonRespuesta>(crudo).features.mapNotNull { f ->
+        return json.decodeFromString<PhotonResponse>(raw).features.mapNotNull { f ->
             val c = f.geometry.coordinates
             if (c.size < 2) return@mapNotNull null
             val p = f.properties
-            val nombre = p.name ?: p.street ?: return@mapNotNull null
-            val detalle = listOfNotNull(p.city?.takeIf { it != nombre }, p.county?.takeIf { it != nombre }, p.state)
+            val name = p.name ?: p.street ?: return@mapNotNull null
+            val detail = listOfNotNull(p.city?.takeIf { it != name }, p.county?.takeIf { it != name }, p.state)
                 .distinct()
                 .joinToString(", ")
-            Lugar(nombre, detalle, PuntoGeo(c[1], c[0]))
-        }.distinctBy { it.nombre to it.detalle }
+            Place(name, detail, GeoCoordinate(c[1], c[0]))
+        }.distinctBy { it.name to it.detail }
     }
 
-    suspend fun ruta(origen: PuntoGeo, destino: PuntoGeo): RutaCalculada {
-        val coordenadas = "${origen.lon},${origen.lat};${destino.lon},${destino.lat}"
-        val crudo = client.get("$OSRM/$coordenadas") {
+    suspend fun route(origin: GeoCoordinate, destination: GeoCoordinate): ComputedRoute {
+        val coordinatesList = "${origin.lon},${origin.lat};${destination.lon},${destination.lat}"
+        val raw = client.get("$OSRM/$coordinatesList") {
             header(HttpHeaders.UserAgent, USER_AGENT)
             parameter("overview", "full")
             parameter("geometries", "polyline")
         }.bodyAsText()
-        val respuesta = json.decodeFromString<OsrmRespuesta>(crudo)
-        val ruta = respuesta.routes.firstOrNull()
+        val response = json.decodeFromString<OsrmResponse>(raw)
+        val route = response.routes.firstOrNull()
             ?: throw IllegalStateException("No hay ruta por carretera entre esos puntos")
-        return RutaCalculada(decodificarPolilinea(ruta.geometry), ruta.distance / 1000.0, ruta.duration / 60.0)
+        return ComputedRoute(decodePolyline(route.geometry), route.distance / 1000.0, route.duration / 60.0)
     }
 
     private companion object {
@@ -68,16 +68,16 @@ class RutasApi(private val client: HttpClient) {
 }
 
 @Serializable
-private class PhotonRespuesta(val features: List<PhotonFeature> = emptyList())
+private class PhotonResponse(val features: List<PhotonFeature> = emptyList())
 
 @Serializable
-private class PhotonFeature(val geometry: PhotonGeometria, val properties: PhotonPropiedades)
+private class PhotonFeature(val geometry: PhotonGeometry, val properties: PhotonProperties)
 
 @Serializable
-private class PhotonGeometria(val coordinates: List<Double> = emptyList())
+private class PhotonGeometry(val coordinates: List<Double> = emptyList())
 
 @Serializable
-private class PhotonPropiedades(
+private class PhotonProperties(
     val name: String? = null,
     val street: String? = null,
     val city: String? = null,
@@ -86,10 +86,10 @@ private class PhotonPropiedades(
 )
 
 @Serializable
-private class OsrmRespuesta(val routes: List<OsrmRuta> = emptyList())
+private class OsrmResponse(val routes: List<OsrmRoute> = emptyList())
 
 @Serializable
-private class OsrmRuta(
+private class OsrmRoute(
     val geometry: String,
     /** Metros. */
     val distance: Double,

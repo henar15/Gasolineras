@@ -9,4 +9,4 @@ package com.example.gasolineras.platform
  *
  * @throws kotlinx.io.IOException si no se ha podido mover.
  */
-expect fun moverReemplazando(origen: String, destino: String)
+expect fun moveReplacing(origin: String, destination: String)

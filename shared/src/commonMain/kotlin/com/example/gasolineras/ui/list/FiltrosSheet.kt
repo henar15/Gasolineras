@@ -31,27 +31,27 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.domain.util.MARCA_OTRAS
-import com.example.gasolineras.ui.format.formatearDecimal
+import com.example.gasolineras.domain.util.BRAND_OTHERS
+import com.example.gasolineras.ui.format.formatDecimal
 import kotlin.math.roundToInt
 
-private const val PRECIO_TOPE = 2.5f
-internal val RADIOS_KM: List<Int?> = listOf(5, 10, 25, 50, null)
+private const val MAX_PRICE_CAP = 2.5f
+internal val RADII_KM: List<Int?> = listOf(5, 10, 25, 50, null)
 
 @Composable
-fun FiltrosSheet(
-    filtros: Filtros,
-    marcasDisponibles: List<String>,
-    ubicacionDisponible: Boolean,
-    onRadioChange: (Int?) -> Unit,
-    onPrecioMaxChange: (Double?) -> Unit,
-    onSolo24hChange: (Boolean) -> Unit,
-    onMarcaToggle: (String) -> Unit,
-    onLimpiar: () -> Unit,
-    onCerrar: () -> Unit
+fun FiltersSheet(
+    filters: Filters,
+    availableBrands: List<String>,
+    locationAvailable: Boolean,
+    onRadiusChange: (Int?) -> Unit,
+    onMaxPriceChange: (Double?) -> Unit,
+    onOnly24hChange: (Boolean) -> Unit,
+    onBrandToggle: (String) -> Unit,
+    onClear: () -> Unit,
+    onClose: () -> Unit
 ) {
     ModalBottomSheet(
-        onDismissRequest = onCerrar,
+        onDismissRequest = onClose,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
@@ -65,46 +65,46 @@ fun FiltrosSheet(
         ) {
             Text("Filtros", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
 
-            Seccion(
-                titulo = "Distancia m\u00e1xima (km)",
-                ayuda = if (ubicacionDisponible) null else "Necesita tu ubicaci\u00f3n."
+            Section(
+                title = "Distancia m\u00e1xima (km)",
+                help = if (locationAvailable) null else "Necesita tu ubicaci\u00f3n."
             ) {
                 // Grupo de botones conectados (M3 Expressive): una sola eleccion entre pocas opciones.
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
                 ) {
-                    RADIOS_KM.forEachIndexed { i, radio ->
+                    RADII_KM.forEachIndexed { i, radius ->
                         ToggleButton(
-                            checked = radio == filtros.radioKm,
-                            onCheckedChange = { onRadioChange(radio) },
-                            enabled = ubicacionDisponible,
+                            checked = radius == filters.radiusKm,
+                            onCheckedChange = { onRadiusChange(radius) },
+                            enabled = locationAvailable,
                             shapes = when (i) {
                                 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                RADIOS_KM.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                RADII_KM.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             },
                             contentPadding = PaddingValues(horizontal = 4.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(if (radio == null) "Todas" else "$radio", maxLines = 1)
+                            Text(if (radius == null) "Todas" else "$radius", maxLines = 1)
                         }
                     }
                 }
             }
 
-            Seccion(
-                titulo = "Precio m\u00e1ximo",
-                ayuda = filtros.precioMax?.let { formatearDecimal(it, 2) + " \u20ac/L" } ?: "Sin l\u00edmite"
+            Section(
+                title = "Precio m\u00e1ximo",
+                help = filters.maxPrice?.let { formatDecimal(it, 2) + " \u20ac/L" } ?: "Sin l\u00edmite"
             ) {
                 Slider(
-                    value = filtros.precioMax?.toFloat() ?: PRECIO_TOPE,
+                    value = filters.maxPrice?.toFloat() ?: MAX_PRICE_CAP,
                     onValueChange = { v ->
-                        onPrecioMaxChange(
-                            if (v >= PRECIO_TOPE - 0.001f) null else (v * 100).roundToInt() / 100.0
+                        onMaxPriceChange(
+                            if (v >= MAX_PRICE_CAP - 0.001f) null else (v * 100).roundToInt() / 100.0
                         )
                     },
-                    valueRange = 1.0f..PRECIO_TOPE,
+                    valueRange = 1.0f..MAX_PRICE_CAP,
                     steps = 29
                 )
             }
@@ -113,29 +113,29 @@ fun FiltrosSheet(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .toggleable(value = filtros.solo24h, role = Role.Switch, onValueChange = onSolo24hChange)
+                    .toggleable(value = filters.only24h, role = Role.Switch, onValueChange = onOnly24hChange)
                     .padding(vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text("Solo abiertas 24 horas", style = MaterialTheme.typography.bodyLarge)
-                Switch(checked = filtros.solo24h, onCheckedChange = null)
+                Switch(checked = filters.only24h, onCheckedChange = null)
             }
 
-            if (marcasDisponibles.isNotEmpty()) {
-                Seccion(
-                    titulo = "Marca",
-                    ayuda = if (filtros.marcas.isEmpty()) "Todas" else "${filtros.marcas.size} seleccionadas"
+            if (availableBrands.isNotEmpty()) {
+                Section(
+                    title = "Marca",
+                    help = if (filters.brands.isEmpty()) "Todas" else "${filters.brands.size} seleccionadas"
                 ) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        marcasDisponibles.forEach { marca ->
+                        availableBrands.forEach { brand ->
                             FilterChip(
-                                selected = marca in filtros.marcas,
-                                onClick = { onMarcaToggle(marca) },
-                                label = { Text(if (marca == MARCA_OTRAS) "Otras" else marca) }
+                                selected = brand in filters.brands,
+                                onClick = { onBrandToggle(brand) },
+                                label = { Text(if (brand == BRAND_OTHERS) "Otras" else brand) }
                             )
                         }
                     }
@@ -143,33 +143,33 @@ fun FiltrosSheet(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onLimpiar, modifier = Modifier.weight(1f)) { Text("Limpiar") }
-                Button(onClick = onCerrar, modifier = Modifier.weight(1f)) { Text("Ver resultados") }
+                OutlinedButton(onClick = onClear, modifier = Modifier.weight(1f)) { Text("Limpiar") }
+                Button(onClick = onClose, modifier = Modifier.weight(1f)) { Text("Ver resultados") }
             }
         }
     }
 }
 
 @Composable
-private fun Seccion(
-    titulo: String,
-    ayuda: String? = null,
-    contenido: @Composable () -> Unit
+private fun Section(
+    title: String,
+    help: String? = null,
+    content: @Composable () -> Unit
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(titulo, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-            if (ayuda != null) {
+            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            if (help != null) {
                 Text(
-                    ayuda,
+                    help,
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
-        contenido()
+        content()
     }
 }

@@ -20,36 +20,36 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.domain.util.marcaDe
-import com.example.gasolineras.domain.util.monogramaMarca
+import com.example.gasolineras.domain.util.brandOf
+import com.example.gasolineras.domain.util.brandMonogram
 import com.example.gasolineras.ui.theme.imageVector
-import com.example.gasolineras.ui.theme.logoDe
+import com.example.gasolineras.ui.theme.logoOf
 import org.jetbrains.compose.resources.painterResource
 
-private const val FONDO_BLANCO = 0xFFFFFFFF
+private const val WHITE_BACKGROUND = 0xFFFFFFFF
 
 /**
  * Logo de la marca del [rotulo]: el oficial (PNG de recursos) si lo hay, si no la aproximación
  * vectorial de respaldo y, sin ninguna de las dos, su monograma sobre primaryContainer.
  */
 @Composable
-fun LogoMarca(rotulo: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
-    val logo = remember(rotulo) { logoDe(marcaDe(rotulo)) }
-    val vector = remember(logo) { if (logo?.recurso == null) logo?.imageVector() else null }
+fun BrandLogo(brandLabel: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
+    val logo = remember(brandLabel) { logoOf(brandOf(brandLabel)) }
+    val vector = remember(logo) { if (logo?.resource == null) logo?.imageVector() else null }
     Surface(
         modifier = modifier.size(size),
         shape = RoundedCornerShape(size * 0.28f),
-        color = logo?.let { Color(it.fondo) } ?: MaterialTheme.colorScheme.primaryContainer,
+        color = logo?.let { Color(it.background) } ?: MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         // Fondos blancos: sin borde se pierden sobre la superficie clara.
-        border = if (logo?.fondo == FONDO_BLANCO) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
+        border = if (logo?.background == WHITE_BACKGROUND) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
     ) {
         Box(contentAlignment = Alignment.Center) {
-            val recurso = logo?.recurso
+            val resource = logo?.resource
             when {
                 // El PNG ya trae su margen interior del 8 %: ocupa todo el badge.
-                recurso != null -> Image(
-                    painterResource(recurso),
+                resource != null -> Image(
+                    painterResource(resource),
                     contentDescription = null,
                     contentScale = ContentScale.Fit,
                     modifier = Modifier.fillMaxSize()
@@ -62,7 +62,7 @@ fun LogoMarca(rotulo: String, modifier: Modifier = Modifier, size: Dp = 40.dp) {
                     tint = Color.Unspecified,
                     modifier = Modifier.padding(size * 0.12f).fillMaxSize()
                 )
-                else -> Text(monogramaMarca(rotulo), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                else -> Text(brandMonogram(brandLabel), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
             }
         }
     }

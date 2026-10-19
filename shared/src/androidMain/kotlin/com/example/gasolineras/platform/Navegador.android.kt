@@ -8,16 +8,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 
 @Composable
-actual fun rememberNavegador(): (latitud: Double, longitud: Double, nombre: String) -> Unit {
+actual fun rememberBrowser(): (latitude: Double, longitude: Double, name: String) -> Unit {
     val context = LocalContext.current
     return remember(context) {
-        val accion: (Double, Double, String) -> Unit = { latitud, longitud, nombre ->
-            val geo = Uri.parse("geo:$latitud,$longitud?q=$latitud,$longitud(${Uri.encode(nombre)})")
+        val action: (Double, Double, String) -> Unit = { latitude, longitude, name ->
+            val geo = Uri.parse("geo:$latitude,$longitude?q=$latitude,$longitude(${Uri.encode(name)})")
             try {
                 context.startActivity(Intent(Intent.ACTION_VIEW, geo))
             } catch (e: ActivityNotFoundException) {
                 // Sin app de mapas: abrimos el navegador.
-                val web = Uri.parse("https://www.openstreetmap.org/?mlat=$latitud&mlon=$longitud#map=17/$latitud/$longitud")
+                val web = Uri.parse("https://www.openstreetmap.org/?mlat=$latitude&mlon=$longitude#map=17/$latitude/$longitude")
                 try {
                     context.startActivity(Intent(Intent.ACTION_VIEW, web))
                 } catch (e2: ActivityNotFoundException) {
@@ -25,6 +25,6 @@ actual fun rememberNavegador(): (latitud: Double, longitud: Double, nombre: Stri
                 }
             }
         }
-        accion
+        action
     }
 }

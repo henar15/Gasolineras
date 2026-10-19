@@ -1,9 +1,9 @@
 package com.example.gasolineras.data.local
 
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Favorita
-import com.example.gasolineras.domain.model.Gasolinera
-import com.example.gasolineras.domain.model.Repostaje
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Favorite
+import com.example.gasolineras.domain.model.Station
+import com.example.gasolineras.domain.model.Refuel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,31 +21,31 @@ import kotlinx.serialization.json.Json
  * Lista guardada como JSON en la carpeta de ajustes (sobrevive a "borrar cache"). Se lee una vez al
  * crearla y cada cambio se escribe entero: son decenas de elementos, no compensa una base de datos.
  */
-open class ListaPersistente<T>(directorio: String, nombre: String, private val serializer: KSerializer<T>) {
-    private val fichero = Path(directorio, nombre)
-    private val _items = MutableStateFlow(leer())
+open class PersistentList<T>(directoryPath: String, name: String, private val serializer: KSerializer<T>) {
+    private val fileRef = Path(directoryPath, name)
+    private val _items = MutableStateFlow(read())
     val items: StateFlow<List<T>> = _items.asStateFlow()
 
     /** Vuelve a leer el fichero (lo ha podido cambiar el trabajo en segundo plano). */
-    fun recargar() {
-        _items.value = leer()
+    fun reload() {
+        _items.value = read()
     }
 
-    protected fun cambiar(cambio: (List<T>) -> List<T>) {
-        _items.update(cambio)
-        guardar(_items.value)
+    protected fun change(change: (List<T>) -> List<T>) {
+        _items.update(change)
+        save(_items.value)
     }
 
-    private fun leer(): List<T> = runCatching {
-        if (!SystemFileSystem.exists(fichero)) return emptyList()
-        val texto = SystemFileSystem.source(fichero).buffered().use { it.readString() }
-        json.decodeFromString(ListSerializer(serializer), texto)
+    private fun read(): List<T> = runCatching {
+        if (!SystemFileSystem.exists(fileRef)) return emptyList()
+        val text = SystemFileSystem.source(fileRef).buffered().use { it.readString() }
+        json.decodeFromString(ListSerializer(serializer), text)
     }.getOrDefault(emptyList())
 
-    private fun guardar(valor: List<T>) {
+    private fun save(value: List<T>) {
         runCatching {
-            SystemFileSystem.sink(fichero).buffered().use {
-                it.writeString(json.encodeToString(ListSerializer(serializer), valor))
+            SystemFileSystem.sink(fileRef).buffered().use {
+                it.writeString(json.encodeToString(ListSerializer(serializer), value))
             }
         }
     }
@@ -55,34 +55,34 @@ open class ListaPersistente<T>(directorio: String, nombre: String, private val s
     }
 }
 
-class RepostajesRepositorio(directorio: String) :
-    ListaPersistente<Repostaje>(directorio, "repostajes.json", Repostaje.serializer()) {
+class RefuelsRepository(directoryPath: String) :
+    PersistentList<Refuel>(directoryPath, "repostajes.json", Refuel.serializer()) {
 
-    fun anadir(repostaje: Repostaje) = cambiar { (it + repostaje).sortedByDescending { r -> r.fechaMs } }
+    fun add(refuel: Refuel) = change { (it + refuel).sortedByDescending { r -> r.dateMs } }
 
-    fun borrar(id: Long) = cambiar { lista -> lista.filterNot { it.id == id } }
+    fun delete(id: Long) = change { items -> items.filterNot { it.id == id } }
 }
 
-class FavoritasRepositorio(directorio: String) :
-    ListaPersistente<Favorita>(directorio, "favoritas.json", Favorita.serializer()) {
+class FavoritesRepository(directoryPath: String) :
+    PersistentList<Favorite>(directoryPath, "favoritas.json", Favorite.serializer()) {
 
-    fun alternar(gasolinera: Gasolinera, combustible: Combustible) = cambiar { lista ->
-        if (lista.any { it.id == gasolinera.id }) {
-            lista.filterNot { it.id == gasolinera.id }
+    fun toggle(station: Station, fuel: FuelType) = change { items ->
+        if (items.any { it.id == station.id }) {
+            items.filterNot { it.id == station.id }
         } else {
-            lista + Favorita(
-                id = gasolinera.id,
-                nombre = gasolinera.rotulo.ifBlank { "Gasolinera" },
-                localidad = gasolinera.localidad,
-                idProvincia = gasolinera.idProvincia,
-                combustible = combustible
+            items + Favorite(
+                id = station.id,
+                name = station.brandLabel.ifBlank { "Gasolinera" },
+                locality = station.locality,
+                provinceId = station.provinceId,
+                fuel = fuel
             )
         }
     }
 
-    fun quitar(id: String) = cambiar { lista -> lista.filterNot { it.id == id } }
+    fun removeItem(id: String) = change { items -> items.filterNot { it.id == id } }
 
-    fun actualizar(favorita: Favorita) = cambiar { lista ->
-        lista.map { if (it.id == favorita.id) favorita else it }
+    fun refresh(favorite: Favorite) = change { items ->
+        items.map { if (it.id == favorite.id) favorite else it }
     }
 }

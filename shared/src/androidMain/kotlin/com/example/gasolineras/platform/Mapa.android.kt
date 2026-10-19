@@ -6,7 +6,7 @@ import android.graphics.ColorMatrixColorFilter
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import androidx.compose.foundation.background
-import com.example.gasolineras.ui.theme.LocalTemaOscuro
+import com.example.gasolineras.ui.theme.LocalDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -28,7 +28,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
-import com.example.gasolineras.domain.util.distanciaKm
+import com.example.gasolineras.domain.util.distanceKm
 import org.osmdroid.util.BoundingBox
 import org.osmdroid.util.GeoPoint
 import org.osmdroid.util.MapTileIndex
@@ -42,7 +42,7 @@ import java.io.File
  * y solo cubre Espana, que es justo lo que necesita la app. El servidor publico de OpenStreetMap
  * bloquea (403) a las apps que no cumplen su politica, y los estilos de CARTO ya exigen clave.
  */
-internal object TeselasIgn : OnlineTileSourceBase(
+internal object IgnTiles : OnlineTileSourceBase(
     "IGNBase", 0, 19, 256, ".jpeg",
     arrayOf("https://www.ign.es/wmts/ign-base"),
     "\u00a9 IGN Espa\u00f1a"
@@ -62,7 +62,7 @@ internal object TeselasIgn : OnlineTileSourceBase(
  * antes) dejaba el agua marron y las carreteras azules. Se baja algo la saturacion y se comprime el
  * rango para que el fondo sea gris oscuro y no negro puro. Comparado sobre teselas reales del IGN.
  */
-internal val FILTRO_OSCURO = ColorMatrixColorFilter(
+internal val DARK_FILTER = ColorMatrixColorFilter(
     ColorMatrix().apply {
         setSaturation(0.8f)
         // Invertir.
@@ -101,15 +101,15 @@ internal val FILTRO_OSCURO = ColorMatrixColorFilter(
     }
 )
 
-internal val FONDO_CARGA_OSCURO = android.graphics.Color.rgb(36, 38, 40)
-internal val LINEA_CARGA_OSCURO = android.graphics.Color.rgb(50, 53, 56)
-internal val FONDO_CARGA_CLARO = android.graphics.Color.rgb(236, 236, 232)
-internal val LINEA_CARGA_CLARO = android.graphics.Color.rgb(222, 222, 216)
+internal val DARK_LOADING_BACKGROUND = android.graphics.Color.rgb(36, 38, 40)
+internal val DARK_LOADING_LINE = android.graphics.Color.rgb(50, 53, 56)
+internal val LIGHT_LOADING_BACKGROUND = android.graphics.Color.rgb(236, 236, 232)
+internal val LIGHT_LOADING_LINE = android.graphics.Color.rgb(222, 222, 216)
 
-private var configurado = false
+private var configured = false
 
-internal fun configurarOsmdroid(context: Context) {
-    if (configurado) return
+internal fun configureOsmdroid(context: Context) {
+    if (configured) return
     // osmdroid exige un user agent propio y una carpeta de cache escribible.
     Configuration.getInstance().apply {
         userAgentValue = context.packageName
@@ -117,85 +117,85 @@ internal fun configurarOsmdroid(context: Context) {
         osmdroidBasePath = base
         osmdroidTileCache = File(base, "tiles")
     }
-    configurado = true
+    configured = true
 }
 
 @Composable
-actual fun MapaGasolinera(
-    latitud: Double,
-    longitud: Double,
-    titulo: String,
-    usuario: Pair<Double, Double>?,
+actual fun SingleStationMap(
+    latitude: Double,
+    longitude: Double,
+    title: String,
+    user: Pair<Double, Double>?,
     modifier: Modifier
 ) {
     val context = LocalContext.current
-    val oscuro = LocalTemaOscuro.current // tema de la app, no el del sistema
-    val colorPin = MaterialTheme.colorScheme.primary.toArgb()
-    val colorBorde = MaterialTheme.colorScheme.onPrimary.toArgb()
+    val dark = LocalDarkTheme.current // tema de la app, no el del sistema
+    val pinColor = MaterialTheme.colorScheme.primary.toArgb()
+    val borderColor = MaterialTheme.colorScheme.onPrimary.toArgb()
 
     val mapView = remember {
-        configurarOsmdroid(context)
+        configureOsmdroid(context)
         MapView(context).apply {
             setMultiTouchControls(true)
             zoomController.setVisibility(CustomZoomButtonsController.Visibility.NEVER)
-            setTileSource(TeselasIgn)
+            setTileSource(IgnTiles)
             isTilesScaledToDpi = true
             minZoomLevel = 5.0
         }
     }
-    val marcador = remember { Marker(mapView).apply { setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER) } }
+    val marker = remember { Marker(mapView).apply { setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER) } }
 
-    LaunchedEffect(oscuro) {
+    LaunchedEffect(dark) {
         mapView.overlayManager.tilesOverlay.apply {
-            setColorFilter(if (oscuro) FILTRO_OSCURO else null)
+            setColorFilter(if (dark) DARK_FILTER else null)
             // Cuadricula que se ve mientras llegan las teselas: oscura en modo oscuro (si no, destella).
-            loadingBackgroundColor = if (oscuro) FONDO_CARGA_OSCURO else FONDO_CARGA_CLARO
-            loadingLineColor = if (oscuro) LINEA_CARGA_OSCURO else LINEA_CARGA_CLARO
+            loadingBackgroundColor = if (dark) DARK_LOADING_BACKGROUND else LIGHT_LOADING_BACKGROUND
+            loadingLineColor = if (dark) DARK_LOADING_LINE else LIGHT_LOADING_LINE
         }
         mapView.invalidate()
     }
 
-    LaunchedEffect(colorPin, colorBorde) { marcador.icon = pin(context, colorPin, colorBorde) }
+    LaunchedEffect(pinColor, borderColor) { marker.icon = pin(context, pinColor, borderColor) }
 
     // Punto del usuario: mas pequeno y en el color terciario, para no competir con la gasolinera.
-    val marcadorUsuario = remember {
+    val userMarker = remember {
         Marker(mapView).apply {
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
             setInfoWindow(null)
-            title = "Tu ubicaci\u00f3n"
+            this.title = "Tu ubicaci\u00f3n"
         }
     }
-    LaunchedEffect(usuario) {
-        if (usuario == null) {
-            mapView.overlays.remove(marcadorUsuario)
+    LaunchedEffect(user) {
+        if (user == null) {
+            mapView.overlays.remove(userMarker)
         } else {
-            marcadorUsuario.icon = marcadorUbicacion(context)
-            marcadorUsuario.position = GeoPoint(usuario.first, usuario.second)
+            userMarker.icon = locationMarker(context)
+            userMarker.position = GeoPoint(user.first, user.second)
             // Debajo de la gasolinera si se solapan.
-            if (marcadorUsuario !in mapView.overlays) mapView.overlays.add(0, marcadorUsuario)
+            if (userMarker !in mapView.overlays) mapView.overlays.add(0, userMarker)
         }
         mapView.invalidate()
     }
 
     // Solo se re-encuadra si cambia la gasolinera: el paneo/zoom del usuario sobrevive a las recomposiciones.
-    LaunchedEffect(latitud, longitud, titulo) {
-        val gasolinera = GeoPoint(latitud, longitud)
-        marcador.position = gasolinera
-        marcador.title = titulo
-        if (marcador !in mapView.overlays) mapView.overlays.add(marcador)
-        val cerca = usuario?.let { distanciaKm(it.first, it.second, latitud, longitud) <= KM_ENCUADRE_CONJUNTO }
-        if (usuario != null && cerca == true) {
+    LaunchedEffect(latitude, longitude, title) {
+        val station = GeoPoint(latitude, longitude)
+        marker.position = station
+        marker.title = title
+        if (marker !in mapView.overlays) mapView.overlays.add(marker)
+        val near = user?.let { distanceKm(it.first, it.second, latitude, longitude) <= FRAME_ALL_KM }
+        if (user != null && near == true) {
             // Cerca: encuadre con los dos puntos, asi la distancia se entiende sin leerla.
-            val caja = BoundingBox.fromGeoPoints(listOf(gasolinera, GeoPoint(usuario.first, usuario.second)))
-            val encuadrar = {
+            val box = BoundingBox.fromGeoPoints(listOf(station, GeoPoint(user.first, user.second)))
+            val frame = {
                 // Margen amplio: arriba tapa la barra de estado y abajo la hoja de la ficha.
-                mapView.zoomToBoundingBox(caja.increaseByScale(2.6f), false)
+                mapView.zoomToBoundingBox(box.increaseByScale(2.6f), false)
                 mapView.controller.setZoom(mapView.zoomLevelDouble.coerceAtMost(17.0))
             }
-            if (mapView.width > 0) encuadrar() else mapView.addOnFirstLayoutListener { _, _, _, _, _ -> encuadrar() }
+            if (mapView.width > 0) frame() else mapView.addOnFirstLayoutListener { _, _, _, _, _ -> frame() }
         } else {
             mapView.controller.setZoom(16.5)
-            mapView.controller.setCenter(gasolinera)
+            mapView.controller.setCenter(station)
         }
         mapView.invalidate()
     }
@@ -203,8 +203,8 @@ actual fun MapaGasolinera(
     // Ciclo de vida real de la Activity (pausa la descarga de teselas en segundo plano).
     val lifecycleOwner = LocalLifecycleOwner.current
     DisposableEffect(lifecycleOwner) {
-        val observer = LifecycleEventObserver { _, evento ->
-            when (evento) {
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
                 Lifecycle.Event.ON_RESUME -> mapView.onResume()
                 Lifecycle.Event.ON_PAUSE -> mapView.onPause()
                 else -> Unit
@@ -236,20 +236,20 @@ actual fun MapaGasolinera(
 }
 
 /** Pin circular con el color primario del tema (el icono por defecto de osmdroid desentona). */
-private fun pin(context: Context, relleno: Int, borde: Int): LayerDrawable {
+private fun pin(context: Context, fill: Int, border: Int): LayerDrawable {
     val dp = context.resources.displayMetrics.density
-    val exterior = GradientDrawable().apply {
+    val outer = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
-        setColor(relleno)
-        setStroke((3 * dp).toInt(), borde)
+        setColor(fill)
+        setStroke((3 * dp).toInt(), border)
         setSize((28 * dp).toInt(), (28 * dp).toInt())
     }
-    val centro = GradientDrawable().apply {
+    val center = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
-        setColor(borde)
+        setColor(border)
     }
     val inset = (10 * dp).toInt()
-    return LayerDrawable(arrayOf(exterior, centro)).apply {
+    return LayerDrawable(arrayOf(outer, center)).apply {
         setLayerInset(1, inset, inset, inset, inset)
     }
 }
@@ -259,28 +259,28 @@ private fun pin(context: Context, relleno: Int, borde: Int): LayerDrawable {
  * las apps de mapas. Azul fijo (no del tema) para que no se confunda con los puntos de precio, que
  * van en verde, neutro y rojo.
  */
-internal fun marcadorUbicacion(context: Context): LayerDrawable {
+internal fun locationMarker(context: Context): LayerDrawable {
     val dp = context.resources.displayMetrics.density
-    val azul = 0xFF1A73E8.toInt()
+    val blueColor = 0xFF1A73E8.toInt()
     val halo = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
         setColor(0x331A73E8)
         setStroke((1 * dp).toInt(), 0x661A73E8)
         setSize((34 * dp).toInt(), (34 * dp).toInt())
     }
-    val aro = GradientDrawable().apply {
+    val ring = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
         setColor(android.graphics.Color.WHITE)
     }
-    val centro = GradientDrawable().apply {
+    val center = GradientDrawable().apply {
         shape = GradientDrawable.OVAL
-        setColor(azul)
+        setColor(blueColor)
     }
-    return LayerDrawable(arrayOf(halo, aro, centro)).apply {
+    return LayerDrawable(arrayOf(halo, ring, center)).apply {
         setLayerInset(1, (8 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt(), (8 * dp).toInt())
         setLayerInset(2, (11 * dp).toInt(), (11 * dp).toInt(), (11 * dp).toInt(), (11 * dp).toInt())
     }
 }
 
 /** Si el usuario esta a menos de esto, el mapa encuadra los dos puntos; si no, solo la gasolinera. */
-private const val KM_ENCUADRE_CONJUNTO = 5.0
+private const val FRAME_ALL_KM = 5.0

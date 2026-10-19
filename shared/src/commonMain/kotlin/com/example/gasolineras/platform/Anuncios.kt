@@ -11,22 +11,22 @@ import androidx.compose.ui.Modifier
 
 /** true cuando ya se pueden pedir anuncios (hay consentimiento y AdMob esta listo). */
 @Composable
-expect fun anunciosDisponibles(): Boolean
+expect fun adsAvailable(): Boolean
 
 /** Banner adaptable al ancho disponible. */
 @Composable
-expect fun AnuncioBanner(modifier: Modifier = Modifier)
+expect fun BannerAd(modifier: Modifier = Modifier)
 
 /**
  * Anuncio nativo con forma de tarjeta, para intercalar en la lista. [hueco] identifica su posicion:
  * al volver a pasar por ahi se reutiliza el mismo anuncio en lugar de pedir otro.
  */
 @Composable
-expect fun AnuncioNativo(hueco: Int, modifier: Modifier = Modifier)
+expect fun NativeAdSlot(gap: Int, modifier: Modifier = Modifier)
 
 /**
  * Abre el formulario de privacidad de anuncios (RGPD). null si el formulario de consentimiento no
  * exige ofrecer esta opcion en la app.
  */
 @Composable
-expect fun rememberPrivacidadAnuncios(): (() -> Unit)?
+expect fun rememberAdsPrivacy(): (() -> Unit)?

@@ -38,47 +38,47 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Repostaje
-import com.example.gasolineras.domain.model.Vehiculo
-import com.example.gasolineras.domain.util.ComparativaBifuel
-import com.example.gasolineras.domain.util.CombustibleBifuel
-import com.example.gasolineras.domain.util.OpcionRepostaje
-import com.example.gasolineras.domain.util.PuntoGeo
-import com.example.gasolineras.domain.util.compararBifuel
-import com.example.gasolineras.domain.util.consumoReal
-import com.example.gasolineras.domain.util.mejorOpcion
-import com.example.gasolineras.ui.componentes.PantallaHerramienta
-import com.example.gasolineras.ui.format.formatearDecimal
-import com.example.gasolineras.ui.format.formatearDistancia
-import com.example.gasolineras.ui.format.formatearPrecio
-import com.example.gasolineras.ui.list.EstadoUbicacion
-import com.example.gasolineras.ui.theme.LocalColoresPrecio
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Refuel
+import com.example.gasolineras.domain.model.Vehicle
+import com.example.gasolineras.domain.util.BifuelComparison
+import com.example.gasolineras.domain.util.BifuelFuel
+import com.example.gasolineras.domain.util.RefuelOption
+import com.example.gasolineras.domain.util.GeoCoordinate
+import com.example.gasolineras.domain.util.compareBifuel
+import com.example.gasolineras.domain.util.realConsumption
+import com.example.gasolineras.domain.util.bestOption
+import com.example.gasolineras.ui.componentes.ToolScreen
+import com.example.gasolineras.ui.format.formatDecimal
+import com.example.gasolineras.ui.format.formatDistance
+import com.example.gasolineras.ui.format.formatPrice
+import com.example.gasolineras.ui.list.LocationState
+import com.example.gasolineras.ui.theme.LocalPriceColors
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.roundToInt
 
 /** Diferencias menores (euros cada 100 km) se consideran empate. */
-private const val EMPATE_EUROS_100 = 0.10
+private const val TIE_EUROS_100 = 0.10
 
 @Composable
-fun GlpScreen(
-    viewModel: GlpViewModel,
-    ubicacion: EstadoUbicacion,
-    vehiculo: Vehiculo,
-    repostajes: List<Repostaje>,
-    onPedirUbicacion: () -> Unit,
-    onEditarCoche: () -> Unit,
-    onActivarBifuel: () -> Unit,
-    onPlanificarRuta: () -> Unit,
-    onGasolineraClick: (String) -> Unit,
+fun LpgScreen(
+    viewModel: LpgViewModel,
+    location: LocationState,
+    vehicle: Vehicle,
+    refuels: List<Refuel>,
+    onRequestLocation: () -> Unit,
+    onEditCar: () -> Unit,
+    onActivateBifuel: () -> Unit,
+    onPlanRoute: () -> Unit,
+    onStationClick: (String) -> Unit,
     onBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val posicion = (ubicacion as? EstadoUbicacion.Disponible)?.let { PuntoGeo(it.latitud, it.longitud) }
-    LaunchedEffect(posicion, vehiculo.combustibleBase) { viewModel.configurar(posicion, vehiculo.combustibleBase) }
+    val position = (location as? LocationState.Available)?.let { GeoCoordinate(it.latitude, it.longitude) }
+    LaunchedEffect(position, vehicle.baseFuel) { viewModel.configure(position, vehicle.baseFuel) }
 
-    PantallaHerramienta(titulo = "¿GLP o ${vehiculo.combustibleBase.nombreCorto}?", onBack = onBack) { padding ->
+    ToolScreen(title = "¿GLP o ${vehicle.baseFuel.shortName}?", onBack = onBack) { padding ->
         Column(
             Modifier
                 .padding(padding)
@@ -89,32 +89,32 @@ fun GlpScreen(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            if (!vehiculo.bifuelGlp) {
-                Aviso(
-                    titulo = "Configura tu coche con GLP",
-                    texto = "Para comparar necesito saber si es gasolina bifuel o diésel dual-fuel, cuánto " +
+            if (!vehicle.bifuelLpg) {
+                Notice(
+                    title = "Configura tu coche con GLP",
+                    text = "Para comparar necesito saber si es gasolina bifuel o diésel dual-fuel, cuánto " +
                         "gasta con cada combustible y el tamaño del depósito de GLP."
                 ) {
-                    Button(onClick = onActivarBifuel) { Text("Configurar coche con GLP") }
+                    Button(onClick = onActivateBifuel) { Text("Configurar coche con GLP") }
                 }
                 return@Column
             }
-            if (posicion == null) {
-                Aviso(
-                    titulo = "Necesito tu ubicación",
-                    texto = "La comparativa usa las gasolineras de ${vehiculo.combustibleBase.nombreCorto} y de GLP que tienes cerca."
+            if (position == null) {
+                Notice(
+                    title = "Necesito tu ubicación",
+                    text = "La comparativa usa las gasolineras de ${vehicle.baseFuel.shortName} y de GLP que tienes cerca."
                 ) {
-                    Button(onClick = onPedirUbicacion) { Text("Activar ubicación") }
+                    Button(onClick = onRequestLocation) { Text("Activar ubicación") }
                 }
                 return@Column
             }
 
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text("Buscar a menos de", style = MaterialTheme.typography.labelLarge)
-                RADIOS_GLP_KM.forEach { km ->
+                LPG_RADII_KM.forEach { km ->
                     FilterChip(
-                        selected = state.radioKm == km,
-                        onClick = { viewModel.onRadio(km) },
+                        selected = state.radiusKm == km,
+                        onClick = { viewModel.onRadius(km) },
                         label = { Text("$km km") },
                         shape = CircleShape
                     )
@@ -123,18 +123,18 @@ fun GlpScreen(
 
             val error = state.error
             when {
-                state.cargando && state.glp.isEmpty() && state.principal.isEmpty() ->
+                state.loading && state.lpg.isEmpty() && state.primary.isEmpty() ->
                     LoadingIndicator(Modifier.align(Alignment.CenterHorizontally).size(64.dp))
-                error != null -> Aviso("No se pudieron descargar los precios", error) {
-                    Button(onClick = viewModel::cargar) { Text("Reintentar") }
+                error != null -> Notice("No se pudieron descargar los precios", error) {
+                    Button(onClick = viewModel::load) { Text("Reintentar") }
                 }
-                else -> Comparativa(
+                else -> ComparisonCard(
                     state = state,
-                    vehiculo = vehiculo,
-                    repostajes = repostajes,
-                    onEditarCoche = onEditarCoche,
-                    onPlanificarRuta = onPlanificarRuta,
-                    onGasolineraClick = onGasolineraClick
+                    vehicle = vehicle,
+                    refuels = refuels,
+                    onEditCar = onEditCar,
+                    onPlanRoute = onPlanRoute,
+                    onStationClick = onStationClick
                 )
             }
         }
@@ -142,92 +142,92 @@ fun GlpScreen(
 }
 
 @Composable
-private fun Comparativa(
-    state: GlpUiState,
-    vehiculo: Vehiculo,
-    repostajes: List<Repostaje>,
-    onEditarCoche: () -> Unit,
-    onPlanificarRuta: () -> Unit,
-    onGasolineraClick: (String) -> Unit
+private fun ComparisonCard(
+    state: LpgUiState,
+    vehicle: Vehicle,
+    refuels: List<Refuel>,
+    onEditCar: () -> Unit,
+    onPlanRoute: () -> Unit,
+    onStationClick: (String) -> Unit
 ) {
-    val base = vehiculo.combustibleBase
-    val nombre = base.nombreCorto
-    val dual = vehiculo.esDualFuelDiesel
-    val realBase = consumoReal(repostajes, base)
-    val realGlp = consumoReal(repostajes, Combustible.GLP)
-    var usarReal by rememberSaveable { mutableStateOf(true) }
-    val real = usarReal && (realBase != null || realGlp != null)
-    val consumoBase: Double
-    val consumoGlp: Double
-    val baseEnModoGlp: Double
+    val base = vehicle.baseFuel
+    val name = base.shortName
+    val dual = vehicle.isDualFuelDiesel
+    val realBase = realConsumption(refuels, base)
+    val realLpg = realConsumption(refuels, FuelType.LPG)
+    var useReal by rememberSaveable { mutableStateOf(true) }
+    val real = useReal && (realBase != null || realLpg != null)
+    val baseConsumption: Double
+    val lpgConsumption: Double
+    val baseInLpgMode: Double
     if (dual) {
         // En un dual-fuel se circula en modo mixto: el gasoleo y el GLP de los repostajes son los del
         // modo mixto. El consumo solo con gasoleo (sin GLP) sale de Ajustes.
-        consumoBase = vehiculo.consumoL100
-        consumoGlp = realGlp?.takeIf { usarReal }?.l100 ?: vehiculo.glpL100
-        baseEnModoGlp = realBase?.takeIf { usarReal }?.l100 ?: vehiculo.baseEnModoGlpL100
+        baseConsumption = vehicle.consumptionL100
+        lpgConsumption = realLpg?.takeIf { useReal }?.l100 ?: vehicle.lpgL100
+        baseInLpgMode = realBase?.takeIf { useReal }?.l100 ?: vehicle.baseInLpgModeL100
     } else {
-        consumoBase = realBase?.takeIf { usarReal }?.l100 ?: vehiculo.consumoL100
-        consumoGlp = realGlp?.takeIf { usarReal }?.l100 ?: vehiculo.glpL100
-        baseEnModoGlp = 0.0
+        baseConsumption = realBase?.takeIf { useReal }?.l100 ?: vehicle.consumptionL100
+        lpgConsumption = realLpg?.takeIf { useReal }?.l100 ?: vehicle.lpgL100
+        baseInLpgMode = 0.0
     }
 
-    val litrosGlp = vehiculo.litrosDepositoGlp * Vehiculo.LLENADO_UTIL_GLP
-    val mejorBase = mejorOpcion(state.principal, vehiculo.litrosDeposito.toDouble(), consumoBase)
-    val mejorGlp = mejorOpcion(state.glp, litrosGlp, consumoGlp)
+    val lpgLiters = vehicle.lpgTankLiters * Vehicle.USABLE_LPG_FILL
+    val bestBase = bestOption(state.primary, vehicle.tankLiters.toDouble(), baseConsumption)
+    val bestLpg = bestOption(state.lpg, lpgLiters, lpgConsumption)
 
-    if (mejorBase == null || mejorGlp == null) {
-        Aviso(
-            titulo = if (mejorGlp == null) "No hay GLP a menos de ${state.radioKm} km" else "No hay $nombre cerca",
-            texto = "Prueba con un radio mayor. Hoy, sin una gasolinera de GLP a mano, toca $nombre."
+    if (bestBase == null || bestLpg == null) {
+        Notice(
+            title = if (bestLpg == null) "No hay GLP a menos de ${state.radiusKm} km" else "No hay $name cerca",
+            text = "Prueba con un radio mayor. Hoy, sin una gasolinera de GLP a mano, toca $name."
         ) {}
         return
     }
 
     var km by rememberSaveable { mutableFloatStateOf(100f) }
-    val autonomiaGlp = litrosGlp / consumoGlp * 100.0
-    val c = compararBifuel(
-        precioPrincipal = mejorBase.precio,
-        consumoPrincipal = consumoBase,
-        distanciaPrincipalKm = mejorBase.distanciaKm ?: 0.0,
-        autonomiaPrincipalKm = vehiculo.litrosDeposito / consumoBase * 100.0,
-        precioGlp = mejorGlp.precio,
-        consumoGlp = consumoGlp,
-        distanciaGlpKm = mejorGlp.distanciaKm ?: 0.0,
-        autonomiaGlpKm = autonomiaGlp,
-        kmTrayecto = km.toDouble(),
-        consumoPrincipalEnModoGlp = baseEnModoGlp
+    val lpgRange = lpgLiters / lpgConsumption * 100.0
+    val c = compareBifuel(
+        primaryPrice = bestBase.price,
+        primaryConsumption = baseConsumption,
+        primaryDistanceKm = bestBase.distanceKm ?: 0.0,
+        primaryRangeKm = vehicle.tankLiters / baseConsumption * 100.0,
+        lpgPrice = bestLpg.price,
+        lpgConsumption = lpgConsumption,
+        lpgDistanceKm = bestLpg.distanceKm ?: 0.0,
+        lpgRangeKm = lpgRange,
+        tripKm = km.toDouble(),
+        primaryConsumptionInLpgMode = baseInLpgMode
     )
 
-    Veredicto(
+    Verdict(
         c,
-        nombrePrincipal = nombre.replaceFirstChar { it.uppercase() },
-        nombreGlp = if (dual) "Modo mixto (GLP)" else "GLP"
+        primaryName = name.replaceFirstChar { it.uppercase() },
+        lpgName = if (dual) "Modo mixto (GLP)" else "GLP"
     )
 
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-        TarjetaCombustible(
-            titulo = "Solo ${base.etiqueta}",
-            mejor = mejorBase,
-            cercana = state.principal.firstOrNull(),
-            coste100 = c.costePrincipal100,
-            consumo = "${formatearDecimal(consumoBase, 1)} L/100",
-            gana = c.conviene == CombustibleBifuel.PRINCIPAL && abs(c.ahorro100) >= EMPATE_EUROS_100,
-            onGasolineraClick = onGasolineraClick,
+        FuelCard(
+            title = "Solo ${base.label}",
+            best = bestBase,
+            nearest = state.primary.firstOrNull(),
+            cost100 = c.primaryCost100,
+            consumption = "${formatDecimal(baseConsumption, 1)} L/100",
+            wins = c.worthIt == BifuelFuel.PRIMARY && abs(c.savings100) >= TIE_EUROS_100,
+            onStationClick = onStationClick,
             modifier = Modifier.weight(1f)
         )
-        TarjetaCombustible(
-            titulo = if (dual) "Mixto GLP + diésel" else "GLP",
-            mejor = mejorGlp,
-            cercana = state.glp.firstOrNull(),
-            coste100 = c.costeGlp100,
-            consumo = if (dual) {
-                "${formatearDecimal(consumoGlp, 1)} L GLP + ${formatearDecimal(baseEnModoGlp, 1)} L gasóleo"
+        FuelCard(
+            title = if (dual) "Mixto GLP + diésel" else "GLP",
+            best = bestLpg,
+            nearest = state.lpg.firstOrNull(),
+            cost100 = c.lpgCost100,
+            consumption = if (dual) {
+                "${formatDecimal(lpgConsumption, 1)} L GLP + ${formatDecimal(baseInLpgMode, 1)} L gasóleo"
             } else {
-                "${formatearDecimal(consumoGlp, 1)} L/100"
+                "${formatDecimal(lpgConsumption, 1)} L/100"
             },
-            gana = c.conviene == CombustibleBifuel.GLP && abs(c.ahorro100) >= EMPATE_EUROS_100,
-            onGasolineraClick = onGasolineraClick,
+            wins = c.worthIt == BifuelFuel.LPG && abs(c.savings100) >= TIE_EUROS_100,
+            onStationClick = onStationClick,
             modifier = Modifier.weight(1f)
         )
     }
@@ -253,25 +253,25 @@ private fun Comparativa(
                     stateDescription = "${km.roundToInt()} km"
                 }
             )
-            FilaCoste("Solo con $nombre", c.costeTrayectoPrincipal)
-            FilaCoste(if (dual) "En modo mixto (GLP)" else "Con GLP", c.costeTrayectoGlp)
+            CostRow("Solo con $name", c.primaryTripCost)
+            CostRow(if (dual) "En modo mixto (GLP)" else "Con GLP", c.lpgTripCost)
             Text(
                 when {
-                    abs(c.ahorroTrayecto) < 0.05 -> "Prácticamente lo mismo."
-                    c.ahorroTrayecto > 0 -> "Con GLP ahorras ${euros(c.ahorroTrayecto)}."
-                    else -> "Solo con $nombre ahorras ${euros(-c.ahorroTrayecto)}."
+                    abs(c.tripSavings) < 0.05 -> "Prácticamente lo mismo."
+                    c.tripSavings > 0 -> "Con GLP ahorras ${euros(c.tripSavings)}."
+                    else -> "Solo con $name ahorras ${euros(-c.tripSavings)}."
                 },
                 style = MaterialTheme.typography.bodyLarge,
                 fontWeight = FontWeight.Bold
             )
-            if (km > autonomiaGlp * 0.9) {
-                val paradas = ceil(km / (autonomiaGlp * 0.9)).toInt() - 1
+            if (km > lpgRange * 0.9) {
+                val stops = ceil(km / (lpgRange * 0.9)).toInt() - 1
                 Text(
-                    "Tu GLP da para unos ${autonomiaGlp.roundToInt()} km: en este viaje tendrás que repostar GLP " +
-                        "${if (paradas <= 1) "una vez" else "$paradas veces"} por el camino, y en ruta escasea.",
+                    "Tu GLP da para unos ${lpgRange.roundToInt()} km: en este viaje tendrás que repostar GLP " +
+                        "${if (stops <= 1) "una vez" else "$stops veces"} por el camino, y en ruta escasea.",
                     style = MaterialTheme.typography.bodyMedium
                 )
-                OutlinedButton(onClick = onPlanificarRuta) { Text("Ver las GLP de mi ruta") }
+                OutlinedButton(onClick = onPlanRoute) { Text("Ver las GLP de mi ruta") }
             }
         }
     }
@@ -280,37 +280,37 @@ private fun Comparativa(
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(
-                if (c.precioGlpLimite > 0) {
-                    "El GLP compensa mientras cueste menos de ${formatearPrecio(c.precioGlpLimite)} " +
-                        "(con el $nombre a ${formatearPrecio(mejorBase.precio)})."
+                if (c.lpgPriceLimit > 0) {
+                    "El GLP compensa mientras cueste menos de ${formatPrice(c.lpgPriceLimit)} " +
+                        "(con el $name a ${formatPrice(bestBase.price)})."
                 } else {
                     "Con estos consumos el modo mixto no ahorra gasóleo: revisa los datos del coche."
                 },
                 style = MaterialTheme.typography.bodyMedium
             )
-            val consumoModoGlp = if (dual) {
-                "${formatearDecimal(consumoGlp, 1)} L de GLP + ${formatearDecimal(baseEnModoGlp, 1)} L de gasóleo"
+            val lpgModeConsumption = if (dual) {
+                "${formatDecimal(lpgConsumption, 1)} L de GLP + ${formatDecimal(baseInLpgMode, 1)} L de gasóleo"
             } else {
-                "${formatearDecimal(consumoGlp, 1)} L/100 km"
+                "${formatDecimal(lpgConsumption, 1)} L/100 km"
             }
-            val origen = if (real) "de tus repostajes" else "de Ajustes"
+            val origin = if (real) "de tus repostajes" else "de Ajustes"
             Text(
-                "Consumos ($origen): ${formatearDecimal(consumoBase, 1)} L/100 km solo con $nombre; " +
-                    "en modo GLP, $consumoModoGlp.",
+                "Consumos ($origin): ${formatDecimal(baseConsumption, 1)} L/100 km solo con $name; " +
+                    "en modo GLP, $lpgModeConsumption.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
-            if (realBase != null || realGlp != null) {
+            if (realBase != null || realLpg != null) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "Usar el consumo real de mis repostajes",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
-                    Switch(checked = usarReal, onCheckedChange = { usarReal = it })
+                    Switch(checked = useReal, onCheckedChange = { useReal = it })
                 }
             }
-            TextButton(onClick = onEditarCoche) { Text("Editar datos del coche") }
+            TextButton(onClick = onEditCar) { Text("Editar datos del coche") }
             Text(
                 if (dual) {
                     "En un diésel dual-fuel el GLP se inyecta junto al gasóleo y sustituye solo una parte, " +
@@ -327,33 +327,33 @@ private fun Comparativa(
 }
 
 @Composable
-private fun Veredicto(c: ComparativaBifuel, nombrePrincipal: String, nombreGlp: String) {
-    val p = LocalColoresPrecio.current
-    val empate = abs(c.ahorro100) < EMPATE_EUROS_100
-    val (fondo, texto) = if (empate) {
+private fun Verdict(c: BifuelComparison, primaryName: String, lpgName: String) {
+    val p = LocalPriceColors.current
+    val tie = abs(c.savings100) < TIE_EUROS_100
+    val (background, text) = if (tie) {
         MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
     } else {
-        p.baratoContainer to p.onBaratoContainer
+        p.cheapContainer to p.onCheapContainer
     }
-    Surface(color = fondo, contentColor = texto, shape = MaterialTheme.shapes.large) {
+    Surface(color = background, contentColor = text, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Hoy te conviene", style = MaterialTheme.typography.labelLarge)
             Text(
                 when {
-                    empate -> "Da igual"
-                    c.conviene == CombustibleBifuel.GLP -> nombreGlp
-                    else -> nombrePrincipal
+                    tie -> "Da igual"
+                    c.worthIt == BifuelFuel.LPG -> lpgName
+                    else -> primaryName
                 },
                 style = MaterialTheme.typography.displaySmall,
                 fontWeight = FontWeight.Black,
                 modifier = Modifier.semantics { heading() }
             )
             Text(
-                if (empate) {
+                if (tie) {
                     "Cuesta prácticamente lo mismo cada 100 km."
                 } else {
-                    "Ahorras ${euros(abs(c.ahorro100))} cada 100 km " +
-                        "(${(abs(c.ahorroRelativo) * 100).roundToInt()} % menos)."
+                    "Ahorras ${euros(abs(c.savings100))} cada 100 km " +
+                        "(${(abs(c.relativeSavings) * 100).roundToInt()} % menos)."
                 },
                 style = MaterialTheme.typography.bodyLarge
             )
@@ -362,45 +362,45 @@ private fun Veredicto(c: ComparativaBifuel, nombrePrincipal: String, nombreGlp: 
 }
 
 @Composable
-private fun TarjetaCombustible(
-    titulo: String,
-    mejor: OpcionRepostaje,
-    cercana: OpcionRepostaje?,
-    coste100: Double,
-    consumo: String,
-    gana: Boolean,
-    onGasolineraClick: (String) -> Unit,
+private fun FuelCard(
+    title: String,
+    best: RefuelOption,
+    nearest: RefuelOption?,
+    cost100: Double,
+    consumption: String,
+    wins: Boolean,
+    onStationClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val p = LocalColoresPrecio.current
+    val p = LocalPriceColors.current
     Surface(
-        color = if (gana) p.baratoContainer else MaterialTheme.colorScheme.surfaceContainerLow,
-        contentColor = if (gana) p.onBaratoContainer else MaterialTheme.colorScheme.onSurface,
+        color = if (wins) p.cheapContainer else MaterialTheme.colorScheme.surfaceContainerLow,
+        contentColor = if (wins) p.onCheapContainer else MaterialTheme.colorScheme.onSurface,
         shape = MaterialTheme.shapes.large,
         modifier = modifier
     ) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Text(titulo, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-            Text(euros(coste100), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
+            Text(title, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Text(euros(cost100), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Black)
             Text("cada 100 km", style = MaterialTheme.typography.labelSmall)
             Text(
-                "${formatearPrecio(mejor.precio)} · $consumo",
+                "${formatPrice(best.price)} · $consumption",
                 style = MaterialTheme.typography.bodySmall
             )
             Text(
-                "Mejor opción: ${mejor.gasolinera.rotulo.ifBlank { "Gasolinera" }}" +
-                    (mejor.distanciaKm?.let { " a ${formatearDistancia(it)}" } ?: ""),
+                "Mejor opción: ${best.station.brandLabel.ifBlank { "Gasolinera" }}" +
+                    (best.distanceKm?.let { " a ${formatDistance(it)}" } ?: ""),
                 style = MaterialTheme.typography.bodySmall,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.clickable { onGasolineraClick(mejor.gasolinera.id) }
+                modifier = Modifier.clickable { onStationClick(best.station.id) }
             )
-            if (cercana != null && cercana.gasolinera.id != mejor.gasolinera.id) {
+            if (nearest != null && nearest.station.id != best.station.id) {
                 Text(
-                    "Más cercana: ${cercana.gasolinera.rotulo.ifBlank { "Gasolinera" }}" +
-                        (cercana.distanciaKm?.let { " a ${formatearDistancia(it)}" } ?: "") +
-                        " (${formatearDecimal(cercana.precio, 3)})",
+                    "Más cercana: ${nearest.station.brandLabel.ifBlank { "Gasolinera" }}" +
+                        (nearest.distanceKm?.let { " a ${formatDistance(it)}" } ?: "") +
+                        " (${formatDecimal(nearest.price, 3)})",
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.clickable { onGasolineraClick(cercana.gasolinera.id) }
+                    modifier = Modifier.clickable { onStationClick(nearest.station.id) }
                 )
             }
         }
@@ -408,22 +408,22 @@ private fun TarjetaCombustible(
 }
 
 @Composable
-private fun FilaCoste(etiqueta: String, euros: Double) {
+private fun CostRow(label: String, euros: Double) {
     Row {
-        Text(etiqueta, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+        Text(label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
         Text(euros(euros), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
     }
 }
 
 @Composable
-private fun Aviso(titulo: String, texto: String, acciones: @Composable () -> Unit) {
+private fun Notice(title: String, text: String, actions: @Composable () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(18.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            Text(titulo, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-            Text(texto, style = MaterialTheme.typography.bodyMedium)
-            acciones()
+            Text(title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+            Text(text, style = MaterialTheme.typography.bodyMedium)
+            actions()
         }
     }
 }
 
-private fun euros(valor: Double): String = formatearDecimal(valor, 2) + " €"
+private fun euros(value: Double): String = formatDecimal(value, 2) + " €"

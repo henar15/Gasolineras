@@ -34,28 +34,28 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.domain.model.LONGITUD_MAX_NOMBRE_PERFIL
-import com.example.gasolineras.domain.model.PerfilCoche
-import com.example.gasolineras.domain.model.TipoVehiculo
-import com.example.gasolineras.domain.model.Vehiculo
-import com.example.gasolineras.domain.model.perfilInicial
-import com.example.gasolineras.platform.ManejarAtras
-import com.example.gasolineras.ui.ajustes.FilaInterruptor
-import com.example.gasolineras.ui.componentes.BotonesConectados
-import com.example.gasolineras.ui.componentes.ChipCombustible
-import com.example.gasolineras.ui.componentes.PantallaHerramienta
-import com.example.gasolineras.ui.componentes.rememberHaptica
-import com.example.gasolineras.ui.format.formatearDecimal
-import com.example.gasolineras.ui.list.FilaCombustibles
-import com.example.gasolineras.ui.list.Orden
-import com.example.gasolineras.ui.list.RADIOS_KM
+import com.example.gasolineras.domain.model.MAX_PROFILE_NAME_LENGTH
+import com.example.gasolineras.domain.model.VehicleProfile
+import com.example.gasolineras.domain.model.VehicleType
+import com.example.gasolineras.domain.model.Vehicle
+import com.example.gasolineras.domain.model.initialProfile
+import com.example.gasolineras.platform.HandleBack
+import com.example.gasolineras.ui.ajustes.SwitchRow
+import com.example.gasolineras.ui.componentes.ConnectedButtons
+import com.example.gasolineras.ui.componentes.FuelChip
+import com.example.gasolineras.ui.componentes.ToolScreen
+import com.example.gasolineras.ui.componentes.rememberHaptics
+import com.example.gasolineras.ui.format.formatDecimal
+import com.example.gasolineras.ui.list.FuelRow
+import com.example.gasolineras.ui.list.SortOrder
+import com.example.gasolineras.ui.list.RADII_KM
 import kotlin.math.roundToInt
 import kotlinx.serialization.json.Json
 
 /** El borrador sobrevive a rotar y a que el sistema mate la actividad (PerfilCoche es serializable). */
-private val SaverPerfil: Saver<PerfilCoche, String> = Saver(
-    save = { Json.encodeToString(PerfilCoche.serializer(), it) },
-    restore = { Json.decodeFromString(PerfilCoche.serializer(), it) }
+private val ProfileSaver: Saver<VehicleProfile, String> = Saver(
+    save = { Json.encodeToString(VehicleProfile.serializer(), it) },
+    restore = { Json.decodeFromString(VehicleProfile.serializer(), it) }
 )
 
 /**
@@ -63,46 +63,46 @@ private val SaverPerfil: Saver<PerfilCoche, String> = Saver(
  * Nada se guarda hasta pulsar "Guardar"; salir con cambios pide confirmación.
  */
 @Composable
-fun EditorPerfilScreen(
-    perfil: PerfilCoche?,
-    bifuelInicial: Boolean = false,
-    puedeBorrar: Boolean,
-    onGuardar: (PerfilCoche) -> Unit,
-    onBorrar: () -> Unit,
+fun ProfileEditorScreen(
+    profile: VehicleProfile?,
+    initialBifuel: Boolean = false,
+    canDelete: Boolean,
+    onSave: (VehicleProfile) -> Unit,
+    onDelete: () -> Unit,
     onBack: () -> Unit
 ) {
-    val haptica = rememberHaptica()
-    val original = remember { perfil ?: perfilInicial(Vehiculo(), "").copy(nombre = "") }
-    var borrador by rememberSaveable(stateSaver = SaverPerfil) { mutableStateOf(
-            if (bifuelInicial) original.copy(vehiculo = original.vehiculo.copy(bifuelGlp = true)) else original
+    val haptics = rememberHaptics()
+    val original = remember { profile ?: initialProfile(Vehicle(), "").copy(name = "") }
+    var draft by rememberSaveable(stateSaver = ProfileSaver) { mutableStateOf(
+            if (initialBifuel) original.copy(vehicle = original.vehicle.copy(bifuelLpg = true)) else original
         )
     }
-    var confirmarDescartar by rememberSaveable { mutableStateOf(false) }
-    var confirmarBorrar by rememberSaveable { mutableStateOf(false) }
+    var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    var confirmDelete by rememberSaveable { mutableStateOf(false) }
 
-    val hayCambios = borrador != original
-    val nombreValido = borrador.nombre.isNotBlank()
+    val hasChanges = draft != original
+    val validName = draft.name.isNotBlank()
     // Guardar, borrar y salir se atienden una sola vez: un doble toque rápido crearía dos perfiles y
     // haría popBackStack dos veces (sacando también la pantalla de debajo).
-    var hecho by remember { mutableStateOf(false) }
-    fun unaVez(accion: () -> Unit) {
-        if (hecho) return
-        hecho = true
-        accion()
+    var done by remember { mutableStateOf(false) }
+    fun once(action: () -> Unit) {
+        if (done) return
+        done = true
+        action()
     }
-    val salir = { if (hayCambios) confirmarDescartar = true else unaVez(onBack) }
-    ManejarAtras(activo = hayCambios) { confirmarDescartar = true }
+    val exit = { if (hasChanges) confirmDiscard = true else once(onBack) }
+    HandleBack(active = hasChanges) { confirmDiscard = true }
 
-    PantallaHerramienta(
-        titulo = if (perfil == null) "Nuevo coche" else "Editar coche",
-        onBack = salir,
-        acciones = {
+    ToolScreen(
+        title = if (profile == null) "Nuevo coche" else "Editar coche",
+        onBack = exit,
+        actions = {
             TextButton(
-                enabled = nombreValido,
+                enabled = validName,
                 onClick = {
-                    unaVez {
-                        haptica.confirmar()
-                        onGuardar(borrador.copy(nombre = borrador.nombre.trim()))
+                    once {
+                        haptics.confirm()
+                        onSave(draft.copy(name = draft.name.trim()))
                         onBack()
                     }
                 }
@@ -119,40 +119,40 @@ fun EditorPerfilScreen(
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
             OutlinedTextField(
-                value = borrador.nombre,
-                onValueChange = { borrador = borrador.copy(nombre = it.take(LONGITUD_MAX_NOMBRE_PERFIL)) },
+                value = draft.name,
+                onValueChange = { draft = draft.copy(name = it.take(MAX_PROFILE_NAME_LENGTH)) },
                 label = { Text("Nombre") },
                 placeholder = { Text("Por ejemplo, Furgo") },
                 singleLine = true,
-                isError = !nombreValido,
+                isError = !validName,
                 supportingText = {
                     Row(Modifier.fillMaxWidth()) {
                         Text(
-                            if (nombreValido) "" else "Ponle un nombre para guardarlo",
+                            if (validName) "" else "Ponle un nombre para guardarlo",
                             modifier = Modifier.weight(1f)
                         )
-                        Text("${borrador.nombre.length}/$LONGITUD_MAX_NOMBRE_PERFIL")
+                        Text("${draft.name.length}/$MAX_PROFILE_NAME_LENGTH")
                     }
                 },
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                 modifier = Modifier.fillMaxWidth()
             )
 
-            Seccion("Tipo") {
+            Section("Tipo") {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.selectableGroup()
                 ) {
-                    TipoVehiculo.entries.forEach { tipo ->
-                        ChipCombustible(
-                            texto = etiquetaDe(tipo),
-                            seleccionado = borrador.tipo == tipo,
-                            sobreMapa = false,
-                            seguirAlMarcarse = false,
+                    VehicleType.entries.forEach { type ->
+                        FuelChip(
+                            text = labelOf(type),
+                            selectedItem = draft.type == type,
+                            overMap = false,
+                            followWhenMarked = false,
                             onClick = {
-                                if (borrador.tipo != tipo) {
-                                    haptica.seleccion()
-                                    borrador = borrador.copy(tipo = tipo)
+                                if (draft.type != type) {
+                                    haptics.selection()
+                                    draft = draft.copy(type = type)
                                 }
                             }
                         )
@@ -160,63 +160,63 @@ fun EditorPerfilScreen(
                 }
             }
 
-            Seccion("Combustible habitual") {
-                FilaCombustibles(
-                    seleccionado = borrador.busqueda.combustible,
-                    sobreMapa = false,
+            Section("Combustible habitual") {
+                FuelRow(
+                    selectedItem = draft.search.fuel,
+                    overMap = false,
                     onChange = {
-                        haptica.seleccion()
-                        borrador = borrador.copy(busqueda = borrador.busqueda.copy(combustible = it))
+                        haptics.selection()
+                        draft = draft.copy(search = draft.search.copy(fuel = it))
                     }
                 )
             }
 
-            SeccionVehiculo(
-                vehiculo = borrador.vehiculo,
-                onChange = { nuevo ->
-                    if (nuevo != borrador.vehiculo) haptica.paso()
-                    borrador = borrador.copy(vehiculo = nuevo)
+            VehicleSection(
+                vehicle = draft.vehicle,
+                onChange = { fresh ->
+                    if (fresh != draft.vehicle) haptics.step()
+                    draft = draft.copy(vehicle = fresh)
                 }
             )
 
-            SeccionBifuel(
-                vehiculo = borrador.vehiculo,
-                onChange = { nuevo ->
-                    if (nuevo != borrador.vehiculo) haptica.paso()
-                    borrador = borrador.copy(vehiculo = nuevo)
+            BifuelSection(
+                vehicle = draft.vehicle,
+                onChange = { fresh ->
+                    if (fresh != draft.vehicle) haptics.step()
+                    draft = draft.copy(vehicle = fresh)
                 }
             )
 
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Al abrir la app", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                Seccion("Orden") {
-                    BotonesConectados(
-                        opciones = Orden.entries,
-                        seleccionada = borrador.busqueda.orden,
-                        etiqueta = { it.etiqueta },
-                        onSeleccion = { orden ->
-                            if (borrador.busqueda.orden != orden) {
-                                haptica.seleccion()
-                                borrador = borrador.copy(busqueda = borrador.busqueda.copy(orden = orden))
+                Section("Orden") {
+                    ConnectedButtons(
+                        options = SortOrder.entries,
+                        selected = draft.search.sortOrder,
+                        label = { it.label },
+                        onSelection = { sortOrder ->
+                            if (draft.search.sortOrder != sortOrder) {
+                                haptics.selection()
+                                draft = draft.copy(search = draft.search.copy(sortOrder = sortOrder))
                             }
                         }
                     )
                 }
-                Seccion("Distancia máxima") {
+                Section("Distancia máxima") {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = Modifier.selectableGroup()
                     ) {
-                        RADIOS_KM.forEach { radio ->
-                            ChipCombustible(
-                                texto = if (radio == null) "Todas" else "$radio km",
-                                seleccionado = borrador.busqueda.radioKm == radio,
-                                sobreMapa = false,
-                                seguirAlMarcarse = false,
+                        RADII_KM.forEach { radius ->
+                            FuelChip(
+                                text = if (radius == null) "Todas" else "$radius km",
+                                selectedItem = draft.search.radiusKm == radius,
+                                overMap = false,
+                                followWhenMarked = false,
                                 onClick = {
-                                    if (borrador.busqueda.radioKm != radio) {
-                                        haptica.seleccion()
-                                        borrador = borrador.copy(busqueda = borrador.busqueda.copy(radioKm = radio))
+                                    if (draft.search.radiusKm != radius) {
+                                        haptics.selection()
+                                        draft = draft.copy(search = draft.search.copy(radiusKm = radius))
                                     }
                                 }
                             )
@@ -225,15 +225,15 @@ fun EditorPerfilScreen(
                 }
             }
 
-            if (perfil != null) {
+            if (profile != null) {
                 HorizontalDivider()
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     TextButton(
-                        enabled = puedeBorrar,
-                        onClick = { confirmarBorrar = true },
+                        enabled = canDelete,
+                        onClick = { confirmDelete = true },
                         colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                     ) { Text("Borrar este coche") }
-                    if (!puedeBorrar) {
+                    if (!canDelete) {
                         Text(
                             "Es tu único coche: siempre tiene que quedar uno.",
                             style = MaterialTheme.typography.bodySmall,
@@ -246,58 +246,58 @@ fun EditorPerfilScreen(
         }
     }
 
-    if (confirmarDescartar) {
+    if (confirmDiscard) {
         AlertDialog(
-            onDismissRequest = { confirmarDescartar = false },
+            onDismissRequest = { confirmDiscard = false },
             title = { Text("¿Descartar cambios?") },
             text = { Text("Lo que has cambiado en este coche no se guardará.") },
             confirmButton = {
                 TextButton(onClick = {
-                    confirmarDescartar = false
-                    unaVez(onBack)
+                    confirmDiscard = false
+                    once(onBack)
                 }) { Text("Descartar") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmarDescartar = false }) { Text("Seguir editando") }
+                TextButton(onClick = { confirmDiscard = false }) { Text("Seguir editando") }
             }
         )
     }
 
-    if (confirmarBorrar && perfil != null) {
+    if (confirmDelete && profile != null) {
         AlertDialog(
-            onDismissRequest = { confirmarBorrar = false },
-            title = { Text("¿Borrar «${perfil.nombre}»?") },
+            onDismissRequest = { confirmDelete = false },
+            title = { Text("¿Borrar «${profile.name}»?") },
             text = { Text("Se borran su coche y sus preferencias de búsqueda. No se puede deshacer.") },
             confirmButton = {
                 TextButton(
                     onClick = {
-                        confirmarBorrar = false
-                        unaVez {
-                            haptica.confirmar()
-                            onBorrar()
+                        confirmDelete = false
+                        once {
+                            haptics.confirm()
+                            onDelete()
                         }
                     },
                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
                 ) { Text("Borrar") }
             },
             dismissButton = {
-                TextButton(onClick = { confirmarBorrar = false }) { Text("Cancelar") }
+                TextButton(onClick = { confirmDelete = false }) { Text("Cancelar") }
             }
         )
     }
 }
 
 @Composable
-private fun Seccion(titulo: String, contenido: @Composable () -> Unit) {
+private fun Section(title: String, content: @Composable () -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(titulo, style = MaterialTheme.typography.bodyLarge)
-        contenido()
+        Text(title, style = MaterialTheme.typography.bodyLarge)
+        content()
     }
 }
 
 /** Depósito y consumo. Se usan para el ahorro por depósito y el orden «Mejor». */
 @Composable
-internal fun SeccionVehiculo(vehiculo: Vehiculo, onChange: (Vehiculo) -> Unit) {
+internal fun VehicleSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             "Se usa para calcular el ahorro por depósito y el orden «Mejor».",
@@ -305,97 +305,97 @@ internal fun SeccionVehiculo(vehiculo: Vehiculo, onChange: (Vehiculo) -> Unit) {
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
 
-        val deposito = Vehiculo.RANGO_DEPOSITO
-        FilaSlider(
-            titulo = "Depósito",
-            valor = "${vehiculo.litrosDeposito} L",
-            posicion = vehiculo.litrosDeposito.toFloat(),
-            rango = deposito.first.toFloat()..deposito.last.toFloat(),
+        val tank = Vehicle.TANK_RANGE
+        SliderRow(
+            title = "Depósito",
+            value = "${vehicle.tankLiters} L",
+            position = vehicle.tankLiters.toFloat(),
+            range = tank.first.toFloat()..tank.last.toFloat(),
             // Pasos de 5 L.
-            pasos = (deposito.last - deposito.first) / 5 - 1,
-            onChange = { onChange(vehiculo.copy(litrosDeposito = it.roundToInt())) }
+            steps = (tank.last - tank.first) / 5 - 1,
+            onChange = { onChange(vehicle.copy(tankLiters = it.roundToInt())) }
         )
 
-        val consumo = Vehiculo.RANGO_CONSUMO
-        FilaSlider(
-            titulo = if (vehiculo.bifuelGlp) "Consumo solo con ${vehiculo.combustibleBase.nombreCorto}" else "Consumo",
-            valor = "${formatearDecimal(vehiculo.consumoL100, 1)} L/100 km",
-            posicion = vehiculo.consumoL100.toFloat(),
-            rango = consumo.start.toFloat()..consumo.endInclusive.toFloat(),
+        val consumption = Vehicle.CONSUMPTION_RANGE
+        SliderRow(
+            title = if (vehicle.bifuelLpg) "Consumo solo con ${vehicle.baseFuel.shortName}" else "Consumo",
+            value = "${formatDecimal(vehicle.consumptionL100, 1)} L/100 km",
+            position = vehicle.consumptionL100.toFloat(),
+            range = consumption.start.toFloat()..consumption.endInclusive.toFloat(),
             // Pasos de 0,5 L/100 km.
-            pasos = ((consumo.endInclusive - consumo.start) * 2).toInt() - 1,
-            onChange = { onChange(vehiculo.copy(consumoL100 = (it * 2).roundToInt() / 2.0)) }
+            steps = ((consumption.endInclusive - consumption.start) * 2).toInt() - 1,
+            onChange = { onChange(vehicle.copy(consumptionL100 = (it * 2).roundToInt() / 2.0)) }
         )
     }
 }
 
 @Composable
-internal fun SeccionBifuel(vehiculo: Vehiculo, onChange: (Vehiculo) -> Unit) {
+internal fun BifuelSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        FilaInterruptor(
-            titulo = "Coche bifuel (GLP)",
-            descripcion = "Activa la comparativa con GLP y la autonomía con GLP en las rutas. Gasolina bifuel o diésel dual-fuel.",
-            activo = vehiculo.bifuelGlp,
-            onChange = { onChange(vehiculo.copy(bifuelGlp = it)) }
+        SwitchRow(
+            title = "Coche bifuel (GLP)",
+            description = "Activa la comparativa con GLP y la autonomía con GLP en las rutas. Gasolina bifuel o diésel dual-fuel.",
+            active = vehicle.bifuelLpg,
+            onChange = { onChange(vehicle.copy(bifuelLpg = it)) }
         )
-        if (!vehiculo.bifuelGlp) return@Column
+        if (!vehicle.bifuelLpg) return@Column
 
         Text("Combustible principal", style = MaterialTheme.typography.bodyLarge)
         FlowRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.selectableGroup()
         ) {
-            Vehiculo.COMBUSTIBLES_BASE_GLP.forEach { c ->
-                ChipCombustible(
-                    texto = c.etiqueta,
-                    seleccionado = vehiculo.combustibleBase == c,
-                    sobreMapa = false,
-                    seguirAlMarcarse = false,
-                    onClick = { if (vehiculo.combustibleBase != c) onChange(vehiculo.conCombustibleBase(c)) }
+            Vehicle.BASE_LPG_FUELS.forEach { c ->
+                FuelChip(
+                    text = c.label,
+                    selectedItem = vehicle.baseFuel == c,
+                    overMap = false,
+                    followWhenMarked = false,
+                    onClick = { if (vehicle.baseFuel != c) onChange(vehicle.withBaseFuel(c)) }
                 )
             }
         }
 
-        val deposito = Vehiculo.RANGO_DEPOSITO_GLP
-        FilaSlider(
-            titulo = "Depósito de GLP",
-            valor = "${vehiculo.litrosDepositoGlp} L",
-            posicion = vehiculo.litrosDepositoGlp.toFloat(),
-            rango = deposito.first.toFloat()..deposito.last.toFloat(),
-            pasos = (deposito.last - deposito.first) / 5 - 1,
-            onChange = { onChange(vehiculo.copy(litrosDepositoGlp = (it / 5).roundToInt() * 5)) }
+        val tank = Vehicle.LPG_TANK_RANGE
+        SliderRow(
+            title = "Depósito de GLP",
+            value = "${vehicle.lpgTankLiters} L",
+            position = vehicle.lpgTankLiters.toFloat(),
+            range = tank.first.toFloat()..tank.last.toFloat(),
+            steps = (tank.last - tank.first) / 5 - 1,
+            onChange = { onChange(vehicle.copy(lpgTankLiters = (it / 5).roundToInt() * 5)) }
         )
 
-        if (vehiculo.esDualFuelDiesel) {
+        if (vehicle.isDualFuelDiesel) {
             // Un solo dato: cuanto gasoleo sustituye el GLP. El GLP que gasta sale de ahi por energia.
-            val rango = Vehiculo.RANGO_SUSTITUCION
-            val porcentaje = (vehiculo.sustitucionDiesel * 100).roundToInt()
-            FilaSlider(
-                titulo = "Gasóleo que sustituye el GLP",
-                valor = "$porcentaje %",
-                posicion = porcentaje.toFloat(),
-                rango = (rango.start * 100).toFloat()..(rango.endInclusive * 100).toFloat(),
+            val range = Vehicle.SUBSTITUTION_RANGE
+            val percentage = (vehicle.dieselSubstitution * 100).roundToInt()
+            SliderRow(
+                title = "Gasóleo que sustituye el GLP",
+                value = "$percentage %",
+                position = percentage.toFloat(),
+                range = (range.start * 100).toFloat()..(range.endInclusive * 100).toFloat(),
                 // Pasos de 5 puntos.
-                pasos = ((rango.endInclusive - rango.start) * 100 / 5).roundToInt() - 1,
-                onChange = { onChange(vehiculo.copy(sustitucionDiesel = (it / 5).roundToInt() * 5 / 100.0)) }
+                steps = ((range.endInclusive - range.start) * 100 / 5).roundToInt() - 1,
+                onChange = { onChange(vehicle.copy(dieselSubstitution = (it / 5).roundToInt() * 5 / 100.0)) }
             )
         } else {
-            val consumo = Vehiculo.RANGO_CONSUMO_GLP
-            FilaSlider(
-                titulo = "Consumo solo con GLP",
-                valor = "${formatearDecimal(vehiculo.consumoGlpL100, 1)} L/100 km",
-                posicion = vehiculo.consumoGlpL100.toFloat(),
-                rango = consumo.start.toFloat()..consumo.endInclusive.toFloat(),
-                pasos = ((consumo.endInclusive - consumo.start) * 2).toInt() - 1,
-                onChange = { onChange(vehiculo.copy(consumoGlpL100 = (it * 2).roundToInt() / 2.0)) }
+            val consumption = Vehicle.LPG_CONSUMPTION_RANGE
+            SliderRow(
+                title = "Consumo solo con GLP",
+                value = "${formatDecimal(vehicle.lpgConsumptionL100, 1)} L/100 km",
+                position = vehicle.lpgConsumptionL100.toFloat(),
+                range = consumption.start.toFloat()..consumption.endInclusive.toFloat(),
+                steps = ((consumption.endInclusive - consumption.start) * 2).toInt() - 1,
+                onChange = { onChange(vehicle.copy(lpgConsumptionL100 = (it * 2).roundToInt() / 2.0)) }
             )
         }
         Text(
-            "Autonomía con GLP: unos ${vehiculo.autonomiaGlpKm.roundToInt()} km " +
+            "Autonomía con GLP: unos ${vehicle.lpgRangeKm.roundToInt()} km " +
                 "(el depósito se llena al 80 %). " +
-                if (vehiculo.esDualFuelDiesel) {
-                    "En modo mixto gasta unos ${formatearDecimal(vehiculo.baseEnModoGlpL100, 1)} L de gasóleo " +
-                        "y ${formatearDecimal(vehiculo.glpL100, 1)} L de GLP cada 100 km (1 L de gasóleo " +
+                if (vehicle.isDualFuelDiesel) {
+                    "En modo mixto gasta unos ${formatDecimal(vehicle.baseInLpgModeL100, 1)} L de gasóleo " +
+                        "y ${formatDecimal(vehicle.lpgL100, 1)} L de GLP cada 100 km (1 L de gasóleo " +
                         "equivale a unos 1,4 L de GLP). Si apuntas repostajes, se usará tu consumo real."
                 } else {
                     "El consumo con gasolina es el de arriba."
@@ -407,26 +407,26 @@ internal fun SeccionBifuel(vehiculo: Vehiculo, onChange: (Vehiculo) -> Unit) {
 }
 
 @Composable
-private fun FilaSlider(
-    titulo: String,
-    valor: String,
-    posicion: Float,
-    rango: ClosedFloatingPointRange<Float>,
-    pasos: Int,
+private fun SliderRow(
+    title: String,
+    value: String,
+    position: Float,
+    range: ClosedFloatingPointRange<Float>,
+    steps: Int,
     onChange: (Float) -> Unit
 ) {
     Column {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            Text(titulo, style = MaterialTheme.typography.bodyLarge)
-            Text(valor, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            Text(value, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Bold)
         }
         Slider(
-            value = posicion,
+            value = position,
             onValueChange = onChange,
-            valueRange = rango,
-            steps = pasos,
+            valueRange = range,
+            steps = steps,
             // TalkBack anuncia "Depósito, 50 L" en vez de un porcentaje.
-            modifier = Modifier.semantics { stateDescription = valor; contentDescription = titulo }
+            modifier = Modifier.semantics { stateDescription = value; contentDescription = title }
         )
     }
 }

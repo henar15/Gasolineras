@@ -17,8 +17,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.data.local.ModoTema
-import com.example.gasolineras.platform.AplicarBarrasDelSistema
+import com.example.gasolineras.data.local.ThemeMode
+import com.example.gasolineras.platform.ApplySystemBars
 import com.materialkolor.Contrast
 import com.materialkolor.DynamicMaterialExpressiveTheme
 import com.materialkolor.PaletteStyle
@@ -31,14 +31,14 @@ import com.materialkolor.ktx.toHct
  * Semilla azul petroleo: solo da el acento (primary y familia). Las superficies se fuerzan a
  * neutras (croma 4) para un aspecto sobrio; MaterialKolor genera en HCT el resto de paletas.
  */
-private val SEMILLA = Color(0xFF1F5F8B)
-internal val SEMILLA_HUE: Double = SEMILLA.toHct().hue
+private val SEED = Color(0xFF1F5F8B)
+internal val SEED_HUE: Double = SEED.toHct().hue
 
 /** Croma de las superficies y sus textos: gris con un matiz apenas perceptible. */
-private const val CROMA_NEUTRO = 4.0
+private const val NEUTRAL_CHROMA = 4.0
 
 /** Esquinas mas generosas que el M3 base: el caracter "Expressive". */
-private val FORMAS = Shapes(
+private val SHAPES = Shapes(
     extraSmall = RoundedCornerShape(8.dp),
     small = RoundedCornerShape(12.dp),
     medium = RoundedCornerShape(20.dp),
@@ -48,28 +48,28 @@ private val FORMAS = Shapes(
 
 /** Colores semanticos de precio (barato / caro), con sus contenedores. */
 @Immutable
-data class ColoresPrecio(
-    val barato: Color,
-    val onBarato: Color,
-    val baratoContainer: Color,
-    val onBaratoContainer: Color,
-    val caro: Color,
-    val onCaro: Color,
-    val caroContainer: Color,
-    val onCaroContainer: Color,
-    val aviso: Color,
-    val onAviso: Color,
-    val avisoContainer: Color,
-    val onAvisoContainer: Color
+data class PriceColors(
+    val cheap: Color,
+    val onCheap: Color,
+    val cheapContainer: Color,
+    val onCheapContainer: Color,
+    val expensive: Color,
+    val onExpensive: Color,
+    val expensiveContainer: Color,
+    val onExpensiveContainer: Color,
+    val notice: Color,
+    val onNotice: Color,
+    val noticeContainer: Color,
+    val onNoticeContainer: Color
 )
 
-val LocalColoresPrecio = staticCompositionLocalOf<ColoresPrecio> { error("Sin TemaGasolineras") }
+val LocalPriceColors = staticCompositionLocalOf<PriceColors> { error("Sin TemaGasolineras") }
 
 /** Tema efectivo de la app (puede no coincidir con el del sistema si el usuario lo fuerza). */
-val LocalTemaOscuro = staticCompositionLocalOf { false }
+val LocalDarkTheme = staticCompositionLocalOf { false }
 
 /** Alto contraste: superficies opacas en vez de cristal (ver SuperficieGlass). */
-val LocalAltoContraste = staticCompositionLocalOf { false }
+val LocalHighContrast = staticCompositionLocalOf { false }
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 val LocalSharedTransitionScope = staticCompositionLocalOf<SharedTransitionScope?> { null }
@@ -77,34 +77,34 @@ val LocalNavAnimatedVisibilityScope = staticCompositionLocalOf<AnimatedVisibilit
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun TemaGasolineras(
-    modo: ModoTema = ModoTema.SISTEMA,
-    altoContraste: Boolean = false,
+fun GasolinerasTheme(
+    mode: ThemeMode = ThemeMode.SYSTEM,
+    highContrast: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val oscuro = when (modo) {
-        ModoTema.SISTEMA -> isSystemInDarkTheme()
-        ModoTema.CLARO -> false
-        ModoTema.OSCURO -> true
+    val dark = when (mode) {
+        ThemeMode.SYSTEM -> isSystemInDarkTheme()
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
     }
-    AplicarBarrasDelSistema(oscuro)
+    ApplySystemBars(dark)
     DynamicMaterialExpressiveTheme(
-        seedColor = SEMILLA,
-        isDark = oscuro,
+        seedColor = SEED,
+        isDark = dark,
         style = PaletteStyle.TonalSpot,
         // Contrast.High sube la distancia de tono HCT entre cada color y su "on": cumple WCAG AAA.
-        contrastLevel = if (altoContraste) Contrast.High.value else Contrast.Default.value,
+        contrastLevel = if (highContrast) Contrast.High.value else Contrast.Default.value,
         // Standard en el uso diario (sin rebote, <300 ms); expressive solo donde se pide expresamente.
         motionScheme = MotionScheme.standard(),
-        shapes = FORMAS,
+        shapes = SHAPES,
         animate = true
     ) {
         // Superficies y textos neutros sobre el esquema generado. En alto contraste se usan los
         // mismos tonos de fondo: MaterialKolor ya separa mas el resto de roles "on".
         val base = MaterialTheme.colorScheme
-        val esquema = remember(oscuro, base) {
-            val s = superficiesNeutras(SEMILLA_HUE, oscuro)
-            val (onSurface, onSurfaceVariant) = textoSobreSuperficie(SEMILLA_HUE, oscuro)
+        val scheme = remember(dark, base) {
+            val s = neutralSurfaces(SEED_HUE, dark)
+            val (onSurface, onSurfaceVariant) = textOnSurface(SEED_HUE, dark)
             base.copy(
                 surface = s.getValue("surface"),
                 surfaceContainerLowest = s.getValue("surfaceContainerLowest"),
@@ -116,7 +116,7 @@ fun TemaGasolineras(
                 surfaceDim = s.getValue("surfaceDim"),
                 background = s.getValue("background"),
                 surfaceVariant = s.getValue("surfaceVariant"),
-                outlineVariant = outlineVariantNeutro(SEMILLA_HUE, oscuro),
+                outlineVariant = neutralOutlineVariant(SEED_HUE, dark),
                 onSurface = onSurface,
                 onBackground = onSurface,
                 onSurfaceVariant = onSurfaceVariant
@@ -124,29 +124,29 @@ fun TemaGasolineras(
         }
         // Se conservan motion, formas y tipografia del tema exterior (MotionScheme.standard()).
         MaterialTheme(
-            colorScheme = esquema,
+            colorScheme = scheme,
             motionScheme = MaterialTheme.motionScheme,
             shapes = MaterialTheme.shapes,
             typography = MaterialTheme.typography
         ) {
             // Precios a partir del primary del esquema final (el azul nuevo).
             val primary = MaterialTheme.colorScheme.primary
-            val precio = remember(primary, oscuro) { coloresPrecio(primary, oscuro) }
+            val price = remember(primary, dark) { priceColors(primary, dark) }
             CompositionLocalProvider(
-                LocalColoresPrecio provides precio,
-                LocalTemaOscuro provides oscuro,
-                LocalAltoContraste provides altoContraste,
+                LocalPriceColors provides price,
+                LocalDarkTheme provides dark,
+                LocalHighContrast provides highContrast,
                 content = content
             )
         }
     }
 }
 
-private fun neutro(hue: Double, tono: Double): Color = Hct.from(hue, CROMA_NEUTRO, tono).toColor()
+private fun neutral(hue: Double, toneValue: Double): Color = Hct.from(hue, NEUTRAL_CHROMA, toneValue).toColor()
 
 /** Roles de superficie con sus tonos HCT (claro casi blanco, oscuro grafito). */
-internal fun superficiesNeutras(hue: Double, oscuro: Boolean): Map<String, Color> {
-    val tonos = if (oscuro) {
+internal fun neutralSurfaces(hue: Double, dark: Boolean): Map<String, Color> {
+    val tones = if (dark) {
         listOf(
             "surface" to 6.0, "surfaceContainerLowest" to 4.0, "surfaceContainerLow" to 10.0,
             "surfaceContainer" to 12.0, "surfaceContainerHigh" to 17.0, "surfaceContainerHighest" to 22.0,
@@ -159,27 +159,27 @@ internal fun superficiesNeutras(hue: Double, oscuro: Boolean): Map<String, Color
             "surfaceBright" to 98.0, "surfaceDim" to 87.0, "background" to 98.0, "surfaceVariant" to 90.0
         )
     }
-    return tonos.associate { (rol, t) -> rol to neutro(hue, t) }
+    return tones.associate { (role, t) -> role to neutral(hue, t) }
 }
 
 /** Trazo de separadores y bordes finos: T86 en claro, T30 en oscuro. */
-internal fun outlineVariantNeutro(hue: Double, oscuro: Boolean): Color =
-    neutro(hue, if (oscuro) 30.0 else 86.0)
+internal fun neutralOutlineVariant(hue: Double, dark: Boolean): Color =
+    neutral(hue, if (dark) 30.0 else 86.0)
 
 /** onSurface (T10/T90) y onSurfaceVariant (T30/T80), ambos neutros. */
-internal fun textoSobreSuperficie(hue: Double, oscuro: Boolean): Pair<Color, Color> =
-    if (oscuro) neutro(hue, 90.0) to neutro(hue, 80.0) else neutro(hue, 10.0) to neutro(hue, 30.0)
+internal fun textOnSurface(hue: Double, dark: Boolean): Pair<Color, Color> =
+    if (dark) neutral(hue, 90.0) to neutral(hue, 80.0) else neutral(hue, 10.0) to neutral(hue, 30.0)
 
 /** Razon de contraste WCAG 2.x entre dos colores (1..21). */
-internal fun contraste(a: Color, b: Color): Double {
+internal fun contrast(a: Color, b: Color): Double {
     val la = a.luminance().toDouble()
     val lb = b.luminance().toDouble()
     return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
 }
 
 /** Colores de precio sin Compose: primario sintetico con el tono M3 de primary (40 / 80). */
-internal fun coloresPrecioPara(hue: Double, oscuro: Boolean): ColoresPrecio =
-    coloresPrecio(Hct.from(hue, 48.0, if (oscuro) 80.0 else 40.0).toColor(), oscuro)
+internal fun priceColorsFor(hue: Double, dark: Boolean): PriceColors =
+    priceColors(Hct.from(hue, 48.0, if (dark) 80.0 else 40.0).toColor(), dark)
 
 /**
  * Color de chip por provincia: matiz repartido con el angulo aureo (vecinas con colores bien
@@ -187,13 +187,13 @@ internal fun coloresPrecioPara(hue: Double, oscuro: Boolean): ColoresPrecio =
  * el texto siempre cumple contraste. Armonizado ligeramente hacia el primario.
  */
 @Composable
-fun coloresProvincia(idProvincia: String): Pair<Color, Color> {
-    val oscuro = LocalTemaOscuro.current
+fun provinceColors(provinceId: String): Pair<Color, Color> {
+    val dark = LocalDarkTheme.current
     val primary = MaterialTheme.colorScheme.primary
-    return remember(idProvincia, oscuro, primary) {
-        val hue = ((idProvincia.toIntOrNull() ?: 0) * 137.508) % 360.0
-        fun tono(t: Double) = Hct.from(hue, 32.0, t).toColor().harmonize(primary)
-        if (oscuro) tono(30.0) to tono(90.0) else tono(90.0) to tono(10.0)
+    return remember(provinceId, dark, primary) {
+        val hue = ((provinceId.toIntOrNull() ?: 0) * 137.508) % 360.0
+        fun toneValue(t: Double) = Hct.from(hue, 32.0, t).toColor().harmonize(primary)
+        if (dark) toneValue(30.0) to toneValue(90.0) else toneValue(90.0) to toneValue(10.0)
     }
 }
 
@@ -201,29 +201,29 @@ fun coloresProvincia(idProvincia: String): Pair<Color, Color> {
  * Verde y rojo construidos en HCT y armonizados hacia el primario, con croma acotado a 24-36
  * para que se lean sobrios junto a las superficies neutras. Tonos M3: 40/90 en claro, 80/30 en oscuro.
  */
-private fun coloresPrecio(primary: Color, oscuro: Boolean): ColoresPrecio {
-    val croma = primary.toHct().chroma.coerceIn(24.0, 36.0)
-    fun tono(hue: Double, t: Double) = Hct.from(hue, croma, t).toColor().harmonize(primary)
-    val verde = 145.0
-    val rojo = 25.0
-    val ambar = 70.0
-    return if (oscuro) {
-        ColoresPrecio(
-            barato = tono(verde, 80.0), onBarato = tono(verde, 20.0),
-            baratoContainer = tono(verde, 30.0), onBaratoContainer = tono(verde, 90.0),
-            caro = tono(rojo, 80.0), onCaro = tono(rojo, 20.0),
-            caroContainer = tono(rojo, 30.0), onCaroContainer = tono(rojo, 90.0),
-            aviso = tono(ambar, 80.0), onAviso = tono(ambar, 20.0),
-            avisoContainer = tono(ambar, 30.0), onAvisoContainer = tono(ambar, 90.0)
+private fun priceColors(primary: Color, dark: Boolean): PriceColors {
+    val chroma = primary.toHct().chroma.coerceIn(24.0, 36.0)
+    fun toneValue(hue: Double, t: Double) = Hct.from(hue, chroma, t).toColor().harmonize(primary)
+    val greenColor = 145.0
+    val redColor = 25.0
+    val amber = 70.0
+    return if (dark) {
+        PriceColors(
+            cheap = toneValue(greenColor, 80.0), onCheap = toneValue(greenColor, 20.0),
+            cheapContainer = toneValue(greenColor, 30.0), onCheapContainer = toneValue(greenColor, 90.0),
+            expensive = toneValue(redColor, 80.0), onExpensive = toneValue(redColor, 20.0),
+            expensiveContainer = toneValue(redColor, 30.0), onExpensiveContainer = toneValue(redColor, 90.0),
+            notice = toneValue(amber, 80.0), onNotice = toneValue(amber, 20.0),
+            noticeContainer = toneValue(amber, 30.0), onNoticeContainer = toneValue(amber, 90.0)
         )
     } else {
-        ColoresPrecio(
-            barato = tono(verde, 40.0), onBarato = tono(verde, 100.0),
-            baratoContainer = tono(verde, 90.0), onBaratoContainer = tono(verde, 10.0),
-            caro = tono(rojo, 40.0), onCaro = tono(rojo, 100.0),
-            caroContainer = tono(rojo, 90.0), onCaroContainer = tono(rojo, 10.0),
-            aviso = tono(ambar, 40.0), onAviso = tono(ambar, 100.0),
-            avisoContainer = tono(ambar, 90.0), onAvisoContainer = tono(ambar, 10.0)
+        PriceColors(
+            cheap = toneValue(greenColor, 40.0), onCheap = toneValue(greenColor, 100.0),
+            cheapContainer = toneValue(greenColor, 90.0), onCheapContainer = toneValue(greenColor, 10.0),
+            expensive = toneValue(redColor, 40.0), onExpensive = toneValue(redColor, 100.0),
+            expensiveContainer = toneValue(redColor, 90.0), onExpensiveContainer = toneValue(redColor, 10.0),
+            notice = toneValue(amber, 40.0), onNotice = toneValue(amber, 100.0),
+            noticeContainer = toneValue(amber, 90.0), onNoticeContainer = toneValue(amber, 10.0)
         )
     }
 }

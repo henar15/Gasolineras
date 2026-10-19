@@ -66,97 +66,97 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.gasolineras.data.remote.Lugar
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Vehiculo
-import com.example.gasolineras.domain.util.GasolineraEnRuta
-import com.example.gasolineras.domain.util.PuntoGeo
-import com.example.gasolineras.domain.util.TramoSinEstacion
-import com.example.gasolineras.platform.MapaGasolineras
-import com.example.gasolineras.platform.PuntoMapa
-import com.example.gasolineras.ui.componentes.ChipCombustible
-import com.example.gasolineras.ui.componentes.NivelPrecio
-import com.example.gasolineras.ui.componentes.rememberHaptica
-import com.example.gasolineras.ui.theme.Iconos
-import com.example.gasolineras.ui.componentes.PantallaHerramienta
-import com.example.gasolineras.ui.componentes.PildoraPrecio
-import com.example.gasolineras.ui.componentes.nivelPrecio
-import com.example.gasolineras.ui.format.formatearDecimal
-import com.example.gasolineras.ui.format.formatearDistancia
-import com.example.gasolineras.ui.format.formatearPrecio
-import com.example.gasolineras.ui.format.formatoTitulo
-import com.example.gasolineras.ui.list.EstadoUbicacion
-import com.example.gasolineras.ui.list.FilaCombustibles
+import com.example.gasolineras.data.remote.Place
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Vehicle
+import com.example.gasolineras.domain.util.RouteStation
+import com.example.gasolineras.domain.util.GeoCoordinate
+import com.example.gasolineras.domain.util.LegWithoutStation
+import com.example.gasolineras.platform.StationsMap
+import com.example.gasolineras.platform.MapPoint
+import com.example.gasolineras.ui.componentes.FuelChip
+import com.example.gasolineras.ui.componentes.PriceLevel
+import com.example.gasolineras.ui.componentes.rememberHaptics
+import com.example.gasolineras.ui.theme.AppIcons
+import com.example.gasolineras.ui.componentes.ToolScreen
+import com.example.gasolineras.ui.componentes.PricePill
+import com.example.gasolineras.ui.componentes.priceLevel
+import com.example.gasolineras.ui.format.formatDecimal
+import com.example.gasolineras.ui.format.formatDistance
+import com.example.gasolineras.ui.format.formatPrice
+import com.example.gasolineras.ui.format.titleFormat
+import com.example.gasolineras.ui.list.LocationState
+import com.example.gasolineras.ui.list.FuelRow
 import kotlin.math.roundToInt
-import com.example.gasolineras.domain.util.EstadoApertura
-import com.example.gasolineras.domain.util.estadoApertura
-import com.example.gasolineras.ui.componentes.LogoMarca
-import com.example.gasolineras.ui.format.textoApertura
-import com.example.gasolineras.ui.theme.LocalColoresPrecio
+import com.example.gasolineras.domain.util.OpeningStatus
+import com.example.gasolineras.domain.util.openingStatus
+import com.example.gasolineras.ui.componentes.BrandLogo
+import com.example.gasolineras.ui.format.openingText
+import com.example.gasolineras.ui.theme.LocalPriceColors
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 /** Se avisa si un tramo sin gasolineras se come mas de esto de la autonomia (margen de reserva). */
-private const val FRACCION_AUTONOMIA_SEGURA = 0.8
+private const val SAFE_RANGE_FRACTION = 0.8
 
 @Composable
-fun RutaScreen(
-    viewModel: RutaViewModel,
-    ubicacion: EstadoUbicacion,
-    vehiculo: Vehiculo,
-    onGasolineraClick: (String) -> Unit,
+fun RouteScreen(
+    viewModel: RouteViewModel,
+    location: LocationState,
+    vehicle: Vehicle,
+    onStationClick: (String) -> Unit,
     onBack: () -> Unit
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val posicion = ubicacion as? EstadoUbicacion.Disponible
-    LaunchedEffect(posicion) { viewModel.onUbicacion(posicion?.let { PuntoGeo(it.latitud, it.longitud) }) }
+    val position = location as? LocationState.Available
+    LaunchedEffect(position) { viewModel.onLocation(position?.let { GeoCoordinate(it.latitude, it.longitude) }) }
 
-    val haptica = rememberHaptica()
+    val haptics = rememberHaptics()
 
-    PantallaHerramienta(titulo = "Gasolineras en mi ruta", onBack = onBack) { padding ->
+    ToolScreen(title = "Gasolineras en mi ruta", onBack = onBack) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CampoLugar(
-                    etiqueta = "Desde",
-                    texto = state.textoOrigen,
-                    vacio = if (posicion != null) "Tu ubicación" else "Elige el origen",
+                PlaceField(
+                    label = "Desde",
+                    text = state.originText,
+                    empty = if (position != null) "Tu ubicación" else "Elige el origen",
                     // Origen null = salir desde la ubicación: se dice con el icono, no solo con texto.
-                    iconoVacio = if (posicion != null && state.origen == null) Iconos.MyLocation else null,
-                    onTexto = { viewModel.onTexto(Extremo.ORIGEN, it) },
-                    onFoco = { viewModel.onEditar(Extremo.ORIGEN) },
-                    onBorrar = { viewModel.onElegir(Extremo.ORIGEN, null) }
+                    emptyIcon = if (position != null && state.origin == null) AppIcons.MyLocation else null,
+                    onText = { viewModel.onText(Endpoint.ORIGIN, it) },
+                    onFocus = { viewModel.onEdit(Endpoint.ORIGIN) },
+                    onDelete = { viewModel.onPick(Endpoint.ORIGIN, null) }
                 )
-                CampoLugar(
-                    etiqueta = "Hasta",
-                    texto = state.textoDestino,
-                    vacio = "Ciudad, pueblo o dirección",
-                    onTexto = { viewModel.onTexto(Extremo.DESTINO, it) },
-                    onFoco = { viewModel.onEditar(Extremo.DESTINO) },
-                    onBorrar = { viewModel.onTexto(Extremo.DESTINO, "") }
+                PlaceField(
+                    label = "Hasta",
+                    text = state.destinationText,
+                    empty = "Ciudad, pueblo o dirección",
+                    onText = { viewModel.onText(Endpoint.DESTINATION, it) },
+                    onFocus = { viewModel.onEdit(Endpoint.DESTINATION) },
+                    onDelete = { viewModel.onText(Endpoint.DESTINATION, "") }
                 )
             }
 
-            val editando = state.editando
-            if (editando != null && (state.sugerencias.isNotEmpty() || state.buscando || editando == Extremo.ORIGEN)) {
-                Sugerencias(
-                    sugerencias = state.sugerencias,
-                    buscando = state.buscando,
-                    ofrecerUbicacion = editando == Extremo.ORIGEN && posicion != null,
-                    onElegir = { viewModel.onElegir(editando, it) }
+            val editing = state.editing
+            if (editing != null && (state.suggestions.isNotEmpty() || state.searching || editing == Endpoint.ORIGIN)) {
+                Suggestions(
+                    suggestions = state.suggestions,
+                    searching = state.searching,
+                    offerLocation = editing == Endpoint.ORIGIN && position != null,
+                    onPick = { viewModel.onPick(editing, it) }
                 )
                 return@Column
             }
 
             Spacer(Modifier.height(8.dp))
-            FilaCombustibles(
-                seleccionado = state.combustible,
+            FuelRow(
+                selectedItem = state.fuel,
                 onChange = {
-                    haptica.seleccion()
-                    viewModel.onCombustible(it)
+                    haptics.selection()
+                    viewModel.onFuel(it)
                 },
-                sobreMapa = false,
-                margen = 16.dp
+                overMap = false,
+                margin = 16.dp
             )
             Row(
                 Modifier
@@ -168,25 +168,25 @@ fun RutaScreen(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Text("A menos de", style = MaterialTheme.typography.labelLarge)
-                DESVIOS_KM.forEach { km ->
-                    ChipCombustible(
-                        texto = "${km.roundToInt()} km",
-                        seleccionado = state.desvioKm == km,
+                DETOURS_KM.forEach { km ->
+                    FuelChip(
+                        text = "${km.roundToInt()} km",
+                        selectedItem = state.detourKm == km,
                         onClick = {
-                            if (state.desvioKm != km) {
-                                haptica.seleccion()
-                                viewModel.onDesvio(km)
+                            if (state.detourKm != km) {
+                                haptics.selection()
+                                viewModel.onDetour(km)
                             }
                         },
-                        sobreMapa = false
+                        overMap = false
                     )
                 }
             }
 
-            val ruta = state.ruta
+            val route = state.route
             val error = state.error
             when {
-                state.calculando -> Column(
+                state.computing -> Column(
                     Modifier.fillMaxSize().padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
@@ -200,15 +200,15 @@ fun RutaScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
                 ) {
                     Text(error, style = MaterialTheme.typography.bodyLarge)
-                    Button(onClick = viewModel::calcular) { Text("Reintentar") }
+                    Button(onClick = viewModel::compute) { Text("Reintentar") }
                 }
-                ruta == null -> Column(
+                route == null -> Column(
                     Modifier.fillMaxSize().padding(32.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
                 ) {
                     Icon(
-                        Iconos.Directions,
+                        AppIcons.Directions,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(48.dp)
@@ -226,99 +226,99 @@ fun RutaScreen(
                         textAlign = TextAlign.Center
                     )
                 }
-                else -> ResultadoRuta(state, posicion, vehiculo, onGasolineraClick)
+                else -> RouteResult(state, position, vehicle, onStationClick)
             }
         }
     }
 }
 
 @Composable
-private fun CampoLugar(
-    etiqueta: String,
-    texto: String,
-    vacio: String,
-    iconoVacio: ImageVector? = null,
-    onTexto: (String) -> Unit,
-    onFoco: () -> Unit,
-    onBorrar: () -> Unit
+private fun PlaceField(
+    label: String,
+    text: String,
+    empty: String,
+    emptyIcon: ImageVector? = null,
+    onText: (String) -> Unit,
+    onFocus: () -> Unit,
+    onDelete: () -> Unit
 ) {
     // Con TextFieldState para poder dejar la etiqueta siempre arriba (alwaysMinimize): así el texto
     // de ayuda («Tu ubicación») se ve sin enfocar. El ViewModel sigue mandando: si cambia el texto
     // desde fuera (elegir sugerencia, borrar) se copia aquí; lo que se teclea se le envía.
     // Los valores enviados aún sin eco: al volver del ViewModel no deben pisar lo tecleado después
     // (con escritura rápida el eco de "Tol" llega cuando el campo ya dice "Tole").
-    val estado = rememberTextFieldState(texto)
-    val enviados = remember { ArrayDeque<String>() }
+    val state = rememberTextFieldState(text)
+    val sent = remember { ArrayDeque<String>() }
     // Lo que ha puesto el ViewModel (o el valor inicial): no se le devuelve como si fuera tecleado.
-    val externo = remember { arrayOf<String?>(texto) }
-    val alTeclear by rememberUpdatedState(onTexto)
-    LaunchedEffect(texto) {
-        val eco = enviados.indexOf(texto)
+    val outerRing = remember { arrayOf<String?>(text) }
+    val onType by rememberUpdatedState(onText)
+    LaunchedEffect(text) {
+        val eco = sent.indexOf(text)
         if (eco >= 0) {
-            repeat(eco + 1) { enviados.removeFirst() }
-        } else if (estado.text.toString() != texto) {
-            enviados.clear()
-            externo[0] = texto
-            estado.setTextAndPlaceCursorAtEnd(texto)
+            repeat(eco + 1) { sent.removeFirst() }
+        } else if (state.text.toString() != text) {
+            sent.clear()
+            outerRing[0] = text
+            state.setTextAndPlaceCursorAtEnd(text)
         }
     }
-    LaunchedEffect(estado) {
-        snapshotFlow { estado.text.toString() }.collect {
-            if (it == externo[0]) {
-                externo[0] = null
+    LaunchedEffect(state) {
+        snapshotFlow { state.text.toString() }.collect {
+            if (it == outerRing[0]) {
+                outerRing[0] = null
             } else {
-                externo[0] = null
-                enviados.addLast(it)
-                alTeclear(it)
+                outerRing[0] = null
+                sent.addLast(it)
+                onType(it)
             }
         }
     }
     OutlinedTextField(
-        state = estado,
-        label = { Text(etiqueta) },
+        state = state,
+        label = { Text(label) },
         labelPosition = TextFieldLabelPosition.Attached(alwaysMinimize = true),
-        placeholder = { Text(vacio, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-        leadingIcon = if (iconoVacio != null && texto.isEmpty()) {
-            { Icon(iconoVacio, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+        placeholder = { Text(empty, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+        leadingIcon = if (emptyIcon != null && text.isEmpty()) {
+            { Icon(emptyIcon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
         } else {
             null
         },
         lineLimits = TextFieldLineLimits.SingleLine,
         trailingIcon = {
-            if (texto.isNotEmpty()) {
-                IconButton(onClick = onBorrar) { Icon(Icons.Filled.Clear, contentDescription = "Borrar $etiqueta") }
+            if (text.isNotEmpty()) {
+                IconButton(onClick = onDelete) { Icon(Icons.Filled.Clear, contentDescription = "Borrar $label") }
             }
         },
         modifier = Modifier
             .fillMaxWidth()
-            .onFocusChanged { if (it.isFocused) onFoco() }
+            .onFocusChanged { if (it.isFocused) onFocus() }
     )
 }
 
 @Composable
-private fun Sugerencias(
-    sugerencias: List<Lugar>,
-    buscando: Boolean,
-    ofrecerUbicacion: Boolean,
-    onElegir: (Lugar?) -> Unit
+private fun Suggestions(
+    suggestions: List<Place>,
+    searching: Boolean,
+    offerLocation: Boolean,
+    onPick: (Place?) -> Unit
 ) {
     Column(Modifier.fillMaxWidth().padding(top = 8.dp)) {
-        if (buscando) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+        if (searching) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         LazyColumn {
-            if (ofrecerUbicacion) {
+            if (offerLocation) {
                 item {
-                    FilaSugerencia("Tu ubicación", "Salir desde donde estás ahora") { onElegir(null) }
+                    SuggestionRow("Tu ubicación", "Salir desde donde estás ahora") { onPick(null) }
                 }
             }
-            items(sugerencias) { lugar ->
-                FilaSugerencia(lugar.nombre, lugar.detalle) { onElegir(lugar) }
+            items(suggestions) { place ->
+                SuggestionRow(place.name, place.detail) { onPick(place) }
             }
         }
     }
 }
 
 @Composable
-private fun FilaSugerencia(titulo: String, detalle: String, onClick: () -> Unit) {
+private fun SuggestionRow(title: String, detail: String, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
@@ -329,9 +329,9 @@ private fun FilaSugerencia(titulo: String, detalle: String, onClick: () -> Unit)
         Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         Spacer(Modifier.width(12.dp))
         Column {
-            Text(titulo, style = MaterialTheme.typography.bodyLarge)
-            if (detalle.isNotBlank()) {
-                Text(detalle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
+            if (detail.isNotBlank()) {
+                Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -341,60 +341,60 @@ private fun FilaSugerencia(titulo: String, detalle: String, onClick: () -> Unit)
 // --------------------------------------------------------------- resultado
 
 @Composable
-private fun ResultadoRuta(
-    state: RutaUiState,
-    posicion: EstadoUbicacion.Disponible?,
-    vehiculo: Vehiculo,
-    onGasolineraClick: (String) -> Unit
+private fun RouteResult(
+    state: RouteUiState,
+    position: LocationState.Available?,
+    vehicle: Vehicle,
+    onStationClick: (String) -> Unit
 ) {
-    val ruta = state.ruta ?: return
-    val precios = remember(state.estaciones) { state.estaciones.map { it.precio }.sorted() }
-    val barato = precios.getOrNull(precios.size / 4)
-    val caro = precios.getOrNull(precios.size * 3 / 4)
-    var seleccion by rememberSaveable(ruta) { mutableStateOf<String?>(null) }
-    val puntos = remember(state.estaciones, barato, caro) {
-        state.estaciones.mapNotNull { e ->
-            val lat = e.gasolinera.latitud ?: return@mapNotNull null
-            val lon = e.gasolinera.longitud ?: return@mapNotNull null
-            PuntoMapa(
-                e.gasolinera.id, lat, lon, formatearDecimal(e.precio, 3), nivelPrecio(e.precio, barato, caro),
-                marca = e.gasolinera.marca, precio = e.precio
+    val route = state.route ?: return
+    val prices = remember(state.stations) { state.stations.map { it.price }.sorted() }
+    val cheap = prices.getOrNull(prices.size / 4)
+    val expensive = prices.getOrNull(prices.size * 3 / 4)
+    var selection by rememberSaveable(route) { mutableStateOf<String?>(null) }
+    val points = remember(state.stations, cheap, expensive) {
+        state.stations.mapNotNull { e ->
+            val lat = e.station.latitude ?: return@mapNotNull null
+            val lon = e.station.longitude ?: return@mapNotNull null
+            MapPoint(
+                e.station.id, lat, lon, formatDecimal(e.price, 3), priceLevel(e.price, cheap, expensive),
+                brand = e.station.brand, price = e.price
             )
         }
     }
-    val lista = rememberLazyListState()
+    val items = rememberLazyListState()
     // Tocar un punto del mapa lleva a su fila (cabecera = 2 elementos antes de las gasolineras).
-    LaunchedEffect(seleccion) {
-        val i = state.estaciones.indexOfFirst { it.gasolinera.id == seleccion }
-        if (i >= 0) lista.animateScrollToItem(i + 2)
+    LaunchedEffect(selection) {
+        val i = state.stations.indexOfFirst { it.station.id == selection }
+        if (i >= 0) items.animateScrollToItem(i + 2)
     }
 
     BoxWithConstraints(Modifier.fillMaxSize().padding(top = 8.dp)) {
-        val altoMapa = maxHeight * 0.42f
+        val mapHeight = maxHeight * 0.42f
         Column {
-            MapaGasolineras(
-                puntos = puntos,
-                usuario = posicion?.let { it.latitud to it.longitud },
-                ruta = ruta.puntos,
-                seleccionado = seleccion,
-                onPuntoClick = { seleccion = it },
-                claveEncuadre = ruta,
-                modifier = Modifier.fillMaxWidth().height(altoMapa)
+            StationsMap(
+                points = points,
+                user = position?.let { it.latitude to it.longitude },
+                route = route.points,
+                selectedItem = selection,
+                onPointClick = { selection = it },
+                framingKey = route,
+                modifier = Modifier.fillMaxWidth().height(mapHeight)
             )
             LazyColumn(
-                state = lista,
+                state = items,
                 contentPadding = PaddingValues(16.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
                 modifier = Modifier.background(MaterialTheme.colorScheme.surface).navigationBarsPadding()
             ) {
-                item { Resumen(state, ruta.km, ruta.minutos, onGasolineraClick) }
-                item { Autonomia(state.tramos, state.combustible, vehiculo, ruta.km) }
-                items(state.estaciones, key = { it.gasolinera.id }) { e ->
-                    FilaEnRuta(
+                item { Summary(state, route.km, route.minutes, onStationClick) }
+                item { RangeSection(state.legs, state.fuel, vehicle, route.km) }
+                items(state.stations, key = { it.station.id }) { e ->
+                    RouteRow(
                         e = e,
-                        nivel = nivelPrecio(e.precio, barato, caro),
-                        seleccionada = e.gasolinera.id == seleccion,
-                        onClick = { onGasolineraClick(e.gasolinera.id) }
+                        level = priceLevel(e.price, cheap, expensive),
+                        selected = e.station.id == selection,
+                        onClick = { onStationClick(e.station.id) }
                     )
                 }
             }
@@ -403,29 +403,29 @@ private fun ResultadoRuta(
 }
 
 @Composable
-private fun Resumen(state: RutaUiState, km: Double, minutos: Double, onGasolineraClick: (String) -> Unit) {
-    val horas = (minutos / 60).toInt()
-    val resto = (minutos % 60).roundToInt()
+private fun Summary(state: RouteUiState, km: Double, minutes: Double, onStationClick: (String) -> Unit) {
+    val hours = (minutes / 60).toInt()
+    val rest = (minutes % 60).roundToInt()
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            "${state.estaciones.size} gasolineras de ${state.combustible.etiqueta}",
+            "${state.stations.size} gasolineras de ${state.fuel.label}",
             style = MaterialTheme.typography.titleLarge,
             fontWeight = FontWeight.Black
         )
         Text(
-            "${km.roundToInt()} km · ${if (horas > 0) "$horas h " else ""}$resto min · " +
-                "a menos de ${state.desvioKm.roundToInt()} km de la carretera",
+            "${km.roundToInt()} km · ${if (hours > 0) "$hours h " else ""}$rest min · " +
+                "a menos de ${state.detourKm.roundToInt()} km de la carretera",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        state.masBarata?.let { m ->
+        state.cheapest?.let { m ->
             Text(
-                "La más barata: ${m.gasolinera.rotulo.ifBlank { "Gasolinera" }} en el km ${m.kmRuta.roundToInt()} " +
-                    "(${formatearPrecio(m.precio)})",
+                "La más barata: ${m.station.brandLabel.ifBlank { "Gasolinera" }} en el km ${m.routeKm.roundToInt()} " +
+                    "(${formatPrice(m.price)})",
                 style = MaterialTheme.typography.bodyMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable { onGasolineraClick(m.gasolinera.id) }
+                modifier = Modifier.clickable { onStationClick(m.station.id) }
             )
         }
     }
@@ -436,68 +436,68 @@ private fun Resumen(state: RutaUiState, km: Double, minutos: Double, onGasoliner
  * con el resto, con la del deposito principal. Se avisa con margen: llegar con la reserva no vale.
  */
 @Composable
-private fun Autonomia(tramos: List<TramoSinEstacion>, combustible: Combustible, vehiculo: Vehiculo, kmTotal: Double) {
-    if (tramos.isEmpty()) return
-    val esGlp = combustible == Combustible.GLP
-    val autonomia = if (esGlp) vehiculo.autonomiaGlpKm else vehiculo.litrosDeposito / vehiculo.consumoL100 * 100.0
-    val conocida = !esGlp || vehiculo.bifuelGlp
+private fun RangeSection(legs: List<LegWithoutStation>, fuel: FuelType, vehicle: Vehicle, totalKm: Double) {
+    if (legs.isEmpty()) return
+    val isLpg = fuel == FuelType.LPG
+    val drivingRange = if (isLpg) vehicle.lpgRangeKm else vehicle.tankLiters / vehicle.consumptionL100 * 100.0
+    val known = !isLpg || vehicle.bifuelLpg
     // Los tramos entre dos gasolineras son los que obligan a llenar antes; salida y destino se informan aparte.
-    val interiores = tramos.filter { it.desde != null && it.hasta != null }
-    val largo = (interiores.ifEmpty { tramos }).maxByOrNull { it.km } ?: return
-    val peligrosos = if (conocida) interiores.filter { it.km > autonomia * FRACCION_AUTONOMIA_SEGURA } else emptyList()
-    val sinNinguna = tramos.size == 1 && tramos.single().desde == null && tramos.single().hasta == null
+    val inners = legs.filter { it.from != null && it.until != null }
+    val length = (inners.ifEmpty { legs }).maxByOrNull { it.km } ?: return
+    val dangerous = if (known) inners.filter { it.km > drivingRange * SAFE_RANGE_FRACTION } else emptyList()
+    val withoutAny = legs.size == 1 && legs.single().from == null && legs.single().until == null
 
-    val (fondo, texto) = if (peligrosos.isNotEmpty() || sinNinguna) {
+    val (background, text) = if (dangerous.isNotEmpty() || withoutAny) {
         MaterialTheme.colorScheme.errorContainer to MaterialTheme.colorScheme.onErrorContainer
     } else {
         MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
     }
-    Surface(color = fondo, contentColor = texto, shape = MaterialTheme.shapes.large) {
+    Surface(color = background, contentColor = text, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                if (peligrosos.isNotEmpty() || sinNinguna) {
+                if (dangerous.isNotEmpty() || withoutAny) {
                     Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                 }
                 Text(
-                    if (esGlp) "Autonomía con GLP" else "Tramos sin gasolinera",
+                    if (isLpg) "Autonomía con GLP" else "Tramos sin gasolinera",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
             }
             when {
-                sinNinguna -> Text(
-                    "No hay ninguna en ${kmTotal.roundToInt()} km. Prueba con más desvío o sal con el depósito lleno.",
+                withoutAny -> Text(
+                    "No hay ninguna en ${totalKm.roundToInt()} km. Prueba con más desvío o sal con el depósito lleno.",
                     style = MaterialTheme.typography.bodyMedium
                 )
                 else -> {
                     Text(
-                        "Tramo más largo sin ninguna: ${largo.km.roundToInt()} km" +
-                            (largo.desde?.let { " (desde ${nombre(it)}, km ${it.kmRuta.roundToInt()})" } ?: "") + ".",
+                        "Tramo más largo sin ninguna: ${length.km.roundToInt()} km" +
+                            (length.from?.let { " (desde ${name(it)}, km ${it.routeKm.roundToInt()})" } ?: "") + ".",
                         style = MaterialTheme.typography.bodyMedium
                     )
-                    tramos.firstOrNull()?.let { primero ->
+                    legs.firstOrNull()?.let { firstItem ->
                         Text(
-                            "La primera está a ${primero.km.roundToInt()} km de la salida; " +
-                                "desde la última quedan ${tramos.last().km.roundToInt()} km hasta el destino.",
+                            "La primera está a ${firstItem.km.roundToInt()} km de la salida; " +
+                                "desde la última quedan ${legs.last().km.roundToInt()} km hasta el destino.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
-                    if (!conocida) {
+                    if (!known) {
                         Text(
                             "Activa «Coche bifuel (GLP)» en Ajustes para comprobar si te llega la autonomía.",
                             style = MaterialTheme.typography.bodySmall
                         )
-                    } else if (peligrosos.isEmpty()) {
+                    } else if (dangerous.isEmpty()) {
                         Text(
-                            "Con tu autonomía (unos ${autonomia.roundToInt()} km) llegas sin problema entre gasolineras.",
+                            "Con tu autonomía (unos ${drivingRange.roundToInt()} km) llegas sin problema entre gasolineras.",
                             style = MaterialTheme.typography.bodySmall
                         )
                     } else {
-                        peligrosos.forEach { t ->
+                        dangerous.forEach { t ->
                             Text(
-                                "⚠ ${t.km.roundToInt()} km sin ninguna: llena en ${t.desde?.let(::nombre)} " +
-                                    "(km ${t.desde?.kmRuta?.roundToInt()}). Tu autonomía es de unos ${autonomia.roundToInt()} km.",
+                                "⚠ ${t.km.roundToInt()} km sin ninguna: llena en ${t.from?.let(::name)} " +
+                                    "(km ${t.from?.routeKm?.roundToInt()}). Tu autonomía es de unos ${drivingRange.roundToInt()} km.",
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -509,47 +509,47 @@ private fun Autonomia(tramos: List<TramoSinEstacion>, combustible: Combustible, 
     }
 }
 
-private fun nombre(e: GasolineraEnRuta): String {
-    val rotulo = e.gasolinera.rotulo.ifBlank { "Gasolinera" }
-    val localidad = e.gasolinera.localidad.formatoTitulo()
-    return if (localidad.isBlank()) rotulo else "$rotulo ($localidad)"
+private fun name(e: RouteStation): String {
+    val brandLabel = e.station.brandLabel.ifBlank { "Gasolinera" }
+    val locality = e.station.locality.titleFormat()
+    return if (locality.isBlank()) brandLabel else "$brandLabel ($locality)"
 }
 
 @Composable
-private fun FilaEnRuta(e: GasolineraEnRuta, nivel: NivelPrecio, seleccionada: Boolean, onClick: () -> Unit) {
-    val g = e.gasolinera
-    val rotulo = g.rotulo.ifBlank { "Gasolinera" }
-    val localidad = g.localidad.formatoTitulo()
-    val ahora = remember(g.id, g.horario) { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
-    val estadoAperturaActual = remember(g.id, g.horario) { estadoApertura(g.horario, ahora) }
-    val etiquetaApertura = estadoAperturaActual?.let { textoApertura(it) } ?: if (g.abre24h) "Abierta · 24 h" else null
+private fun RouteRow(e: RouteStation, level: PriceLevel, selected: Boolean, onClick: () -> Unit) {
+    val g = e.station
+    val brandLabel = g.brandLabel.ifBlank { "Gasolinera" }
+    val locality = g.locality.titleFormat()
+    val now = remember(g.id, g.schedule) { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) }
+    val currentOpeningStatus = remember(g.id, g.schedule) { openingStatus(g.schedule, now) }
+    val openingLabel = currentOpeningStatus?.let { openingText(it) } ?: if (g.opens24h) "Abierta · 24 h" else null
 
-    val coloresPrecio = LocalColoresPrecio.current
-    val dotColor = when (estadoAperturaActual) {
-        EstadoApertura.Abierta24h -> coloresPrecio.barato
-        is EstadoApertura.Abierta -> {
-            val minActual = ahora.hour * 60 + ahora.minute
-            val diff = estadoAperturaActual.cierraMin - minActual
-            val minutosRestantes = if (diff <= 0) diff + 24 * 60 else diff
-            if (minutosRestantes in 1..60) coloresPrecio.aviso else coloresPrecio.barato
+    val priceColors = LocalPriceColors.current
+    val dotColor = when (currentOpeningStatus) {
+        OpeningStatus.Open24h -> priceColors.cheap
+        is OpeningStatus.Open -> {
+            val nowMinute = now.hour * 60 + now.minute
+            val diff = currentOpeningStatus.closesAtMinute - nowMinute
+            val remainingMinutes = if (diff <= 0) diff + 24 * 60 else diff
+            if (remainingMinutes in 1..60) priceColors.notice else priceColors.cheap
         }
-        is EstadoApertura.Cerrada -> coloresPrecio.caro
-        null -> if (g.abre24h) coloresPrecio.barato else null
+        is OpeningStatus.Closed -> priceColors.expensive
+        null -> if (g.opens24h) priceColors.cheap else null
     }
 
-    val descripcion = buildList {
-        add("Kilómetro ${e.kmRuta.roundToInt()}")
-        add(rotulo)
-        if (localidad.isNotBlank()) add(localidad)
-        add(formatearPrecio(e.precio))
-        add("a ${formatearDistancia(e.desvioKm)} de la ruta")
-        etiquetaApertura?.let(::add)
+    val description = buildList {
+        add("Kilómetro ${e.routeKm.roundToInt()}")
+        add(brandLabel)
+        if (locality.isNotBlank()) add(locality)
+        add(formatPrice(e.price))
+        add("a ${formatDistance(e.detourKm)} de la ruta")
+        openingLabel?.let(::add)
     }.joinToString(", ")
     Card(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
-            containerColor = if (seleccionada) {
+            containerColor = if (selected) {
                 MaterialTheme.colorScheme.primaryContainer
             } else {
                 MaterialTheme.colorScheme.surfaceContainerLow
@@ -560,23 +560,23 @@ private fun FilaEnRuta(e: GasolineraEnRuta, nivel: NivelPrecio, seleccionada: Bo
         Row(
             Modifier
                 .padding(horizontal = 14.dp, vertical = 10.dp)
-                .clearAndSetSemantics { contentDescription = descripcion },
+                .clearAndSetSemantics { contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            LogoMarca(rotulo = g.rotulo, size = 36.dp)
+            BrandLogo(brandLabel = g.brandLabel, size = 36.dp)
 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    rotulo,
+                    brandLabel,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                if (localidad.isNotBlank()) {
+                if (locality.isNotBlank()) {
                     Text(
-                        localidad,
+                        locality,
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -594,7 +594,7 @@ private fun FilaEnRuta(e: GasolineraEnRuta, nivel: NivelPrecio, seleccionada: Bo
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     ) {
                         Text(
-                            text = "km ${e.kmRuta.roundToInt()}",
+                            text = "km ${e.routeKm.roundToInt()}",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
@@ -606,12 +606,12 @@ private fun FilaEnRuta(e: GasolineraEnRuta, nivel: NivelPrecio, seleccionada: Bo
                         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
                     ) {
                         Text(
-                            text = "+${formatearDistancia(e.desvioKm)} desvío",
+                            text = "+${formatDistance(e.detourKm)} desvío",
                             style = MaterialTheme.typography.labelSmall,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
                         )
                     }
-                    if (dotColor != null && etiquetaApertura != null) {
+                    if (dotColor != null && openingLabel != null) {
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -628,7 +628,7 @@ private fun FilaEnRuta(e: GasolineraEnRuta, nivel: NivelPrecio, seleccionada: Bo
                                         .background(dotColor, CircleShape)
                                 )
                                 Text(
-                                    text = etiquetaApertura,
+                                    text = openingLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     maxLines = 1
                                 )
@@ -637,7 +637,7 @@ private fun FilaEnRuta(e: GasolineraEnRuta, nivel: NivelPrecio, seleccionada: Bo
                     }
                 }
             }
-            PildoraPrecio(precio = e.precio, nivel = nivel)
+            PricePill(price = e.price, level = level)
         }
     }
 }

@@ -9,10 +9,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 
 @Composable
-actual fun AplicarBarrasDelSistema(oscuro: Boolean) {
+actual fun ApplySystemBars(dark: Boolean) {
     val activity = LocalActivity.current as? ComponentActivity ?: return
-    LaunchedEffect(oscuro) {
-        val estilo = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { oscuro }
-        activity.enableEdgeToEdge(statusBarStyle = estilo, navigationBarStyle = estilo)
+    LaunchedEffect(dark) {
+        val style = SystemBarStyle.auto(Color.TRANSPARENT, Color.TRANSPARENT) { dark }
+        activity.enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
     }
 }

@@ -79,11 +79,11 @@ class ArchitectureTest {
 
         // Exact list of today's violations (Phase 4 baseline). Fix them in Phases 5-6 and delete the lines.
         val KNOWN_VIOLATIONS = listOf(
-            "domain:commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt: $APP.ui.list.Filtros",
-            "domain:commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt: $APP.ui.list.Orden",
-            "domain:commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt: $APP.ui.list.RADIO_POR_DEFECTO_KM",
-            "data:commonMain/kotlin/com/example/gasolineras/data/local/PerfilesRepositorio.kt: $APP.ui.list.Orden",
-            "data:commonMain/kotlin/com/example/gasolineras/data/local/PerfilesRepositorio.kt: $APP.platform.moverReemplazando"
+            "domain:commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt: $APP.ui.list.Filters",
+            "domain:commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt: $APP.ui.list.SortOrder",
+            "domain:commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt: $APP.ui.list.DEFAULT_RADIUS_KM",
+            "data:commonMain/kotlin/com/example/gasolineras/data/local/PerfilesRepositorio.kt: $APP.ui.list.SortOrder",
+            "data:commonMain/kotlin/com/example/gasolineras/data/local/PerfilesRepositorio.kt: $APP.platform.moveReplacing"
         )
     }
 }

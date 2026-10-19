@@ -1,36 +1,36 @@
 package com.example.gasolineras.ui.list
 
-import com.example.gasolineras.data.remote.Lugar
-import com.example.gasolineras.domain.util.MARCA_OTRAS
-import com.example.gasolineras.domain.util.sinTildes
+import com.example.gasolineras.data.remote.Place
+import com.example.gasolineras.domain.util.BRAND_OTHERS
+import com.example.gasolineras.domain.util.withoutAccents
 
 /** Lo que se ofrece mientras se escribe en el buscador. */
-data class Sugerencias(
-    val marcas: List<String> = emptyList(),
-    val gasolineras: List<ItemGasolinera> = emptyList(),
-    val lugares: List<Lugar> = emptyList(),
-    val buscandoLugares: Boolean = false
+data class Suggestions(
+    val brands: List<String> = emptyList(),
+    val stations: List<StationItem> = emptyList(),
+    val places: List<Place> = emptyList(),
+    val searchingPlaces: Boolean = false
 ) {
-    val vacia: Boolean get() = marcas.isEmpty() && gasolineras.isEmpty() && lugares.isEmpty() && !buscandoLugares
+    val emptyState: Boolean get() = brands.isEmpty() && stations.isEmpty() && places.isEmpty() && !searchingPlaces
 }
 
-internal const val MIN_CARACTERES_SUGERENCIA = 2
+internal const val MIN_SUGGESTION_CHARS = 2
 /** Photon con dos letras devuelve ruido: se espera a la tercera. */
-internal const val MIN_CARACTERES_LUGAR = 3
+internal const val MIN_PLACE_CHARS = 3
 
 /** Marcas por prefijo y gasolineras por rótulo, dirección o localidad (sin tildes ni mayúsculas). */
-internal fun sugerenciasLocales(texto: String, items: List<ItemGasolinera>, marcas: List<String>): Sugerencias {
-    val q = sinTildes(texto.trim())
-    if (q.length < MIN_CARACTERES_SUGERENCIA) return Sugerencias()
+internal fun localSuggestions(text: String, items: List<StationItem>, brands: List<String>): Suggestions {
+    val q = withoutAccents(text.trim())
+    if (q.length < MIN_SUGGESTION_CHARS) return Suggestions()
     // "Otras" no es una marca que alguien busque por nombre.
-    val m = marcas.filter { it != MARCA_OTRAS && sinTildes(it).startsWith(q) }.take(2)
+    val m = brands.filter { it != BRAND_OTHERS && withoutAccents(it).startsWith(q) }.take(2)
     val g = items.asSequence()
         .filter {
-            val x = it.gasolinera
-            sinTildes(x.rotulo).contains(q) || sinTildes(x.localidad).contains(q) || sinTildes(x.direccion).contains(q)
+            val x = it.station
+            withoutAccents(x.brandLabel).contains(q) || withoutAccents(x.locality).contains(q) || withoutAccents(x.address).contains(q)
         }
-        .sortedWith(compareBy<ItemGasolinera>({ it.distanciaKm ?: Double.MAX_VALUE }, { it.precio }))
+        .sortedWith(compareBy<StationItem>({ it.distanceKm ?: Double.MAX_VALUE }, { it.price }))
         .take(4)
         .toList()
-    return Sugerencias(marcas = m, gasolineras = g)
+    return Suggestions(brands = m, stations = g)
 }

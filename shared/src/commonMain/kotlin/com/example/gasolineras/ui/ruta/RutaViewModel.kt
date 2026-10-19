@@ -2,20 +2,20 @@ package com.example.gasolineras.ui.ruta
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.gasolineras.data.remote.Lugar
-import com.example.gasolineras.data.remote.RutaCalculada
-import com.example.gasolineras.data.remote.RutasApi
-import com.example.gasolineras.data.repository.Alcance
-import com.example.gasolineras.data.repository.GasolineraRepository
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Gasolinera
-import com.example.gasolineras.domain.util.GasolineraEnRuta
-import com.example.gasolineras.domain.util.PuntoGeo
-import com.example.gasolineras.domain.util.RutaGeo
-import com.example.gasolineras.domain.util.TramoSinEstacion
-import com.example.gasolineras.domain.util.estacionesEnRuta
-import com.example.gasolineras.domain.util.provinciasEnRuta
-import com.example.gasolineras.domain.util.tramosSinEstacion
+import com.example.gasolineras.data.remote.Place
+import com.example.gasolineras.data.remote.ComputedRoute
+import com.example.gasolineras.data.remote.RoutesApi
+import com.example.gasolineras.data.repository.LoadArea
+import com.example.gasolineras.data.repository.StationRepository
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Station
+import com.example.gasolineras.domain.util.RouteStation
+import com.example.gasolineras.domain.util.GeoCoordinate
+import com.example.gasolineras.domain.util.RouteGeometry
+import com.example.gasolineras.domain.util.LegWithoutStation
+import com.example.gasolineras.domain.util.stationsOnRoute
+import com.example.gasolineras.domain.util.provincesOnRoute
+import com.example.gasolineras.domain.util.legsWithoutStation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -27,146 +27,146 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** Cual de los dos campos se esta escribiendo. */
-enum class Extremo { ORIGEN, DESTINO }
+enum class Endpoint { ORIGIN, DESTINATION }
 
 /** Desvios maximos que se ofrecen (km en linea recta desde la ruta). */
-val DESVIOS_KM = listOf(1.0, 2.0, 5.0, 10.0)
+val DETOURS_KM = listOf(1.0, 2.0, 5.0, 10.0)
 
 /** Las provincias se descargan con el desvio maximo, asi cambiar el desvio no vuelve a la red. */
-private val MARGEN_DESCARGA_KM = DESVIOS_KM.max()
+private val DOWNLOAD_MARGIN_KM = DETOURS_KM.max()
 
 /** Con mas provincias que estas sale mas a cuenta bajar el listado completo de una vez. */
-private const val MAX_PROVINCIAS = 20
+private const val MAX_PROVINCES = 20
 
-private const val ESPERA_BUSQUEDA_MS = 350L
+private const val SEARCH_WAIT_MS = 350L
 
-data class RutaUiState(
+data class RouteUiState(
     /** null = tu ubicacion. */
-    val origen: Lugar? = null,
-    val destino: Lugar? = null,
-    val textoOrigen: String = "",
-    val textoDestino: String = "",
-    val editando: Extremo? = Extremo.DESTINO,
-    val sugerencias: List<Lugar> = emptyList(),
-    val buscando: Boolean = false,
-    val calculando: Boolean = false,
+    val origin: Place? = null,
+    val destination: Place? = null,
+    val originText: String = "",
+    val destinationText: String = "",
+    val editing: Endpoint? = Endpoint.DESTINATION,
+    val suggestions: List<Place> = emptyList(),
+    val searching: Boolean = false,
+    val computing: Boolean = false,
     val error: String? = null,
-    val ruta: RutaCalculada? = null,
-    val combustible: Combustible = Combustible.GASOLINA_95_E5,
-    val desvioKm: Double = 2.0,
-    val estaciones: List<GasolineraEnRuta> = emptyList(),
-    val tramos: List<TramoSinEstacion> = emptyList()
+    val route: ComputedRoute? = null,
+    val fuel: FuelType = FuelType.GASOLINE_95_E5,
+    val detourKm: Double = 2.0,
+    val stations: List<RouteStation> = emptyList(),
+    val legs: List<LegWithoutStation> = emptyList()
 ) {
-    val masBarata: GasolineraEnRuta? get() = estaciones.minByOrNull { it.precio }
+    val cheapest: RouteStation? get() = stations.minByOrNull { it.price }
 }
 
-class RutaViewModel(
-    private val repository: GasolineraRepository,
-    private val api: RutasApi,
-    combustibleInicial: Combustible
+class RouteViewModel(
+    private val repository: StationRepository,
+    private val api: RoutesApi,
+    initialFuel: FuelType
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(RutaUiState(combustible = combustibleInicial))
-    val state: StateFlow<RutaUiState> = _state.asStateFlow()
+    private val _state = MutableStateFlow(RouteUiState(fuel = initialFuel))
+    val state: StateFlow<RouteUiState> = _state.asStateFlow()
 
     /** Ultima posicion conocida del usuario (origen por defecto y sesgo de la busqueda). */
-    private var usuario: PuntoGeo? = null
-    private var geo: RutaGeo? = null
-    private var gasolineras: List<Gasolinera> = emptyList()
-    private var busqueda: Job? = null
-    private var calculo: Job? = null
+    private var user: GeoCoordinate? = null
+    private var geo: RouteGeometry? = null
+    private var allStations: List<Station> = emptyList()
+    private var search: Job? = null
+    private var calculation: Job? = null
 
-    fun onUbicacion(punto: PuntoGeo?) {
-        usuario = punto
+    fun onLocation(point: GeoCoordinate?) {
+        user = point
     }
 
-    fun onEditar(extremo: Extremo?) = _state.update { it.copy(editando = extremo, sugerencias = emptyList()) }
+    fun onEdit(endpoint: Endpoint?) = _state.update { it.copy(editing = endpoint, suggestions = emptyList()) }
 
-    fun onTexto(extremo: Extremo, texto: String) {
+    fun onText(endpoint: Endpoint, text: String) {
         _state.update {
-            when (extremo) {
-                Extremo.ORIGEN -> it.copy(textoOrigen = texto, editando = extremo)
-                Extremo.DESTINO -> it.copy(textoDestino = texto, editando = extremo)
+            when (endpoint) {
+                Endpoint.ORIGIN -> it.copy(originText = text, editing = endpoint)
+                Endpoint.DESTINATION -> it.copy(destinationText = text, editing = endpoint)
             }
         }
-        busqueda?.cancel()
-        if (texto.trim().length < 3) {
-            _state.update { it.copy(sugerencias = emptyList(), buscando = false) }
+        search?.cancel()
+        if (text.trim().length < 3) {
+            _state.update { it.copy(suggestions = emptyList(), searching = false) }
             return
         }
-        busqueda = viewModelScope.launch {
-            delay(ESPERA_BUSQUEDA_MS)
-            _state.update { it.copy(buscando = true) }
-            val lugares = runCatching { api.buscarLugares(texto.trim(), usuario) }.getOrDefault(emptyList())
-            _state.update { it.copy(sugerencias = lugares, buscando = false) }
+        search = viewModelScope.launch {
+            delay(SEARCH_WAIT_MS)
+            _state.update { it.copy(searching = true) }
+            val places = runCatching { api.searchPlaces(text.trim(), user) }.getOrDefault(emptyList())
+            _state.update { it.copy(suggestions = places, searching = false) }
         }
     }
 
     /** [lugar] null en el origen = volver a "tu ubicacion". */
-    fun onElegir(extremo: Extremo, lugar: Lugar?) {
-        busqueda?.cancel()
+    fun onPick(endpoint: Endpoint, place: Place?) {
+        search?.cancel()
         _state.update {
-            when (extremo) {
-                Extremo.ORIGEN -> it.copy(origen = lugar, textoOrigen = lugar?.nombre.orEmpty())
-                Extremo.DESTINO -> it.copy(destino = lugar, textoDestino = lugar?.nombre.orEmpty())
-            }.copy(editando = null, sugerencias = emptyList(), buscando = false)
+            when (endpoint) {
+                Endpoint.ORIGIN -> it.copy(origin = place, originText = place?.name.orEmpty())
+                Endpoint.DESTINATION -> it.copy(destination = place, destinationText = place?.name.orEmpty())
+            }.copy(editing = null, suggestions = emptyList(), searching = false)
         }
-        calcular()
+        compute()
     }
 
-    fun onCombustible(combustible: Combustible) {
-        _state.update { it.copy(combustible = combustible) }
-        recalcularEstaciones()
+    fun onFuel(fuel: FuelType) {
+        _state.update { it.copy(fuel = fuel) }
+        recomputeStations()
     }
 
-    fun onDesvio(km: Double) {
-        _state.update { it.copy(desvioKm = km) }
-        recalcularEstaciones()
+    fun onDetour(km: Double) {
+        _state.update { it.copy(detourKm = km) }
+        recomputeStations()
     }
 
-    fun calcular() {
+    fun compute() {
         val s = _state.value
-        val destino = s.destino?.punto ?: return
-        val origen = s.origen?.punto ?: usuario
-        if (origen == null) {
+        val destination = s.destination?.point ?: return
+        val origin = s.origin?.point ?: user
+        if (origin == null) {
             _state.update { it.copy(error = "Sin ubicación: elige un origen o activa el GPS.") }
             return
         }
-        calculo?.cancel()
-        calculo = viewModelScope.launch {
-            _state.update { it.copy(calculando = true, error = null) }
+        calculation?.cancel()
+        calculation = viewModelScope.launch {
+            _state.update { it.copy(computing = true, error = null) }
             try {
-                val ruta = api.ruta(origen, destino)
-                val rutaGeo = withContext(Dispatchers.Default) { RutaGeo(ruta.puntos) }
-                val ids = withContext(Dispatchers.Default) { provinciasEnRuta(rutaGeo, MARGEN_DESCARGA_KM) }
-                val alcance = if (ids.size > MAX_PROVINCIAS) Alcance.Todas else Alcance.Provincias(ids)
-                gasolineras = repository.cargar(alcance).gasolineras
-                geo = rutaGeo
-                _state.update { it.copy(ruta = ruta) }
-                recalcularEstaciones()
+                val route = api.route(origin, destination)
+                val routeGeometry = withContext(Dispatchers.Default) { RouteGeometry(route.points) }
+                val ids = withContext(Dispatchers.Default) { provincesOnRoute(routeGeometry, DOWNLOAD_MARGIN_KM) }
+                val loadArea = if (ids.size > MAX_PROVINCES) LoadArea.All else LoadArea.Provinces(ids)
+                allStations = repository.load(loadArea).stations
+                geo = routeGeometry
+                _state.update { it.copy(route = route) }
+                recomputeStations()
             } catch (e: Exception) {
                 if (e is kotlinx.coroutines.CancellationException) throw e
                 _state.update {
                     it.copy(error = "No se pudo calcular la ruta. Comprueba la conexión.\n(${e.message})")
                 }
             } finally {
-                _state.update { it.copy(calculando = false) }
+                _state.update { it.copy(computing = false) }
             }
         }
     }
 
-    private fun recalcularEstaciones() {
-        val rutaGeo = geo ?: return
+    private fun recomputeStations() {
+        val routeGeometry = geo ?: return
         val s = _state.value
         viewModelScope.launch {
-            val (estaciones, tramos) = withContext(Dispatchers.Default) {
-                val enRuta = estacionesEnRuta(rutaGeo, gasolineras, s.combustible, s.desvioKm)
-                enRuta to tramosSinEstacion(enRuta, rutaGeo.kmTotal)
+            val (stations, legs) = withContext(Dispatchers.Default) {
+                val onRoute = stationsOnRoute(routeGeometry, allStations, s.fuel, s.detourKm)
+                onRoute to legsWithoutStation(onRoute, routeGeometry.totalKm)
             }
             // Si mientras tanto se ha cambiado de combustible o desvio, manda la peticion mas nueva.
             _state.update {
-                if (it.combustible == s.combustible && it.desvioKm == s.desvioKm) {
-                    it.copy(estaciones = estaciones, tramos = tramos)
+                if (it.fuel == s.fuel && it.detourKm == s.detourKm) {
+                    it.copy(stations = stations, legs = legs)
                 } else {
                     it
                 }
@@ -174,5 +174,5 @@ class RutaViewModel(
         }
     }
 
-    fun errorMostrado() = _state.update { it.copy(error = null) }
+    fun errorShown() = _state.update { it.copy(error = null) }
 }

@@ -36,9 +36,9 @@ import androidx.compose.ui.graphics.vector.rememberVectorPainter
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
-import com.example.gasolineras.ui.theme.Iconos
+import com.example.gasolineras.ui.theme.AppIcons
 
-private data class AccionMenu(val etiqueta: String, val icono: ImageVector, val onClick: () -> Unit)
+private data class MenuAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
 /**
  * FAB de herramientas (M3 Expressive). La forma, el icono + → ×, el stagger y la semántica los pone
@@ -47,61 +47,61 @@ private data class AccionMenu(val etiqueta: String, val icono: ImageVector, val 
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun MenuFabExpressive(
-    expandido: Boolean,
-    onExpandidoChange: (Boolean) -> Unit,
-    onMiCoche: () -> Unit,
-    onEnRuta: () -> Unit,
-    onFavoritas: () -> Unit,
-    onGlp: () -> Unit,
-    onAjustes: () -> Unit,
+fun ExpressiveFabMenu(
+    expanded: Boolean,
+    onExpandedChange: (Boolean) -> Unit,
+    onGarage: () -> Unit,
+    onRouteMode: () -> Unit,
+    onFavorites: () -> Unit,
+    onLpg: () -> Unit,
+    onSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val haptica = rememberHaptica()
+    val haptics = rememberHaptics()
     // De arriba abajo; lo más usado queda más cerca del FAB.
-    val acciones = listOf(
-        AccionMenu("Ajustes", Icons.Filled.Settings, onAjustes),
-        AccionMenu("¿Me conviene el GLP?", Iconos.Surtidor, onGlp),
-        AccionMenu("Mi coche", Iconos.DirectionsCar, onMiCoche),
-        AccionMenu("En mi ruta", Iconos.Directions, onEnRuta),
-        AccionMenu("Favoritas y alertas", Icons.Filled.Favorite, onFavoritas)
+    val actions = listOf(
+        MenuAction("Ajustes", Icons.Filled.Settings, onSettings),
+        MenuAction("¿Me conviene el GLP?", AppIcons.Pump, onLpg),
+        MenuAction("Mi coche", AppIcons.DirectionsCar, onGarage),
+        MenuAction("En mi ruta", AppIcons.Directions, onRouteMode),
+        MenuAction("Favoritas y alertas", Icons.Filled.Favorite, onFavorites)
     )
     FloatingActionButtonMenu(
-        expanded = expandido,
+        expanded = expanded,
         modifier = modifier,
         button = {
             ToggleFloatingActionButton(
-                checked = expandido,
+                checked = expanded,
                 onCheckedChange = {
-                    haptica.alternar(it)
-                    onExpandidoChange(it)
+                    haptics.toggle(it)
+                    onExpandedChange(it)
                 },
                 modifier = Modifier.semantics {
                     contentDescription = "Herramientas"
-                    stateDescription = if (expandido) "Abierto" else "Cerrado"
+                    stateDescription = if (expanded) "Abierto" else "Cerrado"
                 }
             ) {
-                val icono by remember {
+                val icon by remember {
                     derivedStateOf { if (checkedProgress > 0.5f) Icons.Filled.Close else Icons.Filled.Add }
                 }
                 Icon(
-                    painter = rememberVectorPainter(icono),
+                    painter = rememberVectorPainter(icon),
                     contentDescription = null,
                     modifier = Modifier.animateIcon({ checkedProgress })
                 )
             }
         }
     ) {
-        acciones.forEach { accion ->
+        actions.forEach { action ->
             FloatingActionButtonMenuItem(
-                onClick = accion.onClick,
+                onClick = action.onClick,
                 // Icono al final: con los ítems alineados a la derecha, los iconos quedan en columna.
                 // El componente siempre pinta `icon` antes del texto, así que va dentro de `text`.
                 icon = {},
                 text = {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(accion.etiqueta)
-                        Icon(accion.icono, contentDescription = null)
+                        Text(action.label)
+                        Icon(action.icon, contentDescription = null)
                     }
                 }
             )
@@ -111,9 +111,9 @@ fun MenuFabExpressive(
 
 /** Atenúa el mapa y el sheet con el menú abierto; tocar fuera lo cierra. */
 @Composable
-fun ScrimMenu(visible: Boolean, onCerrar: () -> Unit) {
+fun MenuScrim(visible: Boolean, onClose: () -> Unit) {
     val motion = MaterialTheme.motionScheme
-    val haptica = rememberHaptica()
+    val haptics = rememberHaptics()
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(motion.fastEffectsSpec()),
@@ -127,8 +127,8 @@ fun ScrimMenu(visible: Boolean, onCerrar: () -> Unit) {
                     interactionSource = remember { MutableInteractionSource() },
                     indication = null
                 ) {
-                    haptica.alternar(false)
-                    onCerrar()
+                    haptics.toggle(false)
+                    onClose()
                 }
                 .semantics { contentDescription = "Cerrar herramientas" }
         )

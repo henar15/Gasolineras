@@ -18,30 +18,30 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.ui.format.formatearDecimal
-import com.example.gasolineras.ui.theme.LocalColoresPrecio
+import com.example.gasolineras.ui.format.formatDecimal
+import com.example.gasolineras.ui.theme.LocalPriceColors
 
-enum class NivelPrecio(val hablado: String?) {
-    BARATO("de las m\u00e1s baratas"),
+enum class PriceLevel(val spoken: String?) {
+    CHEAP("de las m\u00e1s baratas"),
     NORMAL(null),
-    CARO("de las m\u00e1s caras")
+    EXPENSIVE("de las m\u00e1s caras")
 }
 
 /** Barato = cuartil inferior de los resultados; caro = cuartil superior. */
-fun nivelPrecio(precio: Double, barato: Double?, caro: Double?): NivelPrecio = when {
-    barato == null || caro == null || barato >= caro -> NivelPrecio.NORMAL
-    precio <= barato -> NivelPrecio.BARATO
-    precio >= caro -> NivelPrecio.CARO
-    else -> NivelPrecio.NORMAL
+fun priceLevel(price: Double, cheap: Double?, expensive: Double?): PriceLevel = when {
+    cheap == null || expensive == null || cheap >= expensive -> PriceLevel.NORMAL
+    price <= cheap -> PriceLevel.CHEAP
+    price >= expensive -> PriceLevel.EXPENSIVE
+    else -> PriceLevel.NORMAL
 }
 
 @Composable
-fun coloresNivel(nivel: NivelPrecio): Pair<Color, Color> {
-    val p = LocalColoresPrecio.current
-    return when (nivel) {
-        NivelPrecio.BARATO -> p.baratoContainer to p.onBaratoContainer
-        NivelPrecio.CARO -> p.caroContainer to p.onCaroContainer
-        NivelPrecio.NORMAL ->
+fun levelColors(level: PriceLevel): Pair<Color, Color> {
+    val p = LocalPriceColors.current
+    return when (level) {
+        PriceLevel.CHEAP -> p.cheapContainer to p.onCheapContainer
+        PriceLevel.EXPENSIVE -> p.expensiveContainer to p.onExpensiveContainer
+        PriceLevel.NORMAL ->
             MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
     }
 }
@@ -51,23 +51,23 @@ fun coloresNivel(nivel: NivelPrecio): Pair<Color, Color> {
  * (barata hacia abajo, cara hacia arriba) para quien no distingue verde/rojo.
  */
 @Composable
-fun PildoraPrecio(
-    precio: Double,
-    nivel: NivelPrecio,
+fun PricePill(
+    price: Double,
+    level: PriceLevel,
     modifier: Modifier = Modifier,
-    estilo: TextStyle = MaterialTheme.typography.titleMedium,
+    style: TextStyle = MaterialTheme.typography.titleMedium,
     // En linea: "1,659 \u20ac/L" en una sola fila (tarjeta de lista); si no, \u20ac/L debajo del precio.
-    enLinea: Boolean = false
+    online: Boolean = false
 ) {
-    val (fondo, texto) = coloresNivel(nivel)
-    Surface(color = fondo, contentColor = texto, shape = MaterialTheme.shapes.small, modifier = modifier) {
-        if (enLinea) {
+    val (background, text) = levelColors(level)
+    Surface(color = background, contentColor = text, shape = MaterialTheme.shapes.small, modifier = modifier) {
+        if (online) {
             Row(
                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                FlechaNivel(nivel)
-                Text(formatearDecimal(precio, 3), style = estilo, fontWeight = FontWeight.Black)
+                LevelArrow(level)
+                Text(formatDecimal(price, 3), style = style, fontWeight = FontWeight.Black)
                 Text(
                     "\u20ac/L",
                     style = MaterialTheme.typography.labelSmall,
@@ -80,8 +80,8 @@ fun PildoraPrecio(
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    FlechaNivel(nivel)
-                    Text(formatearDecimal(precio, 3), style = estilo, fontWeight = FontWeight.Black)
+                    LevelArrow(level)
+                    Text(formatDecimal(price, 3), style = style, fontWeight = FontWeight.Black)
                 }
                 Text("\u20ac/L", style = MaterialTheme.typography.labelSmall)
             }
@@ -90,10 +90,10 @@ fun PildoraPrecio(
 }
 
 @Composable
-private fun FlechaNivel(nivel: NivelPrecio) {
-    when (nivel) {
-        NivelPrecio.BARATO -> Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.size(18.dp))
-        NivelPrecio.CARO -> Icon(Icons.Filled.KeyboardArrowUp, null, Modifier.size(18.dp))
-        NivelPrecio.NORMAL -> Unit
+private fun LevelArrow(level: PriceLevel) {
+    when (level) {
+        PriceLevel.CHEAP -> Icon(Icons.Filled.KeyboardArrowDown, null, Modifier.size(18.dp))
+        PriceLevel.EXPENSIVE -> Icon(Icons.Filled.KeyboardArrowUp, null, Modifier.size(18.dp))
+        PriceLevel.NORMAL -> Unit
     }
 }

@@ -6,10 +6,10 @@ import platform.UIKit.UIActivityViewController
 import platform.UIKit.UIApplication
 
 @Composable
-actual fun rememberCompartir(): (texto: String) -> Unit = remember {
-    { texto ->
-        val hoja = UIActivityViewController(activityItems = listOf(texto), applicationActivities = null)
+actual fun rememberShare(): (text: String) -> Unit = remember {
+    { text ->
+        val sheet = UIActivityViewController(activityItems = listOf(text), applicationActivities = null)
         UIApplication.sharedApplication.keyWindow?.rootViewController
-            ?.presentViewController(hoja, animated = true, completion = null)
+            ?.presentViewController(sheet, animated = true, completion = null)
     }
 }

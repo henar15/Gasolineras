@@ -55,32 +55,32 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.domain.model.PerfilCoche
-import com.example.gasolineras.domain.model.Perfiles
-import com.example.gasolineras.domain.model.TipoVehiculo
-import com.example.gasolineras.ui.componentes.rememberHaptica
-import com.example.gasolineras.ui.format.formatearDecimal
-import com.example.gasolineras.ui.theme.Iconos
+import com.example.gasolineras.domain.model.VehicleProfile
+import com.example.gasolineras.domain.model.Profiles
+import com.example.gasolineras.domain.model.VehicleType
+import com.example.gasolineras.ui.componentes.rememberHaptics
+import com.example.gasolineras.ui.format.formatDecimal
+import com.example.gasolineras.ui.theme.AppIcons
 import kotlinx.coroutines.launch
 
 /** Icono de cada tipo de vehículo (Material Symbols: directions_car, two_wheeler y local_shipping). */
-internal fun iconoDe(tipo: TipoVehiculo): ImageVector = when (tipo) {
-    TipoVehiculo.COCHE -> Iconos.DirectionsCar
-    TipoVehiculo.MOTO -> Iconos.Moto
-    TipoVehiculo.FURGONETA -> Iconos.Furgoneta
+internal fun iconOf(type: VehicleType): ImageVector = when (type) {
+    VehicleType.CAR -> AppIcons.DirectionsCar
+    VehicleType.MOTORCYCLE -> AppIcons.Motorcycle
+    VehicleType.VAN -> AppIcons.Van
 }
 
-internal fun etiquetaDe(tipo: TipoVehiculo): String = when (tipo) {
-    TipoVehiculo.COCHE -> "Coche"
-    TipoVehiculo.MOTO -> "Moto"
-    TipoVehiculo.FURGONETA -> "Furgoneta"
+internal fun labelOf(type: VehicleType): String = when (type) {
+    VehicleType.CAR -> "Coche"
+    VehicleType.MOTORCYCLE -> "Moto"
+    VehicleType.VAN -> "Furgoneta"
 }
 
 /** "Gasóleo A · 50 L · 6,0 L/100", con " · GLP" si es bifuel. El combustible es el de búsqueda: el que se aplica. */
-internal fun resumenPerfil(perfil: PerfilCoche): String {
-    val v = perfil.vehiculo
-    val base = "${perfil.busqueda.combustible.etiqueta} · ${v.litrosDeposito} L · ${formatearDecimal(v.consumoL100, 1)} L/100"
-    return if (v.bifuelGlp) "$base · GLP" else base
+internal fun profileSummary(profile: VehicleProfile): String {
+    val v = profile.vehicle
+    val base = "${profile.search.fuel.label} · ${v.tankLiters} L · ${formatDecimal(v.consumptionL100, 1)} L/100"
+    return if (v.bifuelLpg) "$base · GLP" else base
 }
 
 /**
@@ -89,58 +89,58 @@ internal fun resumenPerfil(perfil: PerfilCoche): String {
  * sin guardar.
  */
 @Composable
-internal fun ChipPerfil(perfil: PerfilCoche, modificado: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val expressive = remember { MotionScheme.expressive() }
-    val esquema = MaterialTheme.colorScheme
-    val descripcion = "Perfil: ${perfil.nombre}${if (modificado) ", con cambios sin guardar" else ""}"
+    val scheme = MaterialTheme.colorScheme
+    val description = "Perfil: ${profile.name}${if (modified) ", con cambios sin guardar" else ""}"
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .minimumInteractiveComponentSize()
             .height(32.dp)
             .clip(CircleShape)
-            .background(esquema.secondaryContainer)
+            .background(scheme.secondaryContainer)
             .clickable(onClickLabel = "Cambiar de coche", onClick = onClick)
             .clearAndSetSemantics {
-                contentDescription = descripcion
+                contentDescription = description
                 role = Role.Button
             }
             .padding(start = 8.dp, end = 10.dp)
     ) {
         AnimatedContent(
-            targetState = perfil.tipo,
+            targetState = profile.type,
             transitionSpec = {
                 (fadeIn(expressive.fastEffectsSpec()) + scaleIn(expressive.fastSpatialSpec(), initialScale = 0.92f)) togetherWith
                     fadeOut(expressive.fastEffectsSpec())
             }
-        ) { tipo ->
-            Icon(iconoDe(tipo), contentDescription = null, tint = esquema.onSecondaryContainer, modifier = Modifier.size(18.dp))
+        ) { type ->
+            Icon(iconOf(type), contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(6.dp))
         AnimatedContent(
-            targetState = perfil.nombre,
+            targetState = profile.name,
             transitionSpec = {
                 (slideInVertically(expressive.fastSpatialSpec()) { it / 2 } + fadeIn(expressive.fastEffectsSpec())) togetherWith
                     (slideOutVertically(expressive.fastSpatialSpec()) { -it / 2 } + fadeOut(expressive.fastEffectsSpec()))
             }
-        ) { nombre ->
+        ) { name ->
             Text(
-                nombre,
+                name,
                 style = MaterialTheme.typography.labelLarge,
-                color = esquema.onSecondaryContainer,
+                color = scheme.onSecondaryContainer,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.widthIn(max = 96.dp)
             )
         }
         AnimatedVisibility(
-            visible = modificado,
+            visible = modified,
             enter = scaleIn(expressive.fastSpatialSpec(), initialScale = 0.6f) + fadeIn(expressive.fastEffectsSpec()),
             exit = scaleOut(expressive.fastEffectsSpec(), targetScale = 0.6f) + fadeOut(expressive.fastEffectsSpec())
         ) {
             Row {
                 Spacer(Modifier.width(6.dp))
-                Box(Modifier.size(6.dp).clip(CircleShape).background(esquema.primary))
+                Box(Modifier.size(6.dp).clip(CircleShape).background(scheme.primary))
             }
         }
     }
@@ -149,25 +149,25 @@ internal fun ChipPerfil(perfil: PerfilCoche, modificado: Boolean, onClick: () ->
 /** Lista de perfiles para cambiar el activo, editar uno o añadir otro. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SelectorPerfilSheet(
-    perfiles: Perfiles,
-    onElegir: (String) -> Unit,
-    onEditar: (String) -> Unit,
-    onAnadir: () -> Unit,
-    onCerrar: () -> Unit
+fun ProfileSelectorSheet(
+    profiles: Profiles,
+    onPick: (String) -> Unit,
+    onEdit: (String) -> Unit,
+    onAdd: () -> Unit,
+    onClose: () -> Unit
 ) {
-    val haptica = rememberHaptica()
+    val haptics = rememberHaptics()
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
     // Cierra con la animación del sheet y después avisa (si no, desaparecería de golpe).
-    fun cerrarY(accion: () -> Unit) {
+    fun closeAnd(action: () -> Unit) {
         scope.launch { sheetState.hide() }.invokeOnCompletion {
-            onCerrar()
-            accion()
+            onClose()
+            action()
         }
     }
     ModalBottomSheet(
-        onDismissRequest = onCerrar,
+        onDismissRequest = onClose,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
@@ -184,29 +184,29 @@ fun SelectorPerfilSheet(
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
             )
             Column(Modifier.selectableGroup()) {
-                perfiles.lista.forEach { p ->
-                    val elegido = p.id == perfiles.activoId
+                profiles.items.forEach { p ->
+                    val chosen = p.id == profiles.activeId
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 64.dp)
                             .selectable(
-                                selected = elegido,
+                                selected = chosen,
                                 role = Role.RadioButton,
                                 onClick = {
-                                    haptica.seleccion()
-                                    cerrarY { onElegir(p.id) }
+                                    haptics.selection()
+                                    closeAnd { onPick(p.id) }
                                 }
                             )
                             .padding(start = 24.dp, end = 8.dp)
                     ) {
-                        Icon(iconoDe(p.tipo), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                            Text(p.nombre, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                resumenPerfil(p),
+                                profileSummary(p),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
@@ -214,9 +214,9 @@ fun SelectorPerfilSheet(
                             )
                         }
                         // La fila entera es el control; el radio solo lo muestra.
-                        RadioButton(selected = elegido, onClick = null)
-                        IconButton(onClick = { cerrarY { onEditar(p.id) } }) {
-                            Icon(Icons.Filled.Edit, contentDescription = "Editar ${p.nombre}")
+                        RadioButton(selected = chosen, onClick = null)
+                        IconButton(onClick = { closeAnd { onEdit(p.id) } }) {
+                            Icon(Icons.Filled.Edit, contentDescription = "Editar ${p.name}")
                         }
                     }
                 }
@@ -226,7 +226,7 @@ fun SelectorPerfilSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .clickable(role = Role.Button) { cerrarY(onAnadir) }
+                    .clickable(role = Role.Button) { closeAnd(onAdd) }
                     .padding(horizontal = 24.dp)
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

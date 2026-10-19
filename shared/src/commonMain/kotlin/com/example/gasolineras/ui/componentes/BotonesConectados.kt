@@ -51,29 +51,29 @@ import androidx.compose.ui.unit.lerp
  * animaciones" salta al estado final. La háptica la pone el llamador.
  */
 @Composable
-internal fun <T> BotonesConectados(
-    opciones: List<T>,
-    seleccionada: T,
-    etiqueta: (T) -> String,
-    onSeleccion: (T) -> Unit,
-    habilitada: (T) -> Boolean = { true },
-    descripcionDeshabilitada: String? = null,
+internal fun <T> ConnectedButtons(
+    options: List<T>,
+    selected: T,
+    label: (T) -> String,
+    onSelection: (T) -> Unit,
+    enabled: (T) -> Boolean = { true },
+    disabledDescription: String? = null,
     modifier: Modifier = Modifier
 ) {
     Row(
         modifier = modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(SEPARACION),
+        horizontalArrangement = Arrangement.spacedBy(SEPARATION),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        opciones.forEachIndexed { i, opcion ->
-            BotonConectado(
-                texto = etiqueta(opcion),
-                seleccionado = opcion == seleccionada,
-                habilitado = habilitada(opcion),
-                primero = i == 0,
-                ultimo = i == opciones.lastIndex,
-                descripcionDeshabilitada = descripcionDeshabilitada,
-                onClick = { onSeleccion(opcion) },
+        options.forEachIndexed { i, option ->
+            ConnectedButton(
+                text = label(option),
+                selectedItem = option == selected,
+                enabledFlag = enabled(option),
+                firstItem = i == 0,
+                last = i == options.lastIndex,
+                disabledDescription = disabledDescription,
+                onClick = { onSelection(option) },
                 modifier = Modifier.weight(1f)
             )
         }
@@ -81,52 +81,52 @@ internal fun <T> BotonesConectados(
 }
 
 @Composable
-private fun BotonConectado(
-    texto: String,
-    seleccionado: Boolean,
-    habilitado: Boolean,
-    primero: Boolean,
-    ultimo: Boolean,
-    descripcionDeshabilitada: String?,
+private fun ConnectedButton(
+    text: String,
+    selectedItem: Boolean,
+    enabledFlag: Boolean,
+    firstItem: Boolean,
+    last: Boolean,
+    disabledDescription: String?,
     onClick: () -> Unit,
     modifier: Modifier
 ) {
     val expressive = remember { MotionScheme.expressive() }
-    val esquema = MaterialTheme.colorScheme
+    val scheme = MaterialTheme.colorScheme
 
     // Forma: spatial expressive, interpolado en dp (en % el radio se recortaría y no se vería el rebote).
-    val progreso by animateFloatAsState(
-        targetValue = if (seleccionado) 1f else 0f,
+    val progress by animateFloatAsState(
+        targetValue = if (selectedItem) 1f else 0f,
         animationSpec = expressive.fastSpatialSpec()
     )
-    val interior = lerp(RADIO_INTERIOR, RADIO_EXTERIOR, progreso).coerceAtLeast(0.dp)
-    val inicio = if (primero) RADIO_EXTERIOR else interior
-    val fin = if (ultimo) RADIO_EXTERIOR else interior
-    val forma = RoundedCornerShape(topStart = inicio, bottomStart = inicio, topEnd = fin, bottomEnd = fin)
+    val inner = lerp(INNER_RADIUS, OUTER_RADIUS, progress).coerceAtLeast(0.dp)
+    val start = if (firstItem) OUTER_RADIUS else inner
+    val end = if (last) OUTER_RADIUS else inner
+    val shape = RoundedCornerShape(topStart = start, bottomStart = start, topEnd = end, bottomEnd = end)
 
     // Color y alfa: effects, sin rebote.
-    val fondo by animateColorAsState(
-        if (seleccionado) esquema.primaryContainer else esquema.surfaceContainerHigh,
+    val background by animateColorAsState(
+        if (selectedItem) scheme.primaryContainer else scheme.surfaceContainerHigh,
         expressive.fastEffectsSpec()
     )
-    val contenido by animateColorAsState(
-        if (seleccionado) esquema.onPrimaryContainer else esquema.onSurface,
+    val content by animateColorAsState(
+        if (selectedItem) scheme.onPrimaryContainer else scheme.onSurface,
         expressive.fastEffectsSpec()
     )
-    val alfa by animateFloatAsState(if (habilitado) 1f else ALFA_DESHABILITADO, expressive.fastEffectsSpec())
+    val buttonAlpha by animateFloatAsState(if (enabledFlag) 1f else DISABLED_ALPHA, expressive.fastEffectsSpec())
 
     // Como ChipCombustible: área táctil de 48 dp, botón visible de 40; el ripple sigue la forma.
     Row(
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .height(ALTO)
-            .graphicsLayer { alpha = alfa }
-            .clip(forma)
-            .background(fondo)
-            .selectable(selected = seleccionado, enabled = habilitado, role = Role.RadioButton, onClick = onClick)
+            .height(HEIGHT)
+            .graphicsLayer { alpha = buttonAlpha }
+            .clip(shape)
+            .background(background)
+            .selectable(selected = selectedItem, enabled = enabledFlag, role = Role.RadioButton, onClick = onClick)
             .then(
-                if (!habilitado && descripcionDeshabilitada != null) {
-                    Modifier.semantics { stateDescription = descripcionDeshabilitada }
+                if (!enabledFlag && disabledDescription != null) {
+                    Modifier.semantics { stateDescription = disabledDescription }
                 } else {
                     Modifier
                 }
@@ -135,9 +135,9 @@ private fun BotonConectado(
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CompositionLocalProvider(LocalContentColor provides contenido) {
+        CompositionLocalProvider(LocalContentColor provides content) {
             AnimatedVisibility(
-                visible = seleccionado,
+                visible = selectedItem,
                 enter = fadeIn(expressive.fastEffectsSpec()) +
                     expandHorizontally(expressive.fastSpatialSpec(), expandFrom = Alignment.Start),
                 exit = fadeOut(expressive.fastEffectsSpec()) +
@@ -150,7 +150,7 @@ private fun BotonConectado(
                 )
             }
             Text(
-                texto,
+                text,
                 style = MaterialTheme.typography.labelLarge,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
@@ -159,8 +159,8 @@ private fun BotonConectado(
     }
 }
 
-private val ALTO = 40.dp
-private val SEPARACION = 2.dp
-private val RADIO_EXTERIOR = 20.dp
-private val RADIO_INTERIOR = 6.dp
-private const val ALFA_DESHABILITADO = 0.38f
+private val HEIGHT = 40.dp
+private val SEPARATION = 2.dp
+private val OUTER_RADIUS = 20.dp
+private val INNER_RADIUS = 6.dp
+private const val DISABLED_ALPHA = 0.38f

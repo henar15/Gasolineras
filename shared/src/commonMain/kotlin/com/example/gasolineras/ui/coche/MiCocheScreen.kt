@@ -40,55 +40,55 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.RadioButton
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.domain.model.Repostaje
-import com.example.gasolineras.domain.model.Perfiles
-import com.example.gasolineras.domain.util.autonomiaEstimadaKm
-import com.example.gasolineras.domain.util.consumoReal
-import com.example.gasolineras.domain.util.costePor100Km
-import com.example.gasolineras.domain.util.gastoPorMes
-import com.example.gasolineras.ui.format.formatearDecimal
-import com.example.gasolineras.ui.componentes.PantallaHerramienta
-import com.example.gasolineras.ui.componentes.rememberHaptica
-import com.example.gasolineras.ui.perfil.iconoDe
-import com.example.gasolineras.ui.perfil.resumenPerfil
-import com.example.gasolineras.ui.theme.Iconos
+import com.example.gasolineras.domain.model.Refuel
+import com.example.gasolineras.domain.model.Profiles
+import com.example.gasolineras.domain.util.estimatedRangeKm
+import com.example.gasolineras.domain.util.realConsumption
+import com.example.gasolineras.domain.util.costPer100Km
+import com.example.gasolineras.domain.util.spendByMonth
+import com.example.gasolineras.ui.format.formatDecimal
+import com.example.gasolineras.ui.componentes.ToolScreen
+import com.example.gasolineras.ui.componentes.rememberHaptics
+import com.example.gasolineras.ui.perfil.iconOf
+import com.example.gasolineras.ui.perfil.profileSummary
+import com.example.gasolineras.ui.theme.AppIcons
 
-private val NOMBRES_MES = listOf(
+private val MONTH_NAMES = listOf(
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
     "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
 )
 
 @Composable
-fun MiCocheScreen(
-    perfiles: Perfiles,
-    repostajes: List<Repostaje>,
-    onActivar: (String) -> Unit,
+fun GarageScreen(
+    profiles: Profiles,
+    refuels: List<Refuel>,
+    onActivate: (String) -> Unit,
     /** null = coche nuevo. */
-    onEditar: (String?) -> Unit,
-    onVerRepostajes: () -> Unit,
-    onVerGlp: () -> Unit,
+    onEdit: (String?) -> Unit,
+    onViewRefuels: () -> Unit,
+    onViewLpg: () -> Unit,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val scrollState = rememberScrollState()
-    val perfil = perfiles.activo
-    val vehiculo = perfil.vehiculo
-    val autonomia = remember(vehiculo.litrosDeposito, vehiculo.consumoL100) {
-        autonomiaEstimadaKm(vehiculo.litrosDeposito, vehiculo.consumoL100)
+    val profile = profiles.active
+    val vehicle = profile.vehicle
+    val drivingRange = remember(vehicle.tankLiters, vehicle.consumptionL100) {
+        estimatedRangeKm(vehicle.tankLiters, vehicle.consumptionL100)
     }
 
-    val meses = remember(repostajes) { gastoPorMes(repostajes) }
-    val ultimoMes = meses.firstOrNull()
-    val combustibleEfectivo = remember(repostajes, vehiculo, perfil.busqueda.combustible) {
-        if (vehiculo.bifuelGlp) vehiculo.combustibleBase else repostajes.firstOrNull()?.combustible ?: perfil.busqueda.combustible
+    val months = remember(refuels) { spendByMonth(refuels) }
+    val lastMonth = months.firstOrNull()
+    val effectiveFuel = remember(refuels, vehicle, profile.search.fuel) {
+        if (vehicle.bifuelLpg) vehicle.baseFuel else refuels.firstOrNull()?.fuel ?: profile.search.fuel
     }
-    val consumo = remember(repostajes, combustibleEfectivo) {
-        consumoReal(repostajes, combustibleEfectivo)
+    val consumption = remember(refuels, effectiveFuel) {
+        realConsumption(refuels, effectiveFuel)
     }
-    val coste = remember(repostajes) { costePor100Km(repostajes) }
+    val cost = remember(refuels) { costPer100Km(refuels) }
 
     if (onBack != null) {
-        PantallaHerramienta(titulo = "Mi Coche", onBack = onBack) { padding ->
+        ToolScreen(title = "Mi Coche", onBack = onBack) { padding ->
             Column(
                 modifier = modifier
                     .fillMaxSize()
@@ -97,17 +97,17 @@ fun MiCocheScreen(
                     .padding(horizontal = 16.dp, vertical = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                CuerpoMiCoche(
-                    perfiles = perfiles,
-                    autonomia = autonomia,
-                    repostajes = repostajes,
-                    ultimoMes = ultimoMes,
-                    consumo = consumo,
-                    coste = coste,
-                    onActivar = onActivar,
-                    onEditar = onEditar,
-                    onVerRepostajes = onVerRepostajes,
-                    onVerGlp = onVerGlp
+                GarageBody(
+                    profiles = profiles,
+                    drivingRange = drivingRange,
+                    refuels = refuels,
+                    lastMonth = lastMonth,
+                    consumption = consumption,
+                    cost = cost,
+                    onActivate = onActivate,
+                    onEdit = onEdit,
+                    onViewRefuels = onViewRefuels,
+                    onViewLpg = onViewLpg
                 )
             }
         }
@@ -126,37 +126,37 @@ fun MiCocheScreen(
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(top = 8.dp)
             )
-            CuerpoMiCoche(
-                perfiles = perfiles,
-                autonomia = autonomia,
-                repostajes = repostajes,
-                ultimoMes = ultimoMes,
-                consumo = consumo,
-                coste = coste,
-                onActivar = onActivar,
-                onEditar = onEditar,
-                onVerRepostajes = onVerRepostajes,
-                onVerGlp = onVerGlp
+            GarageBody(
+                profiles = profiles,
+                drivingRange = drivingRange,
+                refuels = refuels,
+                lastMonth = lastMonth,
+                consumption = consumption,
+                cost = cost,
+                onActivate = onActivate,
+                onEdit = onEdit,
+                onViewRefuels = onViewRefuels,
+                onViewLpg = onViewLpg
             )
         }
     }
 }
 
 @Composable
-private fun CuerpoMiCoche(
-    perfiles: Perfiles,
-    autonomia: Int,
-    repostajes: List<Repostaje>,
-    ultimoMes: com.example.gasolineras.domain.util.GastoMes?,
-    consumo: com.example.gasolineras.domain.util.ConsumoReal?,
-    coste: Double?,
-    onActivar: (String) -> Unit,
-    onEditar: (String?) -> Unit,
-    onVerRepostajes: () -> Unit,
-    onVerGlp: () -> Unit
+private fun GarageBody(
+    profiles: Profiles,
+    drivingRange: Int,
+    refuels: List<Refuel>,
+    lastMonth: com.example.gasolineras.domain.util.MonthlySpend?,
+    consumption: com.example.gasolineras.domain.util.RealConsumption?,
+    cost: Double?,
+    onActivate: (String) -> Unit,
+    onEdit: (String?) -> Unit,
+    onViewRefuels: () -> Unit,
+    onViewLpg: () -> Unit
 ) {
-        val perfil = perfiles.activo
-        val vehiculo = perfil.vehiculo
+        val profile = profiles.active
+        val vehicle = profile.vehicle
         // Tarjeta Héroe del Vehículo
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -178,13 +178,13 @@ private fun CuerpoMiCoche(
                         contentColor = MaterialTheme.colorScheme.onPrimary
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(iconoDe(perfil.tipo), contentDescription = null, modifier = Modifier.size(24.dp))
+                            Icon(iconOf(profile.type), contentDescription = null, modifier = Modifier.size(24.dp))
                         }
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = perfil.nombre,
+                            text = profile.name,
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -192,25 +192,25 @@ private fun CuerpoMiCoche(
                             overflow = TextOverflow.Ellipsis
                         )
                         Text(
-                            text = if (vehiculo.bifuelGlp) {
-                                "${vehiculo.combustibleBase.etiqueta} + GLP (Bifuel)"
+                            text = if (vehicle.bifuelLpg) {
+                                "${vehicle.baseFuel.label} + GLP (Bifuel)"
                             } else {
-                                perfil.busqueda.combustible.etiqueta
+                                profile.search.fuel.label
                             },
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                         Text(
-                            text = "${vehiculo.litrosDeposito} L depósito · ${formatearDecimal(vehiculo.consumoL100, 1)} L/100 km",
+                            text = "${vehicle.tankLiters} L depósito · ${formatDecimal(vehicle.consumptionL100, 1)} L/100 km",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
                         )
                     }
-                    IconButton(onClick = { onEditar(perfil.id) }) {
+                    IconButton(onClick = { onEdit(profile.id) }) {
                         Icon(
                             Icons.Filled.Edit,
-                            contentDescription = "Editar ${perfil.nombre}",
+                            contentDescription = "Editar ${profile.name}",
                             tint = MaterialTheme.colorScheme.onPrimaryContainer
                         )
                     }
@@ -228,7 +228,7 @@ private fun CuerpoMiCoche(
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                         Text(
-                            text = "~$autonomia km",
+                            text = "~$drivingRange km",
                             style = MaterialTheme.typography.headlineSmall,
                             fontWeight = FontWeight.Black,
                             color = MaterialTheme.colorScheme.onSurface
@@ -243,11 +243,11 @@ private fun CuerpoMiCoche(
             }
         }
 
-        MisCoches(perfiles = perfiles, onActivar = onActivar, onEditar = onEditar)
+        GarageProfiles(profiles = profiles, onActivate = onActivate, onEdit = onEdit)
 
         // Tarjeta Interactiva: Mis Repostajes
         Card(
-            onClick = onVerRepostajes,
+            onClick = onViewRefuels,
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
@@ -267,7 +267,7 @@ private fun CuerpoMiCoche(
                         contentColor = MaterialTheme.colorScheme.onSecondaryContainer
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Iconos.Surtidor, contentDescription = null, modifier = Modifier.size(20.dp))
+                            Icon(AppIcons.Pump, contentDescription = null, modifier = Modifier.size(20.dp))
                         }
                     }
                     Spacer(Modifier.width(10.dp))
@@ -284,14 +284,14 @@ private fun CuerpoMiCoche(
                     )
                 }
 
-                if (repostajes.isEmpty()) {
+                if (refuels.isEmpty()) {
                     Text(
                         text = "Apunta tus repostajes con los km para calcular tu consumo real L/100 y coste/km.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                     FilledTonalButton(
-                        onClick = onVerRepostajes,
+                        onClick = onViewRefuels,
                         modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                     ) {
                         Text("Registrar primer repostaje")
@@ -301,20 +301,20 @@ private fun CuerpoMiCoche(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        if (ultimoMes != null) {
+                        if (lastMonth != null) {
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = "Gasto ${NOMBRES_MES.getOrElse(ultimoMes.mes - 1) { "" }}",
+                                    text = "Gasto ${MONTH_NAMES.getOrElse(lastMonth.month - 1) { "" }}",
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                                 Text(
-                                    text = "${formatearDecimal(ultimoMes.importe, 2)} €",
+                                    text = "${formatDecimal(lastMonth.amount, 2)} €",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "${formatearDecimal(ultimoMes.litros, 1)} L repostados",
+                                    text = "${formatDecimal(lastMonth.liters, 1)} L repostados",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -327,14 +327,14 @@ private fun CuerpoMiCoche(
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            if (consumo != null) {
+                            if (consumption != null) {
                                 Text(
-                                    text = "${formatearDecimal(consumo.l100, 1)} L/100",
+                                    text = "${formatDecimal(consumption.l100, 1)} L/100",
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(
-                                    text = "en ${consumo.km} km",
+                                    text = "en ${consumption.km} km",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -353,14 +353,14 @@ private fun CuerpoMiCoche(
                             }
                         }
                     }
-                    if (coste != null) {
+                    if (cost != null) {
                         Surface(
                             shape = MaterialTheme.shapes.small,
                             color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
                             modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
                         ) {
                             Text(
-                                text = "Coste medio acumulado: ${formatearDecimal(coste, 2)} \u20ac / 100 km",
+                                text = "Coste medio acumulado: ${formatDecimal(cost, 2)} \u20ac / 100 km",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
@@ -373,7 +373,7 @@ private fun CuerpoMiCoche(
 
         // Tarjeta Interactiva: ¿Me conviene el GLP?
         Card(
-            onClick = onVerGlp,
+            onClick = onViewLpg,
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
@@ -411,7 +411,7 @@ private fun CuerpoMiCoche(
                 }
 
                 Text(
-                    text = if (vehiculo.bifuelGlp) {
+                    text = if (vehicle.bifuelLpg) {
                         "Tu vehículo ya es Bifuel. Comprueba cuánto ahorras respecto a circular solo con gasolina o diésel."
                     } else {
                         "Calcula si te compensa adaptar tu vehículo a GLP según tus kilómetros anuales y consumo."
@@ -427,8 +427,8 @@ private fun CuerpoMiCoche(
 
 /** Todos los perfiles: tocar uno lo activa, el lapiz lo edita y al final se anade otro. */
 @Composable
-private fun MisCoches(perfiles: Perfiles, onActivar: (String) -> Unit, onEditar: (String?) -> Unit) {
-    val haptica = rememberHaptica()
+private fun GarageProfiles(profiles: Profiles, onActivate: (String) -> Unit, onEdit: (String?) -> Unit) {
+    val haptics = rememberHaptics()
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
@@ -442,31 +442,31 @@ private fun MisCoches(perfiles: Perfiles, onActivar: (String) -> Unit, onEditar:
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             Column(Modifier.selectableGroup()) {
-                perfiles.lista.forEach { p ->
-                    val elegido = p.id == perfiles.activoId
+                profiles.items.forEach { p ->
+                    val chosen = p.id == profiles.activeId
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
                             .fillMaxWidth()
                             .heightIn(min = 64.dp)
                             .selectable(
-                                selected = elegido,
+                                selected = chosen,
                                 role = Role.RadioButton,
                                 onClick = {
-                                    if (!elegido) {
-                                        haptica.seleccion()
-                                        onActivar(p.id)
+                                    if (!chosen) {
+                                        haptics.selection()
+                                        onActivate(p.id)
                                     }
                                 }
                             )
                             .padding(start = 16.dp, end = 4.dp)
                     ) {
-                        Icon(iconoDe(p.tipo), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                            Text(p.nombre, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                             Text(
-                                resumenPerfil(p),
+                                profileSummary(p),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 2,
@@ -474,9 +474,9 @@ private fun MisCoches(perfiles: Perfiles, onActivar: (String) -> Unit, onEditar:
                             )
                         }
                         // La fila entera es el control; el radio solo lo muestra.
-                        RadioButton(selected = elegido, onClick = null)
-                        IconButton(onClick = { onEditar(p.id) }) {
-                            Icon(Icons.Filled.Edit, contentDescription = "Editar ${p.nombre}")
+                        RadioButton(selected = chosen, onClick = null)
+                        IconButton(onClick = { onEdit(p.id) }) {
+                            Icon(Icons.Filled.Edit, contentDescription = "Editar ${p.name}")
                         }
                     }
                 }
@@ -486,7 +486,7 @@ private fun MisCoches(perfiles: Perfiles, onActivar: (String) -> Unit, onEditar:
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
-                    .clickable(role = Role.Button) { onEditar(null) }
+                    .clickable(role = Role.Button) { onEdit(null) }
                     .padding(horizontal = 16.dp)
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)

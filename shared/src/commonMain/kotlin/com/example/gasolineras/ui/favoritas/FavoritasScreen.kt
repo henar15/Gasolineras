@@ -50,98 +50,98 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.domain.util.EstadoApertura
-import com.example.gasolineras.domain.util.estadoApertura
-import com.example.gasolineras.ui.componentes.LogoMarca
-import com.example.gasolineras.ui.componentes.rememberHaptica
-import com.example.gasolineras.ui.format.textoApertura
-import com.example.gasolineras.ui.theme.LocalColoresPrecio
+import com.example.gasolineras.domain.util.OpeningStatus
+import com.example.gasolineras.domain.util.openingStatus
+import com.example.gasolineras.ui.componentes.BrandLogo
+import com.example.gasolineras.ui.componentes.rememberHaptics
+import com.example.gasolineras.ui.format.openingText
+import com.example.gasolineras.ui.theme.LocalPriceColors
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
-import com.example.gasolineras.data.local.FavoritasRepositorio
-import com.example.gasolineras.data.repository.Alcance
-import com.example.gasolineras.data.repository.GasolineraRepository
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Favorita
-import com.example.gasolineras.domain.model.Gasolinera
-import com.example.gasolineras.platform.ControlAlertas
-import com.example.gasolineras.ui.componentes.NivelPrecio
-import com.example.gasolineras.ui.componentes.PantallaHerramienta
-import com.example.gasolineras.ui.componentes.PildoraPrecio
-import com.example.gasolineras.ui.componentes.aDecimal
-import com.example.gasolineras.ui.format.formatearDecimal
-import com.example.gasolineras.ui.format.formatearPrecio
-import com.example.gasolineras.ui.format.formatoTitulo
+import com.example.gasolineras.data.local.FavoritesRepository
+import com.example.gasolineras.data.repository.LoadArea
+import com.example.gasolineras.data.repository.StationRepository
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Favorite
+import com.example.gasolineras.domain.model.Station
+import com.example.gasolineras.platform.AlertsControl
+import com.example.gasolineras.ui.componentes.PriceLevel
+import com.example.gasolineras.ui.componentes.ToolScreen
+import com.example.gasolineras.ui.componentes.PricePill
+import com.example.gasolineras.ui.componentes.toDecimalText
+import com.example.gasolineras.ui.format.formatDecimal
+import com.example.gasolineras.ui.format.formatPrice
+import com.example.gasolineras.ui.format.titleFormat
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
-data class FavoritasUiState(
-    val cargando: Boolean = false,
+data class FavoritesUiState(
+    val loading: Boolean = false,
     val error: Boolean = false,
     /** Ficha actual de cada favorita (precios de hoy), por id. */
-    val gasolineras: Map<String, Gasolinera> = emptyMap()
+    val stations: Map<String, Station> = emptyMap()
 )
 
 /** Descarga solo las provincias de las favoritas para mostrar su precio de hoy. */
-class FavoritasViewModel(
-    private val repository: GasolineraRepository,
-    private val favoritas: FavoritasRepositorio
+class FavoritesViewModel(
+    private val repository: StationRepository,
+    private val favorites: FavoritesRepository
 ) : ViewModel() {
-    private val _state = MutableStateFlow(FavoritasUiState())
-    val state: StateFlow<FavoritasUiState> = _state.asStateFlow()
+    private val _state = MutableStateFlow(FavoritesUiState())
+    val state: StateFlow<FavoritesUiState> = _state.asStateFlow()
 
-    fun cargar() {
+    fun load() {
         // El trabajo en segundo plano ha podido marcar avisos: se relee el fichero.
-        favoritas.recargar()
-        val provincias = favoritas.items.value.map { it.idProvincia }.toSet()
-        if (provincias.isEmpty()) return
+        favorites.reload()
+        val provinces = favorites.items.value.map { it.provinceId }.toSet()
+        if (provinces.isEmpty()) return
         viewModelScope.launch {
-            _state.update { it.copy(cargando = true, error = false) }
-            runCatching { repository.cargar(Alcance.Provincias(provincias)) }
-                .onSuccess { listado ->
-                    val ids = favoritas.items.value.map { it.id }.toSet()
+            _state.update { it.copy(loading = true, error = false) }
+            runCatching { repository.load(LoadArea.Provinces(provinces)) }
+                .onSuccess { listing ->
+                    val ids = favorites.items.value.map { it.id }.toSet()
                     _state.update {
                         it.copy(
-                            cargando = false,
-                            gasolineras = listado.gasolineras.filter { g -> g.id in ids }.associateBy(Gasolinera::id)
+                            loading = false,
+                            stations = listing.stations.filter { g -> g.id in ids }.associateBy(Station::id)
                         )
                     }
                 }
-                .onFailure { _state.update { it.copy(cargando = false, error = true) } }
+                .onFailure { _state.update { it.copy(loading = false, error = true) } }
         }
     }
 }
 
 @Composable
-fun FavoritasScreen(
-    viewModel: FavoritasViewModel,
-    favoritas: FavoritasRepositorio,
-    alertas: ControlAlertas,
-    onGasolineraClick: (String) -> Unit,
+fun FavoritesScreen(
+    viewModel: FavoritesViewModel,
+    favorites: FavoritesRepository,
+    alerts: AlertsControl,
+    onStationClick: (String) -> Unit,
     onBack: () -> Unit
 ) {
-    val lista by favoritas.items.collectAsStateWithLifecycle()
+    val items by favorites.items.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
     val snackbar = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    var editando by remember { mutableStateOf<Favorita?>(null) }
+    var editing by remember { mutableStateOf<Favorite?>(null) }
 
-    LaunchedEffect(Unit) { viewModel.cargar() }
+    LaunchedEffect(Unit) { viewModel.load() }
     // La comprobacion en segundo plano solo existe mientras haya alguna favorita con umbral.
-    LaunchedEffect(lista) { alertas.programar(lista.any { it.umbral != null }) }
+    LaunchedEffect(items) { alerts.scheduleWork(items.any { it.threshold != null }) }
 
-    PantallaHerramienta(titulo = "Favoritas y alertas", onBack = onBack) { padding ->
+    ToolScreen(title = "Favoritas y alertas", onBack = onBack) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (state.cargando) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
-            if (lista.isEmpty()) {
-                SinFavoritas(onExplorar = onBack, modifier = Modifier.weight(1f))
+            if (state.loading) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            if (items.isEmpty()) {
+                NoFavorites(onExplore = onBack, modifier = Modifier.weight(1f))
                 SnackbarHost(snackbar)
                 return@Column
             }
@@ -159,17 +159,17 @@ fun FavoritasScreen(
                         )
                     }
                 }
-                items(lista, key = { it.id }) { f ->
-                    FilaFavorita(
+                items(items, key = { it.id }) { f ->
+                    FavoriteRow(
                         f = f,
-                        gasolinera = state.gasolineras[f.id],
-                        alertasDisponibles = alertas.disponible,
-                        onClick = { onGasolineraClick(f.id) },
-                        onAlerta = { editando = f },
-                        onBorrar = { favoritas.quitar(f.id) }
+                        station = state.stations[f.id],
+                        alertsAvailable = alerts.available,
+                        onClick = { onStationClick(f.id) },
+                        onAlert = { editing = f },
+                        onDelete = { favorites.removeItem(f.id) }
                     )
                 }
-                if (lista.isNotEmpty() && !alertas.disponible) {
+                if (items.isNotEmpty() && !alerts.available) {
                     item {
                         Text(
                             "Los avisos de bajada de precio aún no están disponibles en este dispositivo.",
@@ -183,15 +183,15 @@ fun FavoritasScreen(
         }
     }
 
-    editando?.let { f ->
-        DialogoAlerta(
+    editing?.let { f ->
+        AlertsDialog(
             f = f,
-            gasolinera = state.gasolineras[f.id],
-            onGuardar = { nueva ->
-                editando = null
-                favoritas.actualizar(nueva.copy(avisada = false))
-                if (nueva.umbral != null) {
-                    alertas.pedirPermiso { ok ->
+            station = state.stations[f.id],
+            onSave = { fresh ->
+                editing = null
+                favorites.refresh(fresh.copy(notified = false))
+                if (fresh.threshold != null) {
+                    alerts.requestPermission { ok ->
                         if (!ok) {
                             scope.launch {
                                 snackbar.showSnackbar("Sin permiso de notificaciones no podré avisarte")
@@ -200,14 +200,14 @@ fun FavoritasScreen(
                     }
                 }
             },
-            onCerrar = { editando = null }
+            onClose = { editing = null }
         )
     }
 }
 
 /** Estado vacío: qué es esto y cómo empezar (las favoritas se marcan en la ficha). */
 @Composable
-private fun SinFavoritas(onExplorar: () -> Unit, modifier: Modifier = Modifier) {
+private fun NoFavorites(onExplore: () -> Unit, modifier: Modifier = Modifier) {
     Column(
         modifier.fillMaxWidth().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -231,43 +231,43 @@ private fun SinFavoritas(onExplorar: () -> Unit, modifier: Modifier = Modifier) 
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        FilledTonalButton(onClick = onExplorar, modifier = Modifier.padding(top = 8.dp)) {
+        FilledTonalButton(onClick = onExplore, modifier = Modifier.padding(top = 8.dp)) {
             Text("Explorar gasolineras")
         }
     }
 }
 
 @Composable
-private fun FilaFavorita(
-    f: Favorita,
-    gasolinera: Gasolinera?,
-    alertasDisponibles: Boolean,
+private fun FavoriteRow(
+    f: Favorite,
+    station: Station?,
+    alertsAvailable: Boolean,
     onClick: () -> Unit,
-    onAlerta: () -> Unit,
-    onBorrar: () -> Unit
+    onAlert: () -> Unit,
+    onDelete: () -> Unit
 ) {
-    val precio = gasolinera?.precios?.get(f.combustible)
-    val umbral = f.umbral
+    val price = station?.prices?.get(f.fuel)
+    val threshold = f.threshold
 
-    val ahora = remember(gasolinera?.id, gasolinera?.horario) {
+    val now = remember(station?.id, station?.schedule) {
         Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault())
     }
-    val estadoAperturaActual = remember(gasolinera?.id, gasolinera?.horario) {
-        gasolinera?.horario?.let { estadoApertura(it, ahora) }
+    val currentOpeningStatus = remember(station?.id, station?.schedule) {
+        station?.schedule?.let { openingStatus(it, now) }
     }
-    val etiquetaApertura = estadoAperturaActual?.let { textoApertura(it) } ?: if (gasolinera?.abre24h == true) "Abierta · 24 h" else null
+    val openingLabel = currentOpeningStatus?.let { openingText(it) } ?: if (station?.opens24h == true) "Abierta · 24 h" else null
 
-    val coloresPrecio = LocalColoresPrecio.current
-    val dotColor = when (estadoAperturaActual) {
-        EstadoApertura.Abierta24h -> coloresPrecio.barato
-        is EstadoApertura.Abierta -> {
-            val minActual = ahora.hour * 60 + ahora.minute
-            val diff = estadoAperturaActual.cierraMin - minActual
-            val minutosRestantes = if (diff <= 0) diff + 24 * 60 else diff
-            if (minutosRestantes in 1..60) coloresPrecio.aviso else coloresPrecio.barato
+    val priceColors = LocalPriceColors.current
+    val dotColor = when (currentOpeningStatus) {
+        OpeningStatus.Open24h -> priceColors.cheap
+        is OpeningStatus.Open -> {
+            val nowMinute = now.hour * 60 + now.minute
+            val diff = currentOpeningStatus.closesAtMinute - nowMinute
+            val remainingMinutes = if (diff <= 0) diff + 24 * 60 else diff
+            if (remainingMinutes in 1..60) priceColors.notice else priceColors.cheap
         }
-        is EstadoApertura.Cerrada -> coloresPrecio.caro
-        null -> if (gasolinera?.abre24h == true) coloresPrecio.barato else null
+        is OpeningStatus.Closed -> priceColors.expensive
+        null -> if (station?.opens24h == true) priceColors.cheap else null
     }
 
     Card(
@@ -280,31 +280,31 @@ private fun FilaFavorita(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            LogoMarca(rotulo = f.nombre, size = 36.dp)
+            BrandLogo(brandLabel = f.name, size = 36.dp)
 
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    f.nombre,
+                    f.name,
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 Text(
-                    "${f.localidad.formatoTitulo()} · ${f.combustible.etiqueta}",
+                    "${f.locality.titleFormat()} · ${f.fuel.label}",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                val tieneBadges = (dotColor != null && etiquetaApertura != null) || (alertasDisponibles && umbral != null)
-                if (tieneBadges) {
+                val hasBadges = (dotColor != null && openingLabel != null) || (alertsAvailable && threshold != null)
+                if (hasBadges) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(6.dp),
                         verticalArrangement = Arrangement.spacedBy(4.dp),
                         modifier = Modifier.padding(top = 4.dp)
                     ) {
-                    if (dotColor != null && etiquetaApertura != null) {
+                    if (dotColor != null && openingLabel != null) {
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
@@ -321,14 +321,14 @@ private fun FilaFavorita(
                                         .background(dotColor, CircleShape)
                                 )
                                 Text(
-                                    text = etiquetaApertura,
+                                    text = openingLabel,
                                     style = MaterialTheme.typography.labelSmall,
                                     maxLines = 1
                                 )
                             }
                         }
                     }
-                    if (alertasDisponibles && umbral != null) {
+                    if (alertsAvailable && threshold != null) {
                         Surface(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primaryContainer,
@@ -341,7 +341,7 @@ private fun FilaFavorita(
                             ) {
                                 Icon(Icons.Filled.Notifications, contentDescription = null, modifier = Modifier.size(12.dp))
                                 Text(
-                                    text = "< ${formatearPrecio(umbral)}",
+                                    text = "< ${formatPrice(threshold)}",
                                     style = MaterialTheme.typography.labelSmall,
                                     fontWeight = FontWeight.SemiBold
                                 )
@@ -352,30 +352,30 @@ private fun FilaFavorita(
                     }
             }
 
-            if (precio != null) {
-                val nivel = when {
-                    umbral == null -> NivelPrecio.NORMAL
-                    precio <= umbral -> NivelPrecio.BARATO
-                    else -> NivelPrecio.NORMAL
+            if (price != null) {
+                val level = when {
+                    threshold == null -> PriceLevel.NORMAL
+                    price <= threshold -> PriceLevel.CHEAP
+                    else -> PriceLevel.NORMAL
                 }
-                PildoraPrecio(precio = precio, nivel = nivel)
+                PricePill(price = price, level = level)
             }
 
             Row {
-                if (alertasDisponibles) {
-                    IconButton(onClick = onAlerta, modifier = Modifier.size(36.dp)) {
+                if (alertsAvailable) {
+                    IconButton(onClick = onAlert, modifier = Modifier.size(36.dp)) {
                         Icon(
                             Icons.Filled.Notifications,
-                            contentDescription = "Aviso de precio de ${f.nombre}",
-                            tint = if (umbral != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                            contentDescription = "Aviso de precio de ${f.name}",
+                            tint = if (threshold != null) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
                     }
                 }
-                IconButton(onClick = onBorrar, modifier = Modifier.size(36.dp)) {
+                IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
                     Icon(
                         Icons.Filled.Delete,
-                        contentDescription = "Quitar ${f.nombre} de favoritas",
+                        contentDescription = "Quitar ${f.name} de favoritas",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp)
                     )
@@ -386,45 +386,45 @@ private fun FilaFavorita(
 }
 
 @Composable
-private fun DialogoAlerta(
-    f: Favorita,
-    gasolinera: Gasolinera?,
-    onGuardar: (Favorita) -> Unit,
-    onCerrar: () -> Unit
+private fun AlertsDialog(
+    f: Favorite,
+    station: Station?,
+    onSave: (Favorite) -> Unit,
+    onClose: () -> Unit
 ) {
-    val haptica = rememberHaptica()
-    var combustible by remember { mutableStateOf(f.combustible) }
-    val actual = gasolinera?.precios?.get(combustible)
+    val haptics = rememberHaptics()
+    var fuel by remember { mutableStateOf(f.fuel) }
+    val actual = station?.prices?.get(fuel)
     // Por defecto, 2 centimos por debajo del precio de hoy.
-    var texto by remember(combustible) {
+    var text by remember(fuel) {
         mutableStateOf(
-            f.umbral?.takeIf { combustible == f.combustible }?.let { formatearDecimal(it, 3) }
-                ?: actual?.let { formatearDecimal(it - 0.02, 3) }.orEmpty()
+            f.threshold?.takeIf { fuel == f.fuel }?.let { formatDecimal(it, 3) }
+                ?: actual?.let { formatDecimal(it - 0.02, 3) }.orEmpty()
         )
     }
-    val umbral = texto.aDecimal()?.takeIf { it > 0 }
-    val opciones: List<Combustible> = gasolinera?.precios?.keys?.sortedBy { it.ordinal } ?: listOf(f.combustible)
+    val threshold = text.toDecimalText()?.takeIf { it > 0 }
+    val options: List<FuelType> = station?.prices?.keys?.sortedBy { it.ordinal } ?: listOf(f.fuel)
 
     AlertDialog(
-        onDismissRequest = onCerrar,
+        onDismissRequest = onClose,
         title = { Text("Aviso de bajada") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                if (opciones.size > 1) {
+                if (options.size > 1) {
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        opciones.forEach { c ->
-                            FilterChip(selected = combustible == c, onClick = { combustible = c }, label = { Text(c.etiqueta) })
+                        options.forEach { c ->
+                            FilterChip(selected = fuel == c, onClick = { fuel = c }, label = { Text(c.label) })
                         }
                     }
                 }
                 actual?.let {
-                    Text("Hoy: ${formatearPrecio(it)}", style = MaterialTheme.typography.bodyMedium)
+                    Text("Hoy: ${formatPrice(it)}", style = MaterialTheme.typography.bodyMedium)
                 }
                 OutlinedTextField(
-                    value = texto,
-                    onValueChange = { texto = it },
+                    value = text,
+                    onValueChange = { text = it },
                     label = { Text("Avísame si baja de (€/L)") },
-                    isError = texto.isNotEmpty() && umbral == null,
+                    isError = text.isNotEmpty() && threshold == null,
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal)
                 )
@@ -437,10 +437,10 @@ private fun DialogoAlerta(
         },
         confirmButton = {
             TextButton(
-                enabled = umbral != null,
+                enabled = threshold != null,
                 onClick = {
-                    haptica.confirmar()
-                    onGuardar(f.copy(combustible = combustible, umbral = umbral))
+                    haptics.confirm()
+                    onSave(f.copy(fuel = fuel, threshold = threshold))
                 }
             ) {
                 Text("Guardar")
@@ -448,13 +448,13 @@ private fun DialogoAlerta(
         },
         dismissButton = {
             Row {
-                if (f.umbral != null) {
+                if (f.threshold != null) {
                     TextButton(onClick = {
-                        haptica.confirmar()
-                        onGuardar(f.copy(umbral = null))
+                        haptics.confirm()
+                        onSave(f.copy(threshold = null))
                     }) { Text("Quitar aviso") }
                 }
-                TextButton(onClick = onCerrar) { Text("Cancelar") }
+                TextButton(onClick = onClose) { Text("Cancelar") }
             }
         }
     )

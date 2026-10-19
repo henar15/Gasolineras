@@ -50,12 +50,12 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.domain.model.LONGITUD_MAX_NOMBRE_PERFIL
-import com.example.gasolineras.domain.model.PerfilCoche
-import com.example.gasolineras.domain.model.TipoVehiculo
-import com.example.gasolineras.ui.componentes.ChipCombustible
-import com.example.gasolineras.ui.componentes.rememberHaptica
-import com.example.gasolineras.ui.theme.vidrioFlotante
+import com.example.gasolineras.domain.model.MAX_PROFILE_NAME_LENGTH
+import com.example.gasolineras.domain.model.VehicleProfile
+import com.example.gasolineras.domain.model.VehicleType
+import com.example.gasolineras.ui.componentes.FuelChip
+import com.example.gasolineras.ui.componentes.rememberHaptics
+import com.example.gasolineras.ui.theme.floatingGlass
 
 /**
  * Píldora "Cambios sin guardar" bajo los chips de combustible cuando la búsqueda se aparta del perfil
@@ -63,20 +63,20 @@ import com.example.gasolineras.ui.theme.vidrioFlotante
  * Al guardar deja de estar modificado y la barra sale sola.
  */
 @Composable
-fun BarraCambiosPerfil(
+fun ProfileChangesBar(
     visible: Boolean,
-    activo: PerfilCoche,
-    otros: List<PerfilCoche>,
-    onRestaurar: () -> Unit,
-    onActualizar: (id: String) -> Unit,
-    onGuardarComoNuevo: (nombre: String, tipo: TipoVehiculo) -> Unit,
+    active: VehicleProfile,
+    others: List<VehicleProfile>,
+    onRestore: () -> Unit,
+    onRefresh: (id: String) -> Unit,
+    onSaveAsNew: (name: String, type: VehicleType) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val expressive = remember { MotionScheme.expressive() }
-    val haptica = rememberHaptica()
-    var menuAbierto by remember { mutableStateOf(false) }
-    var dialogoOtro by rememberSaveable { mutableStateOf(false) }
-    var dialogoNuevo by rememberSaveable { mutableStateOf(false) }
+    val haptics = rememberHaptics()
+    var menuOpen by remember { mutableStateOf(false) }
+    var otherDialog by rememberSaveable { mutableStateOf(false) }
+    var newDialog by rememberSaveable { mutableStateOf(false) }
 
     Box(modifier) {
     // Entra y sale por arriba (de debajo de los chips): spatial expressive al entrar, effects rápidos al salir.
@@ -91,7 +91,7 @@ fun BarraCambiosPerfil(
                 modifier = Modifier
                     .padding(horizontal = 16.dp)
                     .heightIn(min = 48.dp)
-                    .vidrioFlotante(CircleShape, 3.dp)
+                    .floatingGlass(CircleShape, 3.dp)
                     .padding(start = 16.dp, end = 4.dp)
             ) {
                 Text(
@@ -106,37 +106,37 @@ fun BarraCambiosPerfil(
                 )
                 Spacer(Modifier.width(4.dp))
                 TextButton(onClick = {
-                    haptica.alternar(false)
-                    onRestaurar()
+                    haptics.toggle(false)
+                    onRestore()
                 }) { Text("Restaurar", maxLines = 1) }
                 Box {
                     FilledTonalButton(
-                        onClick = { menuAbierto = true },
+                        onClick = { menuOpen = true },
                         modifier = Modifier.semantics { onClick(label = "Elegir cómo guardar", action = null) }
                     ) { Text("Guardar", maxLines = 1) }
-                    DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
+                    DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text("Actualizar «${activo.nombre}»") },
+                            text = { Text("Actualizar «${active.name}»") },
                             onClick = {
-                                menuAbierto = false
-                                haptica.confirmar()
-                                onActualizar(activo.id)
+                                menuOpen = false
+                                haptics.confirm()
+                                onRefresh(active.id)
                             }
                         )
-                        if (otros.isNotEmpty()) {
+                        if (others.isNotEmpty()) {
                             DropdownMenuItem(
                                 text = { Text("Actualizar otro perfil…") },
                                 onClick = {
-                                    menuAbierto = false
-                                    dialogoOtro = true
+                                    menuOpen = false
+                                    otherDialog = true
                                 }
                             )
                         }
                         DropdownMenuItem(
                             text = { Text("Guardar como perfil nuevo…") },
                             onClick = {
-                                menuAbierto = false
-                                dialogoNuevo = true
+                                menuOpen = false
+                                newDialog = true
                             }
                         )
                     }
@@ -157,9 +157,9 @@ fun BarraCambiosPerfil(
     )
     }
 
-    if (dialogoOtro) {
+    if (otherDialog) {
         AlertDialog(
-            onDismissRequest = { dialogoOtro = false },
+            onDismissRequest = { otherDialog = false },
             title = { Text("Actualizar otro perfil") },
             text = {
                 Column {
@@ -169,7 +169,7 @@ fun BarraCambiosPerfil(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp)
                     )
-                    otros.forEach { p ->
+                    others.forEach { p ->
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
@@ -177,59 +177,59 @@ fun BarraCambiosPerfil(
                                 .heightIn(min = 48.dp)
                                 .clickable(role = Role.Button) {
                                     // Un segundo toque mientras el diálogo se cierra no guarda dos veces.
-                                    if (!dialogoOtro) return@clickable
-                                    dialogoOtro = false
-                                    haptica.confirmar()
-                                    onActualizar(p.id)
+                                    if (!otherDialog) return@clickable
+                                    otherDialog = false
+                                    haptics.confirm()
+                                    onRefresh(p.id)
                                 }
                                 .padding(horizontal = 4.dp)
                         ) {
-                            Icon(iconoDe(p.tipo), contentDescription = null, modifier = Modifier.size(20.dp))
+                            Icon(iconOf(p.type), contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(12.dp))
-                            Text(p.nombre, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(p.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
                         }
                     }
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { dialogoOtro = false }) { Text("Cancelar") } }
+            dismissButton = { TextButton(onClick = { otherDialog = false }) { Text("Cancelar") } }
         )
     }
 
-    if (dialogoNuevo) {
-        DialogoPerfilNuevo(
-            tipoInicial = activo.tipo,
-            onGuardar = { nombre, tipo ->
+    if (newDialog) {
+        NewProfileDialog(
+            initialType = active.type,
+            onSave = { name, type ->
                 // Un segundo toque mientras el diálogo se cierra no crea otro perfil.
-                if (!dialogoNuevo) return@DialogoPerfilNuevo
-                dialogoNuevo = false
-                haptica.confirmar()
-                onGuardarComoNuevo(nombre, tipo)
+                if (!newDialog) return@NewProfileDialog
+                newDialog = false
+                haptics.confirm()
+                onSaveAsNew(name, type)
             },
-            onCerrar = { dialogoNuevo = false }
+            onClose = { newDialog = false }
         )
     }
 }
 
 @Composable
-private fun DialogoPerfilNuevo(
-    tipoInicial: TipoVehiculo,
-    onGuardar: (String, TipoVehiculo) -> Unit,
-    onCerrar: () -> Unit
+private fun NewProfileDialog(
+    initialType: VehicleType,
+    onSave: (String, VehicleType) -> Unit,
+    onClose: () -> Unit
 ) {
-    var nombre by rememberSaveable { mutableStateOf("") }
-    var tipo by rememberSaveable { mutableStateOf(tipoInicial) }
-    val valido = nombre.isNotBlank()
+    var name by rememberSaveable { mutableStateOf("") }
+    var type by rememberSaveable { mutableStateOf(initialType) }
+    val valid = name.isNotBlank()
     AlertDialog(
-        onDismissRequest = onCerrar,
+        onDismissRequest = onClose,
         title = { Text("Perfil nuevo") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
-                    value = nombre,
-                    onValueChange = { nombre = it.take(LONGITUD_MAX_NOMBRE_PERFIL) },
+                    value = name,
+                    onValueChange = { name = it.take(MAX_PROFILE_NAME_LENGTH) },
                     label = { Text("Nombre") },
-                    supportingText = { Text("${nombre.length}/$LONGITUD_MAX_NOMBRE_PERFIL") },
+                    supportingText = { Text("${name.length}/$MAX_PROFILE_NAME_LENGTH") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
                 )
@@ -238,21 +238,21 @@ private fun DialogoPerfilNuevo(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     modifier = Modifier.selectableGroup()
                 ) {
-                    TipoVehiculo.entries.forEach { t ->
-                        ChipCombustible(
-                            texto = etiquetaDe(t),
-                            seleccionado = tipo == t,
-                            sobreMapa = false,
-                            seguirAlMarcarse = false,
-                            onClick = { tipo = t }
+                    VehicleType.entries.forEach { t ->
+                        FuelChip(
+                            text = labelOf(t),
+                            selectedItem = type == t,
+                            overMap = false,
+                            followWhenMarked = false,
+                            onClick = { type = t }
                         )
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(enabled = valido, onClick = { onGuardar(nombre.trim(), tipo) }) { Text("Guardar") }
+            TextButton(enabled = valid, onClick = { onSave(name.trim(), type) }) { Text("Guardar") }
         },
-        dismissButton = { TextButton(onClick = onCerrar) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } }
     )
 }

@@ -23,28 +23,28 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.data.local.Ajustes
-import com.example.gasolineras.data.local.ModoTema
-import com.example.gasolineras.ui.componentes.rememberHaptica
+import com.example.gasolineras.data.local.AppSettings
+import com.example.gasolineras.data.local.ThemeMode
+import com.example.gasolineras.ui.componentes.rememberHaptics
 
-private val ETIQUETAS = mapOf(
-    ModoTema.SISTEMA to "Sistema",
-    ModoTema.CLARO to "Claro",
-    ModoTema.OSCURO to "Oscuro"
+private val LABELS = mapOf(
+    ThemeMode.SYSTEM to "Sistema",
+    ThemeMode.LIGHT to "Claro",
+    ThemeMode.DARK to "Oscuro"
 )
 
 @Composable
-fun AjustesSheet(
-    ajustes: Ajustes,
-    onModoTemaChange: (ModoTema) -> Unit,
-    onAltoContrasteChange: (Boolean) -> Unit,
-    onCerrar: () -> Unit,
+fun SettingsSheet(
+    settings: AppSettings,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onHighContrastChange: (Boolean) -> Unit,
+    onClose: () -> Unit,
     /** null si el formulario de consentimiento no exige ofrecer esta opcion (o no hay anuncios). */
-    onPrivacidadAnuncios: (() -> Unit)? = null
+    onAdsPrivacy: (() -> Unit)? = null
 ) {
-    val haptica = rememberHaptica()
+    val haptics = rememberHaptics()
     ModalBottomSheet(
-        onDismissRequest = onCerrar,
+        onDismissRequest = onClose,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
@@ -64,51 +64,51 @@ fun AjustesSheet(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
                 ) {
-                    ModoTema.entries.forEachIndexed { i, modo ->
+                    ThemeMode.entries.forEachIndexed { i, mode ->
                         ToggleButton(
-                            checked = ajustes.modoTema == modo,
+                            checked = settings.themeMode == mode,
                             onCheckedChange = {
-                                haptica.seleccion()
-                                onModoTemaChange(modo)
+                                haptics.selection()
+                                onThemeModeChange(mode)
                             },
                             shapes = when (i) {
                                 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                ModoTema.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                ThemeMode.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
                                 else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
                             },
                             contentPadding = PaddingValues(horizontal = 4.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(ETIQUETAS.getValue(modo), maxLines = 1)
+                            Text(LABELS.getValue(mode), maxLines = 1)
                         }
                     }
                 }
             }
 
-            FilaInterruptor(
-                titulo = "Alto contraste",
-                descripcion = "Colores con más contraste y barras opacas en lugar de translúcidas.",
-                activo = ajustes.altoContraste,
+            SwitchRow(
+                title = "Alto contraste",
+                description = "Colores con más contraste y barras opacas en lugar de translúcidas.",
+                active = settings.highContrast,
                 onChange = {
-                    haptica.alternar(it)
-                    onAltoContrasteChange(it)
+                    haptics.toggle(it)
+                    onHighContrastChange(it)
                 }
             )
 
-            if (onPrivacidadAnuncios != null) {
-                OutlinedButton(onClick = onPrivacidadAnuncios, modifier = Modifier.fillMaxWidth()) {
+            if (onAdsPrivacy != null) {
+                OutlinedButton(onClick = onAdsPrivacy, modifier = Modifier.fillMaxWidth()) {
                     Text("Privacidad de anuncios")
                 }
             }
 
-            SeccionCreditos()
+            CreditsSection()
         }
     }
 }
 
 /** Atribución de los logos de marca (los de Commons con CC BY-SA 4.0 la exigen). */
 @Composable
-private fun SeccionCreditos() {
+private fun CreditsSection() {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("Créditos", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
         Text(
@@ -124,22 +124,22 @@ private fun SeccionCreditos() {
 
 /** Toda la fila es pulsable (objetivo tactil grande) y TalkBack la anuncia como un interruptor. */
 @Composable
-internal fun FilaInterruptor(titulo: String, descripcion: String, activo: Boolean, onChange: (Boolean) -> Unit) {
+internal fun SwitchRow(title: String, description: String, active: Boolean, onChange: (Boolean) -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .toggleable(value = activo, role = Role.Switch, onValueChange = onChange)
+            .toggleable(value = active, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f).padding(end = 16.dp)) {
-            Text(titulo, style = MaterialTheme.typography.bodyLarge)
+            Text(title, style = MaterialTheme.typography.bodyLarge)
             Text(
-                descripcion,
+                description,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
-        Switch(checked = activo, onCheckedChange = null)
+        Switch(checked = active, onCheckedChange = null)
     }
 }

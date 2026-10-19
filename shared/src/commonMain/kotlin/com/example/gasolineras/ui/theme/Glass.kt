@@ -24,7 +24,7 @@ import dev.chrisbanes.haze.blur.materials.HazeMaterials
  * Solo para cromeria flotante; los precios van sobre superficies opacas por legibilidad.
  */
 @Composable
-fun SuperficieGlass(
+fun GlassSurface(
     state: HazeState,
     modifier: Modifier = Modifier,
     shape: Shape = MaterialTheme.shapes.extraLarge,
@@ -32,7 +32,7 @@ fun SuperficieGlass(
 ) {
     // Alto contraste: superficie opaca. La transparencia deja pasar texto de la lista por detras y
     // baja el contraste efectivo de lo que hay encima (equivale a "reducir transparencia" de iOS).
-    val fondo = if (LocalAltoContraste.current) {
+    val background = if (LocalHighContrast.current) {
         Modifier.background(MaterialTheme.colorScheme.surfaceContainerHigh)
     } else {
         Modifier.hazeBlur(
@@ -40,7 +40,7 @@ fun SuperficieGlass(
             style = HazeMaterials.thin(MaterialTheme.colorScheme.surfaceContainer)
         )
     }
-    val borde = if (LocalAltoContraste.current) {
+    val border = if (LocalHighContrast.current) {
         MaterialTheme.colorScheme.outline
     } else {
         MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
@@ -48,8 +48,8 @@ fun SuperficieGlass(
     Box(
         modifier = modifier
             .clip(shape)
-            .then(fondo)
-            .border(1.dp, borde, shape),
+            .then(background)
+            .border(1.dp, border, shape),
         content = content
     )
 }
@@ -58,35 +58,35 @@ fun SuperficieGlass(
  * Opacidad del vidrio flotante. Compartida con TemaTest, que comprueba que el texto mantiene
  * >= 4,5:1 sobre el peor fondo de mapa posible. Con alto contraste, opaco.
  */
-internal fun alfaVidrio(oscuro: Boolean, altoContraste: Boolean): Float =
-    if (altoContraste) 1f else if (oscuro) 0.78f else 0.86f
+internal fun glassAlpha(dark: Boolean, highContrast: Boolean): Float =
+    if (highContrast) 1f else if (dark) 0.78f else 0.86f
 
 /**
  * "Vidrio" para la cromeria que flota sobre el mapa nativo (que no se puede desenfocar):
  * superficie translucida, filo claro y sombra suave. Con alto contraste, opaco y con borde.
  */
 /** Paneles grandes con mucho texto (sugerencias): casi opacos, el mapa solo se intuye. */
-internal const val ALFA_VIDRIO_PANEL = 0.96f
+internal const val GLASS_PANEL_ALPHA = 0.96f
 
 @Composable
-fun Modifier.vidrioFlotante(shape: Shape, elevacion: Dp = 6.dp, opaco: Boolean = false): Modifier =
-    vidrioFlotante(shape, elevacion, progresoOpaco = if (opaco) 1f else 0f)
+fun Modifier.floatingGlass(shape: Shape, elevationAmount: Dp = 6.dp, opaque: Boolean = false): Modifier =
+    floatingGlass(shape, elevationAmount, opaqueProgress = if (opaque) 1f else 0f)
 
 /**
  * Igual que la de arriba, con la opacidad graduable: [progresoOpaco] va de 0 (vidrio normal) a 1
  * (panel). Sirve para animar el paso con un spec de effects en un contenedor que se transforma.
  */
 @Composable
-fun Modifier.vidrioFlotante(shape: Shape, elevacion: Dp = 6.dp, progresoOpaco: Float): Modifier {
-    val alto = LocalAltoContraste.current
-    val oscuro = LocalTemaOscuro.current
-    val base = alfaVidrio(oscuro, alto)
-    val panel = maxOf(ALFA_VIDRIO_PANEL, base)
-    val fondo = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = base + (panel - base) * progresoOpaco.coerceIn(0f, 1f))
-    val filo = if (alto) MaterialTheme.colorScheme.outline else Color.White.copy(alpha = if (oscuro) 0.10f else 0.65f)
+fun Modifier.floatingGlass(shape: Shape, elevationAmount: Dp = 6.dp, opaqueProgress: Float): Modifier {
+    val height = LocalHighContrast.current
+    val dark = LocalDarkTheme.current
+    val base = glassAlpha(dark, height)
+    val panel = maxOf(GLASS_PANEL_ALPHA, base)
+    val background = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = base + (panel - base) * opaqueProgress.coerceIn(0f, 1f))
+    val edge = if (height) MaterialTheme.colorScheme.outline else Color.White.copy(alpha = if (dark) 0.10f else 0.65f)
     return this
-        .shadow(elevacion, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.18f))
+        .shadow(elevationAmount, shape, ambientColor = Color.Black.copy(alpha = 0.18f), spotColor = Color.Black.copy(alpha = 0.18f))
         .clip(shape)
-        .background(fondo)
-        .border(1.dp, filo, shape)
+        .background(background)
+        .border(1.dp, edge, shape)
 }

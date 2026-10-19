@@ -21,23 +21,23 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.platform.AnuncioNativo
-import com.example.gasolineras.platform.anunciosDisponibles
-import com.example.gasolineras.ui.componentes.nivelPrecio
+import com.example.gasolineras.platform.NativeAdSlot
+import com.example.gasolineras.platform.adsAvailable
+import com.example.gasolineras.ui.componentes.priceLevel
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 
 /** Cuantas gasolineras se muestran de golpe y cuantas se anaden cada vez. */
-const val TAMANO_PAGINA = 20
+const val PAGE_SIZE = 20
 
 /** Posicion del primer anuncio nativo y separacion entre los siguientes. */
-private const val PRIMER_ANUNCIO = 5
-private const val CADA_ANUNCIO = 15
+private const val FIRST_AD_POSITION = 5
+private const val AD_INTERVAL = 15
 
 /** Se pide la siguiente pagina cuando faltan este numero de elementos o menos para el final. */
-private const val UMBRAL_CARGA = 3
+private const val LOAD_THRESHOLD = 3
 
 /**
  * Muestra los resultados de [TAMANO_PAGINA] en [TAMANO_PAGINA]: al acercarse al final de lo
@@ -48,31 +48,31 @@ private const val UMBRAL_CARGA = 3
  * primera pagina. Al volver desde el detalle se conservan la posicion y las paginas cargadas.
  */
 @Composable
-fun ListaPaginada(
-    resultados: List<ItemGasolinera>,
-    claveReinicio: Any,
-    precioBarato: Double?,
-    precioCaro: Double?,
-    minutoActual: LocalDateTime = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
-    litrosDeposito: Int,
-    onGasolineraClick: (String) -> Unit,
+fun PagedList(
+    results: List<StationItem>,
+    resetKey: Any,
+    cheapPrice: Double?,
+    expensivePrice: Double?,
+    currentMinute: LocalDateTime = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
+    tankLiters: Int,
+    onStationClick: (String) -> Unit,
     contentPadding: PaddingValues,
     modifier: Modifier = Modifier
 ) {
-    key(claveReinicio) {
+    key(resetKey) {
         val listState = rememberLazyListState()
-        var visibles by rememberSaveable { mutableStateOf(TAMANO_PAGINA) }
-        val mostrados = remember(resultados, visibles) { resultados.take(visibles) }
-        val hayMas = mostrados.size < resultados.size
+        var visibleOnes by rememberSaveable { mutableStateOf(PAGE_SIZE) }
+        val shown = remember(results, visibleOnes) { results.take(visibleOnes) }
+        val hasMore = shown.size < results.size
         // Sin anuncios (sin consentimiento, iOS...) no se reservan huecos: quedaria un espacio vacio.
-        val conAnuncios = anunciosDisponibles()
+        val withAds = adsAvailable()
 
-        LaunchedEffect(listState, mostrados.size, hayMas) {
-            if (!hayMas) return@LaunchedEffect
+        LaunchedEffect(listState, shown.size, hasMore) {
+            if (!hasMore) return@LaunchedEffect
             snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-                .collect { ultimoVisible ->
-                    if (ultimoVisible >= mostrados.size - UMBRAL_CARGA) {
-                        visibles += TAMANO_PAGINA
+                .collect { lastVisible ->
+                    if (lastVisible >= shown.size - LOAD_THRESHOLD) {
+                        visibleOnes += PAGE_SIZE
                     }
                 }
         }
@@ -84,31 +84,31 @@ fun ListaPaginada(
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             // Bloques de gasolineras con un anuncio nativo entre medias (tras la 5.a y luego cada 15).
-            var desde = 0
-            var hueco = 0
-            while (desde < mostrados.size) {
-                val hasta = minOf(if (hueco == 0) PRIMER_ANUNCIO else desde + CADA_ANUNCIO, mostrados.size)
-                items(mostrados.subList(desde, hasta), key = { it.gasolinera.id }) { item ->
-                    GasolineraCard(
+            var from = 0
+            var gap = 0
+            while (from < shown.size) {
+                val until = minOf(if (gap == 0) FIRST_AD_POSITION else from + AD_INTERVAL, shown.size)
+                items(shown.subList(from, until), key = { it.station.id }) { item ->
+                    StationCard(
                         item = item,
-                        nivel = nivelPrecio(item.precio, precioBarato, precioCaro),
-                        minutoActual = minutoActual,
-                        litrosDeposito = litrosDeposito,
-                        onClick = { onGasolineraClick(item.gasolinera.id) },
+                        level = priceLevel(item.price, cheapPrice, expensivePrice),
+                        currentMinute = currentMinute,
+                        tankLiters = tankLiters,
+                        onClick = { onStationClick(item.station.id) },
                         // Reordenar (p. ej. al llegar la ubicacion fresca) se ve como movimiento, no como salto.
                         modifier = Modifier.animateItem()
                     )
                 }
-                if (conAnuncios && hasta - desde == (if (hueco == 0) PRIMER_ANUNCIO else CADA_ANUNCIO)) {
-                    val esteHueco = hueco
-                    item(key = "anuncio-$esteHueco", contentType = "anuncio") {
-                        AnuncioNativo(hueco = esteHueco, modifier = Modifier.animateItem())
+                if (withAds && until - from == (if (gap == 0) FIRST_AD_POSITION else AD_INTERVAL)) {
+                    val thisGap = gap
+                    item(key = "anuncio-$thisGap", contentType = "anuncio") {
+                        NativeAdSlot(gap = thisGap, modifier = Modifier.animateItem())
                     }
                 }
-                desde = hasta
-                hueco++
+                from = until
+                gap++
             }
-            if (hayMas) {
+            if (hasMore) {
                 item(key = "cargando-mas") {
                     Box(
                         modifier = Modifier

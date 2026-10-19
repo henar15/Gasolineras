@@ -1,14 +1,14 @@
 package com.example.gasolineras.data.local
 
-import com.example.gasolineras.domain.model.LONGITUD_MAX_NOMBRE_PERFIL
-import com.example.gasolineras.domain.model.NOMBRE_PERFIL_INICIAL
-import com.example.gasolineras.domain.model.PerfilCoche
-import com.example.gasolineras.domain.model.Perfiles
-import com.example.gasolineras.domain.model.PreferenciasBusqueda
-import com.example.gasolineras.domain.model.TipoVehiculo
-import com.example.gasolineras.domain.model.Vehiculo
-import com.example.gasolineras.domain.model.perfilInicial
-import com.example.gasolineras.ui.list.Orden
+import com.example.gasolineras.domain.model.MAX_PROFILE_NAME_LENGTH
+import com.example.gasolineras.domain.model.INITIAL_PROFILE_NAME
+import com.example.gasolineras.domain.model.VehicleProfile
+import com.example.gasolineras.domain.model.Profiles
+import com.example.gasolineras.domain.model.SearchPreferences
+import com.example.gasolineras.domain.model.VehicleType
+import com.example.gasolineras.domain.model.Vehicle
+import com.example.gasolineras.domain.model.initialProfile
+import com.example.gasolineras.ui.list.SortOrder
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -18,7 +18,7 @@ import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.readString
 import kotlinx.io.writeString
-import com.example.gasolineras.platform.moverReemplazando
+import com.example.gasolineras.platform.moveReplacing
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonPrimitive
@@ -40,85 +40,85 @@ import kotlin.time.Clock
  * descarta sin tirar los demás. Si no queda ninguno, el fichero se aparta como
  * perfiles.json.corrupto-<epochMs> y se empieza de cero.
  */
-class PerfilesRepositorio(
-    directorio: String,
-    cocheHeredado: Vehiculo,
-    private val nuevoId: () -> String = { Random.nextLong().toULong().toString(36) },
-    private val ahoraMs: () -> Long = { Clock.System.now().toEpochMilliseconds() }
+class ProfilesRepository(
+    directoryPath: String,
+    legacyCar: Vehicle,
+    private val newId: () -> String = { Random.nextLong().toULong().toString(36) },
+    private val nowMs: () -> Long = { Clock.System.now().toEpochMilliseconds() }
 ) {
-    private val dir = Path(directorio)
-    private val fichero = Path(directorio, "perfiles.json")
-    private val temporal = Path(directorio, "perfiles.json.tmp")
-    private val _perfiles = MutableStateFlow(leerOMigrar(cocheHeredado))
-    val perfiles: StateFlow<Perfiles> = _perfiles.asStateFlow()
+    private val dir = Path(directoryPath)
+    private val fileRef = Path(directoryPath, "perfiles.json")
+    private val temporary = Path(directoryPath, "perfiles.json.tmp")
+    private val _profiles = MutableStateFlow(readOrMigrate(legacyCar))
+    val profiles: StateFlow<Profiles> = _profiles.asStateFlow()
 
-    fun activar(id: String) = cambiar { if (it.lista.any { p -> p.id == id }) it.copy(activoId = id) else it }
+    fun activate(id: String) = change { if (it.items.any { p -> p.id == id }) it.copy(activeId = id) else it }
 
-    fun crear(nombre: String, tipo: TipoVehiculo, vehiculo: Vehiculo, busqueda: PreferenciasBusqueda): String {
-        val id = nuevoId()
-        cambiar { it.copy(lista = it.lista + PerfilCoche(id, limpiar(nombre), tipo, vehiculo, busqueda)) }
+    fun create(name: String, type: VehicleType, vehicle: Vehicle, search: SearchPreferences): String {
+        val id = newId()
+        change { it.copy(items = it.items + VehicleProfile(id, reset(name), type, vehicle, search)) }
         return id
     }
 
-    fun actualizar(perfil: PerfilCoche) = cambiar { ps ->
-        ps.copy(lista = ps.lista.map { if (it.id == perfil.id) perfil.copy(nombre = limpiar(perfil.nombre)) else it })
+    fun refresh(profile: VehicleProfile) = change { ps ->
+        ps.copy(items = ps.items.map { if (it.id == profile.id) profile.copy(name = reset(profile.name)) else it })
     }
 
     /** false si es el último (siempre tiene que quedar uno). */
-    fun borrar(id: String): Boolean {
-        val ps = _perfiles.value
-        if (ps.lista.size <= 1 || ps.lista.none { it.id == id }) return false
-        cambiar {
-            val resto = it.lista.filterNot { p -> p.id == id }
-            it.copy(lista = resto, activoId = if (it.activoId == id) resto.first().id else it.activoId)
+    fun delete(id: String): Boolean {
+        val ps = _profiles.value
+        if (ps.items.size <= 1 || ps.items.none { it.id == id }) return false
+        change {
+            val rest = it.items.filterNot { p -> p.id == id }
+            it.copy(items = rest, activeId = if (it.activeId == id) rest.first().id else it.activeId)
         }
         return true
     }
 
-    private fun limpiar(nombre: String) =
-        nombre.trim().take(LONGITUD_MAX_NOMBRE_PERFIL).ifBlank { NOMBRE_PERFIL_INICIAL }
+    private fun reset(name: String) =
+        name.trim().take(MAX_PROFILE_NAME_LENGTH).ifBlank { INITIAL_PROFILE_NAME }
 
-    private fun cambiar(cambio: (Perfiles) -> Perfiles) {
-        _perfiles.update(cambio)
-        guardar(_perfiles.value)
+    private fun change(change: (Profiles) -> Profiles) {
+        _profiles.update(change)
+        save(_profiles.value)
     }
 
-    private fun leerOMigrar(heredado: Vehiculo): Perfiles {
-        if (SystemFileSystem.exists(fichero)) {
-            val leido = runCatching { decodificar(SystemFileSystem.source(fichero).buffered().use { it.readString() }) }.getOrNull()
-            if (leido != null && leido.lista.isNotEmpty()) {
-                val valido = if (leido.lista.any { it.id == leido.activoId }) leido else leido.copy(activoId = leido.lista.first().id)
-                return migrar(valido)
+    private fun readOrMigrate(legacy: Vehicle): Profiles {
+        if (SystemFileSystem.exists(fileRef)) {
+            val readValue = runCatching { decode(SystemFileSystem.source(fileRef).buffered().use { it.readString() }) }.getOrNull()
+            if (readValue != null && readValue.items.isNotEmpty()) {
+                val valid = if (readValue.items.any { it.id == readValue.activeId }) readValue else readValue.copy(activeId = readValue.items.first().id)
+                return migrate(valid)
             }
             // Corrupto o vacío: se aparta (no se pierde en silencio, ni pisa uno apartado antes) y se empieza de cero.
-            runCatching { moverReemplazando(fichero.toString(), Path(dir, "perfiles.json.corrupto-${ahoraMs()}").toString()) }
+            runCatching { moveReplacing(fileRef.toString(), Path(dir, "perfiles.json.corrupto-${nowMs()}").toString()) }
         }
-        val inicial = perfilInicial(heredado, nuevoId())
-        return Perfiles(listOf(inicial), inicial.id, VERSION_ACTUAL).also { guardar(it) }
+        val initial = initialProfile(legacy, newId())
+        return Profiles(listOf(initial), initial.id, CURRENT_VERSION).also { save(it) }
     }
 
     /** v1 -> v2: "Barata" era el orden por defecto y pasa a serlo "Mejor"; quien lo tenia sin elegir lo recibe. */
-    private fun migrar(leido: Perfiles): Perfiles {
-        if (leido.version >= VERSION_ACTUAL) return leido
-        val migrado = leido.copy(
-            lista = leido.lista.map {
-                if (it.busqueda.orden == Orden.PRECIO) it.copy(busqueda = it.busqueda.copy(orden = Orden.MEJOR)) else it
+    private fun migrate(readValue: Profiles): Profiles {
+        if (readValue.version >= CURRENT_VERSION) return readValue
+        val migrated = readValue.copy(
+            items = readValue.items.map {
+                if (it.search.sortOrder == SortOrder.PRICE) it.copy(search = it.search.copy(sortOrder = SortOrder.BEST)) else it
             },
-            version = VERSION_ACTUAL
+            version = CURRENT_VERSION
         )
-        guardar(migrado)
-        return migrado
+        save(migrated)
+        return migrated
     }
 
-    private fun guardar(valor: Perfiles) {
+    private fun save(value: Profiles) {
         runCatching {
-            SystemFileSystem.sink(temporal).buffered().use { it.writeString(json.encodeToString(Perfiles.serializer(), valor)) }
-            moverReemplazando(temporal.toString(), fichero.toString())
+            SystemFileSystem.sink(temporary).buffered().use { it.writeString(json.encodeToString(Profiles.serializer(), value)) }
+            moveReplacing(temporary.toString(), fileRef.toString())
         }
     }
 
     private companion object {
-        const val VERSION_ACTUAL = 2
+        const val CURRENT_VERSION = 2
 
         /** encodeDefaults: lo guardado no cambia si mañana cambian los valores por defecto del código. */
         val json = Json {
@@ -128,14 +128,14 @@ class PerfilesRepositorio(
         }
 
         /** Perfil a perfil: uno ilegible se descarta. Sin lista o sin ninguno legible, Perfiles vacío. */
-        fun decodificar(texto: String): Perfiles {
-            val raiz = json.parseToJsonElement(texto).jsonObject
-            val lista = (raiz["lista"] as? JsonArray).orEmpty().mapNotNull { elemento ->
-                runCatching { json.decodeFromJsonElement(PerfilCoche.serializer(), elemento) }.getOrNull()
+        fun decode(text: String): Profiles {
+            val root = json.parseToJsonElement(text).jsonObject
+            val items = (root["items"] as? JsonArray).orEmpty().mapNotNull { element ->
+                runCatching { json.decodeFromJsonElement(VehicleProfile.serializer(), element) }.getOrNull()
             }
-            val activoId = (raiz["activoId"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
-            val version = (raiz["version"] as? JsonPrimitive)?.intOrNull ?: 1
-            return Perfiles(lista, activoId, version)
+            val activeId = (root["activeId"] as? JsonPrimitive)?.takeIf { it.isString }?.content.orEmpty()
+            val version = (root["version"] as? JsonPrimitive)?.intOrNull ?: 1
+            return Profiles(items, activeId, version)
         }
     }
 }

@@ -1,58 +1,58 @@
 package com.example.gasolineras.domain.model
 
-import com.example.gasolineras.ui.list.Filtros
-import com.example.gasolineras.ui.list.Orden
+import com.example.gasolineras.ui.list.Filters
+import com.example.gasolineras.ui.list.SortOrder
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-class PerfilTest {
-    private val golf = PerfilCoche(
-        id = "a", nombre = "Golf", vehiculo = Vehiculo(litrosDeposito = 50),
-        busqueda = PreferenciasBusqueda(Combustible.GASOLEO_A, Orden.PRECIO, 10, emptySet())
+class ProfileTest {
+    private val golf = VehicleProfile(
+        id = "a", name = "Golf", vehicle = Vehicle(tankLiters = 50),
+        search = SearchPreferences(FuelType.DIESEL_A, SortOrder.PRICE, 10, emptySet())
     )
-    private val filtrosDelGolf = Filtros(combustible = Combustible.GASOLEO_A, orden = Orden.PRECIO, radioKm = 10)
+    private val golfFilters = Filters(fuel = FuelType.DIESEL_A, sortOrder = SortOrder.PRICE, radiusKm = 10)
 
     @Test
-    fun filtrosIgualesAlPerfilNoEstanModificados() {
-        assertFalse(estaModificado(golf, filtrosDelGolf))
+    fun `given filters equal to the profile when comparing then it is not modified`() {
+        assertFalse(isModified(golf, golfFilters))
     }
 
     @Test
-    fun combustibleOrdenRadioYMarcasCuentanComoCambio() {
-        assertTrue(estaModificado(golf, filtrosDelGolf.copy(combustible = Combustible.GASOLINA_95_E5)))
-        assertTrue(estaModificado(golf, filtrosDelGolf.copy(orden = Orden.DISTANCIA)))
-        assertTrue(estaModificado(golf, filtrosDelGolf.copy(radioKm = null)))
-        assertTrue(estaModificado(golf, filtrosDelGolf.copy(marcas = setOf("REPSOL"))))
+    fun `given a changed fuel or order or radius or brands when comparing then it counts as a change`() {
+        assertTrue(isModified(golf, golfFilters.copy(fuel = FuelType.GASOLINE_95_E5)))
+        assertTrue(isModified(golf, golfFilters.copy(sortOrder = SortOrder.DISTANCE)))
+        assertTrue(isModified(golf, golfFilters.copy(radiusKm = null)))
+        assertTrue(isModified(golf, golfFilters.copy(brands = setOf("REPSOL"))))
     }
 
     @Test
-    fun textoPrecioMaximoY24hNoCuentan() {
-        assertFalse(estaModificado(golf, filtrosDelGolf.copy(busqueda = "toledo", precioMax = 1.7, solo24h = true)))
+    fun `given a changed text or max price or 24h flag when comparing then it does not count as a change`() {
+        assertFalse(isModified(golf, golfFilters.copy(search = "toledo", maxPrice = 1.7, only24h = true)))
     }
 
     @Test
-    fun preferenciasDeLosFiltrosActuales() {
+    fun `given the current filters when extracting preferences then they match`() {
         assertEquals(
-            PreferenciasBusqueda(Combustible.GLP, Orden.DISTANCIA, null, setOf("REPSOL")),
-            preferenciasDe(Filtros(combustible = Combustible.GLP, orden = Orden.DISTANCIA, radioKm = null, marcas = setOf("REPSOL")))
+            SearchPreferences(FuelType.LPG, SortOrder.DISTANCE, null, setOf("REPSOL")),
+            preferencesOf(Filters(fuel = FuelType.LPG, sortOrder = SortOrder.DISTANCE, radiusKm = null, brands = setOf("REPSOL")))
         )
     }
 
     @Test
-    fun perfilInicialUsaElCocheGuardadoYSuCombustible() {
-        val v = Vehiculo(litrosDeposito = 60, combustibleBase = Combustible.GASOLEO_A)
-        val p = perfilInicial(v, id = "x")
-        assertEquals("Mi coche", p.nombre)
-        assertEquals(v, p.vehiculo)
-        assertEquals(Combustible.GASOLEO_A, p.busqueda.combustible)
+    fun `given a saved car when building the initial profile then it uses that car and its fuel`() {
+        val v = Vehicle(tankLiters = 60, baseFuel = FuelType.DIESEL_A)
+        val p = initialProfile(v, id = "x")
+        assertEquals("Mi coche", p.name)
+        assertEquals(v, p.vehicle)
+        assertEquals(FuelType.DIESEL_A, p.search.fuel)
     }
 
     @Test
-    fun vueltaAlPerfilSoloTrasCincoMinutos() {
-        assertFalse(debeVolverAlPerfil(salidaMs = 0, ahoraMs = 4 * 60_000))
-        assertTrue(debeVolverAlPerfil(salidaMs = 0, ahoraMs = 5 * 60_000))
-        assertFalse(debeVolverAlPerfil(salidaMs = null, ahoraMs = 99 * 60_000)) // nunca salió
+    fun `given the app in the background when returning then the profile is restored only after five minutes`() {
+        assertFalse(shouldReturnToProfile(exitMs = 0, nowMs = 4 * 60_000))
+        assertTrue(shouldReturnToProfile(exitMs = 0, nowMs = 5 * 60_000))
+        assertFalse(shouldReturnToProfile(exitMs = null, nowMs = 99 * 60_000)) // nunca salió
     }
 }

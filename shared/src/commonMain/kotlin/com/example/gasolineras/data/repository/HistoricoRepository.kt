@@ -1,9 +1,9 @@
 package com.example.gasolineras.data.repository
 
-import com.example.gasolineras.data.remote.GasolineraApi
-import com.example.gasolineras.data.remote.HistoricoResponse
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Gasolinera
+import com.example.gasolineras.data.remote.StationApi
+import com.example.gasolineras.data.remote.HistoryResponse
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Station
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
@@ -17,67 +17,67 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.number
 import kotlinx.serialization.json.Json
 
-data class PuntoPrecio(val fecha: LocalDate, val precio: Double)
+data class PricePoint(val date: LocalDate, val price: Double)
 
 /**
  * Evolucion del precio de una gasolinera: un punto cada [paso] dias durante [dias] dias.
  * Cada punto es una peticion pequena (~7 KB, municipio + producto). Los dias pasados no cambian,
  * asi que se guardan en memoria: abrir otra gasolinera del mismo municipio no repite peticiones.
  */
-class HistoricoRepository(private val api: GasolineraApi) {
+class HistoryRepository(private val api: StationApi) {
 
     /** (municipio, producto, fecha) -> precio por IDEESS. */
     private val cache = mutableMapOf<String, Map<String, Double>>()
     private val mutex = Mutex()
-    private val limite = Semaphore(MAX_PETICIONES_A_LA_VEZ)
+    private val limit = Semaphore(MAX_CONCURRENT_REQUESTS)
 
-    suspend fun historico(
-        gasolinera: Gasolinera,
-        combustible: Combustible,
-        hoy: LocalDate,
-        dias: Int = 30,
-        paso: Int = 3
-    ): List<PuntoPrecio> {
-        val resultados = coroutineScope {
-            (dias downTo paso step paso).map { atras ->
+    suspend fun history(
+        station: Station,
+        fuel: FuelType,
+        today: LocalDate,
+        days: Int = 30,
+        step: Int = 3
+    ): List<PricePoint> {
+        val results = coroutineScope {
+            (days downTo step step step).map { back ->
                 async {
-                    val fecha = hoy.minus(DatePeriod(days = atras))
+                    val date = today.minus(DatePeriod(days = back))
                     runCatching {
-                        precios(fecha, gasolinera.idMunicipio, combustible.idProducto)[gasolinera.id]
-                            ?.let { PuntoPrecio(fecha, it) }
+                        prices(date, station.municipalityId, fuel.productId)[station.id]
+                            ?.let { PricePoint(date, it) }
                     }
                 }
             }.awaitAll()
         }
         // Un dia suelto que falle solo deja un hueco; si fallan todos, es un error de verdad.
-        if (resultados.all { it.isFailure }) throw resultados.first().exceptionOrNull()!!
-        return resultados.mapNotNull { it.getOrNull() }
+        if (results.all { it.isFailure }) throw results.first().exceptionOrNull()!!
+        return results.mapNotNull { it.getOrNull() }
     }
 
     /**
      * Un precio por dia durante [dias] dias (para el mejor dia de la semana). Comparte cache con
      * [historico]: los puntos de la grafica ya descargados no se repiten.
      */
-    suspend fun diario(gasolinera: Gasolinera, combustible: Combustible, hoy: LocalDate, dias: Int = 28) =
-        historico(gasolinera, combustible, hoy, dias = dias, paso = 1)
+    suspend fun daily(station: Station, fuel: FuelType, today: LocalDate, days: Int = 28) =
+        history(station, fuel, today, days = days, step = 1)
 
-    private suspend fun precios(fecha: LocalDate, municipio: String, producto: String): Map<String, Double> {
-        val clave = "$municipio/$producto/$fecha"
-        mutex.withLock { cache[clave] }?.let { return it }
-        val texto = limite.withPermit { api.obtenerHistoricoJson(fecha.formatoApi(), municipio, producto) }
-        val respuesta = json.decodeFromString<HistoricoResponse>(texto)
-        val mapa = respuesta.lista.mapNotNull { e ->
-            e.precio.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { e.id to it }
+    private suspend fun prices(date: LocalDate, municipality: String, product: String): Map<String, Double> {
+        val key = "$municipality/$product/$date"
+        mutex.withLock { cache[key] }?.let { return it }
+        val text = limit.withPermit { api.fetchHistoryJson(date.apiFormat(), municipality, product) }
+        val response = json.decodeFromString<HistoryResponse>(text)
+        val mapInstance = response.items.mapNotNull { e ->
+            e.price.trim().replace(',', '.').toDoubleOrNull()?.takeIf { it > 0 }?.let { e.id to it }
         }.toMap()
-        mutex.withLock { cache[clave] = mapa }
-        return mapa
+        mutex.withLock { cache[key] = mapInstance }
+        return mapInstance
     }
 
-    private fun LocalDate.formatoApi(): String =
+    private fun LocalDate.apiFormat(): String =
         "${day.toString().padStart(2, '0')}-${month.number.toString().padStart(2, '0')}-$year"
 
     private companion object {
-        const val MAX_PETICIONES_A_LA_VEZ = 4
+        const val MAX_CONCURRENT_REQUESTS = 4
         val json = Json { ignoreUnknownKeys = true }
     }
 }

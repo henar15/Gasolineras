@@ -1,46 +1,46 @@
 package com.example.gasolineras.domain.util
 
-import com.example.gasolineras.domain.model.Gasolinera
+import com.example.gasolineras.domain.model.Station
 import kotlin.math.max
 
 /** Una gasolinera candidata para repostar un combustible concreto. */
-data class OpcionRepostaje(
-    val gasolinera: Gasolinera,
-    val precio: Double,
+data class RefuelOption(
+    val station: Station,
+    val price: Double,
     /** null si no se conoce la ubicacion. */
-    val distanciaKm: Double?
+    val distanceKm: Double?
 )
 
 /**
  * La que sale mas barata llenando [litros] y contando el desvio de ida y vuelta, igual que el orden
  * "Mejor" de la lista. Una gasolinera barata a 20 km puede no compensar frente a una cercana.
  */
-fun mejorOpcion(opciones: List<OpcionRepostaje>, litros: Double, consumoL100: Double): OpcionRepostaje? =
-    opciones.minByOrNull { costeLlenado(it, litros, consumoL100) }
+fun bestOption(options: List<RefuelOption>, liters: Double, consumptionL100: Double): RefuelOption? =
+    options.minByOrNull { fillUpCost(it, liters, consumptionL100) }
 
-fun costeLlenado(opcion: OpcionRepostaje, litros: Double, consumoL100: Double): Double =
-    opcion.precio * (litros + consumoL100 / 100.0 * 2 * (opcion.distanciaKm ?: 0.0))
+fun fillUpCost(option: RefuelOption, liters: Double, consumptionL100: Double): Double =
+    option.price * (liters + consumptionL100 / 100.0 * 2 * (option.distanceKm ?: 0.0))
 
-data class ComparativaBifuel(
+data class BifuelComparison(
     /** Euros cada 100 km, incluido el desvio para repostar repartido entre lo que dura el deposito. */
-    val costePrincipal100: Double,
-    val costeGlp100: Double,
+    val primaryCost100: Double,
+    val lpgCost100: Double,
     /** Positivo = el modo GLP sale mas barato. */
-    val ahorro100: Double,
+    val savings100: Double,
     /** Ahorro respecto a ir solo con el combustible principal, de 0 a 1 (negativo si el GLP sale mas caro). */
-    val ahorroRelativo: Double,
+    val relativeSavings: Double,
     /** Por encima de este precio del GLP deja de compensar (con el precio de hoy del principal). */
-    val precioGlpLimite: Double,
-    val kmTrayecto: Double,
-    val costeTrayectoPrincipal: Double,
-    val costeTrayectoGlp: Double
+    val lpgPriceLimit: Double,
+    val tripKm: Double,
+    val primaryTripCost: Double,
+    val lpgTripCost: Double
 ) {
-    val conviene: CombustibleBifuel get() = if (ahorro100 > 0) CombustibleBifuel.GLP else CombustibleBifuel.PRINCIPAL
-    val ahorroTrayecto: Double get() = costeTrayectoPrincipal - costeTrayectoGlp
+    val worthIt: BifuelFuel get() = if (savings100 > 0) BifuelFuel.LPG else BifuelFuel.PRIMARY
+    val tripSavings: Double get() = primaryTripCost - lpgTripCost
 }
 
 /** PRINCIPAL = gasolina o gasoleo (segun el coche). */
-enum class CombustibleBifuel { PRINCIPAL, GLP }
+enum class BifuelFuel { PRIMARY, LPG }
 
 /**
  * Compara ir solo con el combustible principal o en modo GLP. El desvio hasta cada gasolinera (ida y
@@ -51,35 +51,35 @@ enum class CombustibleBifuel { PRINCIPAL, GLP }
  * Diesel dual-fuel: el GLP sustituye solo una parte del gasoleo, asi que el modo GLP cuesta
  * [consumoGlp] litros de GLP mas [consumoPrincipalEnModoGlp] litros de gasoleo cada 100 km.
  */
-fun compararBifuel(
-    precioPrincipal: Double,
-    consumoPrincipal: Double,
-    distanciaPrincipalKm: Double,
-    autonomiaPrincipalKm: Double,
-    precioGlp: Double,
-    consumoGlp: Double,
-    distanciaGlpKm: Double,
-    autonomiaGlpKm: Double,
-    kmTrayecto: Double,
-    consumoPrincipalEnModoGlp: Double = 0.0
-): ComparativaBifuel {
-    fun coste100(porKm: Double, distancia: Double, autonomia: Double): Double =
-        porKm * 100.0 + porKm * distancia * 2 / max(autonomia, 1.0) * 100.0
+fun compareBifuel(
+    primaryPrice: Double,
+    primaryConsumption: Double,
+    primaryDistanceKm: Double,
+    primaryRangeKm: Double,
+    lpgPrice: Double,
+    lpgConsumption: Double,
+    lpgDistanceKm: Double,
+    lpgRangeKm: Double,
+    tripKm: Double,
+    primaryConsumptionInLpgMode: Double = 0.0
+): BifuelComparison {
+    fun cost100(perKm: Double, distance: Double, drivingRange: Double): Double =
+        perKm * 100.0 + perKm * distance * 2 / max(drivingRange, 1.0) * 100.0
 
-    val principal = coste100(precioPrincipal * consumoPrincipal / 100.0, distanciaPrincipalKm, autonomiaPrincipalKm)
-    val porKmModoGlp = (precioGlp * consumoGlp + precioPrincipal * consumoPrincipalEnModoGlp) / 100.0
-    val glp = coste100(porKmModoGlp, distanciaGlpKm, autonomiaGlpKm)
+    val primary = cost100(primaryPrice * primaryConsumption / 100.0, primaryDistanceKm, primaryRangeKm)
+    val perKmLpgMode = (lpgPrice * lpgConsumption + primaryPrice * primaryConsumptionInLpgMode) / 100.0
+    val lpg = cost100(perKmLpgMode, lpgDistanceKm, lpgRangeKm)
     // Precio del GLP con el que ambos modos cuestan lo mismo (sin desvios, que dependen del lugar): el
     // GLP tiene que pagar el combustible principal que ahorra.
-    val limite = precioPrincipal * (consumoPrincipal - consumoPrincipalEnModoGlp) / consumoGlp
-    return ComparativaBifuel(
-        costePrincipal100 = principal,
-        costeGlp100 = glp,
-        ahorro100 = principal - glp,
-        ahorroRelativo = if (principal > 0) (principal - glp) / principal else 0.0,
-        precioGlpLimite = limite,
-        kmTrayecto = kmTrayecto,
-        costeTrayectoPrincipal = principal * kmTrayecto / 100.0,
-        costeTrayectoGlp = glp * kmTrayecto / 100.0
+    val limit = primaryPrice * (primaryConsumption - primaryConsumptionInLpgMode) / lpgConsumption
+    return BifuelComparison(
+        primaryCost100 = primary,
+        lpgCost100 = lpg,
+        savings100 = primary - lpg,
+        relativeSavings = if (primary > 0) (primary - lpg) / primary else 0.0,
+        lpgPriceLimit = limit,
+        tripKm = tripKm,
+        primaryTripCost = primary * tripKm / 100.0,
+        lpgTripCost = lpg * tripKm / 100.0
     )
 }

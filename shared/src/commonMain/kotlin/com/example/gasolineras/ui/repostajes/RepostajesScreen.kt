@@ -35,44 +35,44 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.gasolineras.data.local.RepostajesRepositorio
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Repostaje
-import com.example.gasolineras.domain.model.Vehiculo
-import com.example.gasolineras.domain.util.consumoReal
-import com.example.gasolineras.domain.util.costePor100Km
-import com.example.gasolineras.domain.util.gastoPorMes
-import com.example.gasolineras.ui.componentes.PantallaHerramienta
-import com.example.gasolineras.ui.componentes.aDecimal
-import com.example.gasolineras.ui.componentes.rememberHaptica
-import com.example.gasolineras.ui.format.formatearDecimal
+import com.example.gasolineras.data.local.RefuelsRepository
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Refuel
+import com.example.gasolineras.domain.model.Vehicle
+import com.example.gasolineras.domain.util.realConsumption
+import com.example.gasolineras.domain.util.costPer100Km
+import com.example.gasolineras.domain.util.spendByMonth
+import com.example.gasolineras.ui.componentes.ToolScreen
+import com.example.gasolineras.ui.componentes.toDecimalText
+import com.example.gasolineras.ui.componentes.rememberHaptics
+import com.example.gasolineras.ui.format.formatDecimal
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.number
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
 import kotlin.time.Instant
 
-private val MESES = listOf(
+private val MONTHS = listOf(
     "enero", "febrero", "marzo", "abril", "mayo", "junio",
     "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
 )
 
 @Composable
-fun RepostajesScreen(
-    repositorio: RepostajesRepositorio,
-    vehiculo: Vehiculo,
+fun RefuelsScreen(
+    repository: RefuelsRepository,
+    vehicle: Vehicle,
     onBack: () -> Unit
 ) {
-    val repostajes by repositorio.items.collectAsStateWithLifecycle()
-    var anadiendo by rememberSaveable { mutableStateOf(false) }
-    val haptica = rememberHaptica()
+    val refuels by repository.items.collectAsStateWithLifecycle()
+    var adding by rememberSaveable { mutableStateOf(false) }
+    val haptics = rememberHaptics()
 
-    PantallaHerramienta(
-        titulo = "Mis repostajes",
+    ToolScreen(
+        title = "Mis repostajes",
         onBack = onBack,
-        flotante = {
+        floating = {
             ExtendedFloatingActionButton(
-                onClick = { anadiendo = true },
+                onClick = { adding = true },
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
                 text = { Text("Añadir") }
             )
@@ -83,8 +83,8 @@ fun RepostajesScreen(
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            item { Resumen(repostajes) }
-            if (repostajes.isEmpty()) {
+            item { Summary(refuels) }
+            if (refuels.isEmpty()) {
                 item {
                     Text(
                         "Apunta cada repostaje con los km del cuentakilómetros y la app calculará tu consumo " +
@@ -95,64 +95,64 @@ fun RepostajesScreen(
                     )
                 }
             }
-            items(repostajes, key = { it.id }) { r ->
-                FilaRepostaje(
+            items(refuels, key = { it.id }) { r ->
+                RefuelRow(
                     r,
-                    onBorrar = {
-                        haptica.confirmar()
-                        repositorio.borrar(r.id)
+                    onDelete = {
+                        haptics.confirm()
+                        repository.delete(r.id)
                     }
                 )
             }
         }
     }
 
-    if (anadiendo) {
-        val opciones = if (vehiculo.bifuelGlp) {
-            listOf(Combustible.GLP, vehiculo.combustibleBase)
+    if (adding) {
+        val options = if (vehicle.bifuelLpg) {
+            listOf(FuelType.LPG, vehicle.baseFuel)
         } else {
-            Combustible.entries.filter { it.principal }
+            FuelType.entries.filter { it.primary }
         }
-        NuevoRepostajeSheet(
-            opciones = opciones,
-            ultimo = repostajes.firstOrNull(),
-            onGuardar = {
-                repositorio.anadir(it)
-                anadiendo = false
+        NewRefuelSheet(
+            options = options,
+            last = refuels.firstOrNull(),
+            onSave = {
+                repository.add(it)
+                adding = false
             },
-            onCerrar = { anadiendo = false }
+            onClose = { adding = false }
         )
     }
 }
 
 @Composable
-private fun Resumen(repostajes: List<Repostaje>) {
-    val combustibles = remember(repostajes) { repostajes.map { it.combustible }.distinct() }
-    val meses = remember(repostajes) { gastoPorMes(repostajes) }
-    val coste = remember(repostajes) { costePor100Km(repostajes) }
+private fun Summary(refuels: List<Refuel>) {
+    val fuels = remember(refuels) { refuels.map { it.fuel }.distinct() }
+    val months = remember(refuels) { spendByMonth(refuels) }
+    val cost = remember(refuels) { costPer100Km(refuels) }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            combustibles.forEach { c ->
-                val real = consumoReal(repostajes, c)
-                Dato(
-                    titulo = "Consumo ${c.etiqueta}",
-                    valor = real?.let { "${formatearDecimal(it.l100, 1)} L/100" } ?: "—",
-                    detalle = real?.let { "en ${it.km} km" } ?: "Faltan dos llenados con km"
+            fuels.forEach { c ->
+                val real = realConsumption(refuels, c)
+                Metric(
+                    title = "Consumo ${c.label}",
+                    value = real?.let { "${formatDecimal(it.l100, 1)} L/100" } ?: "—",
+                    detail = real?.let { "en ${it.km} km" } ?: "Faltan dos llenados con km"
                 )
             }
-            coste?.let { Dato("Coste", "${formatearDecimal(it, 2)} €/100", "todo lo repostado") }
-            meses.firstOrNull()?.let { m ->
-                Dato("Gasto en ${MESES[m.mes - 1]}", "${formatearDecimal(m.importe, 2)} €", "${formatearDecimal(m.litros, 1)} L")
+            cost?.let { Metric("Coste", "${formatDecimal(it, 2)} €/100", "todo lo repostado") }
+            months.firstOrNull()?.let { m ->
+                Metric("Gasto en ${MONTHS[m.month - 1]}", "${formatDecimal(m.amount, 2)} €", "${formatDecimal(m.liters, 1)} L")
             }
         }
-        if (meses.size > 1) {
+        if (months.size > 1) {
             Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
                 Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Por meses", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
-                    meses.take(6).forEach { m ->
+                    months.take(6).forEach { m ->
                         Row {
-                            Text("${MESES[m.mes - 1].replaceFirstChar { it.uppercase() }} ${m.anio}", Modifier.weight(1f))
-                            Text("${formatearDecimal(m.importe, 2)} €", fontWeight = FontWeight.Bold)
+                            Text("${MONTHS[m.month - 1].replaceFirstChar { it.uppercase() }} ${m.year}", Modifier.weight(1f))
+                            Text("${formatDecimal(m.amount, 2)} €", fontWeight = FontWeight.Bold)
                         }
                     }
                 }
@@ -162,20 +162,20 @@ private fun Resumen(repostajes: List<Repostaje>) {
 }
 
 @Composable
-private fun Dato(titulo: String, valor: String, detalle: String) {
+private fun Metric(title: String, value: String, detail: String) {
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.large) {
         Column(Modifier.width(156.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(titulo, style = MaterialTheme.typography.labelMedium, maxLines = 2)
-            Text(valor, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
-            Text(detalle, style = MaterialTheme.typography.labelSmall)
+            Text(title, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+            Text(value, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
+            Text(detail, style = MaterialTheme.typography.labelSmall)
         }
     }
 }
 
 @Composable
-private fun FilaRepostaje(r: Repostaje, onBorrar: () -> Unit) {
-    val fecha = remember(r.fechaMs) {
-        Instant.fromEpochMilliseconds(r.fechaMs).toLocalDateTime(TimeZone.currentSystemDefault()).date
+private fun RefuelRow(r: Refuel, onDelete: () -> Unit) {
+    val date = remember(r.dateMs) {
+        Instant.fromEpochMilliseconds(r.dateMs).toLocalDateTime(TimeZone.currentSystemDefault()).date
     }
     Card(
         shape = MaterialTheme.shapes.medium,
@@ -184,22 +184,22 @@ private fun FilaRepostaje(r: Repostaje, onBorrar: () -> Unit) {
         Row(Modifier.padding(start = 14.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                 Text(
-                    "${formatearDecimal(r.importe, 2)} € · ${formatearDecimal(r.litros, 2)} L de ${r.combustible.etiqueta}",
+                    "${formatDecimal(r.amount, 2)} € · ${formatDecimal(r.liters, 2)} L de ${r.fuel.label}",
                     style = MaterialTheme.typography.titleSmall,
                     fontWeight = FontWeight.Bold
                 )
                 Text(
                     listOfNotNull(
-                        "${fecha.day}/${fecha.month.number}/${fecha.year}",
-                        "${formatearDecimal(r.precioLitro, 3)} €/L",
-                        r.kmCuentakilometros?.let { "$it km" },
-                        if (r.lleno) "lleno" else "parcial"
+                        "${date.day}/${date.month.number}/${date.year}",
+                        "${formatDecimal(r.pricePerLiter, 3)} €/L",
+                        r.odometerKm?.let { "$it km" },
+                        if (r.full) "lleno" else "parcial"
                     ).joinToString(" · "),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
-            IconButton(onClick = onBorrar) { Icon(Icons.Filled.Delete, contentDescription = "Borrar repostaje") }
+            IconButton(onClick = onDelete) { Icon(Icons.Filled.Delete, contentDescription = "Borrar repostaje") }
         }
     }
 }

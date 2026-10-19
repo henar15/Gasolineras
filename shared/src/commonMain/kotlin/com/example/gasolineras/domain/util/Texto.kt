@@ -1,7 +1,7 @@
 package com.example.gasolineras.domain.util
 
 /** Minúsculas sin tildes, diéresis ni eñes: "ÁVILA" y "avila", "Logroño" y "logrono" casan. */
-fun sinTildes(s: String): String {
+fun withoutAccents(s: String): String {
     val sb = StringBuilder(s.length)
     for (c in s.lowercase()) {
         sb.append(

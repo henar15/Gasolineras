@@ -127,66 +127,66 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.example.gasolineras.data.local.Ajustes
-import com.example.gasolineras.domain.model.PerfilCoche
-import com.example.gasolineras.domain.model.Perfiles
-import com.example.gasolineras.domain.model.PreferenciasBusqueda
-import com.example.gasolineras.domain.model.TipoVehiculo
-import com.example.gasolineras.domain.model.estaModificado
-import com.example.gasolineras.domain.model.preferenciasDe
-import com.example.gasolineras.ui.perfil.BarraCambiosPerfil
-import com.example.gasolineras.ui.perfil.ChipPerfil
-import com.example.gasolineras.ui.perfil.SelectorPerfilSheet
-import com.example.gasolineras.data.remote.Lugar
-import com.example.gasolineras.data.local.FavoritasRepositorio
-import com.example.gasolineras.data.local.ModoTema
-import com.example.gasolineras.data.repository.HistoricoRepository
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.util.PuntoGeo
-import com.example.gasolineras.domain.util.EstadoApertura
-import com.example.gasolineras.domain.util.costeDeposito
-import com.example.gasolineras.domain.util.estadoApertura
-import com.example.gasolineras.platform.ManejarAtras
-import com.example.gasolineras.platform.MapaGasolineras
-import com.example.gasolineras.platform.PeticionCamara
-import com.example.gasolineras.platform.PuntoMapa
-import com.example.gasolineras.platform.rememberNavegador
-import com.example.gasolineras.platform.rememberUbicacionService
-import com.example.gasolineras.ui.ajustes.AjustesSheet
-import com.example.gasolineras.ui.componentes.AnclajeSheet
+import com.example.gasolineras.data.local.AppSettings
+import com.example.gasolineras.domain.model.VehicleProfile
+import com.example.gasolineras.domain.model.Profiles
+import com.example.gasolineras.domain.model.SearchPreferences
+import com.example.gasolineras.domain.model.VehicleType
+import com.example.gasolineras.domain.model.isModified
+import com.example.gasolineras.domain.model.preferencesOf
+import com.example.gasolineras.ui.perfil.ProfileChangesBar
+import com.example.gasolineras.ui.perfil.ProfileChip
+import com.example.gasolineras.ui.perfil.ProfileSelectorSheet
+import com.example.gasolineras.data.remote.Place
+import com.example.gasolineras.data.local.FavoritesRepository
+import com.example.gasolineras.data.local.ThemeMode
+import com.example.gasolineras.data.repository.HistoryRepository
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.util.GeoCoordinate
+import com.example.gasolineras.domain.util.OpeningStatus
+import com.example.gasolineras.domain.util.tankCost
+import com.example.gasolineras.domain.util.openingStatus
+import com.example.gasolineras.platform.HandleBack
+import com.example.gasolineras.platform.StationsMap
+import com.example.gasolineras.platform.CameraRequest
+import com.example.gasolineras.platform.MapPoint
+import com.example.gasolineras.platform.rememberBrowser
+import com.example.gasolineras.platform.rememberLocationService
+import com.example.gasolineras.ui.ajustes.SettingsSheet
+import com.example.gasolineras.ui.componentes.SheetAnchor
 import com.example.gasolineras.ui.componentes.BottomSheet3Anclajes
-import com.example.gasolineras.ui.componentes.LogoMarca
-import com.example.gasolineras.ui.componentes.AmbitoCompartido
+import com.example.gasolineras.ui.componentes.BrandLogo
+import com.example.gasolineras.ui.componentes.SharedScope
 import com.example.gasolineras.ui.componentes.LocalSheetAnimatedScope
-import com.example.gasolineras.ui.componentes.ambitoNavegacion
-import com.example.gasolineras.ui.componentes.elementoCompartido
-import com.example.gasolineras.ui.componentes.limitesCompartidos
-import com.example.gasolineras.ui.componentes.MenuFabExpressive
-import com.example.gasolineras.ui.componentes.NivelPrecio
-import com.example.gasolineras.ui.componentes.PildoraPrecio
-import com.example.gasolineras.ui.componentes.ScrimMenu
-import com.example.gasolineras.ui.componentes.nivelPrecio
-import com.example.gasolineras.ui.componentes.rememberBottomSheet3AnclajesState
-import com.example.gasolineras.ui.componentes.rememberHaptica
-import com.example.gasolineras.ui.componentes.rememberMinutoActual
-import com.example.gasolineras.ui.detail.ContenidoDetalleGasolinera
-import com.example.gasolineras.ui.format.AmbitoResumen
-import com.example.gasolineras.ui.format.distanciaHablada
-import com.example.gasolineras.ui.format.formatearDecimal
-import com.example.gasolineras.ui.format.formatearDistancia
-import com.example.gasolineras.ui.format.formatearEuros
-import com.example.gasolineras.ui.format.formatearPrecio
-import com.example.gasolineras.ui.format.formatoTitulo
-import com.example.gasolineras.ui.format.precioHablado
-import com.example.gasolineras.ui.format.resumenResultados
-import com.example.gasolineras.ui.format.textoApertura
-import com.example.gasolineras.ui.format.textoAperturaCorto
-import com.example.gasolineras.ui.theme.Iconos
-import com.example.gasolineras.ui.theme.LocalAltoContraste
-import com.example.gasolineras.ui.theme.LocalColoresPrecio
-import com.example.gasolineras.ui.componentes.BotonesConectados
-import com.example.gasolineras.ui.componentes.ChipCombustible
-import com.example.gasolineras.ui.theme.vidrioFlotante
+import com.example.gasolineras.ui.componentes.navigationScope
+import com.example.gasolineras.ui.componentes.sharedItem
+import com.example.gasolineras.ui.componentes.sharedLimits
+import com.example.gasolineras.ui.componentes.ExpressiveFabMenu
+import com.example.gasolineras.ui.componentes.PriceLevel
+import com.example.gasolineras.ui.componentes.PricePill
+import com.example.gasolineras.ui.componentes.MenuScrim
+import com.example.gasolineras.ui.componentes.priceLevel
+import com.example.gasolineras.ui.componentes.rememberBottomSheet3AnchorsState
+import com.example.gasolineras.ui.componentes.rememberHaptics
+import com.example.gasolineras.ui.componentes.rememberCurrentMinute
+import com.example.gasolineras.ui.detail.StationDetailContent
+import com.example.gasolineras.ui.format.SummaryScope
+import com.example.gasolineras.ui.format.spokenDistance
+import com.example.gasolineras.ui.format.formatDecimal
+import com.example.gasolineras.ui.format.formatDistance
+import com.example.gasolineras.ui.format.formatEuros
+import com.example.gasolineras.ui.format.formatPrice
+import com.example.gasolineras.ui.format.titleFormat
+import com.example.gasolineras.ui.format.spokenPrice
+import com.example.gasolineras.ui.format.resultsSummary
+import com.example.gasolineras.ui.format.openingText
+import com.example.gasolineras.ui.format.shortOpeningText
+import com.example.gasolineras.ui.theme.AppIcons
+import com.example.gasolineras.ui.theme.LocalHighContrast
+import com.example.gasolineras.ui.theme.LocalPriceColors
+import com.example.gasolineras.ui.componentes.ConnectedButtons
+import com.example.gasolineras.ui.componentes.FuelChip
+import com.example.gasolineras.ui.theme.floatingGlass
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
@@ -196,185 +196,185 @@ import kotlinx.datetime.toLocalDateTime
 import kotlin.math.roundToInt
 import kotlin.time.Clock
 
-enum class Herramienta(val titulo: String) {
-    RUTA("Gasolineras en mi ruta"),
-    GLP("¿Me conviene el GLP?"),
-    REPOSTAJES("Mis repostajes"),
-    FAVORITAS("Favoritas y alertas")
+enum class Tool(val title: String) {
+    ROUTE("Gasolineras en mi ruta"),
+    LPG("¿Me conviene el GLP?"),
+    REFUELS("Mis repostajes"),
+    FAVORITES("Favoritas y alertas")
 }
 
 /** Asa del sheet: 10 dp + 4 dp + 10 dp. */
-private val ALTO_ASA = 24.dp
+private val HANDLE_HEIGHT = 24.dp
 /** Alto mínimo de la cabecera de resumen (resumen + botones de orden); se mide y crece hasta que quepa. */
-private val ALTO_RESUMEN = 72.dp
+private val SUMMARY_HEIGHT = 72.dp
 
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun GasolinerasScreen(
-    viewModel: GasolinerasViewModel,
-    ajustes: Ajustes,
-    historico: HistoricoRepository? = null,
-    favoritas: FavoritasRepositorio? = null,
-    onModoTemaChange: (ModoTema) -> Unit,
-    onAltoContrasteChange: (Boolean) -> Unit,
+fun ExploreScreen(
+    viewModel: ExploreViewModel,
+    settings: AppSettings,
+    history: HistoryRepository? = null,
+    favorites: FavoritesRepository? = null,
+    onThemeModeChange: (ThemeMode) -> Unit,
+    onHighContrastChange: (Boolean) -> Unit,
     /** Solo se usa en modo dos paneles (fichaEnSheet = false): abre la ficha en el panel derecho. */
-    onGasolineraClick: (String) -> Unit,
+    onStationClick: (String) -> Unit,
     /** true (móvil): la ficha se abre dentro del sheet. false (dos paneles): se delega en [onGasolineraClick]. */
-    fichaEnSheet: Boolean = true,
-    onAbrirAjustes: (() -> Unit)? = null,
-    onHerramienta: (Herramienta) -> Unit = {},
-    onMiCoche: () -> Unit = { onHerramienta(Herramienta.REPOSTAJES) },
-    onEnRuta: () -> Unit = { onHerramienta(Herramienta.RUTA) },
-    onFavoritas: () -> Unit = { onHerramienta(Herramienta.FAVORITAS) },
-    onPrivacidadAnuncios: (() -> Unit)? = null,
-    perfiles: Perfiles? = null,
-    onActivarPerfil: (String) -> Unit = {},
+    detailInSheet: Boolean = true,
+    onOpenSettings: (() -> Unit)? = null,
+    onTool: (Tool) -> Unit = {},
+    onGarage: () -> Unit = { onTool(Tool.REFUELS) },
+    onRouteMode: () -> Unit = { onTool(Tool.ROUTE) },
+    onFavorites: () -> Unit = { onTool(Tool.FAVORITES) },
+    onAdsPrivacy: (() -> Unit)? = null,
+    profiles: Profiles? = null,
+    onActivateProfile: (String) -> Unit = {},
     /** Guarda la búsqueda en ese perfil y lo activa. */
-    onGuardarEnPerfil: (id: String, busqueda: PreferenciasBusqueda) -> Unit = { _, _ -> },
+    onSaveToProfile: (id: String, search: SearchPreferences) -> Unit = { _, _ -> },
     /** Crea un perfil con el coche del activo y esta búsqueda, y lo activa. */
-    onGuardarComoNuevo: (nombre: String, tipo: TipoVehiculo, busqueda: PreferenciasBusqueda) -> Unit = { _, _, _ -> },
+    onSaveAsNew: (name: String, type: VehicleType, search: SearchPreferences) -> Unit = { _, _, _ -> },
     /** null = perfil nuevo. */
-    onEditarPerfil: (id: String?) -> Unit = {}
+    onEditProfile: (id: String?) -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val reseteos by viewModel.reseteos.collectAsStateWithLifecycle()
-    val busqueda by viewModel.busqueda.collectAsStateWithLifecycle()
-    val sugerencias by viewModel.sugerencias.collectAsStateWithLifecycle()
+    val resets by viewModel.resets.collectAsStateWithLifecycle()
+    val search by viewModel.search.collectAsStateWithLifecycle()
+    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
     val focusManager = LocalFocusManager.current
-    var buscadorConFoco by remember { mutableStateOf(false) }
+    var focusedSearch by remember { mutableStateOf(false) }
     // Sustituye a los chips mientras se escribe; se cierra con el texto vacío o sin foco.
-    val panelAbierto = buscadorConFoco && busqueda.trim().length >= MIN_CARACTERES_SUGERENCIA
-    val ubicacionService = rememberUbicacionService()
-    val haptica = rememberHaptica()
+    val panelOpen = focusedSearch && search.trim().length >= MIN_SUGGESTION_CHARS
+    val locationService = rememberLocationService()
+    val haptics = rememberHaptics()
     val snackbar = remember { SnackbarHostState() }
     val density = LocalDensity.current
     val coroutineScope = rememberCoroutineScope()
-    val navegador = rememberNavegador()
+    val browser = rememberBrowser()
 
-    var seleccionMapa by rememberSaveable { mutableStateOf<String?>(null) }
-    var verDetalleCompleto by rememberSaveable { mutableStateOf(false) }
+    var mapSelection by rememberSaveable { mutableStateOf<String?>(null) }
+    var viewFullDetail by rememberSaveable { mutableStateOf(false) }
     // Sin saveable: al recrear (rotación) el menú empieza cerrado.
-    var menuFabExpandido by remember { mutableStateOf(false) }
-    var mostrarFiltros by rememberSaveable { mutableStateOf(false) }
-    var mostrarAjustes by rememberSaveable { mutableStateOf(false) }
-    var mostrarSelectorPerfil by rememberSaveable { mutableStateOf(false) }
-    val perfilModificado = perfiles != null && estaModificado(perfiles.activo, state.filtros)
+    var fabMenuExpanded by remember { mutableStateOf(false) }
+    var showFilters by rememberSaveable { mutableStateOf(false) }
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showProfileSelector by rememberSaveable { mutableStateOf(false) }
+    val modifiedProfile = profiles != null && isModified(profiles.active, state.filters)
     // Buscador y chips se miden por separado (no su contenedor): el panel de sugerencias ocupa el
     // sitio de los chips, pero ni su tamaño ni su animación deben mover el mapa ni los anclajes.
-    var altoBuscador by remember { mutableStateOf(56.dp) }
-    var altoChips by remember { mutableStateOf(76.dp) }
-    val altoCabecera = altoBuscador + 8.dp + altoChips
-    var altoTarjetaSeleccion by remember { mutableStateOf(0.dp) }
+    var searchHeight by remember { mutableStateOf(56.dp) }
+    var chipsHeight by remember { mutableStateOf(76.dp) }
+    val headerHeight = searchHeight + 8.dp + chipsHeight
+    var selectionCardHeight by remember { mutableStateOf(0.dp) }
     // Alto medido de la cabecera del modo lista; nunca baja de ALTO_RESUMEN para no cambiar el peek
     // con fuente normal. Se queda con el último valor al ocultarse (al volver se vuelve a medir).
-    var altoResumen by remember { mutableStateOf(ALTO_RESUMEN) }
+    var summaryHeight by remember { mutableStateOf(SUMMARY_HEIGHT) }
     // Cada id nuevo mueve la cámara una vez (sin saveable: no se repite al recrear).
-    var peticionCamara by remember { mutableStateOf<PeticionCamara?>(null) }
-    fun pedirCamara(punto: PuntoGeo? = null, encuadrarPuntos: Boolean = false) {
-        peticionCamara = PeticionCamara((peticionCamara?.id ?: 0) + 1, punto, encuadrarPuntos)
+    var cameraRequest by remember { mutableStateOf<CameraRequest?>(null) }
+    fun requestCamera(point: GeoCoordinate? = null, framePoints: Boolean = false) {
+        cameraRequest = CameraRequest((cameraRequest?.id ?: 0) + 1, point, framePoints)
     }
     // El encuadre de todos los puntos sale una vez al llegar los primeros; los filtros no reencuadran.
-    var encuadreInicialHecho by rememberSaveable { mutableStateOf(false) }
+    var initialFramingDone by rememberSaveable { mutableStateOf(false) }
     // Centro de la cámara tras un gesto, si está lo bastante lejos del centro de búsqueda actual.
-    var zonaPendiente by remember { mutableStateOf<PuntoGeo?>(null) }
+    var pendingArea by remember { mutableStateOf<GeoCoordinate?>(null) }
     // Tras pulsar "Buscar en esta zona": la pill sigue visible (compacta, con indicador) hasta que
     // termina la carga que provoca. zonaPendiente ya es null en ese momento.
-    var buscandoZona by remember { mutableStateOf(false) }
+    var searchingArea by remember { mutableStateOf(false) }
     // La carga en curso la ha pedido la pill: su háptica la da la pill, no los avisos generales.
-    var cargaDeZona by remember { mutableStateOf(false) }
+    var areaLoad by remember { mutableStateOf(false) }
     // Alto del contenedor del buscador frente al de su fila: si es mayor, el panel está abierto o
     // cerrándose y la cabecera debe seguir por encima del sheet.
-    var altoContenedorPx by remember { mutableIntStateOf(0) }
-    var altoFilaBuscadorPx by remember { mutableIntStateOf(0) }
-    val contenedorCrecido by remember { derivedStateOf { altoContenedorPx > altoFilaBuscadorPx + 1 } }
+    var containerHeightPx by remember { mutableIntStateOf(0) }
+    var searchRowHeightPx by remember { mutableIntStateOf(0) }
+    val grownContainer by remember { derivedStateOf { containerHeightPx > searchRowHeightPx + 1 } }
 
     // Cada perfil aplicado de verdad (cambio, nuevas preferencias o vuelta tras un rato fuera) cierra
     // ficha, selección, zona pendiente y teclado. Se compara con la última atendida (saveable, empieza en
     // el valor actual): volver a Explorar o rotar no lo repite. Tras la muerte del proceso el ViewModel es
     // otro y su contador no coincide con el guardado, así que la ficha restaurada también se cierra.
-    var reseteoAtendido by rememberSaveable { mutableIntStateOf(reseteos) }
-    LaunchedEffect(reseteos) {
-        if (reseteos != reseteoAtendido) {
-            reseteoAtendido = reseteos
-            verDetalleCompleto = false
-            seleccionMapa = null
-            zonaPendiente = null
-            buscandoZona = false
+    var resetHandled by rememberSaveable { mutableIntStateOf(resets) }
+    LaunchedEffect(resets) {
+        if (resets != resetHandled) {
+            resetHandled = resets
+            viewFullDetail = false
+            mapSelection = null
+            pendingArea = null
+            searchingArea = false
             focusManager.clearFocus()
         }
     }
 
     val motion = MaterialTheme.motionScheme
     // Arranque en HALF: la lista de las más baratas responde a "¿dónde echo?" sin tocar nada.
-    val sheetState = rememberBottomSheet3AnclajesState(
-        initialValue = AnclajeSheet.HALF,
+    val sheetState = rememberBottomSheet3AnchorsState(
+        initialValue = SheetAnchor.HALF,
         animationSpec = motion.defaultSpatialSpec()
     )
-    val minutoActual = rememberMinutoActual()
+    val currentMinute = rememberCurrentMinute()
 
     // El menú no mueve el sheet: el FAB se queda bajo el dedo y los ítems crecen hacia arriba
     // (por encima de la cabecera si hace falta, que queda bajo el scrim).
-    fun abrirMenu() {
-        menuFabExpandido = true
+    fun openMenu() {
+        fabMenuExpanded = true
     }
 
-    fun cerrarMenu() {
-        menuFabExpandido = false
+    fun closeMenu() {
+        fabMenuExpanded = false
     }
 
     // Gestión escalonada de atrás estilo Google Maps
-    ManejarAtras(activo = panelAbierto || menuFabExpandido || verDetalleCompleto || sheetState.currentValue != AnclajeSheet.PEEK || seleccionMapa != null) {
+    HandleBack(active = panelOpen || fabMenuExpanded || viewFullDetail || sheetState.currentValue != SheetAnchor.PEEK || mapSelection != null) {
         when {
-            panelAbierto -> focusManager.clearFocus()
-            menuFabExpandido -> cerrarMenu()
-            verDetalleCompleto -> verDetalleCompleto = false
-            sheetState.currentValue == AnclajeSheet.EXPANDED -> coroutineScope.launch { sheetState.animateTo(AnclajeSheet.HALF) }
-            sheetState.currentValue == AnclajeSheet.HALF -> coroutineScope.launch { sheetState.animateTo(AnclajeSheet.PEEK) }
-            seleccionMapa != null -> seleccionMapa = null
+            panelOpen -> focusManager.clearFocus()
+            fabMenuExpanded -> closeMenu()
+            viewFullDetail -> viewFullDetail = false
+            sheetState.currentValue == SheetAnchor.EXPANDED -> coroutineScope.launch { sheetState.animateTo(SheetAnchor.HALF) }
+            sheetState.currentValue == SheetAnchor.HALF -> coroutineScope.launch { sheetState.animateTo(SheetAnchor.PEEK) }
+            mapSelection != null -> mapSelection = null
         }
     }
 
-    fun pedirUbicacion() {
-        viewModel.onUbicacionSolicitada()
-        ubicacionService.solicitar(viewModel::onUbicacionResultado)
+    fun requestLocationAccess() {
+        viewModel.onLocationRequested()
+        locationService.request(viewModel::onLocationResult)
     }
 
-    fun abrirFicha(id: String) {
-        if (fichaEnSheet) {
-            seleccionMapa = id
-            verDetalleCompleto = true
+    fun openDetail(id: String) {
+        if (detailInSheet) {
+            mapSelection = id
+            viewFullDetail = true
             // En HALF se ven a la vez el mapa con la estación y la ficha (también si venía de EXPANDED).
             coroutineScope.launch {
-                if (sheetState.currentValue != AnclajeSheet.HALF) sheetState.animateTo(AnclajeSheet.HALF)
+                if (sheetState.currentValue != SheetAnchor.HALF) sheetState.animateTo(SheetAnchor.HALF)
             }
         } else {
             // Dos paneles: la ficha va al panel derecho. No se toca seleccionMapa, para que una fila
             // de la lista no la sustituya por la tarjeta (con un pin, la tarjeta ya está y se queda).
-            onGasolineraClick(id)
+            onStationClick(id)
         }
     }
 
-    fun recentrar() {
-        haptica.seleccion()
-        zonaPendiente = null
-        if (state.zona != null) viewModel.onVolverAMiUbicacion()
-        if (state.ubicacion is EstadoUbicacion.Disponible) pedirCamara() else pedirUbicacion()
+    fun recenter() {
+        haptics.selection()
+        pendingArea = null
+        if (state.area != null) viewModel.onBackToMyLocation()
+        if (state.location is LocationState.Available) requestCamera() else requestLocationAccess()
     }
 
     /** Las tres sugerencias cierran el teclado y suenan igual; cada una hace lo suyo después. */
-    fun elegirSugerencia(accion: () -> Unit) {
-        haptica.seleccion()
+    fun pickSuggestion(action: () -> Unit) {
+        haptics.selection()
         focusManager.clearFocus()
-        accion()
+        action()
     }
 
-    fun elegirLugar(lugar: Lugar) = elegirSugerencia {
+    fun pickPlace(place: Place) = pickSuggestion {
         // Como "Buscar en esta zona": la zona cambia y lo que hubiera seleccionado deja de valer.
-        zonaPendiente = null
-        seleccionMapa = null
-        verDetalleCompleto = false
-        viewModel.onSugerenciaLugar(lugar)
-        pedirCamara(punto = lugar.punto)
+        pendingArea = null
+        mapSelection = null
+        viewFullDetail = false
+        viewModel.onPlaceSuggestion(place)
+        requestCamera(point = place.point)
     }
 
     /**
@@ -382,147 +382,147 @@ fun GasolinerasScreen(
      * resultados. Se espera a que el estado refleje este texto (debounce y recarga de toda España)
      * para no encuadrar ni avisar con los resultados de la búsqueda anterior.
      */
-    fun buscarConTeclado() {
+    fun searchWithKeyboard() {
         focusManager.clearFocus()
-        val texto = busqueda.trim()
-        if (texto.isEmpty()) return
+        val text = search.trim()
+        if (text.isEmpty()) return
         coroutineScope.launch {
-            val listo = withTimeoutOrNull(2_000) {
-                viewModel.uiState.first { it.filtros.busqueda.trim() == texto && !it.cargando }
+            val ready = withTimeoutOrNull(2_000) {
+                viewModel.uiState.first { it.filters.search.trim() == text && !it.loading }
             } ?: viewModel.uiState.value
-            if (listo.resultados.isNotEmpty()) {
-                haptica.confirmar()
-                pedirCamara(encuadrarPuntos = true)
+            if (ready.results.isNotEmpty()) {
+                haptics.confirm()
+                requestCamera(framePoints = true)
             } else {
-                haptica.error()
-                snackbar.showSnackbar("Sin resultados para «$texto»")
+                haptics.error()
+                snackbar.showSnackbar("Sin resultados para «$text»")
             }
         }
     }
 
     LaunchedEffect(Unit) {
-        if (state.ubicacion is EstadoUbicacion.Desconocida) pedirUbicacion()
+        if (state.location is LocationState.Unknown) requestLocationAccess()
     }
 
     val error = state.error
-    val hayDatos = state.fecha.isNotEmpty()
-    val ocupado = state.actualizando || state.cargando
+    val hasData = state.date.isNotEmpty()
+    val busy = state.updating || state.loading
     // Cada carga que empieza se marca como de la pill o no; la marca se toma al arrancar, así no
     // depende del orden en que se reanuden los efectos al terminar.
-    LaunchedEffect(ocupado) {
-        if (ocupado) cargaDeZona = buscandoZona
+    LaunchedEffect(busy) {
+        if (busy) areaLoad = searchingArea
     }
 
-    LaunchedEffect(error, hayDatos) {
-        if (error != null && hayDatos) {
-            if (!cargaDeZona) haptica.error()
+    LaunchedEffect(error, hasData) {
+        if (error != null && hasData) {
+            if (!areaLoad) haptics.error()
             snackbar.showSnackbar("No se pudieron actualizar los precios")
-            viewModel.errorMostrado()
+            viewModel.errorShown()
         }
     }
 
-    var estabaActualizando by remember { mutableStateOf(false) }
-    LaunchedEffect(state.actualizando) {
-        if (estabaActualizando && !state.actualizando && state.error == null && !cargaDeZona) haptica.confirmar()
-        estabaActualizando = state.actualizando
+    var wasUpdating by remember { mutableStateOf(false) }
+    LaunchedEffect(state.updating) {
+        if (wasUpdating && !state.updating && state.error == null && !areaLoad) haptics.confirm()
+        wasUpdating = state.updating
     }
 
-    val cargaZonaVisible = rememberCargaVisible(buscandoZona && ocupado)
+    val areaLoadVisible = rememberLoadVisible(searchingArea && busy)
     // Solo decide el estado (cuándo acaba la búsqueda de zona); la animación la llevan los specs.
-    LaunchedEffect(buscandoZona) {
-        if (!buscandoZona) return@LaunchedEffect
-        val ocupadoAhora = snapshotFlow { state.actualizando || state.cargando }
+    LaunchedEffect(searchingArea) {
+        if (!searchingArea) return@LaunchedEffect
+        val busyNow = snapshotFlow { state.updating || state.loading }
         // Si la zona cae dentro de lo ya descargado no hay recarga: solo se refiltra.
-        val empezo = withTimeoutOrNull(VENTANA_ARRANQUE_CARGA_MS) { ocupadoAhora.first { it } } != null
-        if (empezo) ocupadoAhora.first { !it }
+        val started = withTimeoutOrNull(STARTUP_LOAD_WINDOW_MS) { busyNow.first { it } } != null
+        if (started) busyNow.first { !it }
         // Se lee al terminar: el aviso de error lo limpia después de enseñar el snackbar.
-        val fallo = empezo && state.error != null
+        val failure = started && state.error != null
         // El indicador, si llegó a verse, cumple su mínimo antes de que la pill se vaya.
-        snapshotFlow { cargaZonaVisible.value }.first { !it }
-        if (fallo || state.resultados.isEmpty()) haptica.error() else haptica.confirmar()
-        buscandoZona = false
+        snapshotFlow { areaLoadVisible.value }.first { !it }
+        if (failure || state.results.isEmpty()) haptics.error() else haptics.confirm()
+        searchingArea = false
     }
 
-    val cargandoUbicacion by rememberCargaVisible(state.ubicacion is EstadoUbicacion.Solicitando)
+    val loadingLocation by rememberLoadVisible(state.location is LocationState.Requesting)
 
-    val posicion = state.ubicacion as? EstadoUbicacion.Disponible
-    val puntos = remember(state.resultados, state.precioBarato, state.precioCaro) {
-        state.resultados.mapNotNull { item ->
-            val g = item.gasolinera
-            val lat = g.latitud ?: return@mapNotNull null
-            val lon = g.longitud ?: return@mapNotNull null
-            PuntoMapa(
+    val position = state.location as? LocationState.Available
+    val points = remember(state.results, state.cheapPrice, state.expensivePrice) {
+        state.results.mapNotNull { item ->
+            val g = item.station
+            val lat = g.latitude ?: return@mapNotNull null
+            val lon = g.longitude ?: return@mapNotNull null
+            MapPoint(
                 id = g.id,
                 lat = lat,
                 lon = lon,
-                etiqueta = formatearDecimal(item.precio, 3),
-                nivel = nivelPrecio(item.precio, state.precioBarato, state.precioCaro),
-                marca = g.marca,
-                precio = item.precio
+                label = formatDecimal(item.price, 3),
+                level = priceLevel(item.price, state.cheapPrice, state.expensivePrice),
+                brand = g.brand,
+                price = item.price
             )
         }
     }
 
-    LaunchedEffect(puntos.isNotEmpty()) {
-        if (puntos.isNotEmpty()) encuadreInicialHecho = true
+    LaunchedEffect(points.isNotEmpty()) {
+        if (points.isNotEmpty()) initialFramingDone = true
     }
 
-    val insetNav = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
+    val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     // Borde inferior real de la cabecera flotante: barra de estado + padding superior + buscador y chips.
-    val bordeCabecera = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp + altoCabecera
-    val seleccionEnResultados = remember(state.resultados, seleccionMapa) {
-        seleccionMapa != null && state.resultados.any { it.gasolinera.id == seleccionMapa }
+    val headerBorder = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp + headerHeight
+    val selectionInResults = remember(state.results, mapSelection) {
+        mapSelection != null && state.results.any { it.station.id == mapSelection }
     }
     // Selección fantasma: la estación ya no está en resultados (p. ej. otro combustible) y no hay ficha
     // abierta. Sin tarjeta ni pin, el atrás gastaría un paso sin efecto. Se espera a que no esté cargando
     // para no borrarla mientras llegan los datos tras recrear.
-    LaunchedEffect(seleccionEnResultados, verDetalleCompleto, state.cargando) {
-        if (seleccionMapa != null && !seleccionEnResultados && !verDetalleCompleto && !state.cargando) {
-            seleccionMapa = null
+    LaunchedEffect(selectionInResults, viewFullDetail, state.loading) {
+        if (mapSelection != null && !selectionInResults && !viewFullDetail && !state.loading) {
+            mapSelection = null
         }
     }
-    val mostrandoTarjeta = seleccionEnResultados && !verDetalleCompleto
+    val showingCard = selectionInResults && !viewFullDetail
     // Con una estación seleccionada el peek crece hasta su tarjeta (como Google Maps): nada recortado.
-    val altoPeek = ALTO_ASA + insetNav +
-        if (mostrandoTarjeta && altoTarjetaSeleccion > 0.dp) altoTarjetaSeleccion else altoResumen
+    val peekHeight = HANDLE_HEIGHT + navInset +
+        if (showingCard && selectionCardHeight > 0.dp) selectionCardHeight else summaryHeight
 
     BoxWithConstraints(
         Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.surface)
     ) {
-        val altoTotal = maxHeight
-        val altoTotalPx = with(density) { altoTotal.toPx() }
+        val totalHeight = maxHeight
+        val totalHeightPx = with(density) { totalHeight.toPx() }
         // Hueco que tapa el sheet en el anclaje al que va (cambia por anclaje, no por frame).
         // EXPANDED cuenta como HALF: casi no deja mapa y llevaría centro y escala al extremo.
-        val inferiorMapa by remember(altoTotalPx, altoPeek) {
+        val mapLower by remember(totalHeightPx, peekHeight) {
             derivedStateOf {
                 val a = sheetState.anchors
-                val destino = if (sheetState.targetValue == AnclajeSheet.EXPANDED) AnclajeSheet.HALF else sheetState.targetValue
-                if (a.size == 0) altoPeek
-                else with(density) { (altoTotalPx - a.positionOf(destino)).toDp() }
+                val destination = if (sheetState.targetValue == SheetAnchor.EXPANDED) SheetAnchor.HALF else sheetState.targetValue
+                if (a.size == 0) peekHeight
+                else with(density) { (totalHeightPx - a.positionOf(destination)).toDp() }
             }
         }
 
         // 1. Lienzo Base: Mapa continuo a pantalla completa
-        MapaGasolineras(
-            puntos = puntos,
-            usuario = posicion?.let { it.latitud to it.longitud },
-            ruta = emptyList(),
-            seleccionado = seleccionMapa,
-            onPuntoClick = { id ->
-                seleccionMapa = id
-                verDetalleCompleto = false
-                haptica.seleccion()
-                coroutineScope.launch { sheetState.animateTo(AnclajeSheet.PEEK) }
+        StationsMap(
+            points = points,
+            user = position?.let { it.latitude to it.longitude },
+            route = emptyList(),
+            selectedItem = mapSelection,
+            onPointClick = { id ->
+                mapSelection = id
+                viewFullDetail = false
+                haptics.selection()
+                coroutineScope.launch { sheetState.animateTo(SheetAnchor.PEEK) }
             },
             // Solo al llegar los primeros datos (o la ubicación): filtros y búsqueda no reencuadran.
-            claveEncuadre = Pair(posicion != null, encuadreInicialHecho),
-            contentPadding = PaddingValues(top = bordeCabecera + 8.dp, bottom = inferiorMapa),
-            onCamaraMovidaPorUsuario = { camara ->
-                zonaPendiente = camara.takeIf { esZonaNueva(centroEfectivo(state.ubicacion, state.zona), it) }
+            framingKey = Pair(position != null, initialFramingDone),
+            contentPadding = PaddingValues(top = headerBorder + 8.dp, bottom = mapLower),
+            onCameraMovedByUser = { camera ->
+                pendingArea = camera.takeIf { isNewArea(effectiveCenter(state.location, state.area), it) }
             },
-            peticionCamara = peticionCamara,
+            cameraRequest = cameraRequest,
             modifier = Modifier.fillMaxSize()
         )
 
@@ -545,7 +545,7 @@ fun GasolinerasScreen(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 // Abierto o cerrándose, por encima del sheet; si no, el scrim del menú debe taparla.
-                .zIndex(if (panelAbierto || contenedorCrecido) 1f else 0f)
+                .zIndex(if (panelOpen || grownContainer) 1f else 0f)
                 .statusBarsPadding()
                 .padding(horizontal = 16.dp, vertical = 8.dp)
         ) {
@@ -554,55 +554,55 @@ fun GasolinerasScreen(
                 // buscador y los chips, que no cambian al abrir el panel: el contenedor crece por
                 // encima sin mover el mapa ni los anclajes del sheet.
                 Column {
-                    Spacer(Modifier.height(altoBuscador + 8.dp))
-                    val alfaChips by animateFloatAsState(
-                        if (panelAbierto) 0f else 1f,
+                    Spacer(Modifier.height(searchHeight + 8.dp))
+                    val chipsAlpha by animateFloatAsState(
+                        if (panelOpen) 0f else 1f,
                         motion.fastEffectsSpec()
                     )
                     Box(
                         Modifier
-                            .onSizeChanged { if (!panelAbierto) altoChips = with(density) { it.height.toDp() } }
-                            .graphicsLayer { alpha = alfaChips }
+                            .onSizeChanged { if (!panelOpen) chipsHeight = with(density) { it.height.toDp() } }
+                            .graphicsLayer { alpha = chipsAlpha }
                             // Ocultos bajo el panel: ni toques ni TalkBack.
-                            .then(if (panelAbierto) Modifier.clearAndSetSemantics {}.bloquearToques() else Modifier)
+                            .then(if (panelOpen) Modifier.clearAndSetSemantics {}.blockTouches() else Modifier)
                     ) {
-                        FilaCombustibles(
-                            seleccionado = state.filtros.combustible,
+                        FuelRow(
+                            selectedItem = state.filters.fuel,
                             onChange = {
-                                haptica.seleccion()
-                                viewModel.onCombustibleChange(it)
+                                haptics.selection()
+                                viewModel.onFuelChange(it)
                             }
                         )
                     }
                 }
 
                 // Abrir el panel no lleva háptica: lo provoca el teclado.
-                BuscadorConPanel(
-                    panelAbierto = panelAbierto,
-                    busqueda = busqueda,
-                    onBusquedaChange = viewModel::onBusquedaChange,
-                    onBuscar = ::buscarConTeclado,
-                    onFoco = { buscadorConFoco = it },
-                    filtrosActivos = state.filtrosActivos,
-                    onFiltros = { mostrarFiltros = true },
-                    onAltoFila = { px ->
-                        altoFilaBuscadorPx = px
-                        if (!panelAbierto) altoBuscador = with(density) { px.toDp() }
+                SearchWithPanel(
+                    panelOpen = panelOpen,
+                    search = search,
+                    onSearchChange = viewModel::onSearchChange,
+                    onSearch = ::searchWithKeyboard,
+                    onFocus = { focusedSearch = it },
+                    activeFilters = state.activeFilters,
+                    onFilters = { showFilters = true },
+                    onRowHeight = { px ->
+                        searchRowHeightPx = px
+                        if (!panelOpen) searchHeight = with(density) { px.toDp() }
                     },
-                    onAltoContenedor = { altoContenedorPx = it },
-                    perfil = perfiles?.activo,
-                    perfilModificado = perfilModificado,
-                    onPerfil = { mostrarSelectorPerfil = true },
-                    sugerencias = sugerencias,
-                    onMarca = { m -> elegirSugerencia { viewModel.onSugerenciaMarca(m) } },
-                    onGasolinera = { id -> elegirSugerencia { abrirFicha(id) } },
-                    onLugar = ::elegirLugar
+                    onContainerHeight = { containerHeightPx = it },
+                    profile = profiles?.active,
+                    modifiedProfile = modifiedProfile,
+                    onProfile = { showProfileSelector = true },
+                    suggestions = suggestions,
+                    onBrand = { m -> pickSuggestion { viewModel.onBrandSuggestion(m) } },
+                    onStation = { id -> pickSuggestion { openDetail(id) } },
+                    onPlace = ::pickPlace
                 )
             }
 
             // Con el panel abierto caería bajo él, encima del sheet. Durante "Buscar en esta zona" la
             // carga ya se ve en la pill.
-            AnimatedVisibility(visible = state.actualizando && !panelAbierto && !buscandoZona) {
+            AnimatedVisibility(visible = state.updating && !panelOpen && !searchingArea) {
                 LinearWavyProgressIndicator(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -613,70 +613,70 @@ fun GasolinerasScreen(
 
         // 3. "Buscar en esta zona": fuera de la cabecera medida para no alterar altoCabecera.
         // Bajo el indicador de progreso cuando está visible; el hueco se anima para no dar saltos.
-        val margenPill by animateDpAsState(
-            if (state.actualizando && !buscandoZona && !panelAbierto) 8.dp else 0.dp,
+        val pillMargin by animateDpAsState(
+            if (state.updating && !searchingArea && !panelOpen) 8.dp else 0.dp,
             motion.fastSpatialSpec()
         )
         // 3a. Barra "Cambios sin guardar": mismo patrón que la pill (overlay, no toca altoCabecera).
         // Si coinciden, la barra va arriba y la pill baja su alto más 8 dp.
-        val barraVisible = perfiles != null && perfilModificado && !panelAbierto
-        var altoBarra by remember { mutableStateOf(48.dp) }
-        val huecoBarra by animateDpAsState(
-            if (barraVisible) altoBarra + 8.dp else 0.dp,
+        val barVisible = profiles != null && modifiedProfile && !panelOpen
+        var barHeight by remember { mutableStateOf(48.dp) }
+        val barGap by animateDpAsState(
+            if (barVisible) barHeight + 8.dp else 0.dp,
             motion.fastSpatialSpec()
         )
-        if (perfiles != null) {
-            BarraCambiosPerfil(
-                visible = barraVisible,
-                activo = perfiles.activo,
-                otros = perfiles.lista.filter { it.id != perfiles.activoId },
+        if (profiles != null) {
+            ProfileChangesBar(
+                visible = barVisible,
+                active = profiles.active,
+                others = profiles.items.filter { it.id != profiles.activeId },
                 // El perfil activo no cambia: basta con volver a aplicarlo (sin escribir en disco).
-                onRestaurar = { viewModel.aplicarPerfil(perfiles.activo) },
+                onRestore = { viewModel.applyProfile(profiles.active) },
                 // marcarGuardado va antes de escribir: el cambio de perfil que provoca el guardado
                 // solo actualiza el coche y no borra el texto ni la zona que se están explorando.
-                onActualizar = { id ->
-                    val busqueda = preferenciasDe(state.filtros)
-                    viewModel.marcarGuardado(id, busqueda)
-                    onGuardarEnPerfil(id, busqueda)
+                onRefresh = { id ->
+                    val search = preferencesOf(state.filters)
+                    viewModel.markSaved(id, search)
+                    onSaveToProfile(id, search)
                 },
-                onGuardarComoNuevo = { nombre, tipo ->
-                    val busqueda = preferenciasDe(state.filtros)
-                    viewModel.marcarGuardado(null, busqueda)
-                    onGuardarComoNuevo(nombre, tipo, busqueda)
+                onSaveAsNew = { name, type ->
+                    val search = preferencesOf(state.filters)
+                    viewModel.markSaved(null, search)
+                    onSaveAsNew(name, type, search)
                 },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = bordeCabecera + 8.dp)
-                    .offset { IntOffset(0, margenPill.roundToPx()) }
+                    .padding(top = headerBorder + 8.dp)
+                    .offset { IntOffset(0, pillMargin.roundToPx()) }
                     // Oculta solo mide el aviso de accesibilidad (1 dp): no cuenta como alto de la barra.
-                    .onSizeChanged { if (barraVisible && it.height > 0) altoBarra = with(density) { it.height.toDp() } }
+                    .onSizeChanged { if (barVisible && it.height > 0) barHeight = with(density) { it.height.toDp() } }
             )
         }
         AnimatedVisibility(
-            visible = (zonaPendiente != null || buscandoZona) && !panelAbierto,
+            visible = (pendingArea != null || searchingArea) && !panelOpen,
             enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.92f, animationSpec = motion.fastSpatialSpec()),
             exit = fadeOut(motion.fastEffectsSpec()),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .padding(top = bordeCabecera + 8.dp)
+                .padding(top = headerBorder + 8.dp)
                 // Se lee en layout: el hueco animado no recompone la pantalla.
-                .offset { IntOffset(0, (margenPill + huecoBarra).roundToPx()) }
+                .offset { IntOffset(0, (pillMargin + barGap).roundToPx()) }
         ) {
-            PildoraBuscarZona(
+            SearchAreaPill(
                 // Sin zona pendiente la pill solo puede estar saliendo: se va compacta, sin volver
                 // a desplegar el texto mientras se desvanece.
-                compacta = buscandoZona || zonaPendiente == null,
-                cargando = cargaZonaVisible.value,
+                compact = searchingArea || pendingArea == null,
+                loading = areaLoadVisible.value,
                 onClick = {
-                    val zona = zonaPendiente
-                    if (!buscandoZona && zona != null) {
-                        haptica.seleccion()
-                        buscandoZona = true
-                        cargaDeZona = true
-                        viewModel.onBuscarEnZona(zona)
-                        zonaPendiente = null
-                        seleccionMapa = null
-                        verDetalleCompleto = false
+                    val area = pendingArea
+                    if (!searchingArea && area != null) {
+                        haptics.selection()
+                        searchingArea = true
+                        areaLoad = true
+                        viewModel.onSearchArea(area)
+                        pendingArea = null
+                        mapSelection = null
+                        viewFullDetail = false
                     }
                 }
             )
@@ -684,75 +684,75 @@ fun GasolinerasScreen(
 
         // 4. BottomSheet de 3 Anclajes (Peek / 50% / 100%)
         BottomSheet3Anclajes(
-            estado = sheetState,
-            altoTotal = altoTotal,
-            altoPeek = altoPeek,
-            altoTopBar = bordeCabecera + 8.dp,
+            state = sheetState,
+            totalHeight = totalHeight,
+            peekHeight = peekHeight,
+            topBarHeight = headerBorder + 8.dp,
             modifier = Modifier.align(Alignment.BottomCenter)
         ) {
             // El destino es una foto del estado: la lista que sale conserva la selección que tenía.
             // Si leyera seleccionMapa en vivo, al abrir la ficha desde una fila pasaría a "tarjeta
             // seleccionada" mientras se va y el morph saldría de ahí, no de la fila tocada.
-            val vistaSheet: VistaSheet = seleccionMapa.let { id ->
-                if (verDetalleCompleto && id != null) VistaSheet.Ficha(id) else VistaSheet.Lista(id)
+            val sheetView: SheetView = mapSelection.let { id ->
+                if (viewFullDetail && id != null) SheetView.Detail(id) else SheetView.StationList(id)
             }
             // Layout propio: el overlay del morph queda dentro del sheet (bajo buscador, FAB y scrim).
             SharedTransitionLayout(Modifier.fillMaxSize()) {
-                val transicion = this
+                val transitionValue = this
                 AnimatedContent(
-                    targetState = vistaSheet,
+                    targetState = sheetView,
                     // Elegir otro pin o "Ver" dentro de la ficha no transforma el contenedor.
-                    contentKey = { it is VistaSheet.Ficha },
+                    contentKey = { it is SheetView.Detail },
                     transitionSpec = {
                         fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec())
                     }
-                ) { vista ->
-                    val ambito = remember(transicion, this) { AmbitoCompartido(transicion, this) }
-                    CompositionLocalProvider(LocalSheetAnimatedScope provides ambito) {
-                        val gSeleccionada = (vista as? VistaSheet.Ficha)?.let { f ->
-                            state.resultados.firstOrNull { it.gasolinera.id == f.id }?.gasolinera
-                                ?: viewModel.gasolineraPorId(f.id)
+                ) { view ->
+                    val scope = remember(transitionValue, this) { SharedScope(transitionValue, this) }
+                    CompositionLocalProvider(LocalSheetAnimatedScope provides scope) {
+                        val selectedStation = (view as? SheetView.Detail)?.let { f ->
+                            state.results.firstOrNull { it.station.id == f.id }?.station
+                                ?: viewModel.stationById(f.id)
                         }
-                        if (gSeleccionada != null && historico != null && favoritas != null) {
-                            ContenidoDetalleGasolinera(
-                                gasolinera = gSeleccionada,
+                        if (selectedStation != null && history != null && favorites != null) {
+                            StationDetailContent(
+                                station = selectedStation,
                                 state = state,
-                                historico = historico,
-                                favoritas = favoritas,
-                                onBack = { verDetalleCompleto = false },
-                                onGasolineraClick = { id ->
-                                    seleccionMapa = id
-                                    verDetalleCompleto = true
+                                history = history,
+                                favorites = favorites,
+                                onBack = { viewFullDetail = false },
+                                onStationClick = { id ->
+                                    mapSelection = id
+                                    viewFullDetail = true
                                 },
-                                mediaProvincia = viewModel::mediaProvincia,
-                                mostrarAccionVolver = true,
+                                provinceAverage = viewModel::provinceAverage,
+                                showBackAction = true,
                                 modifier = Modifier.fillMaxSize()
                             )
                         } else {
                             // También si la ficha no se puede pintar (p. ej. tras la muerte del proceso,
                             // antes de que lleguen los datos): mejor la lista que un sheet en blanco.
-                            ContenidoSheetGasolineras(
+                            StationsSheetContent(
                                 state = state,
                                 // La de su propio destino, aunque sea null: con "?: seleccionMapa" la lista que sale
                                 // volvería a leer la selección en vivo.
-                                seleccionadoId = if (vista is VistaSheet.Lista) vista.seleccion else seleccionMapa,
-                                minutoActual = minutoActual,
-                                onVerFicha = ::abrirFicha,
-                                onComoLlegar = { lat, lon, nom ->
-                                    navegador(lat, lon, nom)
+                                selectedId = if (view is SheetView.StationList) view.selection else mapSelection,
+                                currentMinute = currentMinute,
+                                onViewDetail = ::openDetail,
+                                onDirections = { lat, lon, name ->
+                                    browser(lat, lon, name)
                                 },
-                                onDesmarcar = { seleccionMapa = null },
-                                onOrdenChange = {
-                                    haptica.seleccion()
-                                    viewModel.onOrdenChange(it)
+                                onUnmark = { mapSelection = null },
+                                onSortOrderChange = {
+                                    haptics.selection()
+                                    viewModel.onSortOrderChange(it)
                                 },
-                                onGasolineraClick = ::abrirFicha,
-                                onVerTodas = { viewModel.onRadioChange(null) },
-                                onLimpiarFiltros = viewModel::limpiarFiltros,
-                                onReintentar = { viewModel.cargar(forzar = true) },
-                                onAltoTarjeta = { altoTarjetaSeleccion = it },
-                                onAltoResumen = { altoResumen = maxOf(ALTO_RESUMEN, it) },
-                                insetNav = insetNav
+                                onStationClick = ::openDetail,
+                                onViewAll = { viewModel.onRadiusChange(null) },
+                                onClearFilters = viewModel::clearFilters,
+                                onRetry = { viewModel.load(force = true) },
+                                onCardHeight = { selectionCardHeight = it },
+                                onSummaryHeight = { summaryHeight = maxOf(SUMMARY_HEIGHT, it) },
+                                navInset = navInset
                             )
                         }
                     }
@@ -761,28 +761,28 @@ fun GasolinerasScreen(
         }
 
         // 5. Scrim y controles flotantes: por ENCIMA del sheet y siguiendo su borde superior.
-        ScrimMenu(visible = menuFabExpandido, onCerrar = { cerrarMenu() })
+        MenuScrim(visible = fabMenuExpanded, onClose = { closeMenu() })
 
         // Techo del menú: la barra de estado (no la cabecera, que con el menú abierto queda bajo el scrim).
-        val techoMenuPx = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp).toPx() }
-        val insetNavPx = with(density) { insetNav.roundToPx() }
+        val menuCeilingPx = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp).toPx() }
+        val insetNavPx = with(density) { navInset.roundToPx() }
         // Último alto medido del bloque de controles (no vuelve a 0 al ocultarse); solo se lee en layout, desde el snackbar.
-        var altoControlesPx by remember { mutableIntStateOf(0) }
+        var controlsHeightPx by remember { mutableIntStateOf(0) }
         // Cada acción cierra el menú antes de navegar.
-        fun accion(f: () -> Unit): () -> Unit = {
-            cerrarMenu()
+        fun action(f: () -> Unit): () -> Unit = {
+            closeMenu()
             f()
         }
         // Por encima de HALF los controles se esconden (como el botón de ubicación en Google Maps).
-        val controlesVisibles by remember {
+        val controlsVisible by remember {
             derivedStateOf {
                 val a = sheetState.anchors
                 a.size > 0 && !sheetState.offset.isNaN() &&
-                    sheetState.offset >= a.positionOf(AnclajeSheet.HALF) - 1f
+                    sheetState.offset >= a.positionOf(SheetAnchor.HALF) - 1f
             }
         }
         AnimatedVisibility(
-            visible = controlesVisibles || menuFabExpandido,
+            visible = controlsVisible || fabMenuExpanded,
             enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.92f, animationSpec = motion.fastSpatialSpec()),
             exit = fadeOut(motion.fastEffectsSpec()),
             modifier = Modifier
@@ -790,63 +790,63 @@ fun GasolinerasScreen(
                 // Se lee en fase de layout: seguir al sheet no recompone en cada frame.
                 .offset {
                     val y = sheetState.offset
-                    if (y.isNaN()) IntOffset.Zero else IntOffset(0, (y - altoTotalPx).roundToInt())
+                    if (y.isNaN()) IntOffset.Zero else IntOffset(0, (y - totalHeightPx).roundToInt())
                 }
                 // El scroll interno del menú solo se activa si supera maxHeight: se limita al hueco
                 // entre la barra de estado y el borde del sheet. En HALF caben los 5 ítems; en
                 // pantallas muy bajas el menú hace scroll en vez de mover el sheet.
-                .layout { medible, c ->
+                .layout { measurable, c ->
                     val y = sheetState.offset
-                    val disp = if (y.isNaN()) c.maxHeight else (y - techoMenuPx).roundToInt().coerceIn(0, c.maxHeight)
-                    val p = medible.measure(c.copy(minHeight = minOf(c.minHeight, disp), maxHeight = disp))
+                    val disp = if (y.isNaN()) c.maxHeight else (y - menuCeilingPx).roundToInt().coerceIn(0, c.maxHeight)
+                    val p = measurable.measure(c.copy(minHeight = minOf(c.minHeight, disp), maxHeight = disp))
                     layout(p.width, p.height) { p.place(0, 0) }
                 }
                 // Sin padding propio: FloatingActionButtonMenu ya deja 16 dp a la derecha y bajo el FAB.
-                .onSizeChanged { altoControlesPx = it.height }
+                .onSizeChanged { controlsHeightPx = it.height }
         ) {
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 AnimatedVisibility(
-                    visible = !menuFabExpandido,
+                    visible = !fabMenuExpanded,
                     enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.92f, animationSpec = motion.fastSpatialSpec()),
                     exit = fadeOut(motion.fastEffectsSpec())
                 ) {
                     SmallFloatingActionButton(
-                        onClick = ::recentrar,
+                        onClick = ::recenter,
                         shape = MaterialTheme.shapes.medium,
                         containerColor = Color.Transparent,
                         contentColor = MaterialTheme.colorScheme.onSurface,
                         elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
                         // Mismo margen que el menú aplica al FAB, para que queden alineados.
-                        modifier = Modifier.padding(end = 16.dp).vidrioFlotante(MaterialTheme.shapes.medium)
+                        modifier = Modifier.padding(end = 16.dp).floatingGlass(MaterialTheme.shapes.medium)
                     ) {
                         // Mismo botón: el icono se transforma en el indicador mientras se pide la
                         // ubicación y vuelve por el camino inverso.
                         val expressive = remember { MotionScheme.expressive() }
                         AnimatedContent(
-                            targetState = cargandoUbicacion,
-                            transitionSpec = { cruceIconoCarga(expressive) },
+                            targetState = loadingLocation,
+                            transitionSpec = { loadIconCrossfade(expressive) },
                             contentAlignment = Alignment.Center
-                        ) { cargando ->
-                            if (cargando) {
+                        ) { loading ->
+                            if (loading) {
                                 LoadingIndicator(
                                     Modifier
                                         .size(24.dp)
                                         .semantics { contentDescription = "Buscando tu ubicación" }
                                 )
                             } else {
-                                Icon(Iconos.MyLocation, contentDescription = "Centrar en mi ubicación")
+                                Icon(AppIcons.MyLocation, contentDescription = "Centrar en mi ubicación")
                             }
                         }
                     }
                 }
-                MenuFabExpressive(
-                    expandido = menuFabExpandido,
-                    onExpandidoChange = { abrir -> if (abrir) abrirMenu() else cerrarMenu() },
-                    onMiCoche = accion(onMiCoche),
-                    onEnRuta = accion(onEnRuta),
-                    onFavoritas = accion(onFavoritas),
-                    onGlp = accion { onHerramienta(Herramienta.GLP) },
-                    onAjustes = accion { if (onAbrirAjustes != null) onAbrirAjustes() else mostrarAjustes = true }
+                ExpressiveFabMenu(
+                    expanded = fabMenuExpanded,
+                    onExpandedChange = { open -> if (open) openMenu() else closeMenu() },
+                    onGarage = action(onGarage),
+                    onRouteMode = action(onRouteMode),
+                    onFavorites = action(onFavorites),
+                    onLpg = action { onTool(Tool.LPG) },
+                    onSettings = action { if (onOpenSettings != null) onOpenSettings() else showSettings = true }
                 )
             }
         }
@@ -861,105 +861,105 @@ fun GasolinerasScreen(
                 .align(Alignment.BottomCenter)
                 .offset {
                     val y = sheetState.offset
-                    val visibles = controlesVisibles || menuFabExpandido
-                    if (y.isNaN() || !visibles || altoControlesPx == 0) IntOffset(0, -insetNavPx)
-                    else IntOffset(0, (y - altoTotalPx).roundToInt() - altoControlesPx)
+                    val visibleOnes = controlsVisible || fabMenuExpanded
+                    if (y.isNaN() || !visibleOnes || controlsHeightPx == 0) IntOffset(0, -insetNavPx)
+                    else IntOffset(0, (y - totalHeightPx).roundToInt() - controlsHeightPx)
                 }
                 .padding(bottom = 8.dp)
         )
     }
 
-    if (mostrarFiltros) {
-        FiltrosSheet(
-            filtros = state.filtros,
-            marcasDisponibles = state.marcasDisponibles,
-            ubicacionDisponible = state.ubicacion is EstadoUbicacion.Disponible,
-            onRadioChange = {
-                haptica.seleccion()
-                viewModel.onRadioChange(it)
+    if (showFilters) {
+        FiltersSheet(
+            filters = state.filters,
+            availableBrands = state.availableBrands,
+            locationAvailable = state.location is LocationState.Available,
+            onRadiusChange = {
+                haptics.selection()
+                viewModel.onRadiusChange(it)
             },
-            onPrecioMaxChange = {
-                if (it != state.filtros.precioMax) haptica.paso()
-                viewModel.onPrecioMaxChange(it)
+            onMaxPriceChange = {
+                if (it != state.filters.maxPrice) haptics.step()
+                viewModel.onMaxPriceChange(it)
             },
-            onSolo24hChange = {
-                haptica.alternar(it)
-                viewModel.onSolo24hChange(it)
+            onOnly24hChange = {
+                haptics.toggle(it)
+                viewModel.onOnly24hChange(it)
             },
-            onMarcaToggle = { marca ->
-                haptica.alternar(marca !in state.filtros.marcas)
-                viewModel.onMarcaToggle(marca)
+            onBrandToggle = { brand ->
+                haptics.toggle(brand !in state.filters.brands)
+                viewModel.onBrandToggle(brand)
             },
-            onLimpiar = viewModel::limpiarFiltros,
-            onCerrar = { mostrarFiltros = false }
+            onClear = viewModel::clearFilters,
+            onClose = { showFilters = false }
         )
     }
 
-    if (mostrarAjustes) {
-        AjustesSheet(
-            ajustes = ajustes,
-            onModoTemaChange = onModoTemaChange,
-            onAltoContrasteChange = onAltoContrasteChange,
-            onCerrar = { mostrarAjustes = false },
-            onPrivacidadAnuncios = onPrivacidadAnuncios
+    if (showSettings) {
+        SettingsSheet(
+            settings = settings,
+            onThemeModeChange = onThemeModeChange,
+            onHighContrastChange = onHighContrastChange,
+            onClose = { showSettings = false },
+            onAdsPrivacy = onAdsPrivacy
         )
     }
 
-    if (mostrarSelectorPerfil && perfiles != null) {
-        SelectorPerfilSheet(
-            perfiles = perfiles,
-            onElegir = onActivarPerfil,
-            onEditar = { onEditarPerfil(it) },
-            onAnadir = { onEditarPerfil(null) },
-            onCerrar = { mostrarSelectorPerfil = false }
+    if (showProfileSelector && profiles != null) {
+        ProfileSelectorSheet(
+            profiles = profiles,
+            onPick = onActivateProfile,
+            onEdit = { onEditProfile(it) },
+            onAdd = { onEditProfile(null) },
+            onClose = { showProfileSelector = false }
         )
     }
 }
 
 /** Lo que enseña el sheet. La lista lleva la selección con la que se pintó. */
-private sealed interface VistaSheet {
-    data class Lista(val seleccion: String?) : VistaSheet
-    data class Ficha(val id: String) : VistaSheet
+private sealed interface SheetView {
+    data class StationList(val selection: String?) : SheetView
+    data class Detail(val id: String) : SheetView
 }
 
 @Composable
-private fun ContenidoSheetGasolineras(
-    state: GasolinerasUiState,
-    seleccionadoId: String?,
-    minutoActual: LocalDateTime,
-    onVerFicha: (String) -> Unit,
-    onComoLlegar: (Double, Double, String) -> Unit,
-    onDesmarcar: () -> Unit,
-    onOrdenChange: (Orden) -> Unit,
-    onGasolineraClick: (String) -> Unit,
-    onVerTodas: () -> Unit,
-    onLimpiarFiltros: () -> Unit,
-    onReintentar: () -> Unit,
-    onAltoTarjeta: (Dp) -> Unit,
-    onAltoResumen: (Dp) -> Unit,
-    insetNav: Dp
+private fun StationsSheetContent(
+    state: ExploreUiState,
+    selectedId: String?,
+    currentMinute: LocalDateTime,
+    onViewDetail: (String) -> Unit,
+    onDirections: (Double, Double, String) -> Unit,
+    onUnmark: () -> Unit,
+    onSortOrderChange: (SortOrder) -> Unit,
+    onStationClick: (String) -> Unit,
+    onViewAll: () -> Unit,
+    onClearFilters: () -> Unit,
+    onRetry: () -> Unit,
+    onCardHeight: (Dp) -> Unit,
+    onSummaryHeight: (Dp) -> Unit,
+    navInset: Dp
 ) {
-    val seleccionado = state.resultados.firstOrNull { it.gasolinera.id == seleccionadoId }
+    val selectedItem = state.results.firstOrNull { it.station.id == selectedId }
     val density = LocalDensity.current
 
-    if (seleccionado != null) {
+    if (selectedItem != null) {
         // Al salir de composición (deselección o estación fuera de resultados) el peek vuelve al resumen.
-        DisposableEffect(Unit) { onDispose { onAltoTarjeta(0.dp) } }
+        DisposableEffect(Unit) { onDispose { onCardHeight(0.dp) } }
         // Modo Estación Seleccionada en el Sheet
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 // Se mide para que el peek crezca hasta la tarjeta y sus botones.
-                .onSizeChanged { onAltoTarjeta(with(density) { it.height.toDp() }) }
+                .onSizeChanged { onCardHeight(with(density) { it.height.toDp() }) }
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            GasolineraCard(
-                item = seleccionado,
-                nivel = nivelPrecio(seleccionado.precio, state.precioBarato, state.precioCaro),
-                minutoActual = minutoActual,
-                litrosDeposito = state.filtros.vehiculo.litrosDeposito,
-                onClick = { onVerFicha(seleccionado.gasolinera.id) }
+            StationCard(
+                item = selectedItem,
+                level = priceLevel(selectedItem.price, state.cheapPrice, state.expensivePrice),
+                currentMinute = currentMinute,
+                tankLiters = state.filters.vehicle.tankLiters,
+                onClick = { onViewDetail(selectedItem.station.id) }
             )
 
             Row(
@@ -968,24 +968,24 @@ private fun ContenidoSheetGasolineras(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Button(
-                    onClick = { onVerFicha(seleccionado.gasolinera.id) },
+                    onClick = { onViewDetail(selectedItem.station.id) },
                     modifier = Modifier.weight(1f)
                 ) {
                     Text("Ver ficha")
                 }
 
-                val lat = seleccionado.gasolinera.latitud
-                val lon = seleccionado.gasolinera.longitud
+                val lat = selectedItem.station.latitude
+                val lon = selectedItem.station.longitude
                 if (lat != null && lon != null) {
                     FilledTonalButton(
-                        onClick = { onComoLlegar(lat, lon, seleccionado.gasolinera.rotulo) },
+                        onClick = { onDirections(lat, lon, selectedItem.station.brandLabel) },
                         modifier = Modifier.weight(1f)
                     ) {
                         Text("Cómo llegar")
                     }
                 }
 
-                IconButton(onClick = onDesmarcar) {
+                IconButton(onClick = onUnmark) {
                     Icon(Icons.Filled.Clear, contentDescription = "Cerrar selección")
                 }
             }
@@ -999,63 +999,63 @@ private fun ContenidoSheetGasolineras(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .onSizeChanged { onAltoResumen(with(density) { it.height.toDp() }) }
+                    .onSizeChanged { onSummaryHeight(with(density) { it.height.toDp() }) }
                     .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                val ambito = when {
+                val scope = when {
                     // Con texto se busca en toda España y sin radio: no es "cerca" ni "en esta zona".
-                    state.filtros.busqueda.isNotBlank() -> AmbitoResumen.ESPANA
-                    state.zona != null -> AmbitoResumen.ZONA
-                    state.ubicacion is EstadoUbicacion.Disponible -> AmbitoResumen.CERCA
-                    else -> AmbitoResumen.ESPANA
+                    state.filters.search.isNotBlank() -> SummaryScope.SPAIN
+                    state.area != null -> SummaryScope.AREA
+                    state.location is LocationState.Available -> SummaryScope.NEAR
+                    else -> SummaryScope.SPAIN
                 }
                 // El mínimo real, no precioBarato (percentil 25, solo para colorear).
-                val desde = state.precioMinimo?.let { " · desde ${formatearPrecio(it)}" }.orEmpty()
+                val from = state.minPrice?.let { " · desde ${formatPrice(it)}" }.orEmpty()
                 Text(
                     // Durante la primera carga no hay "0 gasolineras": aún no se sabe cuántas hay.
-                    if (state.cargando) "Buscando gasolineras…" else resumenResultados(state.resultados.size, ambito) + desde,
+                    if (state.loading) "Buscando gasolineras…" else resultsSummary(state.results.size, scope) + from,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
                 // Sin ubicación solo tiene sentido ordenar por precio: Mejor y Cerca necesitan distancia.
-                val conUbicacion = state.ubicacion is EstadoUbicacion.Disponible
-                BotonesConectados(
-                    opciones = Orden.entries,
-                    seleccionada = state.filtros.orden,
-                    etiqueta = { it.etiqueta },
-                    onSeleccion = { if (it != state.filtros.orden) onOrdenChange(it) },
-                    habilitada = { conUbicacion || it == Orden.PRECIO },
-                    descripcionDeshabilitada = if (conUbicacion) null else "Activa la ubicación"
+                val withLocation = state.location is LocationState.Available
+                ConnectedButtons(
+                    options = SortOrder.entries,
+                    selected = state.filters.sortOrder,
+                    label = { it.label },
+                    onSelection = { if (it != state.filters.sortOrder) onSortOrderChange(it) },
+                    enabled = { withLocation || it == SortOrder.PRICE },
+                    disabledDescription = if (withLocation) null else "Activa la ubicación"
                 )
             }
 
             when {
-                state.cargando -> CargaInicial(state.ubicacion, Modifier.padding(16.dp))
-                state.error != null && state.fecha.isEmpty() -> Mensaje(
-                    titulo = "No se pudo descargar el listado",
-                    texto = "Comprueba la conexión con el Ministerio.\n\n(${state.error})",
+                state.loading -> InitialLoad(state.location, Modifier.padding(16.dp))
+                state.error != null && state.date.isEmpty() -> Message(
+                    title = "No se pudo descargar el listado",
+                    text = "Comprueba la conexión con el Ministerio.\n\n(${state.error})",
                     modifier = Modifier.padding(16.dp)
                 ) {
-                    Button(onClick = onReintentar) { Text("Reintentar") }
+                    Button(onClick = onRetry) { Text("Reintentar") }
                 }
-                state.resultados.isEmpty() -> SinResultados(
+                state.results.isEmpty() -> NoResults(
                     state = state,
-                    onVerTodas = onVerTodas,
-                    onLimpiar = onLimpiarFiltros,
+                    onViewAll = onViewAll,
+                    onClear = onClearFilters,
                     modifier = Modifier.padding(16.dp)
                 )
-                else -> ListaPaginada(
-                    resultados = state.resultados,
-                    claveReinicio = state.filtros to (state.ubicacion is EstadoUbicacion.Disponible),
-                    precioBarato = state.precioBarato,
-                    precioCaro = state.precioCaro,
-                    minutoActual = minutoActual,
-                    litrosDeposito = state.filtros.vehiculo.litrosDeposito,
-                    onGasolineraClick = onGasolineraClick,
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + insetNav),
+                else -> PagedList(
+                    results = state.results,
+                    resetKey = state.filters to (state.location is LocationState.Available),
+                    cheapPrice = state.cheapPrice,
+                    expensivePrice = state.expensivePrice,
+                    currentMinute = currentMinute,
+                    tankLiters = state.filters.vehicle.tankLiters,
+                    onStationClick = onStationClick,
+                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + navInset),
                     modifier = Modifier.fillMaxSize()
                 )
             }
@@ -1066,14 +1066,14 @@ private fun ContenidoSheetGasolineras(
 // --------------------------------------------------------------- sugerencias
 
 /** Radio del contenedor del buscador cuando ya es el panel de sugerencias. */
-private val RADIO_PANEL = 24.dp
+private val PANEL_RADIUS = 24.dp
 
 /** Margen para que la carga empiece tras pulsar la pill; si no empieza, no había nada que bajar. */
-private const val VENTANA_ARRANQUE_CARGA_MS = 300L
+private const val STARTUP_LOAD_WINDOW_MS = 300L
 /** Una carga más corta no enseña indicador. */
-private const val RETRASO_INDICADOR_MS = 300L
+private const val INDICATOR_DELAY_MS = 300L
 /** Un indicador que llega a verse se queda al menos esto, para que no parpadee. */
-private const val MINIMO_INDICADOR_MS = 500L
+private const val MIN_INDICATOR_MS = 500L
 
 /**
  * true solo si [ocupado] dura más de [RETRASO_INDICADOR_MS]; una vez visible se mantiene al menos
@@ -1081,19 +1081,19 @@ private const val MINIMO_INDICADOR_MS = 500L
  * indicador la llevan los specs del MotionScheme, así que sigue siendo interrumpible.
  */
 @Composable
-private fun rememberCargaVisible(ocupado: Boolean): State<Boolean> {
+private fun rememberLoadVisible(busy: Boolean): State<Boolean> {
     val visible = remember { mutableStateOf(false) }
-    var desde by remember { mutableStateOf<TimeMark?>(null) }
-    LaunchedEffect(ocupado) {
-        if (ocupado) {
+    var from by remember { mutableStateOf<TimeMark?>(null) }
+    LaunchedEffect(busy) {
+        if (busy) {
             if (!visible.value) {
-                delay(RETRASO_INDICADOR_MS)
-                desde = TimeSource.Monotonic.markNow()
+                delay(INDICATOR_DELAY_MS)
+                from = TimeSource.Monotonic.markNow()
                 visible.value = true
             }
         } else if (visible.value) {
-            val visto = desde?.elapsedNow()?.inWholeMilliseconds ?: MINIMO_INDICADOR_MS
-            if (visto < MINIMO_INDICADOR_MS) delay(MINIMO_INDICADOR_MS - visto)
+            val seen = from?.elapsedNow()?.inWholeMilliseconds ?: MIN_INDICATOR_MS
+            if (seen < MIN_INDICATOR_MS) delay(MIN_INDICATOR_MS - seen)
             visible.value = false
         }
     }
@@ -1101,13 +1101,13 @@ private fun rememberCargaVisible(ocupado: Boolean): State<Boolean> {
 }
 
 /** Icono ⇄ indicador de carga en el mismo hueco: crossfade con escala desde 0,9 (nunca desde 0). */
-private fun <S> AnimatedContentTransitionScope<S>.cruceIconoCarga(expressive: MotionScheme): ContentTransform =
+private fun <S> AnimatedContentTransitionScope<S>.loadIconCrossfade(expressive: MotionScheme): ContentTransform =
     (fadeIn(expressive.fastEffectsSpec()) + scaleIn(expressive.fastSpatialSpec(), initialScale = 0.9f)) togetherWith
         (fadeOut(expressive.fastEffectsSpec()) + scaleOut(expressive.fastSpatialSpec(), targetScale = 0.9f)) using
         SizeTransform(clip = false)
 
 /** Se come los toques de lo que está oculto debajo (chips desvanecidos bajo el panel). */
-private fun Modifier.bloquearToques(): Modifier = pointerInput(Unit) {
+private fun Modifier.blockTouches(): Modifier = pointerInput(Unit) {
     awaitPointerEventScope {
         while (true) {
             awaitPointerEvent(PointerEventPass.Initial).changes.forEach { it.consume() }
@@ -1125,51 +1125,51 @@ private fun Modifier.bloquearToques(): Modifier = pointerInput(Unit) {
  * foco y cerraría el panel.
  */
 @Composable
-private fun BuscadorConPanel(
-    panelAbierto: Boolean,
-    busqueda: String,
-    onBusquedaChange: (String) -> Unit,
-    onBuscar: () -> Unit,
-    onFoco: (Boolean) -> Unit,
-    filtrosActivos: Int,
-    onFiltros: () -> Unit,
-    onAltoFila: (Int) -> Unit,
-    onAltoContenedor: (Int) -> Unit,
-    perfil: PerfilCoche?,
-    perfilModificado: Boolean,
-    onPerfil: () -> Unit,
-    sugerencias: Sugerencias,
-    onMarca: (String) -> Unit,
-    onGasolinera: (String) -> Unit,
-    onLugar: (Lugar) -> Unit
+private fun SearchWithPanel(
+    panelOpen: Boolean,
+    search: String,
+    onSearchChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onFocus: (Boolean) -> Unit,
+    activeFilters: Int,
+    onFilters: () -> Unit,
+    onRowHeight: (Int) -> Unit,
+    onContainerHeight: (Int) -> Unit,
+    profile: VehicleProfile?,
+    modifiedProfile: Boolean,
+    onProfile: () -> Unit,
+    suggestions: Suggestions,
+    onBrand: (String) -> Unit,
+    onStation: (String) -> Unit,
+    onPlace: (Place) -> Unit
 ) {
     val expressive = remember { MotionScheme.expressive() }
     val density = LocalDensity.current
-    var altoFila by remember { mutableStateOf(56.dp) }
+    var rowHeight by remember { mutableStateOf(56.dp) }
 
-    val progreso by animateFloatAsState(
-        if (panelAbierto) 1f else 0f,
+    val progress by animateFloatAsState(
+        if (panelOpen) 1f else 0f,
         expressive.defaultSpatialSpec()
     )
     // Píldora (radio = alto / 2) → tarjeta. En dp y no en %, para que el rebote se vea.
-    val forma = RoundedCornerShape(lerp(altoFila / 2, RADIO_PANEL, progreso).coerceAtLeast(0.dp))
-    val opaco by animateFloatAsState(if (panelAbierto) 1f else 0f, expressive.defaultEffectsSpec())
-    val casiCrecido by remember { derivedStateOf { progreso > 0.7f } }
-    val alfaPanel by animateFloatAsState(
-        if (panelAbierto && casiCrecido) 1f else 0f,
-        if (panelAbierto) expressive.defaultEffectsSpec() else expressive.fastEffectsSpec()
+    val shape = RoundedCornerShape(lerp(rowHeight / 2, PANEL_RADIUS, progress).coerceAtLeast(0.dp))
+    val opaque by animateFloatAsState(if (panelOpen) 1f else 0f, expressive.defaultEffectsSpec())
+    val almostGrown by remember { derivedStateOf { progress > 0.7f } }
+    val panelAlpha by animateFloatAsState(
+        if (panelOpen && almostGrown) 1f else 0f,
+        if (panelOpen) expressive.defaultEffectsSpec() else expressive.fastEffectsSpec()
     )
     // Sigue compuesto mientras se desvanece; al quitarse, el contenedor encoge (camino inverso).
-    val panelCompuesto by remember(panelAbierto) { derivedStateOf { panelAbierto || alfaPanel > 0f } }
+    val composedPanel by remember(panelOpen) { derivedStateOf { panelOpen || panelAlpha > 0f } }
 
     // Vidrio sobre el mapa: el contenido hereda onSurface (Surface lo hacia antes).
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Column(
             Modifier
                 .fillMaxWidth()
-                .onSizeChanged { onAltoContenedor(it.height) }
+                .onSizeChanged { onContainerHeight(it.height) }
                 // Antes que animateContentSize: el vidrio toma el tamaño animado y su sombra no se recorta.
-                .vidrioFlotante(forma, progresoOpaco = opaco)
+                .floatingGlass(shape, opaqueProgress = opaque)
                 .animateContentSize(expressive.defaultSpatialSpec())
         ) {
             Row(
@@ -1177,14 +1177,14 @@ private fun BuscadorConPanel(
                 modifier = Modifier
                     .fillMaxWidth()
                     .onSizeChanged {
-                        altoFila = with(density) { it.height.toDp() }
-                        onAltoFila(it.height)
+                        rowHeight = with(density) { it.height.toDp() }
+                        onRowHeight(it.height)
                     }
                     .padding(horizontal = 12.dp, vertical = 2.dp)
             ) {
                 // 32 dp dentro de una fila de 60: no cambia su alto.
-                if (perfil != null) {
-                    ChipPerfil(perfil = perfil, modificado = perfilModificado, onClick = onPerfil)
+                if (profile != null) {
+                    ProfileChip(profile = profile, modified = modifiedProfile, onClick = onProfile)
                     Spacer(Modifier.width(8.dp))
                 }
                 Icon(
@@ -1195,19 +1195,19 @@ private fun BuscadorConPanel(
                 )
                 Spacer(Modifier.width(8.dp))
                 TextField(
-                    value = busqueda,
-                    onValueChange = onBusquedaChange,
+                    value = search,
+                    onValueChange = onSearchChange,
                     placeholder = {
                         Text(
                             // Con el chip de perfil al lado no cabe la frase entera.
-                            if (perfil != null) "Buscar…" else "Buscar gasolinera o ciudad...",
+                            if (profile != null) "Buscar…" else "Buscar gasolinera o ciudad...",
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
                     },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                    keyboardActions = KeyboardActions(onSearch = { onBuscar() }),
+                    keyboardActions = KeyboardActions(onSearch = { onSearch() }),
                     colors = TextFieldDefaults.colors(
                         focusedContainerColor = Color.Transparent,
                         unfocusedContainerColor = Color.Transparent,
@@ -1216,32 +1216,32 @@ private fun BuscadorConPanel(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .onFocusChanged { onFoco(it.isFocused) }
+                        .onFocusChanged { onFocus(it.isFocused) }
                 )
-                if (busqueda.isNotEmpty()) {
-                    IconButton(onClick = { onBusquedaChange("") }) {
+                if (search.isNotEmpty()) {
+                    IconButton(onClick = { onSearchChange("") }) {
                         Icon(Icons.Filled.Clear, contentDescription = "Borrar búsqueda")
                     }
                 }
                 BadgedBox(
                     badge = {
-                        if (filtrosActivos > 0) Badge { Text("$filtrosActivos") }
+                        if (activeFilters > 0) Badge { Text("$activeFilters") }
                     }
                 ) {
-                    IconButton(onClick = onFiltros) {
-                        Icon(Iconos.Tune, contentDescription = "Filtros")
+                    IconButton(onClick = onFilters) {
+                        Icon(AppIcons.Tune, contentDescription = "Filtros")
                     }
                 }
             }
-            if (panelCompuesto) {
-                PanelSugerencias(
-                    sugerencias = sugerencias,
+            if (composedPanel) {
+                SuggestionsPanel(
+                    suggestions = suggestions,
                     // Mientras se desvanece al cerrar ya no se puede elegir otra vez.
-                    activo = panelAbierto,
-                    onMarca = onMarca,
-                    onGasolinera = onGasolinera,
-                    onLugar = onLugar,
-                    modifier = Modifier.graphicsLayer { alpha = alfaPanel }
+                    active = panelOpen,
+                    onBrand = onBrand,
+                    onStation = onStation,
+                    onPlace = onPlace,
+                    modifier = Modifier.graphicsLayer { alpha = panelAlpha }
                 )
             }
         }
@@ -1253,26 +1253,26 @@ private fun BuscadorConPanel(
  * compacta a un círculo; si la carga se alarga, la lupa se transforma en un LoadingIndicator.
  */
 @Composable
-private fun PildoraBuscarZona(compacta: Boolean, cargando: Boolean, onClick: () -> Unit) {
+private fun SearchAreaPill(compact: Boolean, loading: Boolean, onClick: () -> Unit) {
     val expressive = remember { MotionScheme.expressive() }
     // 40 dp de alto: con 8 dp a cada lado del hueco de 24 dp queda un círculo exacto.
-    val inicio by animateDpAsState(if (compacta) 8.dp else 12.dp, expressive.fastSpatialSpec())
-    val fin by animateDpAsState(if (compacta) 8.dp else 16.dp, expressive.fastSpatialSpec())
+    val start by animateDpAsState(if (compact) 8.dp else 12.dp, expressive.fastSpatialSpec())
+    val end by animateDpAsState(if (compact) 8.dp else 16.dp, expressive.fastSpatialSpec())
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .minimumInteractiveComponentSize()
                 .height(40.dp)
-                .vidrioFlotante(CircleShape, 3.dp)
-                .clickable(enabled = !compacta, role = Role.Button, onClick = onClick)
-                .semantics { if (compacta) contentDescription = "Buscando en esta zona" }
-                .padding(start = inicio, end = fin)
+                .floatingGlass(CircleShape, 3.dp)
+                .clickable(enabled = !compact, role = Role.Button, onClick = onClick)
+                .semantics { if (compact) contentDescription = "Buscando en esta zona" }
+                .padding(start = start, end = end)
         ) {
             Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
                 AnimatedContent(
-                    targetState = cargando,
-                    transitionSpec = { cruceIconoCarga(expressive) },
+                    targetState = loading,
+                    transitionSpec = { loadIconCrossfade(expressive) },
                     contentAlignment = Alignment.Center
                 ) { c ->
                     if (c) {
@@ -1283,7 +1283,7 @@ private fun PildoraBuscarZona(compacta: Boolean, cargando: Boolean, onClick: () 
                 }
             }
             AnimatedVisibility(
-                visible = !compacta,
+                visible = !compact,
                 enter = fadeIn(expressive.defaultEffectsSpec()) +
                     expandHorizontally(expressive.fastSpatialSpec(), expandFrom = Alignment.Start),
                 exit = fadeOut(expressive.fastEffectsSpec()) +
@@ -1300,12 +1300,12 @@ private fun PildoraBuscarZona(compacta: Boolean, cargando: Boolean, onClick: () 
 
 /** Contenido del panel del buscador: marcas, lugares (Photon) y gasolineras cargadas. */
 @Composable
-private fun PanelSugerencias(
-    sugerencias: Sugerencias,
-    activo: Boolean,
-    onMarca: (String) -> Unit,
-    onGasolinera: (String) -> Unit,
-    onLugar: (Lugar) -> Unit,
+private fun SuggestionsPanel(
+    suggestions: Suggestions,
+    active: Boolean,
+    onBrand: (String) -> Unit,
+    onStation: (String) -> Unit,
+    onPlace: (Place) -> Unit,
     modifier: Modifier = Modifier
 ) {
     Column(
@@ -1318,41 +1318,41 @@ private fun PanelSugerencias(
         // Separa el campo de las sugerencias dentro del mismo contenedor.
         HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
         Spacer(Modifier.height(4.dp))
-        val hayMarcas = sugerencias.marcas.isNotEmpty()
-        val hayGasolineras = sugerencias.gasolineras.isNotEmpty()
-        val hayLugares = sugerencias.lugares.isNotEmpty() || sugerencias.buscandoLugares
-        if (hayMarcas) {
-            sugerencias.marcas.forEach { marca ->
-                FilaPanel(activo = activo, onClick = { onMarca(marca) }, inicio = {
-                    Icon(Iconos.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+        val hasBrands = suggestions.brands.isNotEmpty()
+        val hasStations = suggestions.stations.isNotEmpty()
+        val hasPlaces = suggestions.places.isNotEmpty() || suggestions.searchingPlaces
+        if (hasBrands) {
+            suggestions.brands.forEach { brand ->
+                PanelRow(active = active, onClick = { onBrand(brand) }, start = {
+                    Icon(AppIcons.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }) {
-                    Text("Solo ${marca.formatoTitulo()}", style = MaterialTheme.typography.bodyLarge)
+                    Text("Solo ${brand.titleFormat()}", style = MaterialTheme.typography.bodyLarge)
                 }
             }
         }
         // Lugares antes que gasolineras: quien escribe una ciudad quiere ir allí, no a una calle con ese nombre.
-        if (hayLugares) {
-            if (hayMarcas) SeparadorPanel()
-            if (sugerencias.buscandoLugares) {
+        if (hasPlaces) {
+            if (hasBrands) PanelSeparator()
+            if (suggestions.searchingPlaces) {
                 LinearWavyProgressIndicator(
                     Modifier
                         .fillMaxWidth()
                         .padding(horizontal = 16.dp, vertical = 8.dp)
                 )
             }
-            sugerencias.lugares.forEach { lugar ->
-                FilaPanel(activo = activo, onClick = { onLugar(lugar) }, inicio = {
+            suggestions.places.forEach { place ->
+                PanelRow(active = active, onClick = { onPlace(place) }, start = {
                     Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }) {
                     Text(
-                        lugar.nombre,
+                        place.name,
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    if (lugar.detalle.isNotBlank()) {
+                    if (place.detail.isNotBlank()) {
                         Text(
-                            lugar.detalle,
+                            place.detail,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
@@ -1362,30 +1362,30 @@ private fun PanelSugerencias(
                 }
             }
         }
-        if (hayGasolineras) {
-            if (hayMarcas || hayLugares) SeparadorPanel()
-            sugerencias.gasolineras.forEach { item ->
-                val g = item.gasolinera
-                FilaPanel(
-                    activo = activo,
-                    onClick = { onGasolinera(g.id) },
-                    inicio = { LogoMarca(g.rotulo, size = 28.dp) },
-                    fin = {
+        if (hasStations) {
+            if (hasBrands || hasPlaces) PanelSeparator()
+            suggestions.stations.forEach { item ->
+                val g = item.station
+                PanelRow(
+                    active = active,
+                    onClick = { onStation(g.id) },
+                    start = { BrandLogo(g.brandLabel, size = 28.dp) },
+                    end = {
                         Text(
-                            formatearPrecio(item.precio),
+                            formatPrice(item.price),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )
                     }
                 ) {
                     Text(
-                        g.rotulo.formatoTitulo(),
+                        g.brandLabel.titleFormat(),
                         style = MaterialTheme.typography.bodyLarge,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        g.localidad.formatoTitulo(),
+                        g.locality.titleFormat(),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -1394,7 +1394,7 @@ private fun PanelSugerencias(
                 }
             }
         }
-        if (sugerencias.vacia) {
+        if (suggestions.emptyState) {
             Text(
                 "Sin sugerencias. Pulsa buscar para filtrar por este texto.",
                 style = MaterialTheme.typography.bodyMedium,
@@ -1406,31 +1406,31 @@ private fun PanelSugerencias(
 }
 
 @Composable
-private fun SeparadorPanel() {
+private fun PanelSeparator() {
     HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), thickness = 0.5.dp)
 }
 
 @Composable
-private fun FilaPanel(
-    activo: Boolean,
+private fun PanelRow(
+    active: Boolean,
     onClick: () -> Unit,
-    inicio: @Composable () -> Unit,
-    fin: (@Composable () -> Unit)? = null,
-    contenido: @Composable () -> Unit
+    start: @Composable () -> Unit,
+    end: (@Composable () -> Unit)? = null,
+    content: @Composable () -> Unit
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clickable(enabled = activo, onClick = onClick)
+            .clickable(enabled = active, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { inicio() }
+        Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { start() }
         Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) { contenido() }
-        if (fin != null) {
+        Column(Modifier.weight(1f)) { content() }
+        if (end != null) {
             Spacer(Modifier.width(8.dp))
-            fin()
+            end()
         }
     }
 }
@@ -1438,47 +1438,47 @@ private fun FilaPanel(
 // ----------------------------------------------------------------- combustibles
 
 @Composable
-internal fun FilaCombustibles(
-    seleccionado: Combustible,
-    onChange: (Combustible) -> Unit,
-    sobreMapa: Boolean = true,
-    margen: Dp = 0.dp
+internal fun FuelRow(
+    selectedItem: FuelType,
+    onChange: (FuelType) -> Unit,
+    overMap: Boolean = true,
+    margin: Dp = 0.dp
 ) {
-    var menuAbierto by remember { mutableStateOf(false) }
+    var menuOpen by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = margen)
+            .padding(horizontal = margin)
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Combustible.entries.filter { it.principal }.forEach { combustible ->
-            ChipCombustible(
-                texto = combustible.etiqueta,
-                seleccionado = combustible == seleccionado,
-                sobreMapa = sobreMapa,
+        FuelType.entries.filter { it.primary }.forEach { fuel ->
+            FuelChip(
+                text = fuel.label,
+                selectedItem = fuel == selectedItem,
+                overMap = overMap,
                 // Repetir el ya elegido no cambia nada: ni recarga ni háptica.
-                onClick = { if (combustible != seleccionado) onChange(combustible) }
+                onClick = { if (fuel != selectedItem) onChange(fuel) }
             )
         }
         Box {
             // "Otros" abre un menú, no selecciona: se anuncia como desplegable.
-            ChipCombustible(
-                texto = if (seleccionado.principal) "Otros" else seleccionado.etiqueta,
-                seleccionado = !seleccionado.principal,
-                rol = Role.DropdownList,
-                sobreMapa = sobreMapa,
-                onClick = { menuAbierto = true }
+            FuelChip(
+                text = if (selectedItem.primary) "Otros" else selectedItem.label,
+                selectedItem = !selectedItem.primary,
+                role = Role.DropdownList,
+                overMap = overMap,
+                onClick = { menuOpen = true }
             )
-            DropdownMenu(expanded = menuAbierto, onDismissRequest = { menuAbierto = false }) {
-                Combustible.entries.filter { !it.principal }.forEach { combustible ->
+            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                FuelType.entries.filter { !it.primary }.forEach { fuel ->
                     DropdownMenuItem(
-                        text = { Text(combustible.etiqueta) },
+                        text = { Text(fuel.label) },
                         onClick = {
-                            onChange(combustible)
-                            menuAbierto = false
+                            onChange(fuel)
+                            menuOpen = false
                         }
                     )
                 }
@@ -1490,25 +1490,25 @@ internal fun FilaCombustibles(
 // -------------------------------------------------------------- estados
 
 @Composable
-private fun CargaInicial(ubicacion: EstadoUbicacion, modifier: Modifier = Modifier) {
-    val (titulo, texto) = when (ubicacion) {
-        EstadoUbicacion.Desconocida, EstadoUbicacion.Solicitando ->
+private fun InitialLoad(location: LocationState, modifier: Modifier = Modifier) {
+    val (title, text) = when (location) {
+        LocationState.Unknown, LocationState.Requesting ->
             "Buscando tu ubicación…" to "Así solo descargamos los precios de tu zona."
-        is EstadoUbicacion.Disponible ->
+        is LocationState.Available ->
             "Descargando precios de tu zona…" to "Después se guardan en el móvil y la app abre al instante."
         else -> "Descargando precios de toda España…" to
             "Sin ubicación hay que bajar el listado completo (~12 MB); la primera vez tarda unos segundos."
     }
-    Mensaje(titulo = titulo, texto = texto, icono = null, modifier = modifier) {}
+    Message(title = title, text = text, icon = null, modifier = modifier) {}
 }
 
 @Composable
-private fun Mensaje(
-    titulo: String,
-    texto: String,
+private fun Message(
+    title: String,
+    text: String,
     modifier: Modifier = Modifier,
-    icono: ImageVector? = Iconos.Surtidor,
-    acciones: @Composable () -> Unit
+    icon: ImageVector? = AppIcons.Pump,
+    actions: @Composable () -> Unit
 ) {
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -1520,51 +1520,51 @@ private fun Mensaje(
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(8.dp)
         ) {
-            if (icono != null) {
+            if (icon != null) {
                 Icon(
-                    icono,
+                    icon,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(36.dp)
                 )
             }
             Text(
-                titulo,
+                title,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
             Text(
-                texto,
+                text,
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
-            acciones()
+            actions()
         }
     }
 }
 
 @Composable
-private fun SinResultados(
-    state: GasolinerasUiState,
-    onVerTodas: () -> Unit,
-    onLimpiar: () -> Unit,
+private fun NoResults(
+    state: ExploreUiState,
+    onViewAll: () -> Unit,
+    onClear: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val hayFiltros = state.filtrosActivos > 0 || state.filtros.busqueda.isNotBlank()
-    Mensaje(
-        titulo = "No hay gasolineras con este criterio",
-        texto = if (hayFiltros) "Prueba a ampliar el radio o quitar marcas o filtros." else "No se encontraron datos.",
+    val hasFilters = state.activeFilters > 0 || state.filters.search.isNotBlank()
+    Message(
+        title = "No hay gasolineras con este criterio",
+        text = if (hasFilters) "Prueba a ampliar el radio o quitar marcas o filtros." else "No se encontraron datos.",
         modifier = modifier
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Con texto ya se busca en toda España: el botón no cambiaría nada.
-            if (state.filtros.radioKm != null && state.filtros.busqueda.isBlank()) {
-                Button(onClick = onVerTodas) { Text("Ver toda España") }
+            if (state.filters.radiusKm != null && state.filters.search.isBlank()) {
+                Button(onClick = onViewAll) { Text("Ver toda España") }
             }
-            if (hayFiltros) {
-                Button(onClick = onLimpiar) { Text("Limpiar filtros") }
+            if (hasFilters) {
+                Button(onClick = onClear) { Text("Limpiar filtros") }
             }
         }
     }
@@ -1573,100 +1573,100 @@ private fun SinResultados(
 // --------------------------------------------------------------- tarjeta
 
 @Composable
-internal fun GasolineraCard(
-    item: ItemGasolinera,
-    nivel: NivelPrecio,
-    minutoActual: LocalDateTime = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
-    litrosDeposito: Int = 0,
+internal fun StationCard(
+    item: StationItem,
+    level: PriceLevel,
+    currentMinute: LocalDateTime = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()) },
+    tankLiters: Int = 0,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val g = item.gasolinera
-    val nombre = g.rotulo.ifBlank { "Gasolinera" }
-    val direccion = remember(g.id) { g.direccion.trim().trimEnd(',').trim().formatoTitulo() }
-    val localidad = remember(g.id) { g.localidad.formatoTitulo() }
+    val g = item.station
+    val name = g.brandLabel.ifBlank { "Gasolinera" }
+    val address = remember(g.id) { g.address.trim().trimEnd(',').trim().titleFormat() }
+    val locality = remember(g.id) { g.locality.titleFormat() }
 
-    val estadoAperturaActual = remember(g.id, g.horario, minutoActual) {
-        estadoApertura(g.horario, minutoActual)
+    val currentOpeningStatus = remember(g.id, g.schedule, currentMinute) {
+        openingStatus(g.schedule, currentMinute)
     }
     // Largo para TalkBack; en pantalla va el corto.
-    val aperturaHablada = estadoAperturaActual?.let { textoApertura(it) } ?: if (g.abre24h) "Abierta · 24 h" else null
-    val apertura = estadoAperturaActual?.let { textoAperturaCorto(it) } ?: if (g.abre24h) "24 h" else null
+    val spokenOpening = currentOpeningStatus?.let { openingText(it) } ?: if (g.opens24h) "Abierta · 24 h" else null
+    val opening = currentOpeningStatus?.let { shortOpeningText(it) } ?: if (g.opens24h) "24 h" else null
 
-    val coste = costeDeposito(item.precio, litrosDeposito)
+    val cost = tankCost(item.price, tankLiters)
     // Frente a la abierta más cercana (la referencia); null si no llega al umbral.
-    val ahorro = item.ahorro
-    val textoAhorro = when {
-        item.esReferencia -> "Más cercana"
-        ahorro == null -> null
-        ahorro > 0 -> "Ahorras ${formatearDecimal(ahorro, 2)} €"
-        ahorro < 0 -> "+${formatearDecimal(-ahorro, 2)} €"
+    val savings = item.savings
+    val savingsText = when {
+        item.isReference -> "Más cercana"
+        savings == null -> null
+        savings > 0 -> "Ahorras ${formatDecimal(savings, 2)} €"
+        savings < 0 -> "+${formatDecimal(-savings, 2)} €"
         else -> null
     }
 
-    val descripcion = buildList {
-        add(nombre)
-        add(precioHablado(item.precio))
-        nivel.hablado?.let(::add)
-        item.distanciaKm?.let { add("a ${distanciaHablada(it)}") }
-        if (localidad.isNotBlank()) add(localidad)
-        aperturaHablada?.let(::add)
-        if (item.cerrada) add("cerrada ahora")
+    val description = buildList {
+        add(name)
+        add(spokenPrice(item.price))
+        level.spoken?.let(::add)
+        item.distanceKm?.let { add("a ${spokenDistance(it)}") }
+        if (locality.isNotBlank()) add(locality)
+        spokenOpening?.let(::add)
+        if (item.closed) add("cerrada ahora")
         when {
-            item.esReferencia -> add("es la más cercana")
-            ahorro == null -> Unit
-            ahorro > 0 -> add("ahorras ${formatearDecimal(ahorro, 2)} euros frente a la más cercana")
-            ahorro < 0 -> add("${formatearDecimal(-ahorro, 2)} euros más que la más cercana")
+            item.isReference -> add("es la más cercana")
+            savings == null -> Unit
+            savings > 0 -> add("ahorras ${formatDecimal(savings, 2)} euros frente a la más cercana")
+            savings < 0 -> add("${formatDecimal(-savings, 2)} euros más que la más cercana")
         }
-        coste?.let { add("llenar el depósito, ${formatearDecimal(it, 0)} euros") }
+        cost?.let { add("llenar el depósito, ${formatDecimal(it, 0)} euros") }
     }.joinToString(", ")
 
-    val coloresPrecio = LocalColoresPrecio.current
-    val dotColor = if (item.cerrada) coloresPrecio.caro else when (estadoAperturaActual) {
-        EstadoApertura.Abierta24h -> coloresPrecio.barato
-        is EstadoApertura.Abierta -> {
-            val minActual = minutoActual.hour * 60 + minutoActual.minute
-            val diff = estadoAperturaActual.cierraMin - minActual
-            val minutosRestantes = if (diff <= 0) diff + 24 * 60 else diff
-            if (minutosRestantes in 1..60) {
-                coloresPrecio.aviso
+    val priceColors = LocalPriceColors.current
+    val dotColor = if (item.closed) priceColors.expensive else when (currentOpeningStatus) {
+        OpeningStatus.Open24h -> priceColors.cheap
+        is OpeningStatus.Open -> {
+            val nowMinute = currentMinute.hour * 60 + currentMinute.minute
+            val diff = currentOpeningStatus.closesAtMinute - nowMinute
+            val remainingMinutes = if (diff <= 0) diff + 24 * 60 else diff
+            if (remainingMinutes in 1..60) {
+                priceColors.notice
             } else {
-                coloresPrecio.barato
+                priceColors.cheap
             }
         }
-        is EstadoApertura.Cerrada -> coloresPrecio.caro
-        null -> if (g.abre24h) coloresPrecio.barato else null
+        is OpeningStatus.Closed -> priceColors.expensive
+        null -> if (g.opens24h) priceColors.cheap else null
     }
 
     // Dentro del sheet, el ámbito de su AnimatedContent (tarjeta → cabecera de la ficha, con logo y
     // precio). Fuera, el de navegación: la tarjeta entera → DetalleScreen.
-    val ambitoSheet = LocalSheetAnimatedScope.current
-    val ambito = ambitoSheet ?: ambitoNavegacion()
+    val sheetScope = LocalSheetAnimatedScope.current
+    val scope = sheetScope ?: navigationScope()
 
     Card(
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().limitesCompartidos("card-${g.id}", ambito, MaterialTheme.shapes.medium),
+        modifier = modifier.fillMaxWidth().sharedLimits("card-${g.id}", scope, MaterialTheme.shapes.medium),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Row(
             modifier = Modifier
                 .padding(horizontal = 12.dp, vertical = 8.dp)
-                .clearAndSetSemantics { contentDescription = descripcion },
+                .clearAndSetSemantics { contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Cerrada: se atenúa el contenido, no la píldora de precio (el precio se sigue leyendo).
-            val alfaContenido = if (item.cerrada) ALFA_CERRADA else 1f
-            LogoMarca(
-                rotulo = g.rotulo,
+            val contentAlpha = if (item.closed) CLOSED_ALPHA else 1f
+            BrandLogo(
+                brandLabel = g.brandLabel,
                 size = 36.dp,
-                modifier = Modifier.alpha(alfaContenido).elementoCompartido("logo-${g.id}", ambitoSheet)
+                modifier = Modifier.alpha(contentAlpha).sharedItem("logo-${g.id}", sheetScope)
             )
-            Column(Modifier.weight(1f).alpha(alfaContenido), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(nombre, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Column(Modifier.weight(1f).alpha(contentAlpha), verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Text(
-                    if (localidad.isNotBlank()) "$direccion · $localidad" else direccion,
+                    if (locality.isNotBlank()) "$address · $locality" else address,
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
@@ -1674,25 +1674,25 @@ internal fun GasolineraCard(
                 )
                 // Distancia y apertura en línea; el punto de color lleva el estado de apertura.
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item.distanciaKm?.let {
-                        Text(formatearDistancia(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    item.distanceKm?.let {
+                        Text(formatDistance(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (item.distanciaKm != null && apertura != null) {
+                    if (item.distanceKm != null && opening != null) {
                         Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    if (apertura != null) {
+                    if (opening != null) {
                         if (dotColor != null) Box(Modifier.size(6.dp).background(dotColor, CircleShape))
-                        Text(apertura, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
+                        Text(opening, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     }
                     // Va al final; si no cabe se recorta el ahorro (con elipsis), nunca la apertura.
-                    if (textoAhorro != null) {
-                        if (item.distanciaKm != null || apertura != null) {
+                    if (savingsText != null) {
+                        if (item.distanceKm != null || opening != null) {
                             Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         }
                         Text(
-                            textoAhorro,
+                            savingsText,
                             style = MaterialTheme.typography.labelMedium,
-                            color = if (ahorro != null && ahorro > 0 && !item.esReferencia) coloresPrecio.barato else MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (savings != null && savings > 0 && !item.isReference) priceColors.cheap else MaterialTheme.colorScheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.weight(1f, fill = false)
@@ -1701,14 +1701,14 @@ internal fun GasolineraCard(
                 }
             }
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                PildoraPrecio(
-                    precio = item.precio,
-                    nivel = nivel,
-                    enLinea = true,
-                    modifier = Modifier.limitesCompartidos("precio-${g.id}", ambitoSheet, MaterialTheme.shapes.small)
+                PricePill(
+                    price = item.price,
+                    level = level,
+                    online = true,
+                    modifier = Modifier.sharedLimits("precio-${g.id}", sheetScope, MaterialTheme.shapes.small)
                 )
-                if (coste != null) {
-                    Text("Llenar ${formatearEuros(coste)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (cost != null) {
+                    Text("Llenar ${formatEuros(cost)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -1716,4 +1716,4 @@ internal fun GasolineraCard(
 }
 
 /** Alfa del contenido de una tarjeta cerrada ahora. */
-private const val ALFA_CERRADA = 0.6f
+private const val CLOSED_ALPHA = 0.6f

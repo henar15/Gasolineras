@@ -2,9 +2,9 @@
 
 package com.example.gasolineras.data.local
 
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Gasolinera
-import com.example.gasolineras.domain.model.ListadoGasolineras
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Station
+import com.example.gasolineras.domain.model.StationListing
 import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromByteArray
@@ -20,67 +20,67 @@ import kotlinx.serialization.protobuf.ProtoPacked
  */
 
 @Serializable
-private class CacheListado(
-    @ProtoNumber(1) val fecha: String,
-    @ProtoNumber(2) val estaciones: List<CacheEstacion>
+private class CachedListing(
+    @ProtoNumber(1) val date: String,
+    @ProtoNumber(2) val stations: List<CachedStation>
 )
 
 @Serializable
-private class CacheEstacion(
+private class CachedStation(
     @ProtoNumber(1) val id: String,
-    @ProtoNumber(2) val rotulo: String,
-    @ProtoNumber(3) val marca: String,
-    @ProtoNumber(4) val direccion: String,
-    @ProtoNumber(5) val codigoPostal: String,
-    @ProtoNumber(6) val localidad: String,
-    @ProtoNumber(7) val municipio: String,
-    @ProtoNumber(8) val provincia: String,
-    @ProtoNumber(9) val horario: String,
+    @ProtoNumber(2) val brandLabel: String,
+    @ProtoNumber(3) val brand: String,
+    @ProtoNumber(4) val address: String,
+    @ProtoNumber(5) val postalCode: String,
+    @ProtoNumber(6) val locality: String,
+    @ProtoNumber(7) val municipality: String,
+    @ProtoNumber(8) val province: String,
+    @ProtoNumber(9) val schedule: String,
     /** NaN = sin coordenadas. */
-    @ProtoNumber(10) val latitud: Double,
-    @ProtoNumber(11) val longitud: Double,
+    @ProtoNumber(10) val latitude: Double,
+    @ProtoNumber(11) val longitude: Double,
     /** Ordinales de [Combustible] (paralelo a [precios]). El nombre del fichero lleva version. */
-    @ProtoNumber(12) @ProtoPacked val combustibles: List<Int>,
-    @ProtoNumber(13) @ProtoPacked val precios: List<Double>,
-    @ProtoNumber(14) val idProvincia: String,
-    @ProtoNumber(15) val idMunicipio: String,
-    @ProtoNumber(16) val margen: String
+    @ProtoNumber(12) @ProtoPacked val fuels: List<Int>,
+    @ProtoNumber(13) @ProtoPacked val prices: List<Double>,
+    @ProtoNumber(14) val provinceId: String,
+    @ProtoNumber(15) val municipalityId: String,
+    @ProtoNumber(16) val margin: String
 )
 
-internal fun ListadoGasolineras.aBytesCache(): ByteArray = ProtoBuf.encodeToByteArray(
-    CacheListado(
-        fecha = fecha,
-        estaciones = gasolineras.map { g ->
-            val entradas = g.precios.entries.toList()
-            CacheEstacion(
-                id = g.id, rotulo = g.rotulo, marca = g.marca, direccion = g.direccion,
-                codigoPostal = g.codigoPostal, localidad = g.localidad, municipio = g.municipio,
-                provincia = g.provincia, horario = g.horario, idProvincia = g.idProvincia,
-                idMunicipio = g.idMunicipio, margen = g.margen,
-                latitud = g.latitud ?: Double.NaN,
-                longitud = g.longitud ?: Double.NaN,
-                combustibles = entradas.map { it.key.ordinal },
-                precios = entradas.map { it.value }
+internal fun StationListing.toCacheBytes(): ByteArray = ProtoBuf.encodeToByteArray(
+    CachedListing(
+        date = date,
+        stations = stations.map { g ->
+            val entryList = g.prices.entries.toList()
+            CachedStation(
+                id = g.id, brandLabel = g.brandLabel, brand = g.brand, address = g.address,
+                postalCode = g.postalCode, locality = g.locality, municipality = g.municipality,
+                province = g.province, schedule = g.schedule, provinceId = g.provinceId,
+                municipalityId = g.municipalityId, margin = g.margin,
+                latitude = g.latitude ?: Double.NaN,
+                longitude = g.longitude ?: Double.NaN,
+                fuels = entryList.map { it.key.ordinal },
+                prices = entryList.map { it.value }
             )
         }
     )
 )
 
-internal fun ByteArray.aListado(): ListadoGasolineras {
-    val cache = ProtoBuf.decodeFromByteArray<CacheListado>(this)
-    val tipos = Combustible.entries
-    return ListadoGasolineras(
-        fecha = cache.fecha,
-        gasolineras = cache.estaciones.map { e ->
-            Gasolinera(
-                id = e.id, rotulo = e.rotulo, marca = e.marca, direccion = e.direccion,
-                codigoPostal = e.codigoPostal, localidad = e.localidad, municipio = e.municipio,
-                provincia = e.provincia, horario = e.horario, idProvincia = e.idProvincia,
-                idMunicipio = e.idMunicipio, margen = e.margen,
-                latitud = e.latitud.takeUnless { it.isNaN() },
-                longitud = e.longitud.takeUnless { it.isNaN() },
-                precios = buildMap {
-                    e.combustibles.forEachIndexed { i, ordinal -> put(tipos[ordinal], e.precios[i]) }
+internal fun ByteArray.toListing(): StationListing {
+    val cache = ProtoBuf.decodeFromByteArray<CachedListing>(this)
+    val types = FuelType.entries
+    return StationListing(
+        date = cache.date,
+        stations = cache.stations.map { e ->
+            Station(
+                id = e.id, brandLabel = e.brandLabel, brand = e.brand, address = e.address,
+                postalCode = e.postalCode, locality = e.locality, municipality = e.municipality,
+                province = e.province, schedule = e.schedule, provinceId = e.provinceId,
+                municipalityId = e.municipalityId, margin = e.margin,
+                latitude = e.latitude.takeUnless { it.isNaN() },
+                longitude = e.longitude.takeUnless { it.isNaN() },
+                prices = buildMap {
+                    e.fuels.forEachIndexed { i, ordinal -> put(types[ordinal], e.prices[i]) }
                 }
             )
         }

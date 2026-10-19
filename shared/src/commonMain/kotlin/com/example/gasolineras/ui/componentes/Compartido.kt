@@ -27,24 +27,24 @@ import com.example.gasolineras.ui.theme.LocalSharedTransitionScope
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Immutable
-class AmbitoCompartido(
-    val transicion: SharedTransitionScope,
-    val visibilidad: AnimatedVisibilityScope
+class SharedScope(
+    val transitionValue: SharedTransitionScope,
+    val visibilityState: AnimatedVisibilityScope
 )
 
 /**
  * Ámbito del AnimatedContent del sheet (lista ↔ ficha), con su propio SharedTransitionLayout.
  * Null fuera del sheet: entonces se usa el de navegación ([ambitoNavegacion]).
  */
-val LocalSheetAnimatedScope = staticCompositionLocalOf<AmbitoCompartido?> { null }
+val LocalSheetAnimatedScope = staticCompositionLocalOf<SharedScope?> { null }
 
 /** El ámbito de la navegación (tarjeta → DetalleScreen), si lo hay. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun ambitoNavegacion(): AmbitoCompartido? {
+fun navigationScope(): SharedScope? {
     val t = LocalSharedTransitionScope.current
     val v = LocalNavAnimatedVisibilityScope.current
-    return remember(t, v) { if (t != null && v != null) AmbitoCompartido(t, v) else null }
+    return remember(t, v) { if (t != null && v != null) SharedScope(t, v) else null }
 }
 
 /**
@@ -53,38 +53,38 @@ fun ambitoNavegacion(): AmbitoCompartido? {
  */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun Modifier.limitesCompartidos(clave: String, ambito: AmbitoCompartido?, forma: Shape = RectangleShape): Modifier {
-    if (ambito == null) return this
+fun Modifier.sharedLimits(key: String, scope: SharedScope?, shape: Shape = RectangleShape): Modifier {
+    if (scope == null) return this
     val expressive = remember { MotionScheme.expressive() }
-    return with(ambito.transicion) {
-        this@limitesCompartidos.sharedBounds(
-            sharedContentState = rememberSharedContentState(key = clave),
-            animatedVisibilityScope = ambito.visibilidad,
+    return with(scope.transitionValue) {
+        this@sharedLimits.sharedBounds(
+            sharedContentState = rememberSharedContentState(key = key),
+            animatedVisibilityScope = scope.visibilityState,
             // El contenido cambia a mitad de camino: el viejo se va en el primer tercio y el nuevo
             // entra cuando el contenedor ya casi ha llegado (sin texto viejo y nuevo superpuestos).
-            enter = fadeIn(tween(ENTRADA_MS, delayMillis = SALIDA_MS, easing = LinearOutSlowInEasing)),
-            exit = fadeOut(tween(SALIDA_MS, easing = FastOutLinearInEasing)),
+            enter = fadeIn(tween(ENTER_MS, delayMillis = EXIT_MS, easing = LinearOutSlowInEasing)),
+            exit = fadeOut(tween(EXIT_MS, easing = FastOutLinearInEasing)),
             boundsTransform = { _, _ -> expressive.defaultSpatialSpec<Rect>() },
             resizeMode = RemeasureToBounds,
-            clipInOverlayDuringTransition = OverlayClip(forma)
+            clipInOverlayDuringTransition = OverlayClip(shape)
         )
     }
 }
 
 /** Salida del contenido del contenedor (~30 % del spring default expressive, ~325 ms). */
-private const val SALIDA_MS = 100
-private const val ENTRADA_MS = 180
+private const val EXIT_MS = 100
+private const val ENTER_MS = 180
 
 /** El mismo elemento en los dos lados (el logo): solo se escala y se mueve. */
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
-fun Modifier.elementoCompartido(clave: String, ambito: AmbitoCompartido?): Modifier {
-    if (ambito == null) return this
+fun Modifier.sharedItem(key: String, scope: SharedScope?): Modifier {
+    if (scope == null) return this
     val expressive = remember { MotionScheme.expressive() }
-    return with(ambito.transicion) {
-        this@elementoCompartido.sharedElement(
-            sharedContentState = rememberSharedContentState(key = clave),
-            animatedVisibilityScope = ambito.visibilidad,
+    return with(scope.transitionValue) {
+        this@sharedItem.sharedElement(
+            sharedContentState = rememberSharedContentState(key = key),
+            animatedVisibilityScope = scope.visibilityState,
             boundsTransform = { _, _ -> expressive.defaultSpatialSpec<Rect>() }
         )
     }

@@ -1,7 +1,7 @@
 package com.example.gasolineras.domain.util
 
-import com.example.gasolineras.domain.model.Combustible
-import com.example.gasolineras.domain.model.Repostaje
+import com.example.gasolineras.domain.model.FuelType
+import com.example.gasolineras.domain.model.Refuel
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -14,84 +14,84 @@ import kotlin.time.Instant
 import kotlin.math.roundToInt
 
 /** Autonomia teorica en kilometros dados los litros del deposito y el consumo medio a los 100 km. */
-fun autonomiaEstimadaKm(litros: Int, l100: Double): Int {
-    if (l100 <= 0.0 || litros <= 0) return 0
-    return ((litros * 100.0) / l100).roundToInt()
+fun estimatedRangeKm(liters: Int, l100: Double): Int {
+    if (l100 <= 0.0 || liters <= 0) return 0
+    return ((liters * 100.0) / l100).roundToInt()
 }
 
-data class ConsumoReal(val l100: Double, val km: Int, val litros: Double)
+data class RealConsumption(val l100: Double, val km: Int, val liters: Double)
 
 /**
  * Metodo lleno a lleno: entre dos repostajes con el deposito lleno, lo consumido es todo lo que se
  * echo despues del primero (incluido el segundo). Se suman todos los intervalos validos.
  * En un bifuel los km incluyen lo recorrido con el otro combustible, asi que sale algo por debajo.
  */
-fun consumoReal(repostajes: List<Repostaje>, combustible: Combustible): ConsumoReal? {
-    val conKm = repostajes
-        .filter { it.combustible == combustible && it.kmCuentakilometros != null }
-        .sortedWith(compareBy({ it.kmCuentakilometros }, { it.fechaMs }))
-    var kmTotal = 0
-    var litrosTotal = 0.0
-    var inicio: Repostaje? = null
-    var litrosDesdeInicio = 0.0
-    for (r in conKm) {
-        val desde = inicio
-        if (desde == null) {
-            if (r.lleno) inicio = r
+fun realConsumption(refuels: List<Refuel>, fuel: FuelType): RealConsumption? {
+    val withKm = refuels
+        .filter { it.fuel == fuel && it.odometerKm != null }
+        .sortedWith(compareBy({ it.odometerKm }, { it.dateMs }))
+    var totalKm = 0
+    var totalLiters = 0.0
+    var start: Refuel? = null
+    var litersSinceStart = 0.0
+    for (r in withKm) {
+        val from = start
+        if (from == null) {
+            if (r.full) start = r
             continue
         }
-        litrosDesdeInicio += r.litros
-        if (r.lleno) {
-            val km = r.kmCuentakilometros!! - desde.kmCuentakilometros!!
+        litersSinceStart += r.liters
+        if (r.full) {
+            val km = r.odometerKm!! - from.odometerKm!!
             if (km > 0) {
-                kmTotal += km
-                litrosTotal += litrosDesdeInicio
+                totalKm += km
+                totalLiters += litersSinceStart
             }
-            inicio = r
-            litrosDesdeInicio = 0.0
+            start = r
+            litersSinceStart = 0.0
         }
     }
-    if (kmTotal <= 0) return null
-    return ConsumoReal(litrosTotal / kmTotal * 100.0, kmTotal, litrosTotal)
+    if (totalKm <= 0) return null
+    return RealConsumption(totalLiters / totalKm * 100.0, totalKm, totalLiters)
 }
 
 /**
  * Euros cada 100 km con todo lo repostado (todos los combustibles): lo gastado despues del primer
  * repostaje con km, entre los km recorridos desde el.
  */
-fun costePor100Km(repostajes: List<Repostaje>): Double? {
-    val conKm = repostajes.filter { it.kmCuentakilometros != null }.sortedBy { it.kmCuentakilometros }
-    if (conKm.size < 2) return null
-    val km = conKm.last().kmCuentakilometros!! - conKm.first().kmCuentakilometros!!
+fun costPer100Km(refuels: List<Refuel>): Double? {
+    val withKm = refuels.filter { it.odometerKm != null }.sortedBy { it.odometerKm }
+    if (withKm.size < 2) return null
+    val km = withKm.last().odometerKm!! - withKm.first().odometerKm!!
     if (km <= 0) return null
-    return conKm.drop(1).sumOf { it.importe } / km * 100.0
+    return withKm.drop(1).sumOf { it.amount } / km * 100.0
 }
 
-data class GastoMes(val anio: Int, val mes: Int, val importe: Double, val litros: Double)
+data class MonthlySpend(val year: Int, val month: Int, val amount: Double, val liters: Double)
 
 /** Gasto por mes natural, del mas reciente al mas antiguo. */
-fun gastoPorMes(repostajes: List<Repostaje>, zona: TimeZone = TimeZone.currentSystemDefault()): List<GastoMes> =
-    repostajes.groupBy {
-        val fecha = Instant.fromEpochMilliseconds(it.fechaMs).toLocalDateTime(zona).date
-        fecha.year to fecha.month.number
-    }.map { (clave, lista) ->
-        GastoMes(clave.first, clave.second, lista.sumOf { it.importe }, lista.sumOf { it.litros })
-    }.sortedWith(compareByDescending<GastoMes> { it.anio }.thenByDescending { it.mes })
+fun spendByMonth(refuels: List<Refuel>, area: TimeZone = TimeZone.currentSystemDefault()): List<MonthlySpend> =
+    refuels.groupBy {
+        val date = Instant.fromEpochMilliseconds(it.dateMs).toLocalDateTime(area).date
+        date.year to date.month.number
+    }.map { (key, items) ->
+        MonthlySpend(key.first, key.second, items.sumOf { it.amount }, items.sumOf { it.liters })
+    }.sortedWith(compareByDescending<MonthlySpend> { it.year }.thenByDescending { it.month })
 
 /**
  * Cuanto se desvia de media cada dia de la semana respecto a la media de su semana (negativo =
  * mas barato). Solo cuentan las semanas con al menos 4 dias con precio; con menos de 2 semanas
  * no hay datos suficientes y devuelve vacio.
  */
-fun diferenciaPorDiaSemana(precios: List<Pair<LocalDate, Double>>): Map<DayOfWeek, Double> {
-    val semanas = precios.groupBy { (fecha, _) -> fecha.minus(DatePeriod(days = fecha.dayOfWeek.isoDayNumber - 1)) }
+fun differenceByWeekday(prices: List<Pair<LocalDate, Double>>): Map<DayOfWeek, Double> {
+    val weeks = prices.groupBy { (date, _) -> date.minus(DatePeriod(days = date.dayOfWeek.isoDayNumber - 1)) }
         .values
         .filter { it.size >= 4 }
-    if (semanas.size < 2) return emptyMap()
-    val diferencias = mutableMapOf<DayOfWeek, MutableList<Double>>()
-    for (semana in semanas) {
-        val media = semana.sumOf { it.second } / semana.size
-        for ((fecha, precio) in semana) diferencias.getOrPut(fecha.dayOfWeek) { mutableListOf() }.add(precio - media)
+    if (weeks.size < 2) return emptyMap()
+    val differences = mutableMapOf<DayOfWeek, MutableList<Double>>()
+    for (week in weeks) {
+        val average = week.sumOf { it.second } / week.size
+        for ((date, price) in week) differences.getOrPut(date.dayOfWeek) { mutableListOf() }.add(price - average)
     }
-    return diferencias.mapValues { (_, l) -> l.sum() / l.size }
+    return differences.mapValues { (_, l) -> l.sum() / l.size }
 }

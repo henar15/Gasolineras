@@ -26,9 +26,9 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.data.repository.PuntoPrecio
-import com.example.gasolineras.ui.format.formatearDecimal
-import com.example.gasolineras.ui.format.precioHablado
+import com.example.gasolineras.data.repository.PricePoint
+import com.example.gasolineras.ui.format.formatDecimal
+import com.example.gasolineras.ui.format.spokenPrice
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
@@ -42,108 +42,108 @@ import kotlin.math.round
  * Tocar o arrastrar muestra una guia vertical con la fecha y el precio de ese punto.
  */
 @Composable
-fun GraficaPrecio(puntos: List<PuntoPrecio>, modifier: Modifier = Modifier) {
-    if (puntos.size < 2) return
-    val colores = MaterialTheme.colorScheme
-    val linea = colores.primary
-    val rejilla = colores.outlineVariant
-    val fondo = colores.surfaceContainerLow
-    val tinta = colores.onSurfaceVariant
-    val estiloEje = MaterialTheme.typography.labelSmall.copy(color = tinta)
-    val estiloTooltip = MaterialTheme.typography.labelMedium.copy(color = colores.onSurface, fontWeight = FontWeight.Bold)
-    val medidor = rememberTextMeasurer()
-    var seleccionado by remember(puntos) { mutableStateOf<Int?>(null) }
+fun PriceChart(points: List<PricePoint>, modifier: Modifier = Modifier) {
+    if (points.size < 2) return
+    val colors = MaterialTheme.colorScheme
+    val line = colors.primary
+    val grid = colors.outlineVariant
+    val background = colors.surfaceContainerLow
+    val ink = colors.onSurfaceVariant
+    val axisStyle = MaterialTheme.typography.labelSmall.copy(color = ink)
+    val tooltipStyle = MaterialTheme.typography.labelMedium.copy(color = colors.onSurface, fontWeight = FontWeight.Bold)
+    val measurer = rememberTextMeasurer()
+    var selectedItem by remember(points) { mutableStateOf<Int?>(null) }
 
     // Rango Y redondeado a centimos, con margen para que la linea no toque los bordes.
-    val minimo = floor(puntos.minOf { it.precio } * 100 - 1) / 100
-    val maximo = ceil(puntos.maxOf { it.precio } * 100 + 1) / 100
-    val resumen = resumenAccesible(puntos)
+    val minimum = floor(points.minOf { it.price } * 100 - 1) / 100
+    val maximum = ceil(points.maxOf { it.price } * 100 + 1) / 100
+    val summary = accessibleSummary(points)
 
     Column(modifier) {
         Box(
             Modifier
                 .fillMaxWidth()
                 .height(140.dp)
-                .clearAndSetSemantics { contentDescription = resumen }
-                .pointerInput(puntos) {
-                    detectTapGestures { seleccionado = indiceEn(it.x, size.width.toFloat(), EJE_IZQ.toPx(), puntos.size) }
+                .clearAndSetSemantics { contentDescription = summary }
+                .pointerInput(points) {
+                    detectTapGestures { selectedItem = indexIn(it.x, size.width.toFloat(), LEFT_AXIS.toPx(), points.size) }
                 }
                 // Solo horizontal: un arrastre vertical sigue siendo el scroll de la ficha.
-                .pointerInput(puntos) {
-                    detectHorizontalDragGestures { cambio, _ ->
-                        seleccionado = indiceEn(cambio.position.x, size.width.toFloat(), EJE_IZQ.toPx(), puntos.size)
+                .pointerInput(points) {
+                    detectHorizontalDragGestures { change, _ ->
+                        selectedItem = indexIn(change.position.x, size.width.toFloat(), LEFT_AXIS.toPx(), points.size)
                     }
                 }
         ) {
             Canvas(Modifier.fillMaxWidth().height(140.dp)) {
-                val izq = EJE_IZQ.toPx()
-                val arriba = 22.dp.toPx() // hueco para el tooltip
-                val abajo = size.height - 4.dp.toPx()
-                fun x(i: Int) = izq + (size.width - izq) * i / (puntos.size - 1)
-                fun y(p: Double) = (abajo - (abajo - arriba) * ((p - minimo) / (maximo - minimo))).toFloat()
+                val left = LEFT_AXIS.toPx()
+                val up = 22.dp.toPx() // hueco para el tooltip
+                val down = size.height - 4.dp.toPx()
+                fun x(i: Int) = left + (size.width - left) * i / (points.size - 1)
+                fun y(p: Double) = (down - (down - up) * ((p - minimum) / (maximum - minimum))).toFloat()
 
                 // Rejilla: tres lineas finas continuas (nunca discontinuas) con su valor.
                 for (k in 0..2) {
-                    val valor = minimo + (maximo - minimo) * k / 2
-                    val yy = y(valor)
-                    drawLine(rejilla, Offset(izq, yy), Offset(size.width, yy), strokeWidth = 1.dp.toPx())
+                    val value = minimum + (maximum - minimum) * k / 2
+                    val yy = y(value)
+                    drawLine(grid, Offset(left, yy), Offset(size.width, yy), strokeWidth = 1.dp.toPx())
                     // Etiqueta centrada en su linea pero sin salirse del lienzo (la de abajo se cortaba).
-                    val medidaEje = medidor.measure(formatearDecimal(valor, 2), estiloEje)
-                    val ye = (yy - medidaEje.size.height / 2f).coerceIn(0f, size.height - medidaEje.size.height)
-                    drawText(medidaEje, topLeft = Offset(0f, ye))
+                    val axisMeasurement = measurer.measure(formatDecimal(value, 2), axisStyle)
+                    val ye = (yy - axisMeasurement.size.height / 2f).coerceIn(0f, size.height - axisMeasurement.size.height)
+                    drawText(axisMeasurement, topLeft = Offset(0f, ye))
                 }
 
-                val trazo = Path().apply {
-                    puntos.forEachIndexed { i, p -> if (i == 0) moveTo(x(i), y(p.precio)) else lineTo(x(i), y(p.precio)) }
+                val strokeData = Path().apply {
+                    points.forEachIndexed { i, p -> if (i == 0) moveTo(x(i), y(p.price)) else lineTo(x(i), y(p.price)) }
                 }
                 drawPath(
-                    trazo, linea,
+                    strokeData, line,
                     style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
 
                 // Punto destacado: el tocado o, si no hay, el ultimo (precio de hoy).
-                val i = seleccionado ?: puntos.lastIndex
-                val centro = Offset(x(i), y(puntos[i].precio))
-                if (seleccionado != null) {
-                    drawLine(rejilla, Offset(centro.x, arriba), Offset(centro.x, abajo), strokeWidth = 1.dp.toPx())
+                val i = selectedItem ?: points.lastIndex
+                val center = Offset(x(i), y(points[i].price))
+                if (selectedItem != null) {
+                    drawLine(grid, Offset(center.x, up), Offset(center.x, down), strokeWidth = 1.dp.toPx())
                 }
-                drawCircle(fondo, radius = 6.dp.toPx(), center = centro) // anillo de 2 dp
-                drawCircle(linea, radius = 4.dp.toPx(), center = centro)
+                drawCircle(background, radius = 6.dp.toPx(), center = center) // anillo de 2 dp
+                drawCircle(line, radius = 4.dp.toPx(), center = center)
 
-                val texto = "${fechaCorta(puntos[i])} \u00b7 ${formatearDecimal(puntos[i].precio, 3)} \u20ac"
-                val medida = medidor.measure(texto, estiloTooltip)
-                val tx = (centro.x - medida.size.width / 2).coerceIn(izq, size.width - medida.size.width)
-                drawText(medida, topLeft = Offset(tx, 0f))
+                val text = "${shortDate(points[i])} \u00b7 ${formatDecimal(points[i].price, 3)} \u20ac"
+                val measurement = measurer.measure(text, tooltipStyle)
+                val tx = (center.x - measurement.size.width / 2).coerceIn(left, size.width - measurement.size.width)
+                drawText(measurement, topLeft = Offset(tx, 0f))
             }
         }
     }
 }
 
-private val EJE_IZQ = 36.dp
+private val LEFT_AXIS = 36.dp
 
 
-private fun fechaCorta(p: PuntoPrecio) =
-    "${p.fecha.day}/${p.fecha.month.ordinal + 1}"
+private fun shortDate(p: PricePoint) =
+    "${p.date.day}/${p.date.month.ordinal + 1}"
 
 /** Lo que TalkBack dice de la grafica: tendencia, extremos y precio actual. */
-private fun resumenAccesible(puntos: List<PuntoPrecio>): String {
-    val primero = puntos.first()
-    val ultimo = puntos.last()
-    val dif = ultimo.precio - primero.precio
-    val tendencia = when {
-        abs(dif) < 0.005 -> "estable"
-        dif < 0 -> "ha bajado ${formatearDecimal(-dif, 3)} euros"
-        else -> "ha subido ${formatearDecimal(dif, 3)} euros"
+private fun accessibleSummary(points: List<PricePoint>): String {
+    val firstItem = points.first()
+    val last = points.last()
+    val diff = last.price - firstItem.price
+    val trend = when {
+        abs(diff) < 0.005 -> "estable"
+        diff < 0 -> "ha bajado ${formatDecimal(-diff, 3)} euros"
+        else -> "ha subido ${formatDecimal(diff, 3)} euros"
     }
-    val min = puntos.minBy { it.precio }
-    val max = puntos.maxBy { it.precio }
-    return "Evoluci\u00f3n del precio desde el ${fechaCorta(primero)}: $tendencia. " +
-        "M\u00ednimo ${precioHablado(min.precio)} el ${fechaCorta(min)}, " +
-        "m\u00e1ximo ${precioHablado(max.precio)} el ${fechaCorta(max)}."
+    val min = points.minBy { it.price }
+    val max = points.maxBy { it.price }
+    return "Evoluci\u00f3n del precio desde el ${shortDate(firstItem)}: $trend. " +
+        "M\u00ednimo ${spokenPrice(min.price)} el ${shortDate(min)}, " +
+        "m\u00e1ximo ${spokenPrice(max.price)} el ${shortDate(max)}."
 }
 
 /** Punto mas cercano a la coordenada x del toque. */
-private fun indiceEn(x: Float, ancho: Float, izq: Float, n: Int): Int {
-    val rel = ((x - izq) / (ancho - izq)).coerceIn(0f, 1f)
+private fun indexIn(x: Float, width: Float, left: Float, n: Int): Int {
+    val rel = ((x - left) / (width - left)).coerceIn(0f, 1f)
     return round(rel * (n - 1)).toInt()
 }

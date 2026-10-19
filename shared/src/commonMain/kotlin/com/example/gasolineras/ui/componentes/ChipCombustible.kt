@@ -38,9 +38,9 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
-import com.example.gasolineras.ui.theme.LocalAltoContraste
-import com.example.gasolineras.ui.theme.LocalTemaOscuro
-import com.example.gasolineras.ui.theme.alfaVidrio
+import com.example.gasolineras.ui.theme.LocalHighContrast
+import com.example.gasolineras.ui.theme.LocalDarkTheme
+import com.example.gasolineras.ui.theme.glassAlpha
 import kotlinx.coroutines.launch
 
 /**
@@ -57,69 +57,69 @@ import kotlinx.coroutines.launch
  * La háptica la pone el llamador (solo cuando de verdad cambia algo).
  */
 @Composable
-internal fun ChipCombustible(
-    texto: String,
-    seleccionado: Boolean,
+internal fun FuelChip(
+    text: String,
+    selectedItem: Boolean,
     onClick: () -> Unit,
-    rol: Role = Role.RadioButton,
-    sobreMapa: Boolean = true,
+    role: Role = Role.RadioButton,
+    overMap: Boolean = true,
     /** false en filas que no se desplazan (FlowRow): si no, el bringIntoView movería el scroll de la pantalla. */
-    seguirAlMarcarse: Boolean = true
+    followWhenMarked: Boolean = true
 ) {
     val expressive = remember { MotionScheme.expressive() }
-    val esquema = MaterialTheme.colorScheme
-    val alto = LocalAltoContraste.current
+    val scheme = MaterialTheme.colorScheme
+    val height = LocalHighContrast.current
 
     // Forma: spring espacial expressive (rebote leve). Se interpola en dp y no en %, porque por
     // encima del 50 % el radio se recorta y el rebote no se vería.
-    val progreso by animateFloatAsState(
-        targetValue = if (seleccionado) 1f else 0f,
+    val progress by animateFloatAsState(
+        targetValue = if (selectedItem) 1f else 0f,
         animationSpec = expressive.fastSpatialSpec()
     )
-    val forma = RoundedCornerShape(lerp(AltoChip / 2, 10.dp, progreso).coerceAtLeast(0.dp))
+    val shape = RoundedCornerShape(lerp(ChipHeight / 2, 10.dp, progress).coerceAtLeast(0.dp))
 
     // Color: effects, sin rebote.
-    val fondoReposo = if (sobreMapa) {
-        esquema.surfaceContainerLowest.copy(alpha = alfaVidrio(LocalTemaOscuro.current, alto))
+    val restBackground = if (overMap) {
+        scheme.surfaceContainerLowest.copy(alpha = glassAlpha(LocalDarkTheme.current, height))
     } else {
-        esquema.surfaceContainerHigh
+        scheme.surfaceContainerHigh
     }
-    val bordeReposo = if (alto) esquema.outline else esquema.outlineVariant
-    val fondo by animateColorAsState(
-        if (seleccionado) esquema.primaryContainer else fondoReposo,
+    val restBorder = if (height) scheme.outline else scheme.outlineVariant
+    val background by animateColorAsState(
+        if (selectedItem) scheme.primaryContainer else restBackground,
         expressive.fastEffectsSpec()
     )
-    val contenido by animateColorAsState(
-        if (seleccionado) esquema.onPrimaryContainer else esquema.onSurface,
+    val content by animateColorAsState(
+        if (selectedItem) scheme.onPrimaryContainer else scheme.onSurface,
         expressive.fastEffectsSpec()
     )
-    val borde by animateColorAsState(
-        if (seleccionado) bordeReposo.copy(alpha = 0f) else bordeReposo,
+    val border by animateColorAsState(
+        if (selectedItem) restBorder.copy(alpha = 0f) else restBorder,
         expressive.fastEffectsSpec()
     )
 
     // El elegido siempre a la vista: al marcarse crece (check) y la fila puede tenerlo medio fuera.
     // Se sigue también mientras crece, para que el check no quede cortado.
-    val aLaVista = remember { BringIntoViewRequester() }
+    val toView = remember { BringIntoViewRequester() }
     val scope = rememberCoroutineScope()
     Row(
         modifier = Modifier
-            .bringIntoViewRequester(aLaVista)
-            .onSizeChanged { if (seleccionado && seguirAlMarcarse) scope.launch { aLaVista.bringIntoView() } }
+            .bringIntoViewRequester(toView)
+            .onSizeChanged { if (selectedItem && followWhenMarked) scope.launch { toView.bringIntoView() } }
             .minimumInteractiveComponentSize()
-            .height(AltoChip)
-            .then(if (sobreMapa) Modifier.shadow(2.dp, forma) else Modifier)
-            .clip(forma)
-            .background(fondo)
-            .border(1.dp, borde, forma)
-            .selectable(selected = seleccionado, role = rol, onClick = onClick)
+            .height(ChipHeight)
+            .then(if (overMap) Modifier.shadow(2.dp, shape) else Modifier)
+            .clip(shape)
+            .background(background)
+            .border(1.dp, border, shape)
+            .selectable(selected = selectedItem, role = role, onClick = onClick)
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        CompositionLocalProvider(LocalContentColor provides contenido) {
+        CompositionLocalProvider(LocalContentColor provides content) {
             // Alto fijo del chip: el check solo cambia el ancho, nunca la altura de la fila.
             AnimatedVisibility(
-                visible = seleccionado,
+                visible = selectedItem,
                 enter = fadeIn(expressive.fastEffectsSpec()) +
                     expandHorizontally(expressive.fastSpatialSpec(), expandFrom = Alignment.Start),
                 exit = fadeOut(expressive.fastEffectsSpec()) +
@@ -131,9 +131,9 @@ internal fun ChipCombustible(
                     modifier = Modifier.padding(end = 6.dp).size(18.dp)
                 )
             }
-            Text(texto, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+            Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
 }
 
-private val AltoChip = 36.dp
+private val ChipHeight = 36.dp
