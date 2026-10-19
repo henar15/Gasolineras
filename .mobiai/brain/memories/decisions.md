@@ -94,3 +94,14 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 ### Files
 - composeApp/src/commonMain/kotlin/com/example/gasolineras/domain/model/Perfil.kt
 - composeApp/src/commonMain/kotlin/com/example/gasolineras/data/local/PerfilesRepositorio.kt
+
+## Estrategia de ramas del refactor: rama propia desde origin/master
+
+- id: estrategia-de-ramas-del-refactor-rama-propia-desde-origin-ma-20261019-103322
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: workflow
+- date: 2026-10-19
+
+2026-10-19: monolith-cottontail ya esta mergeada en origin/master (PR #2, bfe0015). El refactor vive en refactor/arquitectura-kmp (worktree refactor-arquitectura), basada en origin/master. No se trabaja en monolith-cottontail. Decision del usuario. Sin push ni PR hasta que lo pida.
