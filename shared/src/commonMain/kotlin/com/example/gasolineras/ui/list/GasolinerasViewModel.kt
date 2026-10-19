@@ -27,6 +27,7 @@ import com.example.gasolineras.platform.UbicacionResultado
 import com.example.gasolineras.ui.componentes.ahoraLocal
 import com.example.gasolineras.ui.format.formatoTitulo
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -82,7 +83,11 @@ private const val DEBOUNCE_BUSQUEDA_MS = 250L
 class GasolinerasViewModel(
     private val repository: GasolineraRepository,
     /** Photon (RutasApi.buscarLugares); inyectado para no atar el ViewModel a la red. */
-    private val buscarLugares: suspend (String, PuntoGeo?) -> List<Lugar> = { _, _ -> emptyList() }
+    private val buscarLugares: suspend (String, PuntoGeo?) -> List<Lugar> = { _, _ -> emptyList() },
+    /** Donde se filtran y ordenan las ~12.000 estaciones; los tests inyectan su propio dispatcher. */
+    private val calculo: CoroutineDispatcher = Dispatchers.Default,
+    /** Hora con la que arranca el reloj de apertura; los tests la fijan para no depender de la hora del dia. */
+    ahoraInicial: LocalDateTime = ahoraLocal()
 ) : ViewModel() {
 
     private val datos = MutableStateFlow(Datos(cargando = true))
@@ -100,13 +105,13 @@ class GasolinerasViewModel(
     /** Las distancias solo se recalculan cuando cambian los datos o la ubicacion, no con cada filtro. */
     private val distancias =
         combine(datos, centro) { d, c -> calcularDistancias(d.gasolineras, c) }
-            .flowOn(Dispatchers.Default)
+            .flowOn(calculo)
 
     /** Repostajes registrados: su media de litros es el repostaje tipico del orden Mejor. */
     private val repostajes = MutableStateFlow<List<Repostaje>>(emptyList())
 
     /** Hora local, al minuto: decide que estaciones estan cerradas. */
-    private val minuto = MutableStateFlow(ahoraLocal())
+    private val minuto = MutableStateFlow(ahoraInicial)
 
     /** Se recalcula al cambiar los repostajes o el deposito del coche (cambio de vehiculo o de perfil). */
     private val litros = combine(repostajes, filtros.map { it.vehiculo.litrosDeposito }.distinctUntilChanged()) { r, dep ->
@@ -131,7 +136,7 @@ class GasolinerasViewModel(
         }
             // La UI pinta al usuario en su posicion real, no en el centro de la zona.
             .combine(combine(ubicacion, zona) { u, z -> u to z }) { s, (u, z) -> s.copy(ubicacion = u, zona = z) }
-            .flowOn(Dispatchers.Default)
+            .flowOn(calculo)
             .stateIn(
                 scope = viewModelScope,
                 started = SharingStarted.WhileSubscribed(5_000),
@@ -168,7 +173,7 @@ class GasolinerasViewModel(
             if (texto.trim().length < MIN_CARACTERES_SUGERENCIA) local
             else local.copy(lugares = l.lugares, buscandoLugares = l.buscando)
         }
-            .flowOn(Dispatchers.Default)
+            .flowOn(calculo)
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Sugerencias())
 
     /**

@@ -577,3 +577,17 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 ### Files
 - docs/refactor/09-spikes-fase3.md
 - docs/refactor/spikes/fase3-spikes.patch
+
+## Fase 4 completada: red de seguridad (139 tests) y ArchitectureTest; ktor-client-mock pendiente de aprobacion
+
+- id: fase-4-completada-red-de-seguridad-139-tests-y-architecturet-20261019-150818
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: testing
+- date: 2026-10-19
+
+2026-10-19. 139 tests en verde (117 base + 18 de caracterizacion de GasolinerasViewModel + 4 de ArchitectureTest), estables en 3 ejecuciones con --rerun, mas compileTestKotlinIosSimulatorArm64. Costura de pruebas en GasolinerasViewModel: parametros calculo (CoroutineDispatcher, por defecto Dispatchers.Default) y ahoraInicial (por defecto ahoraLocal()), unico cambio de produccion, escrito tras un test rojo. SeededRepository siembra la cache bajo todas las claves y evita HTTP. Mutaciones (precio invertido, radio ignorado, busqueda sin alcance total, cambio solo de vehiculo, nueva violacion de capa, entrada obsoleta en la lista) detectadas por los tests. Comportamiento descubierto: mientras la ubicacion es desconocida no se carga nada; ambito cambia al terminar la recarga; la media provincial exige 3 muestras. ArchitectureTest codifica el diseno actual con lista exacta de 5 excepciones que solo puede encoger. detekt se activa al final de la Fase 5 (antes la invalidaria el renombrado). PENDIENTE de decision del usuario: anadir ktor-client-mock 3.6.0 (solo tests) para cubrir errores de red y descargas parciales, o esperar a las interfaces de repositorio de la Fase 6.
+
+### Files
+- docs/refactor/10-verificacion-fase4.md

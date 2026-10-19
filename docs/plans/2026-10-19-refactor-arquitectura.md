@@ -63,13 +63,13 @@ Regla: una fase no se cierra con una puerta en rojo. Los renombrados y movimient
 4. `verify()` de Koin en un test de host con un módulo mínimo.
 - **Cierre:** informe en `docs/refactor/` y decisión de seguir o activar el plan B de cada spike.
 
-### Fase 4 — Red de seguridad (incluye activar detekt con línea base, por el resultado del spike)
+### Fase 4 — Red de seguridad — ✅ COMPLETADA (2026-10-19; ver `docs/refactor/10-verificacion-fase4.md`)
 - Utilidades de test: `FakeClock`, `MainDispatcherHelper`, `TestHttpClientFactory`, *builders* y *object mothers*, `awaitStateMatching`.
 - **Tests de caracterización** de `GasolinerasViewModel` (carga, filtros, orden Mejor, perfiles, ubicación) y de los repositorios actuales, con fakes y Turbine.
 - `ArchitectureTest` inicial (importes de capas, `runCatching`, funciones públicas en ViewModels) con las violaciones conocidas en una lista de excepciones que se irá vaciando.
 - **Cierre:** tests nuevos en verde; la lista de excepciones refleja exactamente las violaciones medidas (`domain` → `ui`, `data` → `ui`/`platform`, 15 ficheros de `ui` → `data`).
 
-### Fase 5 — Renombrado a inglés y nueva estructura (D9)
+### Fase 5 — Renombrado a inglés y nueva estructura (D9) — termina activando detekt con línea base (antes el renombrado la invalidaría) y reescribiendo el `ArchitectureTest` para `core/` y `features/`
 - Una fase mecánica, en tandas con un commit cada una: dominio y datos primero (`Gasolinera`→`Station`, `Combustible`→`FuelType`, `PerfilCoche`→`VehicleProfile`, `Repostaje`→`Refuel`, `Favorita`→`Favorite`, `Vehiculo`→`Vehicle`, `Orden`→`SortOrder`, `Filtros`→`Filters`), luego `ui`, `platform` y los tests; ficheros, paquetes y comentarios incluidos.
 - Mover a `core/` y `features/<f>/{data,domain,ui}`. Funcionalidades propuestas: `explore` (lista, mapa, filtros, búsqueda), `stationdetail`, `route`, `lpg`, `favorites`, `garage` (perfiles y repostajes), `settings`.
 - Borrar el código de migración (v1→v2 de perfiles, coche heredado, claves antiguas). Sin `@SerialName` ni compatibilidad de datos (sin usuarios). Subir la versión de la caché de precios.

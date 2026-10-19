@@ -23,7 +23,7 @@
 Objetivo, alineado con `IoTInventoryApp`: Kotlin 2.4.x, AGP 9.x con `com.android.kotlin.multiplatform.library` en el módulo compartido, Compose Multiplatform 1.12.x con Material 3 Expressive, Koin, Ktor (OkHttp / Darwin), **Room 3 KMP** (`androidx.room3`, SQLite incluido, KSP) para datos de usuario, **DataStore Preferences** para ajustes, **Navigation 3**, kotlinx-serialization / coroutines / datetime / io, Turbine para tests de `Flow`. Detalle y fuentes: `docs/refactor/`.
 
 - **Añadir una dependencia requiere confirmación expresa del usuario.**
-- Spike pendiente (con salida limpia si falla): detekt 2.0 alpha + compose-rules.
+- **detekt 2.0 alpha + compose-rules**: el spike salió bien (`docs/refactor/09-spikes-fase3.md`); se activa tras la Fase 5, con línea base, para que solo fallen los hallazgos nuevos.
 
 ### Estructura (`:androidApp` + `:shared` desde la Fase 1; `core/` y `features/` llegan en las Fases 5–8)
 
@@ -95,7 +95,7 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 - **Ajustes** (tema, alto contraste): DataStore Preferences detrás de `UserPreferencesRepository`. Una única lectura bloqueante al arrancar, en el punto de entrada de cada plataforma, para que el primer fotograma salga con el tema correcto.
 - **Caché de precios**: ficheros descartables (ProtoBuf), con TTL y versión en el nombre; se puede borrar sin consecuencias.
 - **Sin usuarios, sin migraciones**: se puede cambiar cualquier formato de datos sin compatibilidad hacia atrás; se desinstala y reinstala la app. Con Room, un cambio de esquema sin subir la versión falla al abrir la base: **solo en desarrollo** se usa `fallbackToDestructiveMigration(dropAllTables = true)` (firma de la referencia de `androidx.room3`; confirmar al integrarlo) y se exportan los esquemas. **Antes de una release se quita ese fallback, se introducen versionado y migraciones de esquema y se avisa al usuario** (en `IoTInventoryApp` está prohibido porque ya publicó).
-- **Koin**: un módulo por funcionalidad en `core/di/modules` y un `platformModule`; ViewModels con `viewModelOf(::X)`. Un test (`androidHostTest`) ejecuta `verify()` del grafo. El plugin de compilador de Koin es un spike opcional, no una regla.
+- **Koin**: un módulo por funcionalidad en `core/di/modules` y un `platformModule`; ViewModels con `viewModelOf(::X)`. El **plugin de compilador de Koin 1.2.1** valida el grafo en compilación (también en iOS) **solo si el punto de entrada (`initKoin`, con `startKoin`) está en `commonMain` del mismo módulo `:shared`**; con una dependencia ausente el build falla con `KOIN-D001`. Además, un test de `androidHostTest` ejecuta `verify()` (solo JVM; con `@OptIn(KoinExperimentalAPI::class)`). Se adopta en la Fase 6.
 
 ---
 

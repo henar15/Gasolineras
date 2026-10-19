@@ -80,4 +80,4 @@ basica (sin colores por precio, ruta ni toque en un punto).
   tardar unos segundos. Las siguientes salen de la cache.
 - Los precios llegan con coma decimal y vacios si la estacion no vende ese combustible; se normalizan en el repositorio.
 - Versiones en `gradle/libs.versions.toml`; si Android Studio sugiere actualizar, puedes subirlas.
-- El codigo fuente esta en ASCII puro (acentos como escapes \uXXXX) para evitar problemas de codificacion en Windows.
+- El codigo fuente esta en UTF-8 con los caracteres reales (la regla antigua de ASCII con escapes \uXXXX esta derogada; ver `AGENTS.md`). Los escapes que aun quedan en caracteres imprimibles se sustituyen al tocar cada fichero.
