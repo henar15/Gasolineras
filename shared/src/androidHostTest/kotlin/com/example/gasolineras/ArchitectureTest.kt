@@ -65,8 +65,9 @@ class ArchitectureTest {
 
     @Test
     fun `given core when its imports are read then it does not depend on any feature`() {
-        // core/di is the composition root: it is the one place allowed to know every feature.
-        val violations = sources.filter { it.isCore && !it.path.startsWith("core/di/") }
+        // core/di and core/navigation are the composition roots: the only places allowed to know every feature.
+        val roots = listOf("core/di/", "core/navigation/")
+        val violations = sources.filter { src -> src.isCore && roots.none { src.path.startsWith(it) } }
             .violations("core") { import -> import.featureOf() != null }
 
         assertKnown("core", violations)

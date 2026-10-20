@@ -25,5 +25,4 @@ val appModule = module {
         favoritesModule,
         garageModule
     )
-    single { AppDependencies(get(), get(), get(), get(), get(), get()) }
 }

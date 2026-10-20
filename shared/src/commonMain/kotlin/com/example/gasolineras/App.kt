@@ -1,127 +1,47 @@
 package com.example.gasolineras
 
-import androidx.compose.animation.ExperimentalSharedTransitionApi
-import androidx.compose.animation.SharedTransitionLayout
-import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavGraph.Companion.findStartDestination
-import androidx.navigation.NavHostController
-import androidx.navigation.NavType
-import androidx.navigation.compose.NavHost
-import androidx.navigation.compose.composable
-import androidx.navigation.compose.currentBackStackEntryAsState
-import androidx.navigation.compose.rememberNavController
-import androidx.navigation.navArgument
-import androidx.savedstate.read
-import com.example.gasolineras.core.di.AppDependencies
-import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.SortOrder
-import com.example.gasolineras.core.domain.StationRepository
-import com.example.gasolineras.core.domain.UserPreferences
-import com.example.gasolineras.core.domain.Vehicle
-import com.example.gasolineras.core.domain.VehicleProfile
+import com.example.gasolineras.core.navigation.AppNavigation
 import com.example.gasolineras.core.platform.rememberAdsPrivacy
-import com.example.gasolineras.core.platform.rememberAlertsControl
-import com.example.gasolineras.core.platform.rememberLocationService
-import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.GasolinerasTheme
-import com.example.gasolineras.core.theme.GlassSurface
-import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
-import com.example.gasolineras.core.theme.LocalSharedTransitionScope
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.features.explore.ui.ExploreEvent
-import com.example.gasolineras.features.explore.ui.ExploreScreen
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
-import com.example.gasolineras.features.explore.ui.StationDetailSlot
-import com.example.gasolineras.features.explore.ui.Tool
-import com.example.gasolineras.core.domain.FavoritesRepository
-import com.example.gasolineras.features.favorites.ui.FavoritesScreen
-import com.example.gasolineras.features.favorites.ui.FavoritesViewModel
-import com.example.gasolineras.core.domain.ProfilesRepository
-import com.example.gasolineras.core.domain.RefuelsRepository
-import com.example.gasolineras.features.garage.ui.GarageScreen
-import com.example.gasolineras.features.garage.ui.GarageViewModel
-import com.example.gasolineras.features.garage.ui.ProfileEditorScreen
-import com.example.gasolineras.features.garage.ui.ProfileEditorViewModel
-import com.example.gasolineras.features.garage.ui.RefuelsScreen
-import com.example.gasolineras.features.garage.ui.RefuelsViewModel
-import com.example.gasolineras.features.lpg.ui.LpgScreen
-import com.example.gasolineras.features.lpg.ui.LpgViewModel
-import com.example.gasolineras.features.route.ui.RouteScreen
-import com.example.gasolineras.features.route.ui.RouteViewModel
 import com.example.gasolineras.features.settings.ui.SettingsSheet
 import com.example.gasolineras.features.settings.ui.SettingsViewModel
-import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
-import com.example.gasolineras.features.stationdetail.ui.DetailScreen
-import com.example.gasolineras.features.stationdetail.ui.StationDetailScreen
-import com.example.gasolineras.features.stationdetail.ui.StationDetailViewModel
-import dev.chrisbanes.haze.rememberHazeState
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import org.koin.core.parameter.parametersOf
 import kotlin.time.Clock
 
-private enum class NavTarget(val route: String, val label: String, val icon: ImageVector) {
-    EXPLORE("explorar", "Explorar", AppIcons.Pump),
-    ROUTE("ruta", "Ruta", AppIcons.Directions),
-    CAR("coche", "Mi Coche", AppIcons.DirectionsCar),
-    FAVORITES("favoritas", "Favoritas", Icons.Filled.Favorite)
-}
-
-private const val ROUTE_DETAIL = "detalle"
-private const val ROUTE_PLANNER = "ruta/{combustible}"
-private const val ROUTE_LPG = "glp"
-private const val ROUTE_REFUELS = "repostajes"
-private const val ROUTE_PROFILE_NEW = "perfil/nuevo"
-private const val ROUTE_PROFILE = "perfil/{id}?bifuel={bifuel}"
 /** From this width the list and the detail fit at the same time (tablet, unfolded foldable, landscape). */
 private val TWO_PANE_WIDTH = 840.dp
 private val TWO_PANE_WIDTH_LANDSCAPE = 600.dp
 
 /**
+ * The app root. Provides the injected clock to every composable below.
+ *
  * @param cheapestRequest each increment (the "Cheapest" shortcut) sorts the list by price.
  * @param favoritesRequest each increment (price-drop notification) opens the favorites.
  * @param onResults called every time the computed list changes (Android: updates the widget).
  */
-/** The app root. Provides the injected clock to every composable below. */
 @Composable
 fun App(
     cheapestRequest: Int = 0,
@@ -134,52 +54,14 @@ fun App(
 }
 
 @Composable
-private fun AppContent(
-    cheapestRequest: Int = 0,
-    favoritesRequest: Int = 0,
-    onResults: (ExploreUiState) -> Unit = {}
-) {
+private fun AppContent(cheapestRequest: Int, favoritesRequest: Int, onResults: (ExploreUiState) -> Unit) {
     val settingsViewModel = koinViewModel<SettingsViewModel>()
     val settings by settingsViewModel.uiState.collectAsStateWithLifecycle()
     var showSettings by rememberSaveable { mutableStateOf(false) }
     GasolinerasTheme(mode = settings.themeMode, highContrast = settings.highContrast) {
-        val deps = koinInject<AppDependencies>()
         // A single ViewModel shared by list and detail (same data, filters and location).
         val viewModel = koinViewModel<ExploreViewModel>()
-        val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()
-        val activeProfile = profiles.active
-        // The ViewModel follows the profile, the refuels and the clock by itself: it only has to be started (before
-        // cheapestRequest so the shortcut wins on start).
-        LaunchedEffect(Unit) { viewModel.onEvent(ExploreEvent.ScreenOpened) }
-
-        // Return to the profile: after PROFILE_RETURN_THRESHOLD_MS or more away, Explore goes back to the active
-        // profile. Here (outside the NavHost) the lifecycle is the activity's, not each destination's. The screen
-        // finds out through the reset counter and closes the detail and the selection.
-        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onEvent(ExploreEvent.AppStopped) }
-        LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onEvent(ExploreEvent.AppStarted) }
-
-        LaunchedEffect(cheapestRequest) {
-            if (cheapestRequest > 0) viewModel.onEvent(ExploreEvent.SortOrderSelected(SortOrder.PRICE))
-        }
-
-        val state by viewModel.uiState.collectAsStateWithLifecycle()
-        LaunchedEffect(state.results, state.filters.fuel) {
-            if (!state.loading) onResults(state)
-        }
-
-        val navController = rememberNavController()
-
-        LaunchedEffect(favoritesRequest) {
-            if (favoritesRequest > 0) {
-                navController.navigate(NavTarget.FAVORITES.route) {
-                    popUpTo(navController.graph.findStartDestination().id) {
-                        saveState = true
-                    }
-                    launchSingleTop = true
-                    restoreState = true
-                }
-            }
-        }
+        ExploreSession(viewModel, cheapestRequest, onResults)
 
         // Root Surface: sets onSurface as the content color (without it, loose text comes out black in dark mode).
         Surface(color = MaterialTheme.colorScheme.surface) {
@@ -187,10 +69,8 @@ private fun AppContent(
                 val twoPanes = maxWidth >= TWO_PANE_WIDTH ||
                     (maxWidth >= TWO_PANE_WIDTH_LANDSCAPE && maxWidth > maxHeight)
                 AppNavigation(
-                    navController = navController,
-                    viewModel = viewModel,
-                    activeProfile = activeProfile,
                     twoPanes = twoPanes,
+                    favoritesRequest = favoritesRequest,
                     onOpenSettings = { showSettings = true },
                     modifier = Modifier.fillMaxSize()
                 )
@@ -207,242 +87,29 @@ private fun AppContent(
     }
 }
 
-
-@OptIn(ExperimentalSharedTransitionApi::class)
-@Composable
-private fun AppNavigation(
-    navController: NavHostController,
-    viewModel: ExploreViewModel,
-    activeProfile: VehicleProfile,
-    twoPanes: Boolean,
-    onOpenSettings: () -> Unit,
-    modifier: Modifier = Modifier
-) {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val openDetail: (String) -> Unit = { id -> navController.navigate("$ROUTE_DETAIL/$id") }
-    val goBack: () -> Unit = { navController.popBackStack() }
-    val openTool: (Tool) -> Unit = { h ->
-        when (h) {
-            Tool.ROUTE -> navController.navigate("ruta/${state.filters.fuel.name}")
-            Tool.LPG -> navController.navigate(ROUTE_LPG)
-            Tool.REFUELS -> navController.navigate(NavTarget.CAR.route)
-            Tool.FAVORITES -> navController.navigate(NavTarget.FAVORITES.route)
-        }
-    }
-
-    /** null = new car. */
-    val editProfile: (String?) -> Unit = { id ->
-        navController.navigate(if (id == null) ROUTE_PROFILE_NEW else "perfil/$id") { launchSingleTop = true }
-    }
-
-    SharedTransitionLayout(modifier = modifier) {
-        CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-            NavHost(
-                navController = navController,
-                startDestination = NavTarget.EXPLORE.route
-            ) {
-                composable(NavTarget.EXPLORE.route) {
-                    if (twoPanes) {
-                        TwoPanes(viewModel, onOpenSettings, openTool, editProfile)
-                    } else {
-                        CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-                            StationList(
-                                viewModel = viewModel,
-                                onStationClick = openDetail,
-                                onOpenSettings = onOpenSettings,
-                                onTool = openTool,
-                                detailInSheet = true,
-                                onEditProfile = editProfile
-                            )
-                        }
-                    }
-                }
-                composable(
-                    route = "$ROUTE_DETAIL/{id}",
-                    enterTransition = { fadeIn(tween(150)) },
-                    exitTransition = { fadeOut(tween(150)) }
-                ) { entry ->
-                    CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-                        val stationId = entry.arguments?.read { getStringOrNull("id") }.orEmpty()
-                        DetailScreen(
-                            viewModel = koinViewModel<StationDetailViewModel>(key = stationId) {
-                                parametersOf(stationId)
-                            },
-                            stationId = stationId,
-                            onBack = goBack,
-                            onStationClick = openDetail
-                        )
-                    }
-                }
-                composable(ROUTE_PLANNER) { entry ->
-                    val initial = FuelType.entries.firstOrNull { it.name == entry.arguments?.read { getStringOrNull("combustible") } }
-                        ?: state.filters.fuel
-                    val routeViewModel = koinViewModel<RouteViewModel> { parametersOf(initial) }
-                    RouteScreen(
-                        viewModel = routeViewModel,
-                        onStationClick = openDetail,
-                        onBack = goBack
-                    )
-                }
-                composable(NavTarget.ROUTE.route) {
-                    val routeViewModel = koinViewModel<RouteViewModel> { parametersOf(state.filters.fuel) }
-                    RouteScreen(
-                        viewModel = routeViewModel,
-                        onStationClick = openDetail,
-                        onBack = goBack
-                    )
-                }
-                composable(NavTarget.CAR.route) {
-                    GarageScreen(
-                        viewModel = koinViewModel<GarageViewModel>(),
-                        onEdit = editProfile,
-                        onViewRefuels = { navController.navigate(ROUTE_REFUELS) },
-                        onViewLpg = { navController.navigate(ROUTE_LPG) },
-                        onBack = goBack
-                    )
-                }
-                composable(ROUTE_PROFILE_NEW) {
-                    val editor = koinViewModel<ProfileEditorViewModel>(parameters = { parametersOf(null, false) })
-                    ProfileEditorScreen(viewModel = editor, onBack = goBack)
-                }
-                composable(
-                    ROUTE_PROFILE,
-                    arguments = listOf(navArgument("bifuel") { type = NavType.BoolType; defaultValue = false })
-                ) { entry ->
-                    val id = entry.arguments?.read { getStringOrNull("id") }.orEmpty()
-                    val startBifuel = entry.arguments?.read { getBooleanOrNull("bifuel") } ?: false
-                    val editor = koinViewModel<ProfileEditorViewModel>(parameters = { parametersOf(id, startBifuel) })
-                    ProfileEditorScreen(viewModel = editor, onBack = goBack)
-                }
-                composable(ROUTE_REFUELS) {
-                    RefuelsScreen(viewModel = koinViewModel<RefuelsViewModel>(), onBack = goBack)
-                }
-                composable(NavTarget.FAVORITES.route) {
-                    val favoritesViewModel = koinViewModel<FavoritesViewModel>()
-                    FavoritesScreen(
-                        viewModel = favoritesViewModel,
-                        alerts = rememberAlertsControl(),
-                        onStationClick = openDetail,
-                        onBack = goBack
-                    )
-                }
-                composable(ROUTE_LPG) {
-                    val locationService = rememberLocationService()
-                    LpgScreen(
-                        viewModel = koinViewModel<LpgViewModel>(),
-                        onRequestLocation = {
-                            viewModel.onEvent(ExploreEvent.LocationRequested)
-                            locationService.request { viewModel.onEvent(ExploreEvent.LocationResultReceived(it)) }
-                        },
-                        onEditCar = { editProfile(activeProfile.id) },
-                        // Nothing is saved: the editor starts with bifuel as a pending change.
-                        onActivateBifuel = {
-                            navController.navigate("perfil/${activeProfile.id}?bifuel=true") { launchSingleTop = true }
-                        },
-                        onPlanRoute = { navController.navigate("ruta/${FuelType.LPG.name}") },
-                        onStationClick = openDetail,
-                        onBack = goBack
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** The detail of a station inside the Explore sheet; it keeps its own ViewModel per station. */
-private val StationDetailInSheet: StationDetailSlot = { id, onBack, onStationClick, onUnavailable, modifier ->
-    StationDetailScreen(
-        viewModel = koinViewModel<StationDetailViewModel>(key = id) { parametersOf(id) },
-        onStationClick = onStationClick,
-        modifier = modifier,
-        onBack = onBack,
-        showBackAction = true,
-        onUnavailable = onUnavailable
-    )
-}
-
-/** Wide screens: list on the left and the selected detail on the right. */
-@Composable
-private fun TwoPanes(
-    viewModel: ExploreViewModel,
-    onOpenSettings: () -> Unit,
-    onTool: (Tool) -> Unit,
-    onEditProfile: (String?) -> Unit
-) {
-    var selection by rememberSaveable { mutableStateOf<String?>(null) }
-    // Same as in ExploreScreen: every profile really applied closes the detail in the right panel.
-    val resets = viewModel.uiState.collectAsStateWithLifecycle().value.resetCount
-    var resetHandled by rememberSaveable { mutableIntStateOf(resets) }
-    LaunchedEffect(resets) {
-        if (resets != resetHandled) {
-            resetHandled = resets
-            selection = null
-        }
-    }
-    Row(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(0.45f).fillMaxHeight()) {
-            StationList(
-                viewModel = viewModel,
-                onStationClick = { selection = it },
-                onOpenSettings = onOpenSettings,
-                onTool = onTool,
-                detailInSheet = false,
-                onEditProfile = onEditProfile
-            )
-        }
-        VerticalDivider()
-        Box(Modifier.weight(0.55f).fillMaxHeight()) {
-            val id = selection
-            if (id == null) {
-                Column(
-                    Modifier.fillMaxSize().padding(32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(
-                        12.dp,
-                        Alignment.CenterVertically
-                    )
-                ) {
-                    Icon(AppIcons.Pump, contentDescription = null, modifier = Modifier.size(48.dp))
-                    Text(
-                        "Elige una gasolinera de la lista para ver su ficha.",
-                        style = MaterialTheme.typography.bodyLarge,
-                        textAlign = TextAlign.Center
-                    )
-                }
-            } else {
-                // key: every detail starts clean (highlighted fuel, scroll, history).
-                key(id) {
-                    DetailScreen(
-                        viewModel = koinViewModel<StationDetailViewModel>(key = id) { parametersOf(id) },
-                        stationId = id,
-                        onBack = null,
-                        onStationClick = { selection = it }
-                    )
-                }
-            }
-        }
-    }
-}
-
 /**
- * @param onStationClick only used with [detailInSheet] = false (two panes); on mobile the detail goes in the sheet.
+ * Starts Explore, tells it when the app leaves and returns, applies the "cheapest" shortcut and publishes the list for
+ * the widget.
  */
 @Composable
-private fun StationList(
-    viewModel: ExploreViewModel,
-    onStationClick: (String) -> Unit,
-    onOpenSettings: () -> Unit,
-    onTool: (Tool) -> Unit,
-    detailInSheet: Boolean,
-    onEditProfile: (String?) -> Unit
-) {
-    ExploreScreen(
-        detailInSheet = detailInSheet,
-        viewModel = viewModel,
-        detail = StationDetailInSheet,
-        onStationClick = onStationClick,
-        onOpenSettings = onOpenSettings,
-        onTool = onTool,
-        onEditProfile = onEditProfile
-    )
+private fun ExploreSession(viewModel: ExploreViewModel, cheapestRequest: Int, onResults: (ExploreUiState) -> Unit) {
+    // The ViewModel follows the profile, the refuels and the clock by itself: it only has to be started (before
+    // cheapestRequest so the shortcut wins on start).
+    LaunchedEffect(Unit) { viewModel.onEvent(ExploreEvent.ScreenOpened) }
+
+    // Return to the profile: after PROFILE_RETURN_THRESHOLD_MS or more away, Explore goes back to the active profile.
+    // Here (outside the navigation) the lifecycle is the activity's, not each destination's. The screen finds out
+    // through the reset counter and closes the detail and the selection.
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onEvent(ExploreEvent.AppStopped) }
+    LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onEvent(ExploreEvent.AppStarted) }
+
+    LaunchedEffect(cheapestRequest) {
+        if (cheapestRequest > 0) viewModel.onEvent(ExploreEvent.SortOrderSelected(SortOrder.PRICE))
+    }
+
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val currentOnResults by rememberUpdatedState(onResults)
+    LaunchedEffect(state.results, state.filters.fuel) {
+        if (!state.loading) currentOnResults(state)
+    }
 }
