@@ -1,6 +1,7 @@
 package com.example.gasolineras.core.di
 
 import com.example.gasolineras.core.di.modules.coreModule
+import com.example.gasolineras.core.di.modules.databaseModule
 import com.example.gasolineras.core.di.modules.exploreModule
 import com.example.gasolineras.core.di.modules.favoritesModule
 import com.example.gasolineras.core.di.modules.garageModule
@@ -17,6 +18,7 @@ expect val platformModule: Module
 val appModule = module {
     includes(
         coreModule,
+        databaseModule,
         settingsModule,
         exploreModule,
         stationDetailModule,

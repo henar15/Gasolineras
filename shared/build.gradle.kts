@@ -1,3 +1,4 @@
+import javax.inject.Inject
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -8,6 +9,8 @@ plugins {
     alias(libs.plugins.kotlinSerialization)
     alias(libs.plugins.detekt)
     alias(libs.plugins.koinCompiler)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 kotlin {
@@ -39,6 +42,8 @@ kotlin {
     }
 
     compilerOptions {
+        // Room generates `actual` classes for its database constructor.
+        freeCompilerArgs.add("-Xexpect-actual-classes")
         optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
         optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
     }
@@ -79,6 +84,8 @@ kotlin {
             implementation(libs.kotlinx.datetime)
             implementation(libs.ktor.client.core)
             implementation(libs.koin.core)
+            implementation(libs.room.runtime)
+            implementation(libs.sqlite.bundled)
             implementation(libs.datastore.core)
             implementation(libs.datastore.preferences.core)
             implementation(libs.kermit)
@@ -118,4 +125,61 @@ detekt {
 
 dependencies {
     detektPlugins("io.nlopez.compose.rules:detekt:0.6.8")
+}
+
+dependencies {
+    add("kspAndroid", libs.room.compiler)
+    add("kspIosArm64", libs.room.compiler)
+    add("kspIosSimulatorArm64", libs.room.compiler)
+}
+
+room3 {
+    schemaDirectory("$projectDir/schemas")
+}
+
+// Host tests run Room on the desktop JVM, but sqlite-bundled's Android artifact only ships Android natives.
+// The desktop library comes from sqlite-bundled-jvm (same version) and is handed to the driver, so the tests run on
+// Linux, macOS and Windows alike.
+val sqliteHostNatives: Configuration by configurations.creating {
+    isCanBeConsumed = false
+    isTransitive = false
+}
+dependencies { sqliteHostNatives(libs.sqlite.bundled.jvm) }
+
+val sqliteHostNative: Pair<String, String> = run {
+    val os = System.getProperty("os.name").lowercase()
+    val arm = System.getProperty("os.arch") in setOf("aarch64", "arm64")
+    when {
+        "windows" in os -> "windows_x64" to "sqliteJni.dll"
+        "mac" in os -> "osx_arm64" to "libsqliteJni.dylib"
+        arm -> "linux_arm64" to "libsqliteJni.so"
+        else -> "linux_x64" to "libsqliteJni.so"
+    }
+}
+
+abstract class Archives @Inject constructor(val operations: ArchiveOperations)
+
+val extractSqliteHostNative by tasks.registering(Sync::class) {
+    val archiveOperations = objects.newInstance<Archives>().operations
+    val nativePath = "natives/${sqliteHostNative.first}/${sqliteHostNative.second}"
+    from(sqliteHostNatives.elements.map { jars -> jars.map { archiveOperations.zipTree(it.asFile) } }) {
+        include(nativePath)
+        eachFile { path = name }
+        includeEmptyDirs = false
+    }
+    into(layout.buildDirectory.dir("sqlite-host-native"))
+}
+
+tasks.withType<Test>().configureEach {
+    val nativeDir = extractSqliteHostNative.map { it.destinationDir.absolutePath }
+    val nativeName = sqliteHostNative.second
+    inputs.files(extractSqliteHostNative)
+    jvmArgumentProviders.add(
+        CommandLineArgumentProvider {
+            listOf(
+                "-Dandroidx.sqlite.driver.bundled.path=${nativeDir.get()}",
+                "-Dandroidx.sqlite.driver.bundled.name=$nativeName"
+            )
+        }
+    )
 }
