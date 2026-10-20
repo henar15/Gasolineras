@@ -1,5 +1,6 @@
 package com.example.gasolineras.core.data
 
+import kotlinx.io.IOException
 import kotlinx.io.buffered
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
@@ -22,14 +23,21 @@ class StationCache(private val directoryPath: String, private val clock: Clock) 
     private fun data(key: String) = Path(directoryPath, "$key-v3.pb")
     private fun brand(key: String) = Path(directoryPath, "$key-v3.ts")
 
-    fun read(key: String): CacheEntry? = runCatching {
+    /** null if there is no entry or it cannot be read (the cache is disposable: a damaged file is just a miss). */
+    fun read(key: String): CacheEntry? {
         val data = data(key)
         val brand = brand(key)
         if (!SystemFileSystem.exists(data) || !SystemFileSystem.exists(brand)) return null
-        val bytes = SystemFileSystem.source(data).buffered().use { it.readByteArray() }
-        val ts = SystemFileSystem.source(brand).buffered().use { it.readString() }.trim().toLong()
-        CacheEntry(bytes, ts)
-    }.getOrNull()
+        return try {
+            val bytes = SystemFileSystem.source(data).buffered().use { it.readByteArray() }
+            val ts = SystemFileSystem.source(brand).buffered().use { it.readString() }.trim().toLong()
+            CacheEntry(bytes, ts)
+        } catch (_: IOException) {
+            null
+        } catch (_: NumberFormatException) {
+            null
+        }
+    }
 
     fun save(key: String, bytes: ByteArray) {
         val brand = brand(key)

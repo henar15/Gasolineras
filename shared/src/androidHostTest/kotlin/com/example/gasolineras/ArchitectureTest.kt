@@ -171,11 +171,6 @@ class ArchitectureTest {
 
         // Exact list of today's violations (Phase 5 baseline). The `catch` ones are non-suspend file reads that disappear
         // with DataStore and Room. Fix them in Phases 6-9 and delete the lines.
-        val KNOWN_VIOLATIONS = listOf(
-            "catch:core/data/PersistentList.kt: runCatching",
-            "catch:core/data/PersistentList.kt: runCatching",
-            "catch:core/data/StationCache.kt: runCatching",
-            "core:core/network/RoutesApi.kt: $APP.features.route.domain.decodePolyline",
-        )
+        val KNOWN_VIOLATIONS = emptyList<String>()
     }
 }

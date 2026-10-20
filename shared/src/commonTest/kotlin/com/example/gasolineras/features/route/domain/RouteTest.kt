@@ -20,16 +20,6 @@ class RouteTest {
         }
     )
 
-    @Test
-    fun `given the Google example polyline when decoding then the points match`() {
-        val points = decodePolyline("_p~iF~ps|U_ulLnnqC_mqNvxq`@")
-        assertEquals(3, points.size)
-        assertEquals(38.5, points[0].lat, 1e-5)
-        assertEquals(-120.2, points[0].lon, 1e-5)
-        assertEquals(40.7, points[1].lat, 1e-5)
-        assertEquals(-126.453, points[2].lon, 1e-5)
-    }
-
     /** Straight route north along meridian -4: ~111 km per degree. */
     private val straightLine = RouteGeometry((0..10).map { GeoCoordinate(40.0 + it * 0.1, -4.0) })
 

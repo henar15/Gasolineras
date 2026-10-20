@@ -7,7 +7,6 @@ import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.distanceKm
 import kotlin.math.PI
 import kotlin.math.cos
-import kotlin.math.pow
 import kotlin.math.sqrt
 
 private const val KM_PER_DEGREE = 111.32
@@ -17,32 +16,6 @@ private const val KM_PER_DEGREE = 111.32
  * cheaper.
  */
 private const val MIN_SEPARATION_KM = 0.15
-
-/** Google encoded polyline (the one OSRM returns with geometries=polyline, precision 5). */
-fun decodePolyline(encoded: String, precision: Int = 5): List<GeoCoordinate> {
-    val factor = 10.0.pow(precision)
-    val points = ArrayList<GeoCoordinate>()
-    var i = 0
-    var lat = 0
-    var lon = 0
-    fun next(): Int {
-        var result = 0
-        var offsetAmount = 0
-        var b: Int
-        do {
-            b = encoded[i++].code - 63
-            result = result or ((b and 0x1f) shl offsetAmount)
-            offsetAmount += 5
-        } while (b >= 0x20)
-        return if (result and 1 != 0) (result shr 1).inv() else result shr 1
-    }
-    while (i < encoded.length) {
-        lat += next()
-        lon += next()
-        points.add(GeoCoordinate(lat / factor, lon / factor))
-    }
-    return points
-}
 
 /** Where a coordinate falls with respect to the route. */
 data class Projection(

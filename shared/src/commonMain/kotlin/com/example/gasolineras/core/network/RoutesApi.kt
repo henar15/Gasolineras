@@ -5,7 +5,7 @@ import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.RoutePlanner
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.utils.GeoCoordinate
-import com.example.gasolineras.features.route.domain.decodePolyline
+import com.example.gasolineras.core.utils.decodePolyline
 import io.ktor.client.HttpClient
 import io.ktor.client.request.get
 import io.ktor.client.request.header

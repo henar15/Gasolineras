@@ -23,7 +23,7 @@
 Objetivo, alineado con `IoTInventoryApp`: Kotlin 2.4.x, AGP 9.x con `com.android.kotlin.multiplatform.library` en el módulo compartido, Compose Multiplatform 1.12.x con Material 3 Expressive, Koin, Ktor (OkHttp / Darwin), **Room 3 KMP** (`androidx.room3`, SQLite incluido, KSP) para datos de usuario, **DataStore Preferences** para ajustes, **Navigation 3**, kotlinx-serialization / coroutines / datetime / io, Turbine para tests de `Flow`. Detalle y fuentes: `docs/refactor/`.
 
 - **Añadir una dependencia requiere confirmación expresa del usuario.**
-- **detekt 2.0 alpha + compose-rules**: el spike salió bien (`docs/refactor/09-spikes-fase3.md`); activo desde la Fase 5 (`./gradlew :shared:detekt`); `config/detekt/detekt.yml` y la línea base `config/detekt/baseline.xml` (213 hallazgos de hoy) hacen que solo fallen los hallazgos nuevos. Regenerar la línea base solo al limpiar hallazgos: `./gradlew :shared:detektBaseline`.
+- **detekt 2.0 alpha + compose-rules**: el spike salió bien (`docs/refactor/09-spikes-fase3.md`); activo desde la Fase 5 (`./gradlew :shared:detekt`); `config/detekt/detekt.yml` y la línea base `config/detekt/baseline.xml` (196 hallazgos de hoy) hacen que solo fallen los hallazgos nuevos. Regenerar la línea base solo al limpiar hallazgos: `./gradlew :shared:detektBaseline`.
 
 ### Estructura (`:androidApp` + `:shared` desde la Fase 1; `core/` y `features/` desde la Fase 5)
 
@@ -47,7 +47,7 @@ Nunca importar paquetes de plataforma (`android.*`, `platform.*`) en `commonMain
 
 | Qué | Comando |
 |---|---|
-| Tests (línea base: 310 en verde) | `./gradlew :shared:testAndroidHostTest` |
+| Tests (línea base: 341 en verde) | `./gradlew :shared:testAndroidHostTest` |
 | Análisis estático (solo hallazgos nuevos) | `./gradlew :shared:detekt` |
 | APK debug | `./gradlew :androidApp:assembleDebug` |
 | iOS (puerta en Windows) | `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 :shared:compileIosMainKotlinMetadata :shared:compileTestKotlinIosSimulatorArm64` (en verde desde la Fase 2) |
@@ -92,7 +92,7 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 ## 5. Persistencia e inyección de dependencias
 
 - **Contrato primero**: la UI y el dominio solo conocen interfaces de repositorio (devuelven `Flow` y lanzan `AppError`). Eso es lo que deja la web preparada.
-- **Datos de usuario** (perfiles de coche, favoritas con umbral de alerta, repostajes): Room 3 con `BundledSQLiteDriver`. Hasta que se migre cada repositorio, siguen en los ficheros JSON actuales detrás de la misma interfaz.
+- **Datos de usuario** (perfiles de coche, favoritas con umbral de alerta, repostajes): Room 3 con `BundledSQLiteDriver` (`core/database/AppDatabase`, fichero `gasolineras.db` en `AppDirectories.settings`; entidades, DAO y repositorios en `features/<f>/data/`). Lecturas con `Flow`, escrituras `suspend` que lanzan `AppError.StorageFailure`. Las operaciones que antes eran dos escrituras (crear + activar, guardar + activar) son **una sola transacción en el contrato**: Room emite en cada transacción confirmada y un estado intermedio rompería a quien sigue el perfil activo. Esquemas exportados en `shared/schemas/`; pruebas de Room en `androidHostTest` (base en memoria).
 - **Ajustes** (tema, alto contraste): DataStore Preferences detrás de `UserPreferencesRepository`. Una única lectura bloqueante al arrancar, en el punto de entrada de cada plataforma, para que el primer fotograma salga con el tema correcto.
 - **Caché de precios**: ficheros descartables (ProtoBuf), con TTL y versión en el nombre; se puede borrar sin consecuencias.
 - **Sin usuarios, sin migraciones**: se puede cambiar cualquier formato de datos sin compatibilidad hacia atrás; se desinstala y reinstala la app. Con Room, un cambio de esquema sin subir la versión falla al abrir la base: **solo en desarrollo** se usa `fallbackToDestructiveMigration(dropAllTables = true)` (firma de la referencia de `androidx.room3`; confirmar al integrarlo) y se exportan los esquemas. **Antes de una release se quita ese fallback, se introducen versionado y migraciones de esquema y se avisa al usuario** (en `IoTInventoryApp` está prohibido porque ya publicó).

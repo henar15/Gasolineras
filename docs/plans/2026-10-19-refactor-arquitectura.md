@@ -93,7 +93,7 @@ Orden de menor a mayor riesgo: `settings` → `favorites` (incluye alertas) → 
 - Navigation 3: rutas `@Serializable : NavKey`, un ViewModel por entrada (con los *decorators*), escenas adaptativas en lugar de `DosPaneles`; la ficha deja de depender del `GasolinerasViewModel` compartido y lee de las «estaciones conocidas» del repositorio. Se quita `navigation-compose`.
 - **Cierre:** puertas, cascada de atrás probada en el `.ipa`, comportamiento visible igual.
 
-### Fase 9 — Room 3 (si el spike de la Fase 3 salió bien)
+### Fase 9 — ✅ COMPLETADA (2026-10-20; ver `docs/refactor/15-verificacion-fase9.md`) Room 3
 - Perfiles, favoritas y repostajes pasan de ficheros a Room 3 repositorio a repositorio, sin importador. En desarrollo: `fallbackToDestructiveMigration(dropAllTables = true)`; esquemas exportados.
 - Tests de integración de Room en `androidHostTest` (SQLite de escritorio extraído de `sqlite-bundled-jvm`).
 
