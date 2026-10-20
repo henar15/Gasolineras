@@ -201,6 +201,10 @@ import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.StationItem
+import com.example.gasolineras.features.explore.domain.effectiveCenter
+import com.example.gasolineras.features.explore.domain.isNewArea
+import com.example.gasolineras.features.explore.domain.Suggestions
+import com.example.gasolineras.features.explore.domain.MIN_SUGGESTION_CHARS
 
 enum class Tool(val title: String) {
     ROUTE("Gasolineras en mi ruta"),

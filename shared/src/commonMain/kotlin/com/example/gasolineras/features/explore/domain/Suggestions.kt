@@ -1,4 +1,4 @@
-package com.example.gasolineras.features.explore.ui
+package com.example.gasolineras.features.explore.domain
 
 import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.Place
@@ -15,12 +15,12 @@ data class Suggestions(
     val emptyState: Boolean get() = brands.isEmpty() && stations.isEmpty() && places.isEmpty() && !searchingPlaces
 }
 
-internal const val MIN_SUGGESTION_CHARS = 2
+const val MIN_SUGGESTION_CHARS = 2
 /** Photon with two letters returns noise: it waits for the third. */
-internal const val MIN_PLACE_CHARS = 3
+const val MIN_PLACE_CHARS = 3
 
 /** Brands by prefix and stations by label, address or locality (no accents or uppercase). */
-internal fun localSuggestions(text: String, items: List<StationItem>, brands: List<String>): Suggestions {
+fun localSuggestions(text: String, items: List<StationItem>, brands: List<String>): Suggestions {
     val q = withoutAccents(text.trim())
     if (q.length < MIN_SUGGESTION_CHARS) return Suggestions()
     // "Otras" is not a brand anyone searches for by name.
@@ -28,7 +28,7 @@ internal fun localSuggestions(text: String, items: List<StationItem>, brands: Li
     val g = items.asSequence()
         .filter {
             val x = it.station
-            withoutAccents(x.brandLabel).contains(q) || withoutAccents(x.locality).contains(q) || withoutAccents(x.address).contains(q)
+            listOf(x.brandLabel, x.locality, x.address).any { field -> withoutAccents(field).contains(q) }
         }
         .sortedWith(compareBy<StationItem>({ it.distanceKm ?: Double.MAX_VALUE }, { it.price }))
         .take(4)

@@ -6,6 +6,7 @@ import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.utils.GeoCoordinate
+import com.example.gasolineras.features.explore.domain.AreaDescription
 
 data class ExploreUiState(
     val loading: Boolean = false,
@@ -22,7 +23,7 @@ data class ExploreUiState(
     /** 25th and 75th percentiles of the price among the results, to mark what is cheap and what is expensive. */
     val cheapPrice: Double? = null,
     /** Where the data comes from: "Avila", "Madrid y 3 mas", "toda Espana". */
-    val scope: String? = null,
+    val scope: AreaDescription? = null,
     val expensivePrice: Double? = null,
     /** Lowest price among the results (the one announced in the header; cheapPrice is a percentile). */
     val minPrice: Double? = null,

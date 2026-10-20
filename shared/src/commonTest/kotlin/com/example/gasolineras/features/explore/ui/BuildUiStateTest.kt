@@ -12,6 +12,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.example.gasolineras.core.domain.LocationState
+import com.example.gasolineras.features.explore.domain.Distances
+import com.example.gasolineras.features.explore.domain.computeDistances
 
 class BuildUiStateTest {
 

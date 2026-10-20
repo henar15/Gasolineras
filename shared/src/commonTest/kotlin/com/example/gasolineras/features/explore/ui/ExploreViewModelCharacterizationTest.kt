@@ -31,6 +31,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import com.example.gasolineras.core.domain.LocationState
+import com.example.gasolineras.features.explore.domain.AreaDescription
 
 /**
  * Characterizes what ExploreViewModel does today (Phase 4 safety net): the tests freeze current behavior so the later
@@ -219,10 +220,10 @@ class ExploreViewModelCharacterizationTest {
 
             vm.onSearchChange("rotulo d")
             advanceUntilIdle()
-            val state = vm.settled { it.filters.search == "rotulo d" && it.scope == "toda España" }
+            val state = vm.settled { it.filters.search == "rotulo d" && it.scope == AreaDescription.WholeCountry }
 
             assertEquals(listOf("D"), state.ids())
-            assertEquals("toda España", state.scope)
+            assertEquals(AreaDescription.WholeCountry, state.scope)
         }
 
     @Test
@@ -249,7 +250,7 @@ class ExploreViewModelCharacterizationTest {
             val state = vm.settled { it.results.isNotEmpty() }
 
             assertEquals(LocationState.Denied, state.location)
-            assertEquals("toda España", state.scope)
+            assertEquals(AreaDescription.WholeCountry, state.scope)
             assertEquals(listOf("D", "C", "B", "F", "A"), state.ids())
             assertTrue(state.results.all { it.distanceKm == null })
         }

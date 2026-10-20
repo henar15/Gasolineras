@@ -1,4 +1,4 @@
-package com.example.gasolineras.features.explore.ui
+package com.example.gasolineras.features.explore.domain
 
 import com.example.gasolineras.testing.testStation
 import kotlin.test.Test
