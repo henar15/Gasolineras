@@ -189,7 +189,7 @@ actual fun BannerAd(modifier: Modifier) {
         val width = maxWidth.value.toInt()
         val context = LocalContext.current
         var loaded by remember(width) { mutableStateOf(false) }
-        val size = remember(width) { AdSize.getCurrentOrientationAnchoredAdaptiveBannerAdSize(context, width) }
+        val size = remember(width) { AdSize.getLargeAnchoredAdaptiveBannerAdSize(context, width) }
         val view = remember(width) {
             AdView(context).apply {
                 adUnitId = AndroidAppConfig.ads.bannerUnitId

@@ -3,11 +3,13 @@ package com.example.gasolineras.core.theme.components
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.exponentialDecay
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.AnchoredDraggableDefaults
 import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.ScrollScope
+import androidx.compose.foundation.gestures.TargetedFlingBehavior
 import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.foundation.gestures.Orientation
 import androidx.compose.foundation.gestures.anchoredDraggable
@@ -76,22 +78,34 @@ fun computeSheetAnchors(
 internal fun visualOffset(anchorOffset: Float, yExpanded: Float): Int =
     (anchorOffset - yExpanded).roundToInt().coerceAtLeast(0)
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun rememberBottomSheet3AnchorsState(
-    initialValue: SheetAnchor = SheetAnchor.PEEK,
-    animationSpec: AnimationSpec<Float> = spring(dampingRatio = 0.85f, stiffness = 400f)
-): AnchoredDraggableState<SheetAnchor> {
-    val density = LocalDensity.current
-    val decaySpec = remember { exponentialDecay<Float>() }
-    return remember {
-        AnchoredDraggableState(
-            initialValue = initialValue,
-            positionalThreshold = { distance: Float -> distance * 0.5f },
-            velocityThreshold = { with(density) { 125.dp.toPx() } },
-            snapAnimationSpec = animationSpec,
-            decayAnimationSpec = decaySpec
-        )
+    initialValue: SheetAnchor = SheetAnchor.PEEK
+): AnchoredDraggableState<SheetAnchor> = remember { AnchoredDraggableState(initialValue) }
+
+/** The default way the sheet settles: a spring, a bit softer than critical. */
+val DefaultSheetSettleSpec: AnimationSpec<Float> = spring(dampingRatio = 0.85f, stiffness = 400f)
+
+/** The sheet goes to the next anchor when it is pulled past half of the way. */
+private const val SETTLE_THRESHOLD = 0.5f
+
+/**
+ * Lets go of the sheet with [velocity]: [fling] picks the anchor (the next one in the direction of the fling if it is
+ * fast enough, otherwise the nearest past the threshold) and animates to it. It runs inside `anchoredDrag`, like the
+ * modifier's own fling, so the state's value is updated when it ends.
+ */
+private suspend fun AnchoredDraggableState<SheetAnchor>.settleWith(fling: TargetedFlingBehavior, velocity: Float) {
+    anchoredDrag {
+        val scrollScope = object : ScrollScope {
+            override fun scrollBy(pixels: Float): Float {
+                val current = if (offset.isNaN()) 0f else offset
+                val newOffset = (current + pixels).coerceIn(anchors.minPosition(), anchors.maxPosition())
+                val consumed = newOffset - current
+                dragTo(newOffset)
+                return consumed
+            }
+        }
+        with(fling) { scrollScope.performFling(velocity) }
     }
 }
 
@@ -102,6 +116,7 @@ fun BottomSheet3Anclajes(
     totalHeight: Dp,
     peekHeight: Dp = 100.dp,
     topBarHeight: Dp = 140.dp,
+    animationSpec: AnimationSpec<Float> = DefaultSheetSettleSpec,
     modifier: Modifier = Modifier,
     sheetContent: @Composable () -> Unit
 ) {
@@ -110,6 +125,11 @@ fun BottomSheet3Anclajes(
     val peekPx = with(density) { peekHeight.toPx() }
     val topBarPx = with(density) { topBarHeight.toPx() }
 
+    val fling = AnchoredDraggableDefaults.flingBehavior(
+        state = state,
+        positionalThreshold = { distance -> distance * SETTLE_THRESHOLD },
+        animationSpec = animationSpec
+    )
     val sheetAnchors = remember(totalPx, peekPx, topBarPx) { computeSheetAnchors(totalPx, peekPx, topBarPx) }
     val yExpanded = sheetAnchors.positionOf(SheetAnchor.EXPANDED)
     // Keep the destination: by default the nearest anchor is taken and an ongoing animation to PEEK (when tapping a
@@ -122,7 +142,7 @@ fun BottomSheet3Anclajes(
     var nestedDrag by remember { mutableStateOf(false) }
     val dragging = directDrag || nestedDrag
 
-    val nestedScrollConnection = remember(state) {
+    val nestedScrollConnection = remember(state, fling) {
         object : NestedScrollConnection {
             override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
                 val delta = available.y
@@ -157,7 +177,7 @@ fun BottomSheet3Anclajes(
                 val yExpanded = if (state.anchors.size > 0) state.anchors.positionOf(SheetAnchor.EXPANDED) else 0f
                 val notAtTop = state.offset > yExpanded + 1f
                 return if (toFling < 0 && notAtTop) {
-                    state.settle(toFling)
+                    state.settleWith(fling, toFling)
                     available
                 } else {
                     Velocity.Zero
@@ -167,7 +187,7 @@ fun BottomSheet3Anclajes(
             override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
                 nestedDrag = false
                 try {
-                    state.settle(available.y)
+                    state.settleWith(fling, available.y)
                 } finally {
                     nestedDrag = false
                 }
@@ -188,7 +208,7 @@ fun BottomSheet3Anclajes(
                 val y = if (state.anchors.size > 0) state.requireOffset() else sheetAnchors.positionOf(state.currentValue)
                 IntOffset(0, visualOffset(y, yExpanded))
             }
-            .anchoredDraggable(state, Orientation.Vertical, interactionSource = dragInteraction)
+            .anchoredDraggable(state, Orientation.Vertical, interactionSource = dragInteraction, flingBehavior = fling)
             .nestedScroll(nestedScrollConnection)
     ) {
         Column(Modifier.fillMaxWidth()) {

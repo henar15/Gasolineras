@@ -1,5 +1,7 @@
 package com.example.gasolineras.features.explore.ui
 
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.gestures.animateTo
@@ -46,6 +48,8 @@ internal class ExploreActions(
     private val state: ExploreUiState,
     private val screen: ExploreScreenState,
     private val sheetState: AnchoredDraggableState<SheetAnchor>,
+    /** How the sheet moves when the code (not the finger) moves it: the motion scheme's spatial spring. */
+    private val sheetSpec: AnimationSpec<Float>,
     private val detailInSheet: Boolean,
     private val onStationClick: (String) -> Unit,
     val onEvent: (ExploreEvent) -> Unit,
@@ -69,7 +73,7 @@ internal class ExploreActions(
             screen.viewFullDetail = true
             // At HALF the map with the station and the detail are seen at once (also if it came from EXPANDED).
             scope.launch {
-                if (sheetState.currentValue != SheetAnchor.HALF) sheetState.animateTo(SheetAnchor.HALF)
+                if (sheetState.currentValue != SheetAnchor.HALF) sheetState.animateTo(SheetAnchor.HALF, sheetSpec)
             }
         } else {
             // Two panes: the detail goes to the right pane. mapSelection is not touched, so that a list row does not
@@ -83,7 +87,7 @@ internal class ExploreActions(
         screen.mapSelection = id
         screen.viewFullDetail = false
         haptics.selection()
-        scope.launch { sheetState.animateTo(SheetAnchor.PEEK) }
+        scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }
     }
 
     fun recenter() {
@@ -153,8 +157,8 @@ internal class ExploreActions(
             screen.panelOpen(state.search) -> focusManager.clearFocus()
             screen.fabMenuExpanded -> screen.fabMenuExpanded = false
             screen.viewFullDetail -> screen.viewFullDetail = false
-            sheetState.currentValue == SheetAnchor.EXPANDED -> scope.launch { sheetState.animateTo(SheetAnchor.HALF) }
-            sheetState.currentValue == SheetAnchor.HALF -> scope.launch { sheetState.animateTo(SheetAnchor.PEEK) }
+            sheetState.currentValue == SheetAnchor.EXPANDED -> scope.launch { sheetState.animateTo(SheetAnchor.HALF, sheetSpec) }
+            sheetState.currentValue == SheetAnchor.HALF -> scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }
             screen.mapSelection != null -> screen.mapSelection = null
         }
     }
@@ -178,6 +182,7 @@ internal fun rememberExploreActions(
     state = state,
     screen = screen,
     sheetState = sheetState,
+    sheetSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
     detailInSheet = detailInSheet,
     onStationClick = onStationClick,
     onEvent = onEvent,

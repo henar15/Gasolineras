@@ -60,10 +60,7 @@ fun ExploreScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val screen = rememberExploreScreenState(state.resetCount)
-    val sheetState = rememberBottomSheet3AnchorsState(
-        initialValue = SheetAnchor.HALF,
-        animationSpec = MaterialTheme.motionScheme.defaultSpatialSpec()
-    )
+    val sheetState = rememberBottomSheet3AnchorsState(initialValue = SheetAnchor.HALF)
     val actions = rememberExploreActions(
         state = state,
         screen = screen,

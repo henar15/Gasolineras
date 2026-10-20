@@ -363,6 +363,7 @@ private fun BoxScope.ExploreSheet(
         totalHeight = layout.totalHeight,
         peekHeight = layout.peekHeight,
         topBarHeight = layout.headerBorder + 8.dp,
+        animationSpec = motion.defaultSpatialSpec(),
         modifier = Modifier.align(Alignment.BottomCenter)
     ) {
         // The destination is a snapshot of the state: the outgoing list keeps the selection it had. If it read

@@ -10,19 +10,21 @@ plugins {
 // AdMob: real IDs in admob.properties (outside git, like keystore.properties), release only.
 // Debug and any build without that file use Google's test IDs: sample ads that can be tapped safely
 // (tapping your own real ads can get the account blocked).
-val admob = rootProject.file("admob.properties").takeIf { it.exists() }?.let { fichero ->
-    Properties().apply { fichero.inputStream().use { load(it) } }
+val admob = rootProject.file("admob.properties").takeIf { it.exists() }?.let { file ->
+    Properties().apply { file.inputStream().use { load(it) } }
 }
 
 // Release signing from keystore.properties (outside git). Without that file the release comes out
 // unsigned, so the project still builds on any machine.
-val firma = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { fichero ->
-    Properties().apply { fichero.inputStream().use { load(it) } }
+val signing = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { file ->
+    Properties().apply { file.inputStream().use { load(it) } }
 }
 
 kotlin {
     compilerOptions {
         jvmTarget.set(JvmTarget.JVM_11)
+        // The build emits no warnings: a new one fails it.
+        allWarningsAsErrors.set(true)
     }
 }
 
@@ -63,19 +65,19 @@ android {
         }
     }
     signingConfigs {
-        if (firma != null) {
+        if (signing != null) {
             create("release") {
-                storeFile = rootProject.file(firma.getProperty("storeFile"))
-                storePassword = firma.getProperty("storePassword")
-                keyAlias = firma.getProperty("keyAlias")
-                keyPassword = firma.getProperty("keyPassword")
+                storeFile = rootProject.file(signing.getProperty("storeFile"))
+                storePassword = signing.getProperty("storePassword")
+                keyAlias = signing.getProperty("keyAlias")
+                keyPassword = signing.getProperty("keyPassword")
             }
         }
     }
     buildTypes {
         getByName("release") {
             isMinifyEnabled = false
-            if (firma != null) signingConfig = signingConfigs.getByName("release")
+            if (signing != null) signingConfig = signingConfigs.getByName("release")
             if (admob != null) {
                 buildConfigField("String", "ADMOB_BANNER", "\"${admob.getProperty("banner")}\"")
                 buildConfigField("String", "ADMOB_NATIVO", "\"${admob.getProperty("nativo")}\"")

@@ -73,7 +73,7 @@ fun PlaceField(
     OutlinedTextField(
         state = state,
         label = { Text(label) },
-        labelPosition = TextFieldLabelPosition.Attached(alwaysMinimize = true),
+        labelPosition = TextFieldLabelPosition.Cutout(isAlwaysMinimized = true),
         placeholder = { Text(empty, maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = if (emptyIcon != null && text.isEmpty()) {
             { Icon(emptyIcon, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }

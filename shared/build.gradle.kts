@@ -42,8 +42,11 @@ kotlin {
     }
 
     compilerOptions {
+        // The build emits no warnings: a new one (a deprecated API, an unused value...) fails it.
+        allWarningsAsErrors.set(true)
         // Room generates `actual` classes for its database constructor.
         freeCompilerArgs.add("-Xexpect-actual-classes")
+        optIn.add("kotlinx.coroutines.ExperimentalCoroutinesApi")
         optIn.add("androidx.compose.material3.ExperimentalMaterial3Api")
         optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
     }
@@ -140,7 +143,7 @@ room3 {
 // Host tests run Room on the desktop JVM, but sqlite-bundled's Android artifact only ships Android natives.
 // The desktop library comes from sqlite-bundled-jvm (same version) and is handed to the driver, so the tests run on
 // Linux, macOS and Windows alike.
-val sqliteHostNatives: Configuration by configurations.creating {
+val sqliteHostNatives: Configuration = configurations.create("sqliteHostNatives") {
     isCanBeConsumed = false
     isTransitive = false
 }
@@ -159,7 +162,7 @@ val sqliteHostNative: Pair<String, String> = run {
 
 abstract class Archives @Inject constructor(val operations: ArchiveOperations)
 
-val extractSqliteHostNative by tasks.registering(Sync::class) {
+val extractSqliteHostNative = tasks.register<Sync>("extractSqliteHostNative") {
     val archiveOperations = objects.newInstance<Archives>().operations
     val nativePath = "natives/${sqliteHostNative.first}/${sqliteHostNative.second}"
     from(sqliteHostNatives.elements.map { jars -> jars.map { archiveOperations.zipTree(it.asFile) } }) {
@@ -182,4 +185,19 @@ tasks.withType<Test>().configureEach {
             )
         }
     )
+}
+
+koinCompiler {
+    // The plugin has only verified Kotlin up to 2.4.20 and warns on 2.4.21 (it works: the Fase 3 spike and the
+    // build prove it). Reported as info so that warnings stay at zero and can be errors.
+    versionCheckSeverity.set("info")
+}
+
+// The metadata compilation (shared iOS code) warns that some libraries come twice (the AndroidX and the JetBrains
+// builds of savedstate, collection...). They come from the dependencies, not from this code, and every other
+// compilation (Android, iOS arm64 and simulator, tests) does fail on warnings.
+tasks.withType<org.jetbrains.kotlin.gradle.tasks.KotlinCompilationTask<*>>().matching {
+    it.name.endsWith("KotlinMetadata")
+}.configureEach {
+    compilerOptions.allWarningsAsErrors.set(false)
 }
