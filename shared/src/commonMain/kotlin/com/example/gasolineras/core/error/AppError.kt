@@ -27,6 +27,9 @@ sealed class AppError(message: String? = null) : Exception(message) {
     /** The routing service found no road between the two points. */
     class RouteNotFound : AppError()
 
+    /** The user's data could not be written or read from the local database. */
+    class StorageFailure : AppError()
+
     data class Unknown(override val message: String? = null) : AppError(message)
 
     override fun equals(other: Any?): Boolean =

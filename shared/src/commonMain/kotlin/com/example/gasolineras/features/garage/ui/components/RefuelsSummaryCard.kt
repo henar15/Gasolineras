@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -44,9 +45,16 @@ import com.example.gasolineras.resources.month_names
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
+private val LOADING_BODY_HEIGHT = 56.dp
+
 /** My refuels: the last month, the real consumption and the average cost, or an invitation to record the first one. */
 @Composable
-internal fun RefuelsSummaryCard(refuelCount: Int, summary: GarageSummary, onViewRefuels: () -> Unit) {
+internal fun RefuelsSummaryCard(
+    refuelCount: Int,
+    summary: GarageSummary,
+    loading: Boolean,
+    onViewRefuels: () -> Unit
+) {
     val lastMonth = summary.lastMonth
     val consumption = summary.consumption
     val cost = summary.costPer100Km
@@ -88,7 +96,10 @@ internal fun RefuelsSummaryCard(refuelCount: Int, summary: GarageSummary, onView
                 )
             }
 
-            if (refuelCount == 0) {
+            if (loading) {
+                // The refuels are still being read: neither the empty prompt nor the numbers yet.
+                Spacer(Modifier.height(LOADING_BODY_HEIGHT))
+            } else if (refuelCount == 0) {
                 Text(
                     text = stringResource(Res.string.garage_refuels_empty),
                     style = MaterialTheme.typography.bodyMedium,

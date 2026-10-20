@@ -1,6 +1,7 @@
 package com.example.gasolineras.features.garage.ui
 
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.domain.Profiles
 import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.core.domain.SearchPreferences
@@ -18,6 +19,9 @@ import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.test.assertIs
+import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
@@ -125,7 +129,7 @@ class RefuelsViewModelTest {
             viewModel.onEvent(RefuelsEvent.NewRefuelSaved)
 
             // THEN
-            val saved = refuels.items.value.single()
+            val saved = refuels.current.single()
             assertEquals("new-id", saved.id)
             assertEquals(5_000L, saved.dateMs)
             assertEquals(900, saved.odometerKm)
@@ -143,7 +147,7 @@ class RefuelsViewModelTest {
             viewModel.onEvent(RefuelsEvent.NewRefuelSaved)
 
             // THEN
-            assertEquals(emptyList(), refuels.items.value)
+            assertEquals(emptyList(), refuels.current)
             assertNotNull(viewModel.uiState.first { it.draft != null }.draft)
         }
 
@@ -171,5 +175,80 @@ class RefuelsViewModelTest {
 
         // THEN
         assertEquals(emptyList(), viewModel.uiState.first { it.refuels.isEmpty() }.refuels)
+    }
+
+    @Test
+    fun `given the refuels are still being read when the state is first observed then it is loading`() =
+        runTest(main.testDispatcher) {
+            // GIVEN & WHEN
+            val state = createViewModel().uiState.value
+
+            // THEN
+            assertTrue(state.loading)
+            assertEquals(emptyList(), state.refuels)
+        }
+
+    @Test
+    fun `given the refuels were read when the state is observed then it is no longer loading`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val viewModel = createViewModel()
+
+            // WHEN
+            val state = viewModel.uiState.first { !it.loading }
+
+            // THEN
+            assertFalse(state.loading)
+        }
+
+    @Test
+    fun `given a failing database when a valid draft is saved then the error is shown and the typing comes back`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            refuels.failure = AppError.StorageFailure()
+            val viewModel = createViewModel()
+            viewModel.onEvent(RefuelsEvent.NewRefuelOpened)
+            viewModel.onEvent(RefuelsEvent.PriceChanged("1,5"))
+            viewModel.onEvent(RefuelsEvent.LitersChanged("20"))
+
+            // WHEN
+            viewModel.onEvent(RefuelsEvent.NewRefuelSaved)
+
+            // THEN
+            val state = viewModel.uiState.first { it.error != null }
+            assertIs<AppError.StorageFailure>(state.error)
+            assertEquals("20", assertNotNull(state.draft).litersText)
+            assertEquals(emptyList(), refuels.current)
+        }
+
+    @Test
+    fun `given a failing database when a refuel is deleted then the error is shown and the refuel stays`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            refuels.add(refuel("1", dateMs = 10))
+            refuels.failure = AppError.StorageFailure()
+            val viewModel = createViewModel()
+
+            // WHEN
+            viewModel.onEvent(RefuelsEvent.RefuelDeleted("1"))
+
+            // THEN
+            assertIs<AppError.StorageFailure>(viewModel.uiState.first { it.error != null }.error)
+            assertEquals(listOf("1"), refuels.current.map { it.id })
+        }
+
+    @Test
+    fun `given an error was shown when it is dismissed then the state forgets it`() = runTest(main.testDispatcher) {
+        // GIVEN
+        refuels.failure = AppError.StorageFailure()
+        val viewModel = createViewModel()
+        viewModel.onEvent(RefuelsEvent.RefuelDeleted("1"))
+        viewModel.uiState.first { it.error != null }
+
+        // WHEN
+        viewModel.onEvent(RefuelsEvent.ErrorDismissed)
+
+        // THEN
+        assertNull(viewModel.uiState.first { it.error == null }.error)
     }
 }

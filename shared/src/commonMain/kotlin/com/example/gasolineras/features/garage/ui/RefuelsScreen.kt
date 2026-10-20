@@ -11,14 +11,18 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.theme.components.rememberHaptics
+import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.features.garage.ui.components.NewRefuelSheet
 import com.example.gasolineras.features.garage.ui.components.RefuelRow
 import com.example.gasolineras.features.garage.ui.components.RefuelStatsSection
@@ -43,9 +47,12 @@ internal fun RefuelsScreenContent(
     modifier: Modifier = Modifier
 ) {
     val haptics = rememberHaptics()
+    val snackbar = remember { SnackbarHostState() }
+    ErrorSnackbarEffect(state.error, snackbar) { onEvent(RefuelsEvent.ErrorDismissed) }
     ToolScreen(
         title = stringResource(Res.string.refuels_title),
         onBack = onBack,
+        snackbarHost = { SnackbarHost(snackbar) },
         floating = {
             ExtendedFloatingActionButton(
                 onClick = { onEvent(RefuelsEvent.NewRefuelOpened) },
@@ -60,7 +67,7 @@ internal fun RefuelsScreenContent(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item { RefuelStatsSection(state.stats) }
-            if (state.refuels.isEmpty()) {
+            if (state.refuels.isEmpty() && !state.loading) {
                 item {
                     Text(
                         text = stringResource(Res.string.refuels_empty),

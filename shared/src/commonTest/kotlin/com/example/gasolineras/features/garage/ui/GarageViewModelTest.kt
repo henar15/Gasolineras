@@ -72,4 +72,13 @@ class GarageViewModelTest {
 
         assertEquals(1, viewModel.uiState.first { it.refuelCount == 1 }.refuelCount)
     }
+
+    @Test
+    fun `given the refuels are still being read when the state is first observed then it is loading`() =
+        runTest(main.testDispatcher) {
+            val viewModel = GarageViewModel(profiles, refuels)
+
+            assertEquals(true, viewModel.uiState.value.loading)
+            assertEquals(false, viewModel.uiState.first { !it.loading }.loading)
+        }
 }

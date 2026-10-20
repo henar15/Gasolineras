@@ -21,6 +21,7 @@ fun ToolScreen(
     onBack: () -> Unit,
     actions: @Composable RowScope.() -> Unit = {},
     floating: @Composable () -> Unit = {},
+    snackbarHost: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
@@ -37,6 +38,7 @@ fun ToolScreen(
             )
         },
         floatingActionButton = floating,
+        snackbarHost = snackbarHost,
         containerColor = MaterialTheme.colorScheme.surface,
         content = content
     )

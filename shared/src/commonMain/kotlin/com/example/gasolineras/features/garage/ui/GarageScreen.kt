@@ -108,7 +108,12 @@ private fun GarageBody(
         onChoose = { onEvent(GarageEvent.ProfileChosen(it)) },
         onEdit = onEdit
     )
-    RefuelsSummaryCard(refuelCount = state.refuelCount, summary = state.summary, onViewRefuels = onViewRefuels)
+    RefuelsSummaryCard(
+        refuelCount = state.refuelCount,
+        summary = state.summary,
+        loading = state.loading,
+        onViewRefuels = onViewRefuels
+    )
     LpgPromoCard(isBifuel = active.vehicle.bifuelLpg, onViewLpg = onViewLpg)
     Spacer(Modifier.height(16.dp))
 }

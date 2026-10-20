@@ -77,17 +77,25 @@ class FakeFavoritesRepository(initial: List<Favorite> = emptyList()) : Favorites
     }
 }
 
-/** In-memory [RefuelsRepository]. */
+/** In-memory [RefuelsRepository]; set [failure] to make every write throw it. */
 class FakeRefuelsRepository(initial: List<Refuel> = emptyList()) : RefuelsRepository {
     private val state = MutableStateFlow(initial)
+    var failure: AppError? = null
 
-    override val items: StateFlow<List<Refuel>> = state.asStateFlow()
+    /** The current list, for assertions. */
+    val current: List<Refuel> get() = state.value
 
-    override fun reload() = Unit
+    override val items: Flow<List<Refuel>> = state.asStateFlow()
 
-    override fun add(refuel: Refuel) = state.update { (it + refuel).sortedByDescending { r -> r.dateMs } }
+    override suspend fun add(refuel: Refuel) {
+        failure?.let { throw it }
+        state.update { (it + refuel).sortedByDescending { r -> r.dateMs } }
+    }
 
-    override fun delete(id: String) = state.update { list -> list.filterNot { it.id == id } }
+    override suspend fun delete(id: String) {
+        failure?.let { throw it }
+        state.update { list -> list.filterNot { it.id == id } }
+    }
 }
 
 /** In-memory [ProfilesRepository] that follows the real one's rules (last profile cannot be deleted). */

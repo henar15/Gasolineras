@@ -21,7 +21,9 @@ sealed interface GarageEvent {
 data class GarageUiState(
     val profiles: Profiles,
     val refuelCount: Int,
-    val summary: GarageSummary
+    val summary: GarageSummary,
+    /** The refuels have not been read yet: no "record your first refuel" prompt until this is false. */
+    val loading: Boolean = false
 )
 
 class GarageViewModel(
@@ -30,11 +32,11 @@ class GarageViewModel(
 ) : ViewModel() {
 
     val uiState: StateFlow<GarageUiState> = combine(profiles.profiles, refuels.items) { current, recorded ->
-        state(current, recorded.size, recorded)
+        state(current, recorded.size, recorded, loading = false)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        state(profiles.profiles.value, refuels.items.value.size, refuels.items.value)
+        state(profiles.profiles.value, 0, emptyList(), loading = true)
     )
 
     fun onEvent(event: GarageEvent) {
@@ -43,8 +45,8 @@ class GarageViewModel(
         }
     }
 
-    private fun state(current: Profiles, count: Int, recorded: List<Refuel>) =
-        GarageUiState(current, count, garageSummary(current.active, recorded))
+    private fun state(current: Profiles, count: Int, recorded: List<Refuel>, loading: Boolean) =
+        GarageUiState(current, count, garageSummary(current.active, recorded), loading)
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
