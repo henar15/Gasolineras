@@ -21,7 +21,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.garage_lpg_bifuel
@@ -59,8 +58,7 @@ internal fun LpgPromoCard(isBifuel: Boolean, onViewLpg: () -> Unit) {
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = stringResource(Res.string.garage_lpg_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     modifier = Modifier.weight(1f)
                 )
                 Icon(

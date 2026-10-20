@@ -11,7 +11,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.ToggleButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.ThemeMode
 import com.example.gasolineras.resources.Res
@@ -31,8 +30,7 @@ internal fun ThemeModeSelector(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             stringResource(Res.string.settings_theme),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleSmallEmphasized
         )
         Row(
             modifier = Modifier.fillMaxWidth(),

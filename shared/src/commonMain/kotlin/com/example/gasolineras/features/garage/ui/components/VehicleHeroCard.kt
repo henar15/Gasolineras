@@ -22,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.VehicleProfile
@@ -68,8 +67,7 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = profile.name,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleLargeEmphasized,
                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -80,8 +78,7 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
                         } else {
                             profile.search.fuel.label
                         },
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.titleSmallEmphasized,
                         color = MaterialTheme.colorScheme.onPrimaryContainer
                     )
                     Text(
@@ -112,8 +109,7 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
                     )
                     Text(
                         text = stringResource(Res.string.garage_range_value, drivingRangeKm),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Black,
+                        style = MaterialTheme.typography.headlineSmallEmphasized,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(

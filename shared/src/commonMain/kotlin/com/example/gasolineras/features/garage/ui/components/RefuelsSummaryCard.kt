@@ -22,7 +22,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.costPer100Km
 import com.example.gasolineras.core.theme.AppIcons
@@ -79,8 +78,7 @@ internal fun RefuelsSummaryCard(refuelCount: Int, summary: GarageSummary, onView
                 Spacer(Modifier.width(10.dp))
                 Text(
                     text = stringResource(Res.string.garage_refuels_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     modifier = Modifier.weight(1f)
                 )
                 Icon(
@@ -116,8 +114,7 @@ internal fun RefuelsSummaryCard(refuelCount: Int, summary: GarageSummary, onView
                             )
                             Text(
                                 text = stringResource(Res.string.garage_spend_amount, formatDecimal(lastMonth.amount, 2)),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleLargeEmphasized
                             )
                             Text(
                                 text = stringResource(Res.string.garage_spend_liters, formatDecimal(lastMonth.liters, 1)),
@@ -136,8 +133,7 @@ internal fun RefuelsSummaryCard(refuelCount: Int, summary: GarageSummary, onView
                         if (consumption != null) {
                             Text(
                                 text = stringResource(Res.string.garage_consumption_value, formatDecimal(consumption.l100, 1)),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.Bold
+                                style = MaterialTheme.typography.titleLargeEmphasized
                             )
                             Text(
                                 text = stringResource(Res.string.garage_consumption_km, consumption.km),
@@ -147,8 +143,7 @@ internal fun RefuelsSummaryCard(refuelCount: Int, summary: GarageSummary, onView
                         } else {
                             Text(
                                 text = stringResource(Res.string.garage_missing_data),
-                                style = MaterialTheme.typography.titleMedium,
-                                fontWeight = FontWeight.Bold,
+                                style = MaterialTheme.typography.titleMediumEmphasized,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                             Text(

@@ -24,7 +24,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.OpeningStatus
@@ -108,8 +107,7 @@ private fun FavoriteTitle(f: Favorite) {
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
             f.name,
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold,
+            style = MaterialTheme.typography.titleSmallEmphasized,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
@@ -173,8 +171,7 @@ private fun AlertBadge(threshold: Double) {
             Icon(Icons.Filled.Notifications, contentDescription = null, modifier = Modifier.size(12.dp))
             Text(
                 text = "< ${formatPrice(threshold)}",
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = FontWeight.SemiBold
+                style = MaterialTheme.typography.labelSmallEmphasized
             )
         }
     }

@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.Profiles
@@ -49,8 +48,7 @@ internal fun ProfilesCard(profiles: Profiles, onChoose: (String) -> Unit, onEdit
         Column(Modifier.padding(vertical = 8.dp)) {
             Text(
                 text = stringResource(Res.string.garage_profiles_title),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
             )
             Column(Modifier.selectableGroup()) {

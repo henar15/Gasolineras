@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.settings_credits_body
@@ -18,8 +17,7 @@ internal fun CreditsSection() {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             stringResource(Res.string.settings_credits_title),
-            style = MaterialTheme.typography.titleSmall,
-            fontWeight = FontWeight.Bold
+            style = MaterialTheme.typography.titleSmallEmphasized
         )
         Text(
             stringResource(Res.string.settings_credits_body),
