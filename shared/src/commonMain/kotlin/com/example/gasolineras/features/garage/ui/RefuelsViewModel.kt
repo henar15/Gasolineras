@@ -1,5 +1,6 @@
 package com.example.gasolineras.features.garage.ui
 
+import com.example.gasolineras.core.domain.Vehicle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gasolineras.core.domain.FuelType
@@ -85,7 +86,7 @@ class RefuelsViewModel(
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        state(emptyList(), refuelFuelOptions(profiles.profiles.value.active.vehicle), null, loading = true, null)
+        state(emptyList(), refuelFuelOptions(Vehicle()), null, loading = true, null)
     )
 
     fun onEvent(event: RefuelsEvent) {
@@ -105,8 +106,10 @@ class RefuelsViewModel(
     }
 
     private fun openDraft() {
-        val options = refuelFuelOptions(profiles.profiles.value.active.vehicle)
-        viewModelScope.launch { draft.value = newRefuelDraft(options, refuels.items.first().firstOrNull()) }
+        viewModelScope.launch {
+            val options = refuelFuelOptions(profiles.profiles.first().active.vehicle)
+            draft.value = newRefuelDraft(options, refuels.items.first().firstOrNull())
+        }
     }
 
     private fun edit(change: (RefuelDraft) -> RefuelDraft) = draft.update { it?.let(change) }

@@ -1,5 +1,9 @@
 package com.example.gasolineras.features.garage.ui
 
+import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
+import androidx.compose.runtime.remember
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -45,6 +49,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun ProfileEditorScreen(viewModel: ProfileEditorViewModel, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { viewModel.onEvent(ProfileEditorEvent.ScreenOpened) }
     HandleBack(active = state.hasChanges) { viewModel.onEvent(ProfileEditorEvent.BackClicked) }
     val currentOnBack by rememberUpdatedState(onBack)
     LaunchedEffect(state.finished) {
@@ -60,19 +65,24 @@ internal fun ProfileEditorScreenContent(
     modifier: Modifier = Modifier
 ) {
     val haptics = rememberHaptics()
+    val snackbar = remember { SnackbarHostState() }
+    ErrorSnackbarEffect(state.error, snackbar) { onEvent(ProfileEditorEvent.ErrorDismissed) }
     ToolScreen(
         title = stringResource(if (state.isNew) Res.string.editor_title_new else Res.string.editor_title_edit),
         onBack = { onEvent(ProfileEditorEvent.BackClicked) },
         actions = {
             TextButton(
-                enabled = state.validName,
+                enabled = state.validName && !state.loading && !state.saving,
                 onClick = {
                     haptics.confirm()
                     onEvent(ProfileEditorEvent.SaveClicked)
                 }
             ) { Text(stringResource(Res.string.action_save)) }
-        }
+        },
+        snackbarHost = { SnackbarHost(snackbar) }
     ) { padding ->
+        // Until the car is read there is nothing to edit.
+        if (state.loading) return@ToolScreen
         Column(
             modifier = modifier
                 .fillMaxSize()

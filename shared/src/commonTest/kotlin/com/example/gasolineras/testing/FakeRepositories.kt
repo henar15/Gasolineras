@@ -103,26 +103,64 @@ class FakeRefuelsRepository(initial: List<Refuel> = emptyList()) : RefuelsReposi
     }
 }
 
-/** In-memory [ProfilesRepository] that follows the real one's rules (last profile cannot be deleted). */
+/**
+ * In-memory [ProfilesRepository] that follows the real one's rules (last profile cannot be deleted, one active car);
+ * set [failure] to make every write throw it.
+ */
 class FakeProfilesRepository(initial: Profiles) : ProfilesRepository {
     private val state = MutableStateFlow(initial)
     private var nextId = 0
+    var failure: AppError? = null
 
-    override val profiles: StateFlow<Profiles> = state.asStateFlow()
+    /** The current profiles, for assertions. */
+    val current: Profiles get() = state.value
 
-    override fun activate(id: String) = state.update { if (it.items.any { p -> p.id == id }) it.copy(activeId = id) else it }
+    override val profiles: Flow<Profiles> = state.asStateFlow()
 
-    override fun create(name: String, type: VehicleType, vehicle: Vehicle, search: SearchPreferences): String {
+    override suspend fun activate(id: String) {
+        failure?.let { throw it }
+        state.update { if (it.items.any { p -> p.id == id }) it.copy(activeId = id) else it }
+    }
+
+    override suspend fun createAndActivate(
+        name: String,
+        type: VehicleType,
+        vehicle: Vehicle,
+        search: SearchPreferences
+    ): String {
+        failure?.let { throw it }
+        val id = "new${nextId++}"
+        state.update { it.copy(items = it.items + VehicleProfile(id, name, type, vehicle, search), activeId = id) }
+        return id
+    }
+
+    /** Test helper: a car added to the list without becoming the active one. Returns its id. */
+    fun addInactive(name: String, type: VehicleType, vehicle: Vehicle, search: SearchPreferences): String {
         val id = "new${nextId++}"
         state.update { it.copy(items = it.items + VehicleProfile(id, name, type, vehicle, search)) }
         return id
     }
 
-    override fun refresh(profile: VehicleProfile) = state.update { current ->
-        current.copy(items = current.items.map { if (it.id == profile.id) profile else it })
+    override suspend fun refresh(profile: VehicleProfile) {
+        failure?.let { throw it }
+        state.update { current ->
+            current.copy(items = current.items.map { if (it.id == profile.id) profile else it })
+        }
     }
 
-    override fun delete(id: String): Boolean {
+    override suspend fun refreshAndActivate(profile: VehicleProfile) {
+        failure?.let { throw it }
+        state.update { current ->
+            if (current.items.none { it.id == profile.id }) {
+                current
+            } else {
+                current.copy(items = current.items.map { if (it.id == profile.id) profile else it }, activeId = profile.id)
+            }
+        }
+    }
+
+    override suspend fun delete(id: String): Boolean {
+        failure?.let { throw it }
         val current = state.value
         if (current.items.size <= 1 || current.items.none { it.id == id }) return false
         val rest = current.items.filterNot { it.id == id }

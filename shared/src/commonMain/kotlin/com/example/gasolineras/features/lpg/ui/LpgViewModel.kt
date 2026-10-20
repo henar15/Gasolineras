@@ -103,7 +103,7 @@ class LpgViewModel(
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        state(local.value, profiles.profiles.value.active.vehicle, emptyList())
+        state(local.value, Vehicle(), emptyList())
     )
 
     fun onEvent(event: LpgEvent) {

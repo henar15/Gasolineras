@@ -89,8 +89,10 @@ class RefuelsViewModelTest {
     fun `given a bifuel car when the draft opens then the fuel options are LPG and its base fuel`() =
         runTest(main.testDispatcher) {
             // GIVEN
-            profiles.create("Bifuel", VehicleType.CAR, Vehicle(bifuelLpg = true, baseFuel = FuelType.DIESEL_A), SearchPreferences(FuelType.DIESEL_A))
-                .also(profiles::activate)
+            profiles.createAndActivate(
+                "Bifuel", VehicleType.CAR, Vehicle(bifuelLpg = true, baseFuel = FuelType.DIESEL_A),
+                SearchPreferences(FuelType.DIESEL_A)
+            )
 
             // WHEN
             val state = createViewModel().uiState.first { it.fuelOptions.contains(FuelType.LPG) }

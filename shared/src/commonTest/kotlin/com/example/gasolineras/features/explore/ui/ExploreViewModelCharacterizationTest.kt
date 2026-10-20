@@ -302,7 +302,7 @@ class ExploreViewModelCharacterizationTest {
     @Test
     fun `given the first profile sync when applying it then filters come from the profile and the reset counter rises`() =
         runTest(main.testDispatcher) {
-            profileRepository.create("P1", VehicleType.CAR, profile.vehicle, profile.search).also(profileRepository::activate)
+            profileRepository.createAndActivate("P1", VehicleType.CAR, profile.vehicle, profile.search)
             val vm = viewModel()
 
             val state = vm.uiState.first { it.filters.fuel == FuelType.DIESEL_A }
@@ -316,12 +316,11 @@ class ExploreViewModelCharacterizationTest {
     @Test
     fun `given an applied profile when only its vehicle changes then the exploration is kept`() =
         runTest(main.testDispatcher) {
-            val activeId = profileRepository.create("P1", VehicleType.CAR, profile.vehicle, profile.search)
-                .also(profileRepository::activate)
+            val activeId = profileRepository.createAndActivate("P1", VehicleType.CAR, profile.vehicle, profile.search)
             val vm = viewModel()
             vm.onEvent(ExploreEvent.SearchChanged("centro"))
             vm.uiState.first { it.filters.search == "centro" }
-            val applied = profileRepository.profiles.value.active
+            val applied = profileRepository.current.active
 
             profileRepository.refresh(applied.copy(vehicle = Vehicle(tankLiters = 30)))
             val state = vm.uiState.first { it.filters.vehicle.tankLiters == 30 }
@@ -334,13 +333,13 @@ class ExploreViewModelCharacterizationTest {
     @Test
     fun `given an applied profile when another profile arrives then the exploration resets and the counter rises`() =
         runTest(main.testDispatcher) {
-            profileRepository.create("P1", VehicleType.CAR, profile.vehicle, profile.search).also(profileRepository::activate)
+            profileRepository.createAndActivate("P1", VehicleType.CAR, profile.vehicle, profile.search)
             val vm = viewModel()
             vm.onEvent(ExploreEvent.SearchChanged("centro"))
             vm.uiState.first { it.filters.search == "centro" }
 
             val other = SearchPreferences(FuelType.GASOLINE_95_E10, SortOrder.DISTANCE)
-            profileRepository.create("P2", VehicleType.CAR, Vehicle(), other).also(profileRepository::activate)
+            profileRepository.createAndActivate("P2", VehicleType.CAR, Vehicle(), other)
             val state = vm.uiState.first { it.filters.search.isEmpty() && it.filters.fuel == other.fuel }
 
             assertEquals(2, state.resetCount)

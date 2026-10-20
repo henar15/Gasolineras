@@ -47,10 +47,10 @@ class GarageViewModelTest {
         runTest(main.testDispatcher) {
             val viewModel = GarageViewModel(profiles, refuels)
 
-            val state = viewModel.uiState.first { it.profiles.items.isNotEmpty() }
+            val state = viewModel.uiState.first { it.profiles != null }
 
-            assertEquals(listOf("a", "b"), state.profiles.items.map { it.id })
-            assertEquals("a", state.profiles.active.id)
+            assertEquals(listOf("a", "b"), state.profiles?.items?.map { it.id })
+            assertEquals("a", state.profiles?.active?.id)
         }
 
     @Test
@@ -60,7 +60,7 @@ class GarageViewModelTest {
 
             viewModel.onEvent(GarageEvent.ProfileChosen("b"))
 
-            assertEquals("b", viewModel.uiState.first { it.profiles.activeId == "b" }.profiles.active.id)
+            assertEquals("b", viewModel.uiState.first { it.profiles?.activeId == "b" }.profiles?.active?.id)
         }
 
     @Test

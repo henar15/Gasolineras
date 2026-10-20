@@ -175,12 +175,7 @@ class ArchitectureTest {
             "catch:core/data/PersistentList.kt: runCatching",
             "catch:core/data/PersistentList.kt: runCatching",
             "catch:core/data/StationCache.kt: runCatching",
-            "catch:features/garage/data/ProfilesRepositoryImpl.kt: runCatching",
-            "catch:features/garage/data/ProfilesRepositoryImpl.kt: runCatching",
-            "catch:features/garage/data/ProfilesRepositoryImpl.kt: runCatching",
-            "catch:features/garage/data/ProfilesRepositoryImpl.kt: runCatching",
             "core:core/network/RoutesApi.kt: $APP.features.route.domain.decodePolyline",
-            "data:features/garage/data/ProfilesRepositoryImpl.kt: $APP.core.platform.moveReplacing",
         )
     }
 }

@@ -5,21 +5,29 @@ import androidx.lifecycle.viewModelScope
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.MAX_PROFILE_NAME_LENGTH
 import com.example.gasolineras.core.domain.Profiles
+import com.example.gasolineras.core.domain.ProfilesRepository
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.core.domain.initialProfile
-import com.example.gasolineras.core.domain.ProfilesRepository
+import com.example.gasolineras.core.error.AppError
+import com.example.gasolineras.core.error.toAppError
+import com.example.gasolineras.core.utils.runSuspendCatching
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 /** What happens on the car editor. Once the editor has finished every event is ignored (a double tap does nothing). */
 sealed interface ProfileEditorEvent {
+    /** The screen appears: read the car being edited (once) and start the draft from it. Safe to send again. */
+    data object ScreenOpened : ProfileEditorEvent
+
     /** A change to a field of the draft. */
     sealed interface Edit : ProfileEditorEvent
 
@@ -49,6 +57,8 @@ sealed interface ProfileEditorEvent {
     data object DeleteConfirmed : ProfileEditorEvent
 
     data object DeleteDismissed : ProfileEditorEvent
+
+    data object ErrorDismissed : ProfileEditorEvent
 }
 
 data class ProfileEditorUiState(
@@ -63,49 +73,65 @@ data class ProfileEditorUiState(
     val confirmDiscard: Boolean = false,
     val confirmDelete: Boolean = false,
     /** The screen leaves when this is true. */
-    val finished: Boolean = false
+    val finished: Boolean = false,
+    /** The car has not been read yet: the form is not shown until it is. */
+    val loading: Boolean = false,
+    /** A save or delete is in flight: further taps do nothing. */
+    val saving: Boolean = false,
+    /** The last save or delete that failed; the screen shows it once and sends [ProfileEditorEvent.ErrorDismissed]. */
+    val error: AppError? = null
 ) {
     val validName: Boolean get() = draft.name.isNotBlank()
 }
 
 /**
  * Edits the car [profileId], or a new one when it is null. With [startBifuel] the draft starts as bifuel as a pending
- * change (nothing is saved until "Save").
+ * change (nothing is saved until "Save"). The car is read when the screen opens ([ProfileEditorEvent.ScreenOpened]),
+ * not in the constructor.
  */
 class ProfileEditorViewModel(
     private val profiles: ProfilesRepository,
-    profileId: String?,
-    startBifuel: Boolean
+    private val profileId: String?,
+    private val startBifuel: Boolean
 ) : ViewModel() {
 
     private data class Local(
-        val draft: VehicleProfile,
+        val loaded: Boolean = false,
+        val draft: VehicleProfile = BLANK,
         val confirmDiscard: Boolean = false,
         val confirmDelete: Boolean = false,
-        val finished: Boolean = false
+        val finished: Boolean = false,
+        val saving: Boolean = false,
+        val error: AppError? = null
     )
 
-    private val original: VehicleProfile? =
-        profileId?.let { id -> profiles.profiles.value.items.firstOrNull { it.id == id } }
-    private val baseline: VehicleProfile = original ?: initialProfile(Vehicle(), "").copy(name = "")
-    private val local = MutableStateFlow(
-        Local(
-            draft = if (startBifuel) baseline.copy(vehicle = baseline.vehicle.copy(bifuelLpg = true)) else baseline,
-            // An id that no longer exists leaves at once.
-            finished = profileId != null && original == null
-        )
-    )
+    /** The stored car being edited; null for a new one (or an id that no longer exists). Set when the screen opens. */
+    private var original: VehicleProfile? = null
+    private var baseline: VehicleProfile = BLANK
+    private var started = false
+    private val local = MutableStateFlow(Local())
 
     val uiState: StateFlow<ProfileEditorUiState> = combine(profiles.profiles, local) { current, edited ->
         state(current, edited)
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        state(profiles.profiles.value, local.value)
+        state(null, local.value)
     )
 
     fun onEvent(event: ProfileEditorEvent) {
-        if (local.value.finished) return
+        val current = local.value
+        when {
+            current.finished -> Unit
+            event == ProfileEditorEvent.ScreenOpened -> start()
+            event == ProfileEditorEvent.ErrorDismissed -> local.update { it.copy(error = null) }
+            // Before the car is read, or while a save is in flight, nothing else does anything.
+            !current.loaded || current.saving -> Unit
+            else -> edit(event)
+        }
+    }
+
+    private fun edit(event: ProfileEditorEvent) {
         when (event) {
             is ProfileEditorEvent.Edit -> local.update { it.copy(draft = it.draft.edited(event)) }
             ProfileEditorEvent.SaveClicked -> save()
@@ -115,6 +141,23 @@ class ProfileEditorViewModel(
             ProfileEditorEvent.DeleteClicked -> requestDelete()
             ProfileEditorEvent.DeleteConfirmed -> delete()
             ProfileEditorEvent.DeleteDismissed -> local.update { it.copy(confirmDelete = false) }
+            ProfileEditorEvent.ScreenOpened, ProfileEditorEvent.ErrorDismissed -> Unit
+        }
+    }
+
+    private fun start() {
+        if (started) return
+        started = true
+        viewModelScope.launch {
+            val stored = profileId?.let { id -> profiles.profiles.first().items.firstOrNull { it.id == id } }
+            original = stored
+            baseline = stored ?: BLANK
+            local.value = Local(
+                loaded = true,
+                draft = if (startBifuel) baseline.copy(vehicle = baseline.vehicle.copy(bifuelLpg = true)) else baseline,
+                // An id that no longer exists leaves at once.
+                finished = profileId != null && stored == null
+            )
         }
     }
 
@@ -128,20 +171,25 @@ class ProfileEditorViewModel(
     }
 
     private fun requestDelete() {
-        val allowed = canDelete(profiles.profiles.value)
-        local.update { it.copy(confirmDelete = allowed) }
+        viewModelScope.launch {
+            val allowed = canDelete(profiles.profiles.first())
+            local.update { it.copy(confirmDelete = allowed) }
+        }
     }
 
     private fun save() {
         val draft = local.value.draft
         if (draft.name.isBlank()) return
         val named = draft.copy(name = draft.name.trim())
-        if (original == null) {
-            profiles.activate(profiles.create(named.name, named.type, named.vehicle, named.search))
-        } else {
-            profiles.refresh(named)
+        val stored = original
+        write {
+            if (stored == null) {
+                profiles.createAndActivate(named.name, named.type, named.vehicle, named.search)
+            } else {
+                profiles.refresh(named)
+            }
+            true
         }
-        local.update { it.copy(finished = true) }
     }
 
     private fun back() = local.update {
@@ -149,24 +197,44 @@ class ProfileEditorViewModel(
     }
 
     private fun delete() {
-        val deleted = original != null && profiles.delete(original.id)
-        local.update { it.copy(confirmDelete = false, finished = deleted) }
+        val stored = original ?: return
+        local.update { it.copy(confirmDelete = false) }
+        write { profiles.delete(stored.id) }
+    }
+
+    /**
+     * Runs a change and leaves the screen only once it was stored (the screen follows the state: if it left first, the
+     * ViewModel would be cleared and the write cancelled). [change] returns whether the editor is done.
+     */
+    private fun write(change: suspend () -> Boolean) {
+        local.update { it.copy(saving = true, error = null) }
+        viewModelScope.launch {
+            runSuspendCatching { change() }
+                .onSuccess { done -> local.update { it.copy(saving = false, finished = done) } }
+                .onFailure { e -> local.update { it.copy(saving = false, error = e.toAppError()) } }
+        }
     }
 
     private fun canDelete(current: Profiles) = original != null && current.items.size > 1
 
-    private fun state(current: Profiles, edited: Local) = ProfileEditorUiState(
+    private fun state(current: Profiles?, edited: Local) = ProfileEditorUiState(
         draft = edited.draft,
-        isNew = original == null,
+        isNew = profileId == null,
         savedName = baseline.name,
         hasChanges = edited.draft != baseline,
-        canDelete = canDelete(current),
+        canDelete = current != null && canDelete(current),
         confirmDiscard = edited.confirmDiscard,
         confirmDelete = edited.confirmDelete,
-        finished = edited.finished
+        finished = edited.finished,
+        loading = !edited.loaded,
+        saving = edited.saving,
+        error = edited.error
     )
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
+
+        /** A new car starts from the defaults with an empty name; it is also the placeholder while loading. */
+        val BLANK: VehicleProfile = initialProfile(Vehicle(), "").copy(name = "")
     }
 }

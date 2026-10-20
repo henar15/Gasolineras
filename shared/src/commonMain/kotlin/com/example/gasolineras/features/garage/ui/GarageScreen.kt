@@ -11,6 +11,13 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
@@ -37,15 +44,20 @@ fun GarageScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    GarageScreenContent(
-        state = state,
-        onEvent = viewModel::onEvent,
-        onEdit = onEdit,
-        onViewRefuels = onViewRefuels,
-        onViewLpg = onViewLpg,
-        onBack = onBack,
-        modifier = modifier
-    )
+    val snackbar = remember { SnackbarHostState() }
+    ErrorSnackbarEffect(state.error, snackbar) { viewModel.onEvent(GarageEvent.ErrorDismissed) }
+    Box(modifier) {
+        GarageScreenContent(
+            state = state,
+            onEvent = viewModel::onEvent,
+            onEdit = onEdit,
+            onViewRefuels = onViewRefuels,
+            onViewLpg = onViewLpg,
+            onBack = onBack,
+            modifier = Modifier.fillMaxSize()
+        )
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+    }
 }
 
 @Composable
@@ -101,17 +113,18 @@ private fun GarageBody(
     onViewRefuels: () -> Unit,
     onViewLpg: () -> Unit
 ) {
-    val active = state.profiles.active
+    // Until the cars are read there is nothing to show.
+    val profiles = state.profiles ?: return
+    val active = profiles.active
     VehicleHeroCard(profile = active, drivingRangeKm = state.summary.drivingRangeKm, onEdit = { onEdit(active.id) })
     ProfilesCard(
-        profiles = state.profiles,
+        profiles = profiles,
         onChoose = { onEvent(GarageEvent.ProfileChosen(it)) },
         onEdit = onEdit
     )
     RefuelsSummaryCard(
         refuelCount = state.refuelCount,
         summary = state.summary,
-        loading = state.loading,
         onViewRefuels = onViewRefuels
     )
     LpgPromoCard(isBifuel = active.vehicle.bifuelLpg, onViewLpg = onViewLpg)

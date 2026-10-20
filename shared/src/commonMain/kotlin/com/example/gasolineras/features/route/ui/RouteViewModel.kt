@@ -116,10 +116,7 @@ class RouteViewModel(
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        state.value.copy(
-            vehicle = profiles.profiles.value.active.vehicle,
-            userPosition = location.state.value.toCoordinate()
-        )
+        state.value.copy(userPosition = location.state.value.toCoordinate())
     )
 
     private var geo: RouteGeometry? = null

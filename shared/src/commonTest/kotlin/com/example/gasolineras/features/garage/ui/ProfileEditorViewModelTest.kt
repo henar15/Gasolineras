@@ -1,6 +1,7 @@
 package com.example.gasolineras.features.garage.ui
 
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.domain.MAX_PROFILE_NAME_LENGTH
 import com.example.gasolineras.core.domain.Profiles
 import com.example.gasolineras.core.domain.SearchPreferences
@@ -20,6 +21,8 @@ import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class ProfileEditorViewModelTest {
@@ -42,13 +45,18 @@ class ProfileEditorViewModelTest {
 
     private val profiles = FakeProfilesRepository(Profiles(listOf(profile("a"), profile("b")), activeId = "a"))
 
-    /** The state is only kept fresh while someone collects it, so the test collects it in the background. */
+    /**
+     * The state is only kept fresh while someone collects it, so the test collects it in the background. The screen
+     * sends [ProfileEditorEvent.ScreenOpened] as soon as it appears, so by default the test does too.
+     */
     private fun TestScope.createViewModel(
         profileId: String? = "a",
         startBifuel: Boolean = false,
-        repository: ProfilesRepository = profiles
+        repository: ProfilesRepository = profiles,
+        open: Boolean = true
     ) = ProfileEditorViewModel(repository, profileId, startBifuel).also { viewModel ->
         backgroundScope.launch { viewModel.uiState.collect {} }
+        if (open) viewModel.onEvent(ProfileEditorEvent.ScreenOpened)
     }
 
     private fun ProfileEditorViewModel.state() = uiState.value
@@ -100,7 +108,7 @@ class ProfileEditorViewModelTest {
             // THEN
             assertTrue(state.draft.vehicle.bifuelLpg)
             assertTrue(state.hasChanges)
-            assertFalse(profiles.profiles.value.items.first().vehicle.bifuelLpg)
+            assertFalse(profiles.current.items.first().vehicle.bifuelLpg)
         }
 
     @Test
@@ -153,7 +161,7 @@ class ProfileEditorViewModelTest {
 
             // THEN
             assertFalse(viewModel.state().finished)
-            assertEquals(2, profiles.profiles.value.items.size)
+            assertEquals(2, profiles.current.items.size)
         }
 
     @Test
@@ -167,7 +175,7 @@ class ProfileEditorViewModelTest {
             viewModel.onEvent(ProfileEditorEvent.SaveClicked)
 
             // THEN
-            assertEquals("Furgo", profiles.profiles.value.items.first { it.id == "b" }.name)
+            assertEquals("Furgo", profiles.current.items.first { it.id == "b" }.name)
             assertTrue(viewModel.uiState.first { it.finished }.finished)
         }
 
@@ -182,7 +190,7 @@ class ProfileEditorViewModelTest {
         viewModel.onEvent(ProfileEditorEvent.SaveClicked)
 
         // THEN
-        val current = profiles.profiles.value
+        val current = profiles.current
         assertEquals(3, current.items.size)
         assertEquals("Moto", current.active.name)
         assertEquals(VehicleType.MOTORCYCLE, current.active.type)
@@ -201,7 +209,7 @@ class ProfileEditorViewModelTest {
             viewModel.onEvent(ProfileEditorEvent.SaveClicked)
 
             // THEN
-            assertEquals(3, profiles.profiles.value.items.size)
+            assertEquals(3, profiles.current.items.size)
         }
 
     @Test
@@ -244,7 +252,7 @@ class ProfileEditorViewModelTest {
 
             // THEN
             assertTrue(viewModel.uiState.first { it.finished }.finished)
-            assertEquals("Car a", profiles.profiles.value.items.first().name)
+            assertEquals("Car a", profiles.current.items.first().name)
         }
 
     @Test
@@ -276,7 +284,7 @@ class ProfileEditorViewModelTest {
             viewModel.onEvent(ProfileEditorEvent.DeleteConfirmed)
 
             // THEN
-            assertEquals(listOf("a"), profiles.profiles.value.items.map { it.id })
+            assertEquals(listOf("a"), profiles.current.items.map { it.id })
             assertTrue(viewModel.uiState.first { it.finished }.finished)
         }
 
@@ -291,7 +299,7 @@ class ProfileEditorViewModelTest {
 
         // THEN
         assertFalse(viewModel.state().confirmDelete)
-        assertEquals(2, profiles.profiles.value.items.size)
+        assertEquals(2, profiles.current.items.size)
     }
 
     @Test
@@ -307,4 +315,88 @@ class ProfileEditorViewModelTest {
             // THEN
             assertFalse(viewModel.state().confirmDelete)
         }
+
+    @Test
+    fun `given the screen has not opened yet when events arrive then the editor is loading and ignores them`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val viewModel = createViewModel("a", open = false)
+
+            // WHEN
+            viewModel.onEvent(ProfileEditorEvent.NameChanged("Otro"))
+            viewModel.onEvent(ProfileEditorEvent.SaveClicked)
+
+            // THEN
+            assertTrue(viewModel.state().loading)
+            assertEquals(profiles.current.items.map { it.name }, listOf("Car a", "Car b"))
+        }
+
+    @Test
+    fun `given the screen opens when the car is read then loading ends and the draft is the stored car`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val viewModel = createViewModel("a", open = false)
+
+            // WHEN
+            viewModel.onEvent(ProfileEditorEvent.ScreenOpened)
+
+            // THEN
+            val state = viewModel.uiState.first { !it.loading }
+            assertEquals(profile("a"), state.draft)
+        }
+
+    @Test
+    fun `given a failing database when saving then the error is shown and the editor stays open and usable`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val viewModel = createViewModel("a")
+            viewModel.onEvent(ProfileEditorEvent.NameChanged("Nuevo nombre"))
+            profiles.failure = AppError.StorageFailure()
+
+            // WHEN
+            viewModel.onEvent(ProfileEditorEvent.SaveClicked)
+
+            // THEN
+            val state = viewModel.uiState.first { it.error != null }
+            assertIs<AppError.StorageFailure>(state.error)
+            assertFalse(state.finished)
+            assertFalse(state.saving)
+            assertEquals("Nuevo nombre", state.draft.name)
+            assertEquals("Car a", profiles.current.items.first().name)
+        }
+
+    @Test
+    fun `given a failing database when the deletion is confirmed then the error is shown and the car stays`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val viewModel = createViewModel("b")
+            viewModel.onEvent(ProfileEditorEvent.DeleteClicked)
+            viewModel.uiState.first { it.confirmDelete }
+            profiles.failure = AppError.StorageFailure()
+
+            // WHEN
+            viewModel.onEvent(ProfileEditorEvent.DeleteConfirmed)
+
+            // THEN
+            val state = viewModel.uiState.first { it.error != null }
+            assertIs<AppError.StorageFailure>(state.error)
+            assertFalse(state.finished)
+            assertEquals(2, profiles.current.items.size)
+        }
+
+    @Test
+    fun `given an error was shown when it is dismissed then the state forgets it`() = runTest(main.testDispatcher) {
+        // GIVEN
+        val viewModel = createViewModel("a")
+        viewModel.onEvent(ProfileEditorEvent.NameChanged("X"))
+        profiles.failure = AppError.StorageFailure()
+        viewModel.onEvent(ProfileEditorEvent.SaveClicked)
+        viewModel.uiState.first { it.error != null }
+
+        // WHEN
+        viewModel.onEvent(ProfileEditorEvent.ErrorDismissed)
+
+        // THEN
+        assertNull(viewModel.uiState.first { it.error == null }.error)
+    }
 }

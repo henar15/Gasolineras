@@ -129,7 +129,7 @@ class ExploreViewModelProfileEventsTest {
             vm.onEvent(ExploreEvent.SavedToProfile("home"))
 
             // THEN
-            assertEquals(FuelType.DIESEL_A, profiles.profiles.value.active.search.fuel)
+            assertEquals(FuelType.DIESEL_A, profiles.current.active.search.fuel)
             assertEquals("centro", state(vm).search)
             assertEquals(1, state(vm).resetCount)
             assertFalse(state(vm).profileModified)
@@ -147,7 +147,7 @@ class ExploreViewModelProfileEventsTest {
             vm.onEvent(ExploreEvent.SavedAsNewProfile("Moto", VehicleType.MOTORCYCLE))
 
             // THEN
-            val active = profiles.profiles.value.active
+            val active = profiles.current.active
             assertEquals("Moto", active.name)
             assertEquals(VehicleType.MOTORCYCLE, active.type)
             assertEquals(SortOrder.PRICE, active.search.sortOrder)
@@ -158,7 +158,7 @@ class ExploreViewModelProfileEventsTest {
     @Test
     fun `given another profile when it is activated then Explore applies it`() = runTest(main.testDispatcher) {
         // GIVEN
-        val other = profiles.create("Furgo", VehicleType.VAN, Vehicle(), SearchPreferences(FuelType.DIESEL_A))
+        val other = profiles.addInactive("Furgo", VehicleType.VAN, Vehicle(), SearchPreferences(FuelType.DIESEL_A))
         val vm = createViewModel()
 
         // WHEN

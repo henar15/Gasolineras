@@ -1,5 +1,6 @@
 package com.example.gasolineras.features.explore.ui
 
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gasolineras.core.domain.ExplorationRepository
@@ -321,8 +322,8 @@ class ExploreViewModel(
 
     private fun onProfile(event: ExploreEvent.Profile) {
         when (event) {
-            ExploreEvent.ProfileRestored -> applyProfile(profiles.profiles.value.active)
-            is ExploreEvent.ProfileActivated -> profiles.activate(event.id)
+            ExploreEvent.ProfileRestored -> restoreProfile()
+            is ExploreEvent.ProfileActivated -> writeProfiles { profiles.activate(event.id) }
             is ExploreEvent.SavedToProfile -> saveToProfile(event.id)
             is ExploreEvent.SavedAsNewProfile -> saveAsNew(event.name, event.type)
             ExploreEvent.AppStopped -> exitMs = clock.now().toEpochMilliseconds()
@@ -456,24 +457,43 @@ class ExploreViewModel(
     }
 
     private fun saveToProfile(id: String) {
-        val profile = profiles.profiles.value.items.firstOrNull { it.id == id } ?: return
         val saved = preferencesOf(filters.value)
-        markSaved(id, saved)
-        profiles.refresh(profile.copy(search = saved))
-        profiles.activate(id)
+        writeProfiles {
+            val profile = profiles.profiles.first().items.firstOrNull { it.id == id } ?: return@writeProfiles
+            markSaved(id, saved)
+            profiles.refreshAndActivate(profile.copy(search = saved))
+        }
     }
 
     private fun saveAsNew(name: String, type: VehicleType) {
         val saved = preferencesOf(filters.value)
-        markSaved(null, saved)
-        profiles.activate(profiles.create(name, type, profiles.profiles.value.active.vehicle, saved))
+        writeProfiles {
+            markSaved(null, saved)
+            profiles.createAndActivate(name, type, profiles.profiles.first().active.vehicle, saved)
+        }
+    }
+
+    private fun restoreProfile() {
+        viewModelScope.launch { applyProfile(profiles.profiles.first().active) }
     }
 
     private fun returnFromBackground() {
-        if (shouldReturnToProfile(exitMs, clock.now().toEpochMilliseconds())) {
-            applyProfile(profiles.profiles.value.active)
-        }
+        val away = shouldReturnToProfile(exitMs, clock.now().toEpochMilliseconds())
         exitMs = null
+        if (away) restoreProfile()
+    }
+
+    /**
+     * Runs a change to the profiles. If it fails, nothing was saved: the "saved" announcement is dropped (the next
+     * change of profile is a real one) and the error reaches the state like any other.
+     */
+    private fun writeProfiles(change: suspend () -> Unit) {
+        viewModelScope.launch {
+            runSuspendCatching { change() }.onFailure { e ->
+                pendingSave = null
+                data.update { it.copy(error = e.toAppError()) }
+            }
+        }
     }
 }
 

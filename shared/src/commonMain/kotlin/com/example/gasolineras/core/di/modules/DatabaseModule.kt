@@ -9,4 +9,5 @@ val databaseModule = module {
     single { getRoomDatabase(get()) }
     single { get<AppDatabase>().refuelDao() }
     single { get<AppDatabase>().favoriteDao() }
+    single { get<AppDatabase>().profileDao() }
 }

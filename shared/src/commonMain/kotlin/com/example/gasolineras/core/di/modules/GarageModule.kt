@@ -1,6 +1,5 @@
 package com.example.gasolineras.core.di.modules
 
-import com.example.gasolineras.core.platform.AppDirectories
 import com.example.gasolineras.features.garage.data.ProfilesRepositoryImpl
 import com.example.gasolineras.features.garage.data.RefuelsRepositoryImpl
 import com.example.gasolineras.core.domain.ProfilesRepository
@@ -14,7 +13,7 @@ import org.koin.dsl.module
 
 val garageModule = module {
     single<RefuelsRepository> { RefuelsRepositoryImpl(get()) }
-    single<ProfilesRepository> { ProfilesRepositoryImpl(get<AppDirectories>().settings, get(), get()) }
+    single<ProfilesRepository> { ProfilesRepositoryImpl(get(), get()) }
     viewModelOf(::GarageViewModel)
     viewModelOf(::RefuelsViewModel)
     viewModel { (profileId: String?, startBifuel: Boolean) -> ProfileEditorViewModel(get(), profileId, startBifuel) }
