@@ -1,0 +1,286 @@
+package com.example.gasolineras.features.explore.ui
+
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.AnchoredDraggableState
+import androidx.compose.foundation.gestures.animateTo
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.platform.LocalFocusManager
+import com.example.gasolineras.core.domain.LocationState
+import com.example.gasolineras.core.domain.Place
+import com.example.gasolineras.core.platform.LocationService
+import com.example.gasolineras.core.platform.rememberBrowser
+import com.example.gasolineras.core.platform.rememberLocationService
+import com.example.gasolineras.core.theme.components.Haptics
+import com.example.gasolineras.core.theme.components.SheetAnchor
+import com.example.gasolineras.core.theme.components.rememberHaptics
+import com.example.gasolineras.core.ui.components.rememberCurrentMinute
+import com.example.gasolineras.features.explore.domain.MIN_SUGGESTION_CHARS
+import com.example.gasolineras.features.explore.ui.components.STARTUP_LOAD_WINDOW_MS
+import com.example.gasolineras.features.explore.ui.components.rememberLoadVisible
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+
+private const val SEARCH_RESULTS_WAIT_MS = 2_000L
+
+/**
+ * What the user can do on the Explore screen. It joins the screen state, the platform (haptics, location, browser, focus)
+ * and the ViewModel events, so the pieces of the screen only say what happened.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+internal class ExploreActions(
+    private val state: ExploreUiState,
+    private val screen: ExploreScreenState,
+    private val sheetState: AnchoredDraggableState<SheetAnchor>,
+    private val detailInSheet: Boolean,
+    private val onStationClick: (String) -> Unit,
+    val onEvent: (ExploreEvent) -> Unit,
+    private val uiState: StateFlow<ExploreUiState>,
+    val haptics: Haptics,
+    val snackbar: SnackbarHostState,
+    private val focusManager: FocusManager,
+    private val scope: CoroutineScope,
+    private val locationService: LocationService,
+    val openDirections: (latitude: Double, longitude: Double, name: String) -> Unit
+) {
+
+    fun requestLocationAccess() {
+        onEvent(ExploreEvent.LocationRequested)
+        locationService.request { onEvent(ExploreEvent.LocationResultReceived(it)) }
+    }
+
+    fun openDetail(id: String) {
+        if (detailInSheet) {
+            screen.mapSelection = id
+            screen.viewFullDetail = true
+            // At HALF the map with the station and the detail are seen at once (also if it came from EXPANDED).
+            scope.launch {
+                if (sheetState.currentValue != SheetAnchor.HALF) sheetState.animateTo(SheetAnchor.HALF)
+            }
+        } else {
+            // Two panes: the detail goes to the right pane. mapSelection is not touched, so that a list row does not
+            // replace it with the card (with a pin, the card is already there and stays).
+            onStationClick(id)
+        }
+    }
+
+    /** A pin on the map: its card goes in the sheet at the lowest anchor. */
+    fun selectPin(id: String) {
+        screen.mapSelection = id
+        screen.viewFullDetail = false
+        haptics.selection()
+        scope.launch { sheetState.animateTo(SheetAnchor.PEEK) }
+    }
+
+    fun recenter() {
+        haptics.selection()
+        screen.pendingArea = null
+        if (state.area != null) onEvent(ExploreEvent.BackToMyLocation)
+        if (state.location is LocationState.Available) screen.requestCamera() else requestLocationAccess()
+    }
+
+    /** The three suggestions close the keyboard and sound the same; each one then does its own thing. */
+    fun pickSuggestion(action: () -> Unit) {
+        haptics.selection()
+        focusManager.clearFocus()
+        action()
+    }
+
+    fun pickPlace(place: Place) = pickSuggestion {
+        // Like "Search this area": the area changes and whatever was selected is no longer valid.
+        screen.pendingArea = null
+        screen.mapSelection = null
+        screen.viewFullDetail = false
+        onEvent(ExploreEvent.PlaceSuggestionPicked(place))
+        screen.requestCamera(point = place.point)
+    }
+
+    /** "Search this area": the pill asks for the area the camera is over. */
+    fun searchPendingArea() {
+        val area = screen.pendingArea
+        if (screen.searchingArea || area == null) return
+        haptics.selection()
+        screen.searchingArea = true
+        screen.areaLoad = true
+        onEvent(ExploreEvent.AreaSearched(area))
+        screen.pendingArea = null
+        screen.mapSelection = null
+        screen.viewFullDetail = false
+    }
+
+    /**
+     * Keyboard "Search": the text filter is already applied; here the results are also framed. It waits for the state
+     * to reflect this text (debounce and reload of all Spain) so as not to frame or notify with the results of the
+     * previous search.
+     */
+    fun searchWithKeyboard() {
+        focusManager.clearFocus()
+        val text = state.search.trim()
+        if (text.isEmpty()) return
+        scope.launch {
+            val ready = withTimeoutOrNull(SEARCH_RESULTS_WAIT_MS) {
+                uiState.first { it.filters.search.trim() == text && !it.loading }
+            } ?: uiState.value
+            if (ready.results.isNotEmpty()) {
+                haptics.confirm()
+                screen.requestCamera(framePoints = true)
+            } else {
+                haptics.error()
+                snackbar.showSnackbar("Sin resultados para «$text»")
+            }
+        }
+    }
+
+    fun clearFocus() = focusManager.clearFocus()
+
+    /** Stepped back handling Google Maps style: panel, menu, detail, then the sheet and the selection. */
+    fun stepBack() {
+        when {
+            screen.panelOpen(state.search) -> focusManager.clearFocus()
+            screen.fabMenuExpanded -> screen.fabMenuExpanded = false
+            screen.viewFullDetail -> screen.viewFullDetail = false
+            sheetState.currentValue == SheetAnchor.EXPANDED -> scope.launch { sheetState.animateTo(SheetAnchor.HALF) }
+            sheetState.currentValue == SheetAnchor.HALF -> scope.launch { sheetState.animateTo(SheetAnchor.PEEK) }
+            screen.mapSelection != null -> screen.mapSelection = null
+        }
+    }
+}
+
+/** Replaces the chips while typing; closes with empty text or without focus. */
+internal fun ExploreScreenState.panelOpen(search: String): Boolean =
+    focusedSearch && search.trim().length >= MIN_SUGGESTION_CHARS
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+internal fun rememberExploreActions(
+    state: ExploreUiState,
+    screen: ExploreScreenState,
+    sheetState: AnchoredDraggableState<SheetAnchor>,
+    detailInSheet: Boolean,
+    onStationClick: (String) -> Unit,
+    onEvent: (ExploreEvent) -> Unit,
+    stateFlow: StateFlow<ExploreUiState>
+): ExploreActions = ExploreActions(
+    state = state,
+    screen = screen,
+    sheetState = sheetState,
+    detailInSheet = detailInSheet,
+    onStationClick = onStationClick,
+    onEvent = onEvent,
+    uiState = stateFlow,
+    haptics = rememberHaptics(),
+    snackbar = remember { SnackbarHostState() },
+    focusManager = LocalFocusManager.current,
+    scope = rememberCoroutineScope(),
+    locationService = rememberLocationService(),
+    openDirections = rememberBrowser()
+)
+
+/** The effects that follow the state: resets, the first location, the notices and the "Search this area" cycle. */
+@Composable
+internal fun exploreEffects(
+    state: ExploreUiState,
+    screen: ExploreScreenState,
+    actions: ExploreActions
+): State<Boolean> {
+    val haptics = actions.haptics
+    val currentMinute = rememberCurrentMinute()
+    LaunchedEffect(currentMinute) { actions.onEvent(ExploreEvent.MinuteChanged(currentMinute)) }
+
+    // Every profile really applied (change, new preferences or return after a while away) closes the detail,
+    // selection, pending area and keyboard. It is compared with the last handled one (saveable, starts at the current
+    // value): returning to Explore or rotating does not repeat it. After process death the ViewModel is a different
+    // one and its counter does not match the saved one, so the restored detail is also closed.
+    LaunchedEffect(state.resetCount) {
+        if (state.resetCount != screen.resetHandled) {
+            screen.resetHandled = state.resetCount
+            screen.reset()
+            actions.clearFocus()
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (state.location is LocationState.Unknown) actions.requestLocationAccess()
+    }
+
+    val busy = state.updating || state.loading
+    // Each load that starts is marked as the pill's or not; the mark is taken at start, so it does not depend on the
+    // order in which the effects resume when finishing.
+    LaunchedEffect(busy) {
+        if (busy) screen.areaLoad = screen.searchingArea
+    }
+
+    val hasData = state.date.isNotEmpty()
+    LaunchedEffect(state.error, hasData) {
+        if (state.error != null && hasData) {
+            if (!screen.areaLoad) haptics.error()
+            actions.snackbar.showSnackbar("No se pudieron actualizar los precios")
+            actions.onEvent(ExploreEvent.ErrorShown)
+        }
+    }
+
+    var wasUpdating by remember { mutableStateOf(false) }
+    LaunchedEffect(state.updating) {
+        val finishedQuietly = wasUpdating && !state.updating && state.error == null
+        if (finishedQuietly && !screen.areaLoad) haptics.confirm()
+        wasUpdating = state.updating
+    }
+
+    GhostSelectionCleanup(state, screen)
+    return areaSearchCycle(state, screen, haptics)
+}
+
+/**
+ * Ends "Search this area": waits for the load it causes (if any) and the indicator, then gives the haptic of the result.
+ * Returns whether the pill must show its indicator.
+ */
+@Composable
+private fun areaSearchCycle(state: ExploreUiState, screen: ExploreScreenState, haptics: Haptics): State<Boolean> {
+    val busy = state.updating || state.loading
+    val areaLoadVisible = rememberLoadVisible(screen.searchingArea && busy)
+    // Only decides the state (when the area search ends); the animation is driven by the specs.
+    LaunchedEffect(screen.searchingArea) {
+        if (!screen.searchingArea) return@LaunchedEffect
+        val busyNow = snapshotFlow { state.updating || state.loading }
+        // If the area falls inside what is already downloaded there is no reload: it is only re-filtered.
+        val started = withTimeoutOrNull(STARTUP_LOAD_WINDOW_MS) { busyNow.first { it } } != null
+        if (started) busyNow.first { !it }
+        // Read when finished: the error notice clears it after showing the snackbar.
+        val failure = started && state.error != null
+        // The indicator, if it got to be seen, fulfills its minimum before the pill leaves.
+        snapshotFlow { areaLoadVisible.value }.first { !it }
+        if (failure || state.results.isEmpty()) haptics.error() else haptics.confirm()
+        screen.searchingArea = false
+    }
+    return areaLoadVisible
+}
+
+/**
+ * Ghost selection: the station is no longer in the results (e.g. another fuel) and there is no open detail. Without a
+ * card or pin, back would spend a step with no effect. It waits until it is not loading so as not to clear it while the
+ * data arrives after recreation.
+ */
+@Composable
+private fun GhostSelectionCleanup(state: ExploreUiState, screen: ExploreScreenState) {
+    val selectionInResults = remember(state.results, screen.mapSelection) {
+        screen.mapSelection != null && state.results.any { it.station.id == screen.mapSelection }
+    }
+    LaunchedEffect(selectionInResults, screen.viewFullDetail, state.loading) {
+        val ghost = screen.mapSelection != null && !selectionInResults
+        if (ghost && !screen.viewFullDetail && !state.loading) screen.mapSelection = null
+    }
+}

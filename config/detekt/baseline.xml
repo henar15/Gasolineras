@@ -2,12 +2,9 @@
 <SmellBaseline>
   <ManuallySuppressedIssues/>
   <CurrentIssues>
-    <ID>ComplexCondition:ExploreScreen.kt:mapSelection != null &amp;&amp; !selectionInResults &amp;&amp; !viewFullDetail &amp;&amp; !state.loading</ID>
-    <ID>ComplexCondition:ExploreScreen.kt:wasUpdating &amp;&amp; !state.updating &amp;&amp; state.error == null &amp;&amp; !areaLoad</ID>
     <ID>ComplexCondition:RouteScreen.kt:editing != null &amp;&amp; (state.suggestions.isNotEmpty() || state.searching || editing == Endpoint.ORIGIN)</ID>
     <ID>ComposableParamOrder:BottomSheet3Anchors.kt:@OptIn(ExperimentalFoundationApi::class) @Composable fun BottomSheet3Anclajes</ID>
     <ID>ComposableParamOrder:ConnectedButtons.kt:@Composable internal fun &lt;T&gt; ConnectedButtons</ID>
-    <ID>ComposableParamOrder:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
     <ID>ComposableParamOrder:Glass.kt:@Composable fun Modifier.floatingGlass: Modifier</ID>
     <ID>ComposableParamOrder:PagedList.kt:@Composable fun PagedList</ID>
     <ID>ComposableParamOrder:Platform.kt:@Composable expect fun StationsMap</ID>
@@ -19,7 +16,6 @@
     <ID>CompositionLocalAllowlist:Theme.kt:val LocalNavAnimatedVisibilityScope = staticCompositionLocalOf&lt;AnimatedVisibilityScope?&gt; { null }</ID>
     <ID>CompositionLocalAllowlist:Theme.kt:val LocalPriceColors = staticCompositionLocalOf&lt;PriceColors&gt; { error("Sin TemaGasolineras") }</ID>
     <ID>CyclomaticComplexMethod:BestDay.kt:@Composable private fun BestDayResult</ID>
-    <ID>CyclomaticComplexMethod:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
     <ID>CyclomaticComplexMethod:Map.android.kt:@Composable actual fun SingleStationMap</ID>
     <ID>CyclomaticComplexMethod:PillsLayer.kt:PillLayer$override fun draw</ID>
     <ID>CyclomaticComplexMethod:Schedule.kt:fun openingStatus: OpeningStatus?</ID>
@@ -34,7 +30,6 @@
     <ID>LongMethod:BestDay.kt:@Composable private fun BestDayResult</ID>
     <ID>LongMethod:ConnectedButtons.kt:@Composable private fun ConnectedButton</ID>
     <ID>LongMethod:DetailScreen.kt:@Composable fun DetailScreen</ID>
-    <ID>LongMethod:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
     <ID>LongMethod:FiltersSheet.kt:@Composable fun FiltersSheet</ID>
     <ID>LongMethod:FuelChip.kt:@Composable internal fun FuelChip</ID>
     <ID>LongMethod:Map.android.kt:@Composable actual fun SingleStationMap</ID>
@@ -150,12 +145,6 @@
     <ID>MaxLineLength:BrandLogo.kt:border = if (logo?.background == WHITE_BACKGROUND) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null</ID>
     <ID>MaxLineLength:BrandLogo.kt:else -&gt; Text(brandMonogram(brandLabel), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)</ID>
     <ID>MaxLineLength:Browser.android.kt:val web = Uri.parse("https://www.openstreetmap.org/?mlat=$latitude&amp;mlon=$longitude#map=17/$latitude/$longitude")</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:HandleBack</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.92f, animationSpec = motion.fastSpatialSpec())</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:sheetState.currentValue == SheetAnchor.EXPANDED -&gt; coroutineScope.launch { sheetState.animateTo(SheetAnchor.HALF) }</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:sheetState.currentValue == SheetAnchor.HALF -&gt; coroutineScope.launch { sheetState.animateTo(SheetAnchor.PEEK) }</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:val destination = if (sheetState.targetValue == SheetAnchor.EXPANDED) SheetAnchor.HALF else sheetState.targetValue</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:val menuCeilingPx = with(density) { (WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp).toPx() }</ID>
     <ID>MaxLineLength:ExpressiveFabMenu.kt:Row</ID>
     <ID>MaxLineLength:Glass.kt:.</ID>
     <ID>MaxLineLength:Glass.kt:val background = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = base + (panel - base) * opaqueProgress.coerceIn(0f, 1f))</ID>
@@ -203,7 +192,6 @@
     <ID>MaxLineLength:Vehicle.kt:Vehicle$get() = if (isDualFuelDiesel) consumptionL100 * dieselSubstitution * LPG_LITERS_PER_DIESEL_LITER else lpgConsumptionL100</ID>
     <ID>MaxLineLength:VehicleHeroCard.kt:text = stringResource(Res.string.garage_hero_tank, vehicle.tankLiters, formatDecimal(vehicle.consumptionL100, 1))</ID>
     <ID>ModifierMissing:DetailScreen.kt:@Composable fun DetailScreen</ID>
-    <ID>ModifierMissing:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
     <ID>ModifierMissing:ExpressiveFabMenu.kt:@Composable fun MenuScrim</ID>
     <ID>ModifierMissing:ToolScreen.kt:@Composable fun ToolScreen</ID>
     <ID>ModifierWithoutDefault:ConnectedButtons.kt:modifier: Modifier</ID>
