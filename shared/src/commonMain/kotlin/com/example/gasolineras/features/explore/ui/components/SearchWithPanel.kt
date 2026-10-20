@@ -1,0 +1,193 @@
+package com.example.gasolineras.features.explore.ui.components
+
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.Badge
+import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.LocalContentColor
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.MotionScheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
+import com.example.gasolineras.core.domain.Place
+import com.example.gasolineras.core.domain.VehicleProfile
+import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.floatingGlass
+import com.example.gasolineras.core.ui.components.ProfileChip
+import com.example.gasolineras.features.explore.domain.Suggestions
+import kotlinx.coroutines.flow.first
+
+/** Radius of the search container when it is already the suggestions panel. */
+internal val PANEL_RADIUS = 24.dp
+
+/**
+ * A single glass container: the search field on top and, with the panel open, the suggestions below. On opening it
+ * goes from pill to card (radius interpolated in dp with an expressive spring), grows with animateContentSize and
+ * turns opaque with effects; the content enters with a fade when the container has almost grown and, on closing,
+ * leaves first.
+ *
+ * The text field always occupies the same place in the tree: moving it to another branch would take its focus away
+ * and close the panel.
+ */
+@Composable
+internal fun SearchWithPanel(
+    panelOpen: Boolean,
+    search: String,
+    onSearchChange: (String) -> Unit,
+    onSearch: () -> Unit,
+    onFocus: (Boolean) -> Unit,
+    activeFilters: Int,
+    onFilters: () -> Unit,
+    onRowHeight: (Int) -> Unit,
+    onContainerHeight: (Int) -> Unit,
+    profile: VehicleProfile?,
+    modifiedProfile: Boolean,
+    onProfile: () -> Unit,
+    suggestions: Suggestions,
+    onBrand: (String) -> Unit,
+    onStation: (String) -> Unit,
+    onPlace: (Place) -> Unit
+) {
+    val expressive = remember { MotionScheme.expressive() }
+    val density = LocalDensity.current
+    var rowHeight by remember { mutableStateOf(56.dp) }
+
+    val progress by animateFloatAsState(
+        if (panelOpen) 1f else 0f,
+        expressive.defaultSpatialSpec()
+    )
+    // Pill (radius = height / 2) → card. In dp and not in %, so the bounce shows.
+    val shape = RoundedCornerShape(lerp(rowHeight / 2, PANEL_RADIUS, progress).coerceAtLeast(0.dp))
+    val opaque by animateFloatAsState(if (panelOpen) 1f else 0f, expressive.defaultEffectsSpec())
+    val almostGrown by remember { derivedStateOf { progress > 0.7f } }
+    val panelAlpha by animateFloatAsState(
+        if (panelOpen && almostGrown) 1f else 0f,
+        if (panelOpen) expressive.defaultEffectsSpec() else expressive.fastEffectsSpec()
+    )
+    // Stays composed while it fades; when removed, the container shrinks (inverse path).
+    val composedPanel by remember(panelOpen) { derivedStateOf { panelOpen || panelAlpha > 0f } }
+
+    // Glass over the map: the content inherits onSurface (Surface used to do it).
+    CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .onSizeChanged { onContainerHeight(it.height) }
+                // Before animateContentSize: the glass takes the animated size and its shadow is not clipped.
+                .floatingGlass(shape, opaqueProgress = opaque)
+                .animateContentSize(expressive.defaultSpatialSpec())
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onSizeChanged {
+                        rowHeight = with(density) { it.height.toDp() }
+                        onRowHeight(it.height)
+                    }
+                    .padding(horizontal = 12.dp, vertical = 2.dp)
+            ) {
+                // 32 dp inside a row of 60: it does not change its height.
+                if (profile != null) {
+                    ProfileChip(profile = profile, modified = modifiedProfile, onClick = onProfile)
+                    Spacer(Modifier.width(8.dp))
+                }
+                Icon(
+                    Icons.Filled.Search,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                TextField(
+                    value = search,
+                    onValueChange = onSearchChange,
+                    placeholder = {
+                        Text(
+                            // With the profile chip next to it the whole phrase does not fit.
+                            if (profile != null) "Buscar…" else "Buscar gasolinera o ciudad...",
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    },
+                    singleLine = true,
+                    keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                    keyboardActions = KeyboardActions(onSearch = { onSearch() }),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent,
+                        unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent,
+                        unfocusedIndicatorColor = Color.Transparent
+                    ),
+                    modifier = Modifier
+                        .weight(1f)
+                        .onFocusChanged { onFocus(it.isFocused) }
+                )
+                if (search.isNotEmpty()) {
+                    IconButton(onClick = { onSearchChange("") }) {
+                        Icon(Icons.Filled.Clear, contentDescription = "Borrar búsqueda")
+                    }
+                }
+                BadgedBox(
+                    badge = {
+                        if (activeFilters > 0) Badge { Text("$activeFilters") }
+                    }
+                ) {
+                    IconButton(onClick = onFilters) {
+                        Icon(AppIcons.Tune, contentDescription = "Filtros")
+                    }
+                }
+            }
+            if (composedPanel) {
+                SuggestionsPanel(
+                    suggestions = suggestions,
+                    // While it fades out on closing it can no longer be chosen again.
+                    active = panelOpen,
+                    onBrand = onBrand,
+                    onStation = onStation,
+                    onPlace = onPlace,
+                    modifier = Modifier.graphicsLayer { alpha = panelAlpha }
+                )
+            }
+        }
+    }
+}

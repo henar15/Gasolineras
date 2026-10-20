@@ -7,11 +7,11 @@
     <ID>ComplexCondition:RouteScreen.kt:editing != null &amp;&amp; (state.suggestions.isNotEmpty() || state.searching || editing == Endpoint.ORIGIN)</ID>
     <ID>ComposableParamOrder:BottomSheet3Anchors.kt:@OptIn(ExperimentalFoundationApi::class) @Composable fun BottomSheet3Anclajes</ID>
     <ID>ComposableParamOrder:ConnectedButtons.kt:@Composable internal fun &lt;T&gt; ConnectedButtons</ID>
-    <ID>ComposableParamOrder:ExploreScreen.kt:@Composable internal fun StationCard</ID>
     <ID>ComposableParamOrder:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
     <ID>ComposableParamOrder:Glass.kt:@Composable fun Modifier.floatingGlass: Modifier</ID>
     <ID>ComposableParamOrder:PagedList.kt:@Composable fun PagedList</ID>
     <ID>ComposableParamOrder:Platform.kt:@Composable expect fun StationsMap</ID>
+    <ID>ComposableParamOrder:StationCard.kt:@Composable internal fun StationCard</ID>
     <ID>ComposableParamOrder:StationDetailContent.kt:@Composable fun StationDetailContent</ID>
     <ID>CompositionLocalAllowlist:SharedTransitions.kt:/** * Scope of the sheet AnimatedContent (list ↔ detail), with its own SharedTransitionLayout. Null outside the sheet: * then the navigation one is used ([navigationScope]). */ val LocalSheetAnimatedScope = staticCompositionLocalOf&lt;SharedScope?&gt; { null }</ID>
     <ID>CompositionLocalAllowlist:Theme.kt:/** Effective app theme (may differ from the system one if the user forces it). */ val LocalDarkTheme = staticCompositionLocalOf { false }</ID>
@@ -20,25 +20,21 @@
     <ID>CompositionLocalAllowlist:Theme.kt:val LocalNavAnimatedVisibilityScope = staticCompositionLocalOf&lt;AnimatedVisibilityScope?&gt; { null }</ID>
     <ID>CompositionLocalAllowlist:Theme.kt:val LocalPriceColors = staticCompositionLocalOf&lt;PriceColors&gt; { error("Sin TemaGasolineras") }</ID>
     <ID>CyclomaticComplexMethod:BestDay.kt:@Composable private fun BestDayResult</ID>
-    <ID>CyclomaticComplexMethod:ExploreScreen.kt:@Composable internal fun StationCard</ID>
-    <ID>CyclomaticComplexMethod:ExploreScreen.kt:@Composable private fun StationsSheetContent</ID>
     <ID>CyclomaticComplexMethod:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
     <ID>CyclomaticComplexMethod:Map.android.kt:@Composable actual fun SingleStationMap</ID>
     <ID>CyclomaticComplexMethod:PillsLayer.kt:PillLayer$override fun draw</ID>
     <ID>CyclomaticComplexMethod:Schedule.kt:fun openingStatus: OpeningStatus?</ID>
+    <ID>CyclomaticComplexMethod:StationCard.kt:@Composable internal fun StationCard</ID>
     <ID>CyclomaticComplexMethod:StationsMap.android.kt:@Composable actual fun StationsMap</ID>
+    <ID>CyclomaticComplexMethod:StationsSheetContent.kt:@Composable internal fun StationsSheetContent</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:Schedule.kt:val (h1, m1, h2, m2) = h.destructured</ID>
     <ID>FunctionNaming:MainViewController.kt:fun MainViewController</ID>
     <ID>LambdaParameterInRestartableEffect:App.kt:onResults: (ExploreUiState) -&gt; Unit = {}</ID>
-    <ID>LambdaParameterInRestartableEffect:ExploreScreen.kt:onCardHeight: (Dp) -&gt; Unit</ID>
+    <ID>LambdaParameterInRestartableEffect:StationsSheetContent.kt:onCardHeight: (Dp) -&gt; Unit</ID>
     <ID>LongMethod:App.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable private fun AppNavigation</ID>
     <ID>LongMethod:BestDay.kt:@Composable private fun BestDayResult</ID>
     <ID>LongMethod:ConnectedButtons.kt:@Composable private fun ConnectedButton</ID>
     <ID>LongMethod:DetailScreen.kt:@Composable fun DetailScreen</ID>
-    <ID>LongMethod:ExploreScreen.kt:@Composable internal fun StationCard</ID>
-    <ID>LongMethod:ExploreScreen.kt:@Composable private fun SearchWithPanel</ID>
-    <ID>LongMethod:ExploreScreen.kt:@Composable private fun StationsSheetContent</ID>
-    <ID>LongMethod:ExploreScreen.kt:@Composable private fun SuggestionsPanel</ID>
     <ID>LongMethod:ExploreScreen.kt:@OptIn(ExperimentalSharedTransitionApi::class) @Composable fun ExploreScreen</ID>
     <ID>LongMethod:FiltersSheet.kt:@Composable fun FiltersSheet</ID>
     <ID>LongMethod:FuelChip.kt:@Composable internal fun FuelChip</ID>
@@ -48,10 +44,14 @@
     <ID>LongMethod:ProfileSelectorSheet.kt:@OptIn(ExperimentalMaterial3Api::class) @Composable fun ProfileSelectorSheet</ID>
     <ID>LongMethod:ProfilesCard.kt:@Composable internal fun ProfilesCard</ID>
     <ID>LongMethod:RefuelsSummaryCard.kt:@Composable internal fun RefuelsSummaryCard</ID>
+    <ID>LongMethod:SearchWithPanel.kt:@Composable internal fun SearchWithPanel</ID>
+    <ID>LongMethod:StationCard.kt:@Composable internal fun StationCard</ID>
     <ID>LongMethod:StationDetailContent.kt:@Composable fun StationDetailContent</ID>
     <ID>LongMethod:StationDetailContent.kt:@Composable private fun Header</ID>
     <ID>LongMethod:StationDetailContent.kt:@Composable private fun PriceTable</ID>
     <ID>LongMethod:StationsMap.android.kt:@Composable actual fun StationsMap</ID>
+    <ID>LongMethod:StationsSheetContent.kt:@Composable internal fun StationsSheetContent</ID>
+    <ID>LongMethod:SuggestionsPanel.kt:@Composable internal fun SuggestionsPanel</ID>
     <ID>LongMethod:VehicleHeroCard.kt:@Composable internal fun VehicleHeroCard</ID>
     <ID>LoopWithTooManyJumpStatements:Alerts.android.kt:AlertsWorker$for</ID>
     <ID>LoopWithTooManyJumpStatements:PillsLayer.kt:PillLayer$for</ID>
@@ -139,7 +139,6 @@
     <ID>MagicNumber:Theme.kt:90.0</ID>
     <ID>MatchingDeclarationName:Alerts.kt:AlertsControl</ID>
     <ID>MatchingDeclarationName:BottomSheet3Anchors.kt:SheetAnchor</ID>
-    <ID>MatchingDeclarationName:ExploreScreen.kt:Tool</ID>
     <ID>MatchingDeclarationName:Geo.kt:GeoCoordinate</ID>
     <ID>MatchingDeclarationName:Map.android.kt:IgnTiles : OnlineTileSourceBase</ID>
     <ID>MatchingDeclarationName:Price.kt:PriceLevel</ID>
@@ -157,13 +156,6 @@
     <ID>MaxLineLength:BrandLogo.kt:else -&gt; Text(brandMonogram(brandLabel), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)</ID>
     <ID>MaxLineLength:Browser.android.kt:val web = Uri.parse("https://www.openstreetmap.org/?mlat=$latitude&amp;mlon=$longitude#map=17/$latitude/$longitude")</ID>
     <ID>MaxLineLength:ExploreScreen.kt:HandleBack</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:Row</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:Text("Llenar ${formatEuros(cost)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:Text(formatDistance(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:Text(opening, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)</ID>
-    <ID>MaxLineLength:ExploreScreen.kt:color = if (savings != null &amp;&amp; savings &gt; 0 &amp;&amp; !item.isReference) priceColors.cheap else MaterialTheme.colorScheme.onSurfaceVariant</ID>
     <ID>MaxLineLength:ExploreScreen.kt:enter = fadeIn(motion.fastEffectsSpec()) + scaleIn(initialScale = 0.92f, animationSpec = motion.fastSpatialSpec())</ID>
     <ID>MaxLineLength:ExploreScreen.kt:sheetState.currentValue == SheetAnchor.EXPANDED -&gt; coroutineScope.launch { sheetState.animateTo(SheetAnchor.HALF) }</ID>
     <ID>MaxLineLength:ExploreScreen.kt:sheetState.currentValue == SheetAnchor.HALF -&gt; coroutineScope.launch { sheetState.animateTo(SheetAnchor.PEEK) }</ID>
@@ -199,6 +191,13 @@
     <ID>MaxLineLength:RefuelsSummaryCard.kt:text = stringResource(Res.string.garage_spend_liters, formatDecimal(lastMonth.liters, 1))</ID>
     <ID>MaxLineLength:RefuelsSummaryCard.kt:text = stringResource(Res.string.garage_spend_month, monthNames.getOrElse(lastMonth.month - 1) { "" })</ID>
     <ID>MaxLineLength:RoutesApi.kt:RoutesApi$override suspend</ID>
+    <ID>MaxLineLength:StationCard.kt:Row</ID>
+    <ID>MaxLineLength:StationCard.kt:Text("Llenar ${formatEuros(cost)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:StationCard.kt:Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:StationCard.kt:Text(formatDistance(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
+    <ID>MaxLineLength:StationCard.kt:Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
+    <ID>MaxLineLength:StationCard.kt:Text(opening, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)</ID>
+    <ID>MaxLineLength:StationCard.kt:color = if (savings != null &amp;&amp; savings &gt; 0 &amp;&amp; !item.isReference) priceColors.cheap else MaterialTheme.colorScheme.onSurfaceVariant</ID>
     <ID>MaxLineLength:StationDetailContent.kt:(fadeIn(expressive.fastEffectsSpec()) + scaleIn(expressive.fastSpatialSpec(), initialScale = 0.8f))</ID>
     <ID>MaxLineLength:StationDetailContent.kt:.</ID>
     <ID>MaxLineLength:StationDetailContent.kt:Surface</ID>
@@ -224,7 +223,6 @@
     <ID>SwallowedException:Browser.android.kt:e2: ActivityNotFoundException</ID>
     <ID>SwallowedException:Browser.android.kt:e: ActivityNotFoundException</ID>
     <ID>TooGenericExceptionCaught:RouteViewModel.kt:RouteViewModel$e: Exception</ID>
-    <ID>TooManyFunctions:ExploreScreen.kt:com.example.gasolineras.features.explore.ui.ExploreScreen.kt</ID>
     <ID>TooManyFunctions:ExploreViewModel.kt:ExploreViewModel : ViewModel</ID>
     <ID>TooManyFunctions:Formats.kt:com.example.gasolineras.core.utils.Formats.kt</ID>
     <ID>TooManyFunctions:PillsLayer.kt:PillLayer : Overlay</ID>
