@@ -238,6 +238,7 @@ private fun AppNavigation(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val openDetail: (String) -> Unit = { id -> navController.navigate("$ROUTE_DETAIL/$id") }
     val goBack: () -> Unit = { navController.popBackStack() }
+    val userPosition = (state.location as? LocationState.Available)?.let { GeoCoordinate(it.latitude, it.longitude) }
     val openTool: (Tool) -> Unit = { h ->
         when (h) {
             Tool.ROUTE -> navController.navigate("ruta/${state.filters.fuel.name}")
@@ -289,8 +290,7 @@ private fun AppNavigation(
                     val routeViewModel = koinViewModel<RouteViewModel> { parametersOf(initial) }
                     RouteScreen(
                         viewModel = routeViewModel,
-                        location = state.location,
-                        vehicle = activeProfile.vehicle,
+                        position = userPosition,
                         onStationClick = openDetail,
                         onBack = goBack
                     )
@@ -299,8 +299,7 @@ private fun AppNavigation(
                     val routeViewModel = koinViewModel<RouteViewModel> { parametersOf(state.filters.fuel) }
                     RouteScreen(
                         viewModel = routeViewModel,
-                        location = state.location,
-                        vehicle = activeProfile.vehicle,
+                        position = userPosition,
                         onStationClick = openDetail,
                         onBack = goBack
                     )
@@ -341,11 +340,9 @@ private fun AppNavigation(
                 }
                 composable(ROUTE_LPG) {
                     val locationService = rememberLocationService()
-                    val position = (state.location as? LocationState.Available)
-                        ?.let { GeoCoordinate(it.latitude, it.longitude) }
                     LpgScreen(
                         viewModel = koinViewModel<LpgViewModel>(),
-                        position = position,
+                        position = userPosition,
                         onRequestLocation = {
                             viewModel.onLocationRequested()
                             locationService.request(viewModel::onLocationResult)

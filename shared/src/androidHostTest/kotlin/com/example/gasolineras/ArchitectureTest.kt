@@ -185,7 +185,6 @@ class ArchitectureTest {
             "feature:features/explore/ui/ExploreScreen.kt: $APP.features.favorites.domain.FavoritesRepository",
             "feature:features/explore/ui/ExploreScreen.kt: $APP.features.stationdetail.domain.HistoryRepository",
             "feature:features/explore/ui/ExploreScreen.kt: $APP.features.stationdetail.ui.StationDetailContent",
-            "feature:features/route/ui/RouteScreen.kt: $APP.features.explore.ui.LocationState",
             "feature:features/stationdetail/ui/DetailScreen.kt: $APP.features.explore.ui.ExploreViewModel",
             "feature:features/stationdetail/ui/DetailScreen.kt: $APP.features.explore.ui.LocationState",
             "feature:features/stationdetail/ui/DetailScreen.kt: $APP.features.favorites.domain.FavoritesRepository",
