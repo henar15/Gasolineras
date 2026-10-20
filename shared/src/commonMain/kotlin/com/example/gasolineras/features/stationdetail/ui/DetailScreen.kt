@@ -33,7 +33,7 @@ import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.core.theme.LocalSharedTransitionScope
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
-import com.example.gasolineras.features.explore.ui.LocationState
+import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 

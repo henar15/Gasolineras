@@ -2,6 +2,7 @@ package com.example.gasolineras.features.explore.ui
 
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.distanceKm
+import com.example.gasolineras.core.domain.LocationState
 
 /** From this distance between the current center and the camera, "Search this area" is offered. */
 internal const val NEW_AREA_THRESHOLD_KM = 2.0

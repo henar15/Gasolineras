@@ -103,9 +103,9 @@ import com.example.gasolineras.core.utils.readableSchedule
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.features.explore.ui.ExploreUiState
-import com.example.gasolineras.features.explore.ui.LocationState
-import com.example.gasolineras.features.explore.ui.ProvincialAverage
-import com.example.gasolineras.features.explore.ui.StationItem
+import com.example.gasolineras.core.domain.LocationState
+import com.example.gasolineras.core.domain.ProvincialAverage
+import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 import com.example.gasolineras.features.stationdetail.domain.PricePoint

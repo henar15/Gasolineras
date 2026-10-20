@@ -30,6 +30,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.example.gasolineras.core.domain.LocationState
 
 /**
  * Characterizes what ExploreViewModel does today (Phase 4 safety net): the tests freeze current behavior so the later

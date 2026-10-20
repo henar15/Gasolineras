@@ -199,6 +199,8 @@ import kotlin.math.roundToInt
 import kotlin.time.Clock
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
+import com.example.gasolineras.core.domain.LocationState
+import com.example.gasolineras.core.domain.StationItem
 
 enum class Tool(val title: String) {
     ROUTE("Gasolineras en mi ruta"),

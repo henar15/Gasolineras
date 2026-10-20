@@ -3,6 +3,7 @@ package com.example.gasolineras.features.explore.ui
 import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.utils.withoutAccents
+import com.example.gasolineras.core.domain.StationItem
 
 /** What is offered while typing in the search field. */
 data class Suggestions(

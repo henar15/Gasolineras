@@ -56,6 +56,9 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlin.time.Clock
+import com.example.gasolineras.core.domain.LocationState
+import com.example.gasolineras.core.domain.StationItem
+import com.example.gasolineras.core.domain.ProvincialAverage
 
 internal data class Data(
     /** true only if there is nothing to show yet. */

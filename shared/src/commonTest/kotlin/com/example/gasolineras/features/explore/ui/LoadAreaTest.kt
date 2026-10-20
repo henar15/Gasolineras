@@ -7,6 +7,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import com.example.gasolineras.core.domain.LocationState
 
 class LoadAreaTest {
 

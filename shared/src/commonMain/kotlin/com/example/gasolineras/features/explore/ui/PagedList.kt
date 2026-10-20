@@ -30,6 +30,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import com.example.gasolineras.core.domain.StationItem
 
 /** How many stations are shown at once and how many are added each time. */
 const val PAGE_SIZE = 20

@@ -5,6 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import com.example.gasolineras.core.domain.LocationState
 
 class AreaTest {
     private val sun = LocationState.Available(40.4168, -3.7038)

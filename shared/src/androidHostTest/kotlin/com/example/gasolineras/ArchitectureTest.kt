@@ -186,12 +186,8 @@ class ArchitectureTest {
             "feature:features/explore/ui/ExploreScreen.kt: $APP.features.stationdetail.domain.HistoryRepository",
             "feature:features/explore/ui/ExploreScreen.kt: $APP.features.stationdetail.ui.StationDetailContent",
             "feature:features/stationdetail/ui/DetailScreen.kt: $APP.features.explore.ui.ExploreViewModel",
-            "feature:features/stationdetail/ui/DetailScreen.kt: $APP.features.explore.ui.LocationState",
             "feature:features/stationdetail/ui/DetailScreen.kt: $APP.features.favorites.domain.FavoritesRepository",
             "feature:features/stationdetail/ui/StationDetailContent.kt: $APP.features.explore.ui.ExploreUiState",
-            "feature:features/stationdetail/ui/StationDetailContent.kt: $APP.features.explore.ui.LocationState",
-            "feature:features/stationdetail/ui/StationDetailContent.kt: $APP.features.explore.ui.ProvincialAverage",
-            "feature:features/stationdetail/ui/StationDetailContent.kt: $APP.features.explore.ui.StationItem",
             "feature:features/stationdetail/ui/StationDetailContent.kt: $APP.features.favorites.domain.FavoritesRepository"
         )
     }

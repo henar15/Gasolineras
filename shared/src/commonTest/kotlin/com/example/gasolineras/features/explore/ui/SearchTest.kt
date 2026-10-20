@@ -4,6 +4,7 @@ import com.example.gasolineras.testing.testStation
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import com.example.gasolineras.core.domain.StationItem
 
 class SearchTest {
     private fun item(id: String, brandLabel: String, locality: String, price: Double, km: Double?) =

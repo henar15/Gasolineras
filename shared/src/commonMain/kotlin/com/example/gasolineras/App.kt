@@ -72,7 +72,7 @@ import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.features.explore.ui.ExploreScreen
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
-import com.example.gasolineras.features.explore.ui.LocationState
+import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.features.explore.ui.Tool
 import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import com.example.gasolineras.features.favorites.ui.FavoritesScreen
