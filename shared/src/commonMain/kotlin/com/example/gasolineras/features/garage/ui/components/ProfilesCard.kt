@@ -86,7 +86,10 @@ internal fun ProfilesCard(profiles: Profiles, onChoose: (String) -> Unit, onEdit
                         // The whole row is the control; the radio only shows it.
                         RadioButton(selected = chosen, onClick = null)
                         IconButton(onClick = { onEdit(p.id) }) {
-                            Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.garage_edit_description, p.name))
+                            Icon(
+                                Icons.Filled.Edit,
+                                contentDescription = stringResource(Res.string.garage_edit_description, p.name)
+                            )
                         }
                     }
                 }
@@ -101,7 +104,11 @@ internal fun ProfilesCard(profiles: Profiles, onChoose: (String) -> Unit, onEdit
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(16.dp))
-                Text(stringResource(Res.string.garage_add_car), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    stringResource(Res.string.garage_add_car),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }

@@ -35,7 +35,22 @@ import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.RADII_KM
 import com.example.gasolineras.core.utils.formatDecimal
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.filters_all
+import com.example.gasolineras.resources.filters_brand
+import com.example.gasolineras.resources.filters_brand_others
+import com.example.gasolineras.resources.filters_brands_selected
+import com.example.gasolineras.resources.filters_clear
+import com.example.gasolineras.resources.filters_max_price
+import com.example.gasolineras.resources.filters_max_price_value
+import com.example.gasolineras.resources.filters_no_limit
+import com.example.gasolineras.resources.filters_only_24h
+import com.example.gasolineras.resources.filters_radius
+import com.example.gasolineras.resources.filters_radius_help
+import com.example.gasolineras.resources.filters_title
+import com.example.gasolineras.resources.filters_view_results
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 private const val MAX_PRICE_CAP = 2.5f
 
@@ -64,11 +79,15 @@ fun FiltersSheet(
                 .padding(bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            Text("Filtros", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(Res.string.filters_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold
+            )
 
             Section(
-                title = "Distancia m\u00e1xima (km)",
-                help = if (locationAvailable) null else "Necesita tu ubicaci\u00f3n."
+                title = stringResource(Res.string.filters_radius),
+                help = if (locationAvailable) null else stringResource(Res.string.filters_radius_help)
             ) {
                 // Connected button group (M3 Expressive): a single choice among few options.
                 Row(
@@ -88,15 +107,20 @@ fun FiltersSheet(
                             contentPadding = PaddingValues(horizontal = 4.dp),
                             modifier = Modifier.weight(1f)
                         ) {
-                            Text(if (radius == null) "Todas" else "$radius", maxLines = 1)
+                            Text(
+                                if (radius == null) stringResource(Res.string.filters_all) else "$radius",
+                                maxLines = 1
+                            )
                         }
                     }
                 }
             }
 
             Section(
-                title = "Precio m\u00e1ximo",
-                help = filters.maxPrice?.let { formatDecimal(it, 2) + " \u20ac/L" } ?: "Sin l\u00edmite"
+                title = stringResource(Res.string.filters_max_price),
+                help = filters.maxPrice
+                    ?.let { stringResource(Res.string.filters_max_price_value, formatDecimal(it, 2)) }
+                    ?: stringResource(Res.string.filters_no_limit)
             ) {
                 Slider(
                     value = filters.maxPrice?.toFloat() ?: MAX_PRICE_CAP,
@@ -119,14 +143,18 @@ fun FiltersSheet(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("Solo abiertas 24 horas", style = MaterialTheme.typography.bodyLarge)
+                Text(stringResource(Res.string.filters_only_24h), style = MaterialTheme.typography.bodyLarge)
                 Switch(checked = filters.only24h, onCheckedChange = null)
             }
 
             if (availableBrands.isNotEmpty()) {
                 Section(
-                    title = "Marca",
-                    help = if (filters.brands.isEmpty()) "Todas" else "${filters.brands.size} seleccionadas"
+                    title = stringResource(Res.string.filters_brand),
+                    help = if (filters.brands.isEmpty()) {
+                        stringResource(Res.string.filters_all)
+                    } else {
+                        stringResource(Res.string.filters_brands_selected, filters.brands.size)
+                    }
                 ) {
                     FlowRow(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -136,7 +164,15 @@ fun FiltersSheet(
                             FilterChip(
                                 selected = brand in filters.brands,
                                 onClick = { onBrandToggle(brand) },
-                                label = { Text(if (brand == BRAND_OTHERS) "Otras" else brand) }
+                                label = {
+                                    Text(
+                                        if (brand == BRAND_OTHERS) {
+                                            stringResource(Res.string.filters_brand_others)
+                                        } else {
+                                            brand
+                                        }
+                                    )
+                                }
                             )
                         }
                     }
@@ -144,8 +180,12 @@ fun FiltersSheet(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                OutlinedButton(onClick = onClear, modifier = Modifier.weight(1f)) { Text("Limpiar") }
-                Button(onClick = onClose, modifier = Modifier.weight(1f)) { Text("Ver resultados") }
+                OutlinedButton(onClick = onClear, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.filters_clear))
+                }
+                Button(onClick = onClose, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(Res.string.filters_view_results))
+                }
             }
         }
     }

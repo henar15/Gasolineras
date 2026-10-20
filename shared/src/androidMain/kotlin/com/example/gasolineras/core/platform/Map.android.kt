@@ -27,6 +27,10 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.gasolineras.core.theme.LocalDarkTheme
 import com.example.gasolineras.core.utils.distanceKm
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.map_attribution
+import com.example.gasolineras.resources.map_my_location
+import org.jetbrains.compose.resources.stringResource
 import org.osmdroid.config.Configuration
 import org.osmdroid.tileprovider.tilesource.OnlineTileSourceBase
 import org.osmdroid.util.BoundingBox
@@ -42,10 +46,13 @@ import java.io.File
  * which is exactly what the app needs. The public OpenStreetMap server blocks (403) apps that do not follow its
  * policy, and the CARTO styles now require a key.
  */
+/** Credit the IGN asks for (CC BY 4.0): a proper name, not a translatable text. */
+internal const val IGN_ATTRIBUTION = "© IGN España"
+
 internal object IgnTiles : OnlineTileSourceBase(
     "IGNBase", 0, 19, 256, ".jpeg",
     arrayOf("https://www.ign.es/wmts/ign-base"),
-    "\u00a9 IGN Espa\u00f1a"
+    IGN_ATTRIBUTION
 ) {
     override fun getTileURLString(pMapTileIndex: Long): String =
         baseUrl + "?service=WMTS&request=GetTile&version=1.0.0&layer=IGNBaseTodo&style=default" +
@@ -157,11 +164,12 @@ actual fun SingleStationMap(
     LaunchedEffect(pinColor, borderColor) { marker.icon = pin(context, pinColor, borderColor) }
 
     // User dot: smaller and in the tertiary color, so it does not compete with the station.
+    val myLocation = stringResource(Res.string.map_my_location)
     val userMarker = remember {
         Marker(mapView).apply {
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
             setInfoWindow(null)
-            this.title = "Tu ubicaci\u00f3n"
+            this.title = myLocation
         }
     }
     LaunchedEffect(user) {
@@ -221,7 +229,7 @@ actual fun SingleStationMap(
     Box(modifier) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         Text(
-            "\u00a9 IGN Espa\u00f1a (CC BY 4.0)",
+            stringResource(Res.string.map_attribution),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier

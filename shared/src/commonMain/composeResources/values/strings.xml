@@ -232,4 +232,157 @@
     <string name="route_row_open_24h">Abierta · 24 h</string>
     <string name="route_row_description_km">Kilómetro %1$d</string>
     <string name="route_row_description_detour">a %1$s de la ruta</string>
+    <string name="action_retry">Reintentar</string>
+    <string name="station_generic_name">Gasolinera</string>
+    <string name="station_other_name">Otra</string>
+    <string name="detail_close">Cerrar ficha</string>
+    <string name="detail_margin_right">Margen derecho</string>
+    <string name="detail_margin_left">Margen izquierdo</string>
+    <string name="detail_price_unavailable">No disponible</string>
+    <string name="detail_rank_cheapest">La más barata de %1$d</string>
+    <string name="detail_rank_position">%1$dª de %2$d en tu zona</string>
+    <string name="detail_cheaper_with_distance">%1$s a %2$s cuesta %3$s €/L menos (%4$s € en %5$d L)</string>
+    <string name="detail_cheaper_no_distance">%1$s cuesta %2$s €/L menos (%3$s € en %4$d L)</string>
+    <string name="detail_see">Ver</string>
+    <string name="detail_average_same">En la media de %1$s</string>
+    <string name="detail_average_below">%1$s € menos que la media de %2$s</string>
+    <string name="detail_average_above">%1$s € más que la media de %2$s</string>
+    <string name="detail_average_info">Media %1$s · %2$d estaciones</string>
+    <string name="detail_trend_title">Últimos 30 días</string>
+    <string name="detail_trend_error">No se pudo cargar el histórico.</string>
+    <string name="detail_trend_empty">El Ministerio no tiene histórico de este combustible aquí.</string>
+    <string name="detail_trend_stable">Estable</string>
+    <string name="detail_price_delta">%1$s €</string>
+    <string name="detail_all_prices">Todos los precios</string>
+    <string name="detail_all_prices_hint">Toca uno para verlo arriba. Flechas: respecto a la media de la provincia.</string>
+    <string name="detail_schedule">Horario</string>
+    <string name="detail_source">Datos del Ministerio para la Transición Ecológica · %1$s</string>
+    <string name="detail_directions">Cómo llegar</string>
+    <string name="detail_share_price"> · %1$s: %2$s</string>
+    <string name="detail_share">Compartir</string>
+    <string name="detail_favorite">Favorita</string>
+    <string name="detail_favorite_on">En favoritas</string>
+    <string name="detail_favorite_off">No está en favoritas</string>
+    <string name="detail_not_found">Gasolinera no encontrada</string>
+    <string name="detail_map_description">Mapa: %1$s en %2$s</string>
+    <string name="detail_no_coordinates">Sin coordenadas en el servicio del Ministerio</string>
+    <string name="action_back">Atrás</string>
+    <string name="bestday_title">¿Qué día es más barato?</string>
+    <string name="bestday_error">No se pudo descargar el histórico.</string>
+    <string name="bestday_loading">Calculando el día más barato</string>
+    <string name="bestday_no_data">No hay datos suficientes de las últimas semanas.</string>
+    <string name="bestday_flat">Aquí el precio apenas cambia según el día: reposta cuando te venga bien.</string>
+    <string name="bestday_summary">Suele estar más barata el %1$s: %2$s cént./L por debajo de la media de su semana. El más caro, el %3$s.</string>
+    <string name="bestday_day_below">%1$s menos %2$s céntimos</string>
+    <string name="bestday_day_above">%1$s más %2$s céntimos</string>
+    <string name="chart_trend_stable">estable</string>
+    <string name="chart_trend_down">ha bajado %1$s euros</string>
+    <string name="chart_trend_up">ha subido %1$s euros</string>
+    <string name="chart_summary">Evolución del precio desde el %1$s: %2$s. Mínimo %3$s el %4$s, máximo %5$s el %6$s.</string>
+    <string name="price_spoken">%1$s euros por litro</string>
+    <string-array name="weekday_names">
+        <item>lunes</item>
+        <item>martes</item>
+        <item>miércoles</item>
+        <item>jueves</item>
+        <item>viernes</item>
+        <item>sábado</item>
+        <item>domingo</item>
+    </string-array>
+    <string-array name="weekday_initials">
+        <item>L</item>
+        <item>M</item>
+        <item>X</item>
+        <item>J</item>
+        <item>V</item>
+        <item>S</item>
+        <item>D</item>
+    </string-array>
+    <string name="distance_spoken_meters">%1$d metros</string>
+    <string name="distance_spoken_km">%1$s kilómetros</string>
+    <string name="explore_loading_location_title">Buscando tu ubicación…</string>
+    <string name="explore_loading_location_text">Así solo descargamos los precios de tu zona.</string>
+    <string name="explore_loading_area_title">Descargando precios de tu zona…</string>
+    <string name="explore_loading_area_text">Después se guardan en el móvil y la app abre al instante.</string>
+    <string name="explore_loading_spain_title">Descargando precios de toda España…</string>
+    <string name="explore_loading_spain_text">Sin ubicación hay que bajar el listado completo (~12 MB); la primera vez tarda unos segundos.</string>
+    <string name="explore_no_results_title">No hay gasolineras con este criterio</string>
+    <string name="explore_no_results_hint">Prueba a ampliar el radio o quitar marcas o filtros.</string>
+    <string name="explore_no_data">No se encontraron datos.</string>
+    <string name="explore_view_all_spain">Ver toda España</string>
+    <string name="explore_clear_filters">Limpiar filtros</string>
+    <string name="explore_no_results_for">Sin resultados para «%1$s»</string>
+    <string name="explore_update_failed">No se pudieron actualizar los precios</string>
+    <string name="filters_title">Filtros</string>
+    <string name="filters_radius">Distancia máxima (km)</string>
+    <string name="filters_radius_help">Necesita tu ubicación.</string>
+    <string name="filters_all">Todas</string>
+    <string name="filters_max_price">Precio máximo</string>
+    <string name="filters_max_price_value">%1$s €/L</string>
+    <string name="filters_no_limit">Sin límite</string>
+    <string name="filters_only_24h">Solo abiertas 24 horas</string>
+    <string name="filters_brand">Marca</string>
+    <string name="filters_brands_selected">%1$d seleccionadas</string>
+    <string name="filters_brand_others">Otras</string>
+    <string name="filters_clear">Limpiar</string>
+    <string name="filters_view_results">Ver resultados</string>
+    <string name="sheet_view_detail">Ver ficha</string>
+    <string name="sheet_close_selection">Cerrar selección</string>
+    <string name="sheet_from_price"> · desde %1$s</string>
+    <string name="sheet_searching">Buscando gasolineras…</string>
+    <string name="sheet_enable_location">Activa la ubicación</string>
+    <string name="sheet_load_error">No se pudo descargar el listado</string>
+    <string name="menu_lpg">¿Me conviene el GLP?</string>
+    <string name="menu_garage">Mi coche</string>
+    <string name="menu_route">En mi ruta</string>
+    <string name="menu_tools">Herramientas</string>
+    <string name="state_open">Abierto</string>
+    <string name="state_closed">Cerrado</string>
+    <string name="search_hint_short">Buscar…</string>
+    <string name="search_hint">Buscar gasolinera o ciudad...</string>
+    <string name="search_clear">Borrar búsqueda</string>
+    <string name="location_searching_description">Buscando tu ubicación</string>
+    <string name="location_center">Centrar en mi ubicación</string>
+    <string name="area_searching">Buscando en esta zona</string>
+    <string name="area_search">Buscar en esta zona</string>
+    <string name="suggestions_only_brand">Solo %1$s</string>
+    <string name="suggestions_empty">Sin sugerencias. Pulsa buscar para filtrar por este texto.</string>
+    <string name="card_nearest">Más cercana</string>
+    <string name="card_savings">Ahorras %1$s €</string>
+    <string name="card_spoken_distance">a %1$s</string>
+    <string name="card_spoken_closed">cerrada ahora</string>
+    <string name="card_spoken_nearest">es la más cercana</string>
+    <string name="card_spoken_savings">ahorras %1$s euros frente a la más cercana</string>
+    <string name="card_spoken_extra">%1$s euros más que la más cercana</string>
+    <string name="card_spoken_fill">llenar el depósito, %1$s euros</string>
+    <string name="price_level_cheap">de las más baratas</string>
+    <string name="price_level_expensive">de las más caras</string>
+    <string name="profile_changes_title">Cambios sin guardar</string>
+    <string name="profile_restore">Restaurar</string>
+    <string name="profile_save_choose">Elegir cómo guardar</string>
+    <string name="profile_update_current">Actualizar «%1$s»</string>
+    <string name="profile_update_other_menu">Actualizar otro perfil…</string>
+    <string name="profile_save_new_menu">Guardar como perfil nuevo…</string>
+    <string name="profile_update_other_title">Actualizar otro perfil</string>
+    <string name="profile_update_other_text">Guarda esta búsqueda en otro perfil y pasa a usarlo.</string>
+    <string name="profile_new_title">Perfil nuevo</string>
+    <string name="profile_name">Nombre</string>
+    <string name="vehicle_type_car">Coche</string>
+    <string name="vehicle_type_motorcycle">Moto</string>
+    <string name="vehicle_type_van">Furgoneta</string>
+    <string name="profile_summary">%1$s · %2$d L · %3$s L/100</string>
+    <string name="profile_summary_bifuel">%1$s · GLP</string>
+    <string name="profile_chip_description">Perfil: %1$s</string>
+    <string name="profile_chip_description_modified">Perfil: %1$s, con cambios sin guardar</string>
+    <string name="profile_switch_car">Cambiar de coche</string>
+    <string name="profile_your_cars">Tus coches</string>
+    <string name="ad_label">Anuncio</string>
+    <string name="alerts_channel_name">Bajadas de precio</string>
+    <string name="alerts_channel_description">Aviso cuando una gasolinera favorita baja del precio que elegiste</string>
+    <string name="alerts_notification_text">%1$s en %2$s ha bajado de %3$s</string>
+    <string name="map_my_location">Tu ubicación</string>
+    <string name="menu_tools_close">Cerrar herramientas</string>
+    <string name="card_fill">Llenar %1$s</string>
+    <string name="map_attribution">© IGN España (CC BY 4.0)</string>
+    <string name="map_attribution_route">© IGN España · Ruta © OpenStreetMap (OSRM)</string>
 </resources>

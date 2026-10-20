@@ -16,7 +16,7 @@ class FormatsTest {
     @Test
     fun `given a schedule by ranges when formatting then each range takes a line`() {
         assertEquals(
-            "Lun\u2013Vie  06:00-22:00\nS\u00e1b  07:00-14:00",
+            "Lun–Vie  06:00-22:00\nSáb  07:00-14:00",
             readableSchedule("L-V: 06:00-22:00; S: 07:00-14:00")
         )
     }
@@ -29,13 +29,6 @@ class FormatsTest {
     @Test
     fun `given a full date when shortening then year and seconds are dropped`() {
         assertEquals("13/10 12:15", shortDate("13/10/2026 12:15:03"))
-    }
-
-    @Test
-    fun `given a price and a distance when speaking them then the text is natural`() {
-        assertEquals("1,659 euros por litro", spokenPrice(1.659))
-        assertEquals("850 metros", spokenDistance(0.85))
-        assertEquals("3,4 kil\u00f3metros", spokenDistance(3.42))
     }
 
     @Test

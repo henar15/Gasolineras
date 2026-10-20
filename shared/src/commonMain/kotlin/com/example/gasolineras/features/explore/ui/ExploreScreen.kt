@@ -20,11 +20,11 @@ typealias StationDetailSlot = @Composable (
     modifier: Modifier
 ) -> Unit
 
-enum class Tool(val title: String) {
-    ROUTE("Gasolineras en mi ruta"),
-    LPG("¿Me conviene el GLP?"),
-    REFUELS("Mis repostajes"),
-    FAVORITES("Favoritas y alertas")
+enum class Tool {
+    ROUTE,
+    LPG,
+    REFUELS,
+    FAVORITES
 }
 
 /** Where the Explore screen sends the user: another tool, the settings or the profile editor. */

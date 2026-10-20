@@ -21,6 +21,19 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.features.explore.ui.ExploreUiState
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.explore_clear_filters
+import com.example.gasolineras.resources.explore_loading_area_text
+import com.example.gasolineras.resources.explore_loading_area_title
+import com.example.gasolineras.resources.explore_loading_location_text
+import com.example.gasolineras.resources.explore_loading_location_title
+import com.example.gasolineras.resources.explore_loading_spain_text
+import com.example.gasolineras.resources.explore_loading_spain_title
+import com.example.gasolineras.resources.explore_no_data
+import com.example.gasolineras.resources.explore_no_results_hint
+import com.example.gasolineras.resources.explore_no_results_title
+import com.example.gasolineras.resources.explore_view_all_spain
+import org.jetbrains.compose.resources.stringResource
 
 // -------------------------------------------------------------- states
 
@@ -28,11 +41,14 @@ import com.example.gasolineras.features.explore.ui.ExploreUiState
 internal fun InitialLoad(location: LocationState, modifier: Modifier = Modifier) {
     val (title, text) = when (location) {
         LocationState.Unknown, LocationState.Requesting ->
-            "Buscando tu ubicación…" to "Así solo descargamos los precios de tu zona."
+            stringResource(Res.string.explore_loading_location_title) to
+                stringResource(Res.string.explore_loading_location_text)
         is LocationState.Available ->
-            "Descargando precios de tu zona…" to "Después se guardan en el móvil y la app abre al instante."
-        else -> "Descargando precios de toda España…" to
-            "Sin ubicación hay que bajar el listado completo (~12 MB); la primera vez tarda unos segundos."
+            stringResource(Res.string.explore_loading_area_title) to
+                stringResource(Res.string.explore_loading_area_text)
+        else ->
+            stringResource(Res.string.explore_loading_spain_title) to
+                stringResource(Res.string.explore_loading_spain_text)
     }
     Message(title = title, text = text, icon = null, modifier = modifier) {}
 }
@@ -89,17 +105,17 @@ internal fun NoResults(
 ) {
     val hasFilters = state.activeFilters > 0 || state.filters.search.isNotBlank()
     Message(
-        title = "No hay gasolineras con este criterio",
-        text = if (hasFilters) "Prueba a ampliar el radio o quitar marcas o filtros." else "No se encontraron datos.",
+        title = stringResource(Res.string.explore_no_results_title),
+        text = stringResource(if (hasFilters) Res.string.explore_no_results_hint else Res.string.explore_no_data),
         modifier = modifier
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // With text the search already covers all Spain: the button would change nothing.
             if (state.filters.radiusKm != null && state.filters.search.isBlank()) {
-                Button(onClick = onViewAll) { Text("Ver toda España") }
+                Button(onClick = onViewAll) { Text(stringResource(Res.string.explore_view_all_spain)) }
             }
             if (hasFilters) {
-                Button(onClick = onClear) { Text("Limpiar filtros") }
+                Button(onClick = onClear) { Text(stringResource(Res.string.explore_clear_filters)) }
             }
         }
     }

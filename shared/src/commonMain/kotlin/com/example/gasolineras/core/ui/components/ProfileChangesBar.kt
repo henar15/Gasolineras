@@ -55,6 +55,20 @@ import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.theme.floatingGlass
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.action_cancel
+import com.example.gasolineras.resources.action_save
+import com.example.gasolineras.resources.profile_changes_title
+import com.example.gasolineras.resources.profile_name
+import com.example.gasolineras.resources.profile_new_title
+import com.example.gasolineras.resources.profile_restore
+import com.example.gasolineras.resources.profile_save_choose
+import com.example.gasolineras.resources.profile_save_new_menu
+import com.example.gasolineras.resources.profile_update_current
+import com.example.gasolineras.resources.profile_update_other_menu
+import com.example.gasolineras.resources.profile_update_other_text
+import com.example.gasolineras.resources.profile_update_other_title
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * "Unsaved changes" pill under the fuel chips when the search departs from the active profile. Restore goes back to
@@ -76,6 +90,8 @@ fun ProfileChangesBar(
     var menuOpen by remember { mutableStateOf(false) }
     var otherDialog by rememberSaveable { mutableStateOf(false) }
     var newDialog by rememberSaveable { mutableStateOf(false) }
+    val chooseLabel = stringResource(Res.string.profile_save_choose)
+    val changesDescription = stringResource(Res.string.profile_changes_title)
 
     Box(modifier) {
     // Enters and leaves from above (from under the chips): expressive spatial on entering, fast effects on leaving.
@@ -94,7 +110,7 @@ fun ProfileChangesBar(
                     .padding(start = 16.dp, end = 4.dp)
             ) {
                 Text(
-                    "Cambios sin guardar",
+                    stringResource(Res.string.profile_changes_title),
                     style = MaterialTheme.typography.labelLarge,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -107,15 +123,15 @@ fun ProfileChangesBar(
                 TextButton(onClick = {
                     haptics.toggle(false)
                     onRestore()
-                }) { Text("Restaurar", maxLines = 1) }
+                }) { Text(stringResource(Res.string.profile_restore), maxLines = 1) }
                 Box {
                     FilledTonalButton(
                         onClick = { menuOpen = true },
-                        modifier = Modifier.semantics { onClick(label = "Elegir cómo guardar", action = null) }
-                    ) { Text("Guardar", maxLines = 1) }
+                        modifier = Modifier.semantics { onClick(label = chooseLabel, action = null) }
+                    ) { Text(stringResource(Res.string.action_save), maxLines = 1) }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text("Actualizar «${active.name}»") },
+                            text = { Text(stringResource(Res.string.profile_update_current, active.name)) },
                             onClick = {
                                 menuOpen = false
                                 haptics.confirm()
@@ -124,7 +140,7 @@ fun ProfileChangesBar(
                         )
                         if (others.isNotEmpty()) {
                             DropdownMenuItem(
-                                text = { Text("Actualizar otro perfil…") },
+                                text = { Text(stringResource(Res.string.profile_update_other_menu)) },
                                 onClick = {
                                     menuOpen = false
                                     otherDialog = true
@@ -132,7 +148,7 @@ fun ProfileChangesBar(
                             )
                         }
                         DropdownMenuItem(
-                            text = { Text("Guardar como perfil nuevo…") },
+                            text = { Text(stringResource(Res.string.profile_save_new_menu)) },
                             onClick = {
                                 menuOpen = false
                                 newDialog = true
@@ -151,7 +167,7 @@ fun ProfileChangesBar(
             .size(1.dp)
             .semantics {
                 liveRegion = LiveRegionMode.Polite
-                contentDescription = if (visible) "Cambios sin guardar" else ""
+                contentDescription = if (visible) changesDescription else ""
             }
     )
     }
@@ -159,11 +175,11 @@ fun ProfileChangesBar(
     if (otherDialog) {
         AlertDialog(
             onDismissRequest = { otherDialog = false },
-            title = { Text("Actualizar otro perfil") },
+            title = { Text(stringResource(Res.string.profile_update_other_title)) },
             text = {
                 Column {
                     Text(
-                        "Guarda esta búsqueda en otro perfil y pasa a usarlo.",
+                        stringResource(Res.string.profile_update_other_text),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(bottom = 8.dp)
@@ -191,7 +207,9 @@ fun ProfileChangesBar(
                 }
             },
             confirmButton = {},
-            dismissButton = { TextButton(onClick = { otherDialog = false }) { Text("Cancelar") } }
+            dismissButton = {
+                TextButton(onClick = { otherDialog = false }) { Text(stringResource(Res.string.action_cancel)) }
+            }
         )
     }
 
@@ -221,13 +239,13 @@ private fun NewProfileDialog(
     val valid = name.isNotBlank()
     AlertDialog(
         onDismissRequest = onClose,
-        title = { Text("Perfil nuevo") },
+        title = { Text(stringResource(Res.string.profile_new_title)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 OutlinedTextField(
                     value = name,
                     onValueChange = { name = it.take(MAX_PROFILE_NAME_LENGTH) },
-                    label = { Text("Nombre") },
+                    label = { Text(stringResource(Res.string.profile_name)) },
                     supportingText = { Text("${name.length}/$MAX_PROFILE_NAME_LENGTH") },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences)
@@ -250,8 +268,10 @@ private fun NewProfileDialog(
             }
         },
         confirmButton = {
-            TextButton(enabled = valid, onClick = { onSave(name.trim(), type) }) { Text("Guardar") }
+            TextButton(enabled = valid, onClick = { onSave(name.trim(), type) }) {
+                Text(stringResource(Res.string.action_save))
+            }
         },
-        dismissButton = { TextButton(onClick = onClose) { Text("Cancelar") } }
+        dismissButton = { TextButton(onClick = onClose) { Text(stringResource(Res.string.action_cancel)) } }
     )
 }

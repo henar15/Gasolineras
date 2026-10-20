@@ -26,13 +26,19 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.ui.components.spokenPrice
 import com.example.gasolineras.core.utils.formatDecimal
-import com.example.gasolineras.core.utils.spokenPrice
 import com.example.gasolineras.features.stationdetail.domain.PricePoint
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.chart_summary
+import com.example.gasolineras.resources.chart_trend_down
+import com.example.gasolineras.resources.chart_trend_stable
+import com.example.gasolineras.resources.chart_trend_up
 import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.floor
 import kotlin.math.round
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Price evolution: a single series, so no legend (the card title names it). 2 dp line in the primary, grid of three
@@ -109,7 +115,7 @@ fun PriceChart(points: List<PricePoint>, modifier: Modifier = Modifier) {
                 drawCircle(background, radius = 6.dp.toPx(), center = center) // 2 dp ring
                 drawCircle(line, radius = 4.dp.toPx(), center = center)
 
-                val text = "${shortDate(points[i])} \u00b7 ${formatDecimal(points[i].price, 3)} \u20ac"
+                val text = "${shortDate(points[i])} · ${formatDecimal(points[i].price, 3)} €"
                 val measurement = measurer.measure(text, tooltipStyle)
                 val tx = (center.x - measurement.size.width / 2).coerceIn(left, size.width - measurement.size.width)
                 drawText(measurement, topLeft = Offset(tx, 0f))
@@ -125,20 +131,26 @@ private fun shortDate(p: PricePoint) =
     "${p.date.day}/${p.date.month.ordinal + 1}"
 
 /** What TalkBack says about the chart: trend, extremes and current price. */
+@Composable
 private fun accessibleSummary(points: List<PricePoint>): String {
     val firstItem = points.first()
-    val last = points.last()
-    val diff = last.price - firstItem.price
+    val diff = points.last().price - firstItem.price
     val trend = when {
-        abs(diff) < 0.005 -> "estable"
-        diff < 0 -> "ha bajado ${formatDecimal(-diff, 3)} euros"
-        else -> "ha subido ${formatDecimal(diff, 3)} euros"
+        abs(diff) < 0.005 -> stringResource(Res.string.chart_trend_stable)
+        diff < 0 -> stringResource(Res.string.chart_trend_down, formatDecimal(-diff, 3))
+        else -> stringResource(Res.string.chart_trend_up, formatDecimal(diff, 3))
     }
     val min = points.minBy { it.price }
     val max = points.maxBy { it.price }
-    return "Evoluci\u00f3n del precio desde el ${shortDate(firstItem)}: $trend. " +
-        "M\u00ednimo ${spokenPrice(min.price)} el ${shortDate(min)}, " +
-        "m\u00e1ximo ${spokenPrice(max.price)} el ${shortDate(max)}."
+    return stringResource(
+        Res.string.chart_summary,
+        shortDate(firstItem),
+        trend,
+        spokenPrice(min.price),
+        shortDate(min),
+        spokenPrice(max.price),
+        shortDate(max)
+    )
 }
 
 /** Point closest to the x coordinate of the touch. */

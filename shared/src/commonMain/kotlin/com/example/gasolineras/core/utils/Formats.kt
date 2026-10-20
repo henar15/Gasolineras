@@ -18,12 +18,12 @@ fun formatDecimal(value: Double, decimals: Int): String {
 }
 
 /** "1,659 EUR/L" */
-fun formatPrice(price: Double): String = formatDecimal(price, 3) + " \u20ac/L"
+fun formatPrice(price: Double): String = formatDecimal(price, 3) + " €/L"
 
 /** "+0,042 EUR/L" or "-0,042 EUR/L" */
 fun formatDifference(difference: Double): String {
     val sign = if (difference > 0) "+" else ""
-    return sign + formatDecimal(difference, 3) + " \u20ac/L"
+    return sign + formatDecimal(difference, 3) + " €/L"
 }
 
 /** "850 m" or "3,4 km" */
@@ -40,7 +40,7 @@ fun deduceLiters(amount: Double, pricePerLiter: Double): Double {
 }
 
 private val LOWERCASE = setOf("de", "del", "la", "las", "los", "el", "y", "e", "en", "a", "al")
-private const val VOWELS = "aeiou\u00e1\u00e9\u00ed\u00f3\u00fa\u00fc"
+private const val VOWELS = "aeiouáéíóúü"
 private val TRAILING_ARTICLE =Regex("""^(.*)\s+\((\w+)\)$""")
 
 /**
@@ -67,7 +67,7 @@ fun String.titleFormat(): String {
 }
 
 private val DAYS = mapOf(
-    "L" to "Lun", "M" to "Mar", "X" to "Mi\u00e9", "J" to "Jue", "V" to "Vie", "S" to "S\u00e1b", "D" to "Dom"
+    "L" to "Lun", "M" to "Mar", "X" to "Mié", "J" to "Jue", "V" to "Vie", "S" to "Sáb", "D" to "Dom"
 )
 
 /**
@@ -83,7 +83,7 @@ fun readableSchedule(schedule: String): String {
         if (parts.size < 2) return@joinToString leg
         val days = parts[0].trim().split('-').map { DAYS[it.trim().uppercase()] ?: it.trim() }
         val hours = parts[1].trim().let { if (it.equals("24H", ignoreCase = true)) "24 h" else it }
-        "${days.joinToString("\u2013")}  $hours"
+        "${days.joinToString("–")}  $hours"
     }
 }
 
@@ -96,14 +96,8 @@ fun shortDate(date: String): String {
     return "$day $hour"
 }
 
-/** For screen readers: "1,659 euros por litro" instead of reading the symbol. */
-fun spokenPrice(price: Double): String = formatDecimal(price, 3) + " euros por litro"
 
-/** "850 metros" / "3,4 kilómetros". */
-fun spokenDistance(km: Double): String =
-    if (km < 1.0) "${(km * 1000).roundToInt()} metros" else formatDecimal(km, 1) + " kil\u00f3metros"
-
-private val DAY_NAME = listOf("lunes", "martes", "mi\u00e9rcoles", "jueves", "viernes", "s\u00e1bado", "domingo")
+private val DAY_NAME = listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
 
 private fun hour(min: Int): String {
     val m = min % (24 * 60)
@@ -114,11 +108,11 @@ private fun hour(min: Int): String {
 fun openingText(state: OpeningStatus): String = when (state) {
     OpeningStatus.Open24h -> "Abierta 24 h"
     is OpeningStatus.Open ->
-        if (state.closesAtMinute % (24 * 60) == 0) "Abierta \u00b7 cierra a medianoche"
-        else "Abierta \u00b7 cierra a las ${hour(state.closesAtMinute)}"
+        if (state.closesAtMinute % (24 * 60) == 0) "Abierta · cierra a medianoche"
+        else "Abierta · cierra a las ${hour(state.closesAtMinute)}"
     is OpeningStatus.Closed -> {
         val moment = state.opensOnDay?.let { "el ${DAY_NAME[it.ordinal]} " }.orEmpty()
-        "Cerrada \u00b7 abre ${moment}a las ${hour(state.opensAtMinute)}"
+        "Cerrada · abre ${moment}a las ${hour(state.opensAtMinute)}"
     }
 }
 

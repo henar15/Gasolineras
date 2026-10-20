@@ -109,6 +109,17 @@ private suspend fun AnchoredDraggableState<SheetAnchor>.settleWith(fling: Target
     }
 }
 
+/** How the sheet settles when let go: to the next anchor if pulled past half of the way (or flung), animated. */
+@Composable
+private fun rememberSheetFling(
+    state: AnchoredDraggableState<SheetAnchor>,
+    animationSpec: AnimationSpec<Float>
+): TargetedFlingBehavior = AnchoredDraggableDefaults.flingBehavior(
+    state = state,
+    positionalThreshold = { distance -> distance * SETTLE_THRESHOLD },
+    animationSpec = animationSpec
+)
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun BottomSheet3Anclajes(
@@ -125,11 +136,7 @@ fun BottomSheet3Anclajes(
     val peekPx = with(density) { peekHeight.toPx() }
     val topBarPx = with(density) { topBarHeight.toPx() }
 
-    val fling = AnchoredDraggableDefaults.flingBehavior(
-        state = state,
-        positionalThreshold = { distance -> distance * SETTLE_THRESHOLD },
-        animationSpec = animationSpec
-    )
+    val fling = rememberSheetFling(state, animationSpec)
     val sheetAnchors = remember(totalPx, peekPx, topBarPx) { computeSheetAnchors(totalPx, peekPx, topBarPx) }
     val yExpanded = sheetAnchors.positionOf(SheetAnchor.EXPANDED)
     // Keep the destination: by default the nearest anchor is taken and an ongoing animation to PEEK (when tapping a

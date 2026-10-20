@@ -37,6 +37,13 @@ import com.example.gasolineras.core.platform.SingleStationMap
 import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.core.theme.LocalSharedTransitionScope
 import com.example.gasolineras.core.utils.titleFormat
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.action_back
+import com.example.gasolineras.resources.detail_map_description
+import com.example.gasolineras.resources.detail_no_coordinates
+import com.example.gasolineras.resources.detail_not_found
+import com.example.gasolineras.resources.station_generic_name
+import org.jetbrains.compose.resources.stringResource
 
 /** Map height: 40 % of the screen, between 160 and 300 dp (in landscape it does not eat the detail). */
 private val MIN_MAP_HEIGHT = 160.dp
@@ -88,13 +95,14 @@ fun DetailScreen(
     ) {
         val mapHeight = (maxHeight * 0.4f).coerceIn(MIN_MAP_HEIGHT, MAX_MAP_HEIGHT)
         if (station == null) {
-            Text("Gasolinera no encontrada", Modifier.align(Alignment.Center))
+            Text(stringResource(Res.string.detail_not_found), Modifier.align(Alignment.Center))
         } else {
             val lat = station.latitude
             val lon = station.longitude
-            val name = station.brandLabel.ifBlank { "Gasolinera" }
+            val name = station.brandLabel.ifBlank { stringResource(Res.string.station_generic_name) }
             val position = state.position
             val address = station.address.titleFormat()
+            val mapDescription = stringResource(Res.string.detail_map_description, name, address)
 
             // Fixed map behind: scrolling over it must not fight with the map pan.
             Box(
@@ -103,7 +111,7 @@ fun DetailScreen(
                     .height(mapHeight)
                     // The map is a native view: without clipping it paints outside its pane (two panes).
                     .clipToBounds()
-                    .semantics { contentDescription = "Mapa: $name en $address" }
+                    .semantics { contentDescription = mapDescription }
             ) {
                 if (lat != null && lon != null) {
                     SingleStationMap(
@@ -119,7 +127,7 @@ fun DetailScreen(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            "Sin coordenadas en el servicio del Ministerio",
+                            stringResource(Res.string.detail_no_coordinates),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -157,7 +165,10 @@ fun DetailScreen(
                     .padding(12.dp)
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás")
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(Res.string.action_back)
+                    )
                 }
             }
         }

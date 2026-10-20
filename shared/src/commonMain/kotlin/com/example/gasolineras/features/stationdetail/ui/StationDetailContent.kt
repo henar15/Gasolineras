@@ -104,10 +104,43 @@ import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.features.stationdetail.domain.PRICE_TOLERANCE
 import com.example.gasolineras.features.stationdetail.domain.PricePoint
 import com.example.gasolineras.features.stationdetail.domain.StationComparison
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.action_retry
+import com.example.gasolineras.resources.detail_all_prices
+import com.example.gasolineras.resources.detail_all_prices_hint
+import com.example.gasolineras.resources.detail_average_above
+import com.example.gasolineras.resources.detail_average_below
+import com.example.gasolineras.resources.detail_average_info
+import com.example.gasolineras.resources.detail_average_same
+import com.example.gasolineras.resources.detail_cheaper_no_distance
+import com.example.gasolineras.resources.detail_cheaper_with_distance
+import com.example.gasolineras.resources.detail_close
+import com.example.gasolineras.resources.detail_directions
+import com.example.gasolineras.resources.detail_favorite
+import com.example.gasolineras.resources.detail_favorite_off
+import com.example.gasolineras.resources.detail_favorite_on
+import com.example.gasolineras.resources.detail_margin_left
+import com.example.gasolineras.resources.detail_margin_right
+import com.example.gasolineras.resources.detail_price_delta
+import com.example.gasolineras.resources.detail_price_unavailable
+import com.example.gasolineras.resources.detail_rank_cheapest
+import com.example.gasolineras.resources.detail_rank_position
+import com.example.gasolineras.resources.detail_schedule
+import com.example.gasolineras.resources.detail_see
+import com.example.gasolineras.resources.detail_share
+import com.example.gasolineras.resources.detail_share_price
+import com.example.gasolineras.resources.detail_source
+import com.example.gasolineras.resources.detail_trend_empty
+import com.example.gasolineras.resources.detail_trend_error
+import com.example.gasolineras.resources.detail_trend_stable
+import com.example.gasolineras.resources.detail_trend_title
+import com.example.gasolineras.resources.station_generic_name
+import com.example.gasolineras.resources.station_other_name
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
 import kotlin.time.Clock
+import org.jetbrains.compose.resources.stringResource
 
 
 /** What [readableSchedule] returns for "L-D: 24H". */
@@ -129,7 +162,7 @@ fun StationDetailContent(
     val station = state.station ?: return
     val density = LocalDensity.current
     var barHeight by remember { mutableStateOf(0.dp) }
-    val name = station.brandLabel.ifBlank { "Gasolinera" }
+    val name = station.brandLabel.ifBlank { stringResource(Res.string.station_generic_name) }
     // Without the trailing comma the Ministry sometimes sends ("CALLE JOSE PAULETE,").
     val address = station.address.trim().trimEnd(',').trim().titleFormat()
 
@@ -250,7 +283,7 @@ private fun Header(
             if (onClose != null) {
                 // It eats the button margin: the X stays aligned with the edge and with the name.
                 IconButton(onClick = onClose, modifier = Modifier.offset(x = 8.dp, y = (-4).dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = "Cerrar ficha")
+                    Icon(Icons.Filled.Close, contentDescription = stringResource(Res.string.detail_close))
                 }
             }
         }
@@ -263,8 +296,8 @@ private fun Header(
                 opening?.let { OpeningChip(it) }
                 distance?.let { Chip(formatDistance(it), Icons.Filled.Place) }
                 when (station.margin) {
-                    "D" -> Chip("Margen derecho")
-                    "I" -> Chip("Margen izquierdo")
+                    "D" -> Chip(stringResource(Res.string.detail_margin_right))
+                    "I" -> Chip(stringResource(Res.string.detail_margin_left))
                 }
             }
             PriceCard(
@@ -318,7 +351,7 @@ private fun PriceCard(fuel: FuelType, c: StationComparison, modifier: Modifier =
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(fuel.label, style = MaterialTheme.typography.labelMedium, maxLines = 2)
             if (c.price == null) {
-                Text("No disponible", style = MaterialTheme.typography.titleSmall)
+                Text(stringResource(Res.string.detail_price_unavailable), style = MaterialTheme.typography.titleSmall)
                 return@Column
             }
             Row(verticalAlignment = Alignment.Bottom) {
@@ -332,7 +365,11 @@ private fun PriceCard(fuel: FuelType, c: StationComparison, modifier: Modifier =
             }
             c.rank?.let { rank ->
                 Text(
-                    if (rank == 1) "La más barata de ${c.total}" else "${rank}ª de ${c.total} en tu zona",
+                    if (rank == 1) {
+                        stringResource(Res.string.detail_rank_cheapest, c.total)
+                    } else {
+                        stringResource(Res.string.detail_rank_position, rank, c.total)
+                    },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
                 )
@@ -354,16 +391,30 @@ private fun ComparisonLine(
         val cheapest = c.cheapest
         if (cheapest != null && cheapest.station.id != station.id) {
             val diff = price - cheapest.price
-            val name = cheapest.station.brandLabel.ifBlank { "Otra" }
-            val place = cheapest.distanceKm?.let { " a ${formatDistance(it)}" }.orEmpty()
+            val name = cheapest.station.brandLabel.ifBlank { stringResource(Res.string.station_other_name) }
+            val distance = cheapest.distanceKm?.let { formatDistance(it) }
+            val gap = formatDecimal(diff, 3)
+            val perTank = formatDecimal(diff * tankLiters, 2)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "$name$place cuesta ${formatDecimal(diff, 3)} €/L menos " +
-                        "(${formatDecimal(diff * tankLiters, 2)} € en $tankLiters L)",
+                    if (distance != null) {
+                        stringResource(
+                            Res.string.detail_cheaper_with_distance,
+                            name,
+                            distance,
+                            gap,
+                            perTank,
+                            tankLiters
+                        )
+                    } else {
+                        stringResource(Res.string.detail_cheaper_no_distance, name, gap, perTank, tankLiters)
+                    },
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
-                TextButton(onClick = { onStationClick(cheapest.station.id) }) { Text("Ver") }
+                TextButton(onClick = { onStationClick(cheapest.station.id) }) {
+                    Text(stringResource(Res.string.detail_see))
+                }
             }
         }
         if (average != null) {
@@ -371,13 +422,16 @@ private fun ComparisonLine(
             val province = station.province.titleFormat()
             val p = LocalPriceColors.current
             val (text, color) = when {
-                abs(diff) < PRICE_TOLERANCE -> "En la media de $province" to MaterialTheme.colorScheme.onSurface
-                diff < 0 -> "${formatDecimal(-diff, 2)} € menos que la media de $province" to p.cheap
-                else -> "${formatDecimal(diff, 2)} € más que la media de $province" to p.expensive
+                abs(diff) < PRICE_TOLERANCE ->
+                    stringResource(Res.string.detail_average_same, province) to MaterialTheme.colorScheme.onSurface
+                diff < 0 ->
+                    stringResource(Res.string.detail_average_below, formatDecimal(-diff, 2), province) to p.cheap
+                else ->
+                    stringResource(Res.string.detail_average_above, formatDecimal(diff, 2), province) to p.expensive
             }
             Text(text, style = MaterialTheme.typography.labelLarge, color = color)
             Text(
-                "Media ${formatPrice(average.average)} · ${average.samples} estaciones",
+                stringResource(Res.string.detail_average_info, formatPrice(average.average), average.samples),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -393,7 +447,7 @@ private fun PriceTrend(trend: TrendState, onRetry: () -> Unit) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    "Últimos 30 días",
+                    stringResource(Res.string.detail_trend_title),
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     modifier = Modifier.weight(1f).semantics { heading() }
                 )
@@ -405,18 +459,18 @@ private fun PriceTrend(trend: TrendState, onRetry: () -> Unit) {
                 }
                 TrendState.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        "No se pudo cargar el histórico.",
+                        stringResource(Res.string.detail_trend_error),
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
-                    TextButton(onClick = onRetry) { Text("Reintentar") }
+                    TextButton(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
                 }
                 is TrendState.Data ->
                     if (trend.points.size >= 2) {
                         PriceChart(trend.points)
                     } else {
                         Text(
-                            "El Ministerio no tiene histórico de este combustible aquí.",
+                            stringResource(Res.string.detail_trend_empty),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -431,9 +485,19 @@ private fun TrendChip(points: List<PricePoint>) {
     val diff = points.last().price - points.first().price
     val p = LocalPriceColors.current
     when {
-        abs(diff) < PRICE_TOLERANCE -> Chip("Estable")
-        diff < 0 -> Chip("${formatDecimal(-diff, 3)} €", Icons.Filled.KeyboardArrowDown, p.cheapContainer, p.onCheapContainer)
-        else -> Chip("${formatDecimal(diff, 3)} €", Icons.Filled.KeyboardArrowUp, p.expensiveContainer, p.onExpensiveContainer)
+        abs(diff) < PRICE_TOLERANCE -> Chip(stringResource(Res.string.detail_trend_stable))
+        diff < 0 -> Chip(
+            stringResource(Res.string.detail_price_delta, formatDecimal(-diff, 3)),
+            Icons.Filled.KeyboardArrowDown,
+            p.cheapContainer,
+            p.onCheapContainer
+        )
+        else -> Chip(
+            stringResource(Res.string.detail_price_delta, formatDecimal(diff, 3)),
+            Icons.Filled.KeyboardArrowUp,
+            p.expensiveContainer,
+            p.onExpensiveContainer
+        )
     }
 }
 
@@ -451,13 +515,13 @@ private fun PriceTable(
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
         Column(Modifier.padding(vertical = 8.dp)) {
             Text(
-                "Todos los precios",
+                stringResource(Res.string.detail_all_prices),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }
             )
             Text(
-                "Toca uno para verlo arriba. Flechas: respecto a la media de la provincia.",
+                stringResource(Res.string.detail_all_prices_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp)
@@ -518,11 +582,15 @@ private fun ReferenceInfo(station: Station, date: String) {
     val schedule = readableSchedule(station.schedule)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (schedule != SCHEDULE_24H) {
-            Text("Horario", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(
+                stringResource(Res.string.detail_schedule),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold
+            )
             Text(schedule, style = MaterialTheme.typography.bodyMedium)
         }
         Text(
-            "Datos del Ministerio para la Transición Ecológica · $date",
+            stringResource(Res.string.detail_source, date),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -546,6 +614,8 @@ private fun ActionBar(
     val haptics = rememberHaptics()
     val lat = station.latitude
     val lon = station.longitude
+    val sharedPrice = station.prices[fuel]
+        ?.let { stringResource(Res.string.detail_share_price, fuel.label, formatPrice(it)) }.orEmpty()
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp, modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier
@@ -563,18 +633,17 @@ private fun ActionBar(
             ) {
                 Icon(AppIcons.Directions, contentDescription = null)
                 Spacer(Modifier.width(8.dp))
-                Text("Cómo llegar", style = MaterialTheme.typography.titleMedium)
+                Text(stringResource(Res.string.detail_directions), style = MaterialTheme.typography.titleMedium)
             }
             FilledTonalButton(
                 onClick = {
-                    val price = station.prices[fuel]?.let { " · ${fuel.label}: ${formatPrice(it)}" }.orEmpty()
                     val mapInstance = if (lat != null && lon != null) "\nhttps://www.google.com/maps/search/?api=1&query=$lat,$lon" else ""
-                    share("$name$price\n$address, ${station.locality.titleFormat()}$mapInstance")
+                    share("$name$sharedPrice\n$address, ${station.locality.titleFormat()}$mapInstance")
                 },
                 modifier = Modifier.size(56.dp),
                 contentPadding = PaddingValues(0.dp)
             ) {
-                Icon(Icons.Filled.Share, contentDescription = "Compartir")
+                Icon(Icons.Filled.Share, contentDescription = stringResource(Res.string.detail_share))
             }
             FavoriteButton(
                 isFavorite = isFavorite,
@@ -595,6 +664,10 @@ private fun ActionBar(
  */
 @Composable
 private fun FavoriteButton(isFavorite: Boolean, onChange: (Boolean) -> Unit) {
+    val favoriteLabel = stringResource(Res.string.detail_favorite)
+    val favoriteState = stringResource(
+        if (isFavorite) Res.string.detail_favorite_on else Res.string.detail_favorite_off
+    )
     val expressive = remember { MotionScheme.expressive() }
     val scheme = MaterialTheme.colorScheme
     val progress by animateFloatAsState(if (isFavorite) 1f else 0f, expressive.fastSpatialSpec())
@@ -616,8 +689,8 @@ private fun FavoriteButton(isFavorite: Boolean, onChange: (Boolean) -> Unit) {
             .background(background)
             // The description on the same node as the toggle: a single element for TalkBack.
             .semantics {
-                contentDescription = "Favorita"
-                stateDescription = if (isFavorite) "En favoritas" else "No está en favoritas"
+                contentDescription = favoriteLabel
+                stateDescription = favoriteState
             }
             .toggleable(value = isFavorite, role = Role.Switch, onValueChange = onChange)
     ) {

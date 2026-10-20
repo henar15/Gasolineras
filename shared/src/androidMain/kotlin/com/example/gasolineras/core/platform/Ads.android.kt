@@ -38,6 +38,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import co.touchlab.kermit.Logger
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.ad_label
 import com.google.android.gms.ads.AdListener
 import com.google.android.gms.ads.AdLoader
 import com.google.android.gms.ads.AdRequest
@@ -57,6 +59,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Consent (UMP, mandatory in the EEA) and AdMob lifecycle. Until the user answers the form (or already answered in a
@@ -206,7 +209,7 @@ actual fun BannerAd(modifier: Modifier) {
         Column {
             AnimatedVisibility(visible = loaded, enter = fadeIn() + expandVertically()) {
                 Text(
-                    "Anuncio",
+                    stringResource(Res.string.ad_label),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 4.dp)
@@ -245,6 +248,7 @@ actual fun NativeAdSlot(gap: Int, modifier: Modifier) {
         if (savedAd == null) Ads.loadNative(context, gap) { savedAd = it }
     }
     val ad = savedAd ?: return
+    val adLabel = stringResource(Res.string.ad_label)
 
     val scheme = MaterialTheme.colorScheme
     val colors = NativeAdColors(
@@ -262,7 +266,7 @@ actual fun NativeAdSlot(gap: Int, modifier: Modifier) {
         colors = CardDefaults.cardColors(containerColor = scheme.surfaceContainerLow)
     ) {
         AndroidView(
-            factory = { ctx -> NativeTemplate(ctx).view },
+            factory = { ctx -> NativeTemplate(ctx, adLabel).view },
             update = { (it.tag as NativeTemplate).show(ad, colors) },
             modifier = Modifier.fillMaxWidth()
         )
@@ -270,7 +274,7 @@ actual fun NativeAdSlot(gap: Int, modifier: Modifier) {
 }
 
 /** Compact template (no large image): icon, title, text and button, like a list row. */
-private class NativeTemplate(context: Context) {
+private class NativeTemplate(context: Context, adLabel: String) {
     /** NativeAdView is final: the template wraps it and keeps it in its tag. */
     val view = NativeAdView(context).also { it.tag = this }
     private val dp = context.resources.displayMetrics.density
@@ -283,7 +287,7 @@ private class NativeTemplate(context: Context) {
         background = GradientDrawable().apply { cornerRadius = 10 * dp }
     }
     private val label = TextView(context).apply {
-        text = "Anuncio"
+        text = adLabel
         setTextSize(TypedValue.COMPLEX_UNIT_SP, 11f)
         typeface = Typeface.DEFAULT_BOLD
         setPadding((6 * dp).toInt(), (1 * dp).toInt(), (6 * dp).toInt(), (1 * dp).toInt())

@@ -30,8 +30,13 @@ import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.core.domain.Favorite
 import com.example.gasolineras.core.domain.FavoritesRepository
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.alerts_channel_description
+import com.example.gasolineras.resources.alerts_channel_name
+import com.example.gasolineras.resources.alerts_notification_text
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.getString
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -114,7 +119,7 @@ class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         return Result.success()
     }
 
-    private fun postNotification(f: Favorite, price: Double) {
+    private suspend fun postNotification(f: Favorite, price: Double) {
         val context = applicationContext
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) !=
@@ -124,9 +129,11 @@ class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker
         }
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             context.getSystemService(NotificationManager::class.java).createNotificationChannel(
-                NotificationChannel(CHANNEL, "Bajadas de precio", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Aviso cuando una gasolinera favorita baja del precio que elegiste"
-                }
+                NotificationChannel(
+                    CHANNEL,
+                    getString(Res.string.alerts_channel_name),
+                    NotificationManager.IMPORTANCE_DEFAULT
+                ).apply { description = getString(Res.string.alerts_channel_description) }
             )
         }
         val open = context.packageManager.getLaunchIntentForPackage(context.packageName)
@@ -144,7 +151,12 @@ class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             .setSmallIcon(AndroidAppConfig.notifications.smallIconRes)
             .setContentTitle("${f.name}: ${formatPrice(price)}")
             .setContentText(
-                "${f.fuel.label} en ${f.locality.titleFormat()} ha bajado de " + formatPrice(f.threshold!!)
+                getString(
+                    Res.string.alerts_notification_text,
+                    f.fuel.label,
+                    f.locality.titleFormat(),
+                    formatPrice(f.threshold!!)
+                )
             )
             .setContentIntent(open)
             .setAutoCancel(true)

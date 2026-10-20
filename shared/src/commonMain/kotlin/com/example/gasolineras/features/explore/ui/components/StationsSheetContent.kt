@@ -38,8 +38,18 @@ import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.resultsSummary
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.PagedList
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.action_retry
+import com.example.gasolineras.resources.detail_directions
+import com.example.gasolineras.resources.sheet_close_selection
+import com.example.gasolineras.resources.sheet_enable_location
+import com.example.gasolineras.resources.sheet_from_price
+import com.example.gasolineras.resources.sheet_load_error
+import com.example.gasolineras.resources.sheet_searching
+import com.example.gasolineras.resources.sheet_view_detail
 import kotlinx.coroutines.flow.first
 import kotlinx.datetime.LocalDateTime
+import org.jetbrains.compose.resources.stringResource
 
 @Composable
 internal fun StationsSheetContent(
@@ -90,7 +100,7 @@ internal fun StationsSheetContent(
                     onClick = { onViewDetail(selectedItem.station.id) },
                     modifier = Modifier.weight(1f)
                 ) {
-                    Text("Ver ficha")
+                    Text(stringResource(Res.string.sheet_view_detail))
                 }
 
                 val lat = selectedItem.station.latitude
@@ -100,12 +110,12 @@ internal fun StationsSheetContent(
                         onClick = { onDirections(lat, lon, selectedItem.station.brandLabel) },
                         modifier = Modifier.weight(1f)
                     ) {
-                        Text("Cómo llegar")
+                        Text(stringResource(Res.string.detail_directions))
                     }
                 }
 
                 IconButton(onClick = onUnmark) {
-                    Icon(Icons.Filled.Clear, contentDescription = "Cerrar selección")
+                    Icon(Icons.Filled.Clear, contentDescription = stringResource(Res.string.sheet_close_selection))
                 }
             }
         }
@@ -131,10 +141,15 @@ internal fun StationsSheetContent(
                     else -> SummaryScope.SPAIN
                 }
                 // The real minimum, not cheapPrice (25th percentile, only for coloring).
-                val from = state.minPrice?.let { " · desde ${formatPrice(it)}" }.orEmpty()
+                val from = state.minPrice
+                    ?.let { stringResource(Res.string.sheet_from_price, formatPrice(it)) }.orEmpty()
                 Text(
                     // During the first load there is no "0 stations": it is not yet known how many there are.
-                    if (state.loading) "Buscando gasolineras…" else resultsSummary(state.results.size, scope) + from,
+                    if (state.loading) {
+                        stringResource(Res.string.sheet_searching)
+                    } else {
+                        resultsSummary(state.results.size, scope) + from
+                    },
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     maxLines = 1,
@@ -148,18 +163,18 @@ internal fun StationsSheetContent(
                     label = { it.label },
                     onSelection = { if (it != state.filters.sortOrder) onSortOrderChange(it) },
                     enabled = { withLocation || it == SortOrder.PRICE },
-                    disabledDescription = if (withLocation) null else "Activa la ubicación"
+                    disabledDescription = if (withLocation) null else stringResource(Res.string.sheet_enable_location)
                 )
             }
 
             when {
                 state.loading -> InitialLoad(state.location, Modifier.padding(16.dp))
                 state.error != null && state.date.isEmpty() -> Message(
-                    title = "No se pudo descargar el listado",
+                    title = stringResource(Res.string.sheet_load_error),
                     text = state.error.asString(),
                     modifier = Modifier.padding(16.dp)
                 ) {
-                    Button(onClick = onRetry) { Text("Reintentar") }
+                    Button(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
                 }
                 state.results.isEmpty() -> NoResults(
                     state = state,

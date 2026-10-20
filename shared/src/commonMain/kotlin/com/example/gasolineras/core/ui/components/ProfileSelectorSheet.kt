@@ -61,7 +61,20 @@ import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.utils.formatDecimal
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.garage_add_car
+import com.example.gasolineras.resources.garage_edit_description
+import com.example.gasolineras.resources.profile_chip_description
+import com.example.gasolineras.resources.profile_chip_description_modified
+import com.example.gasolineras.resources.profile_summary
+import com.example.gasolineras.resources.profile_summary_bifuel
+import com.example.gasolineras.resources.profile_switch_car
+import com.example.gasolineras.resources.profile_your_cars
+import com.example.gasolineras.resources.vehicle_type_car
+import com.example.gasolineras.resources.vehicle_type_motorcycle
+import com.example.gasolineras.resources.vehicle_type_van
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /** Icon for each vehicle type (Material Symbols: directions_car, two_wheeler and local_shipping). */
 internal fun iconOf(type: VehicleType): ImageVector = when (type) {
@@ -70,19 +83,28 @@ internal fun iconOf(type: VehicleType): ImageVector = when (type) {
     VehicleType.VAN -> AppIcons.Van
 }
 
-internal fun labelOf(type: VehicleType): String = when (type) {
-    VehicleType.CAR -> "Coche"
-    VehicleType.MOTORCYCLE -> "Moto"
-    VehicleType.VAN -> "Furgoneta"
-}
+@Composable
+internal fun labelOf(type: VehicleType): String = stringResource(
+    when (type) {
+        VehicleType.CAR -> Res.string.vehicle_type_car
+        VehicleType.MOTORCYCLE -> Res.string.vehicle_type_motorcycle
+        VehicleType.VAN -> Res.string.vehicle_type_van
+    }
+)
 
 /**
  * "Gasóleo A · 50 L · 6,0 L/100", with " · GLP" if it is bifuel. The fuel is the search one: the one that is applied.
  */
+@Composable
 internal fun profileSummary(profile: VehicleProfile): String {
     val v = profile.vehicle
-    val base = "${profile.search.fuel.label} · ${v.tankLiters} L · ${formatDecimal(v.consumptionL100, 1)} L/100"
-    return if (v.bifuelLpg) "$base · GLP" else base
+    val base = stringResource(
+        Res.string.profile_summary,
+        profile.search.fuel.label,
+        v.tankLiters,
+        formatDecimal(v.consumptionL100, 1)
+    )
+    return if (v.bifuelLpg) stringResource(Res.string.profile_summary_bifuel, base) else base
 }
 
 /**
@@ -93,7 +115,11 @@ internal fun profileSummary(profile: VehicleProfile): String {
 internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val expressive = remember { MotionScheme.expressive() }
     val scheme = MaterialTheme.colorScheme
-    val description = "Perfil: ${profile.name}${if (modified) ", con cambios sin guardar" else ""}"
+    val description = stringResource(
+        if (modified) Res.string.profile_chip_description_modified else Res.string.profile_chip_description,
+        profile.name
+    )
+    val switchLabel = stringResource(Res.string.profile_switch_car)
     Row(
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
@@ -101,7 +127,7 @@ internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: ()
             .height(32.dp)
             .clip(CircleShape)
             .background(scheme.secondaryContainer)
-            .clickable(onClickLabel = "Cambiar de coche", onClick = onClick)
+            .clickable(onClickLabel = switchLabel, onClick = onClick)
             .clearAndSetSemantics {
                 contentDescription = description
                 role = Role.Button
@@ -179,7 +205,7 @@ fun ProfileSelectorSheet(
                 .padding(bottom = 24.dp)
         ) {
             Text(
-                "Tus coches",
+                stringResource(Res.string.profile_your_cars),
                 style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
@@ -217,7 +243,10 @@ fun ProfileSelectorSheet(
                         // The whole row is the control; the radio only shows it.
                         RadioButton(selected = chosen, onClick = null)
                         IconButton(onClick = { closeAnd { onEdit(p.id) } }) {
-                            Icon(Icons.Filled.Edit, contentDescription = "Editar ${p.name}")
+                            Icon(
+                                Icons.Filled.Edit,
+                                contentDescription = stringResource(Res.string.garage_edit_description, p.name)
+                            )
                         }
                     }
                 }
@@ -232,7 +261,11 @@ fun ProfileSelectorSheet(
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 Spacer(Modifier.width(16.dp))
-                Text("Añadir coche", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
+                Text(
+                    stringResource(Res.string.garage_add_car),
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.primary
+                )
             }
         }
     }

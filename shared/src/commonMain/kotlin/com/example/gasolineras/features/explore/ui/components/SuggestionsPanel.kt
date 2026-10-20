@@ -34,6 +34,10 @@ import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.features.explore.domain.Suggestions
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.suggestions_empty
+import com.example.gasolineras.resources.suggestions_only_brand
+import org.jetbrains.compose.resources.stringResource
 
 /** Search panel content: brands, places (Photon) and loaded stations. */
 @Composable
@@ -63,7 +67,10 @@ internal fun SuggestionsPanel(
                 PanelRow(active = active, onClick = { onBrand(brand) }, start = {
                     Icon(AppIcons.Tune, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                 }) {
-                    Text("Solo ${brand.titleFormat()}", style = MaterialTheme.typography.bodyLarge)
+                    Text(
+                        stringResource(Res.string.suggestions_only_brand, brand.titleFormat()),
+                        style = MaterialTheme.typography.bodyLarge
+                    )
                 }
             }
         }
@@ -133,7 +140,7 @@ internal fun SuggestionsPanel(
         }
         if (suggestions.emptyState) {
             Text(
-                "Sin sugerencias. Pulsa buscar para filtrar por este texto.",
+                stringResource(Res.string.suggestions_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)

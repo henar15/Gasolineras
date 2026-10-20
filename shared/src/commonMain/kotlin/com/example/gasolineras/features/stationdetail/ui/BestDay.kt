@@ -49,24 +49,28 @@ import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.action_retry
+import com.example.gasolineras.resources.bestday_day_above
+import com.example.gasolineras.resources.bestday_day_below
+import com.example.gasolineras.resources.bestday_error
+import com.example.gasolineras.resources.bestday_flat
+import com.example.gasolineras.resources.bestday_loading
+import com.example.gasolineras.resources.bestday_no_data
+import com.example.gasolineras.resources.bestday_summary
+import com.example.gasolineras.resources.bestday_title
+import com.example.gasolineras.resources.weekday_initials
+import com.example.gasolineras.resources.weekday_names
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
 import kotlin.time.Clock
+import org.jetbrains.compose.resources.stringArrayResource
+import org.jetbrains.compose.resources.stringResource
 
 /** Below this (0.3 cent/L) the day of the week does not matter. */
 private const val RELEVANT_DIFFERENCE = 0.003
-
-private val NAMES = mapOf(
-    DayOfWeek.MONDAY to "lunes", DayOfWeek.TUESDAY to "martes", DayOfWeek.WEDNESDAY to "miércoles",
-    DayOfWeek.THURSDAY to "jueves", DayOfWeek.FRIDAY to "viernes", DayOfWeek.SATURDAY to "sábado",
-    DayOfWeek.SUNDAY to "domingo"
-)
-private val INITIALS = mapOf(
-    DayOfWeek.MONDAY to "L", DayOfWeek.TUESDAY to "M", DayOfWeek.WEDNESDAY to "X", DayOfWeek.THURSDAY to "J",
-    DayOfWeek.FRIDAY to "V", DayOfWeek.SATURDAY to "S", DayOfWeek.SUNDAY to "D"
-)
 
 /**
  * Computed only when the section enters the screen: it is 28 small requests (one per day) and the detail is a
@@ -86,7 +90,7 @@ internal fun BestDay(state: BestDayState, onShow: () -> Unit, onRetry: () -> Uni
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "¿Qué día es más barato?",
+                stringResource(Res.string.bestday_title),
                 style = MaterialTheme.typography.titleMediumEmphasized,
                 modifier = Modifier.semantics { heading() }
             )
@@ -104,11 +108,11 @@ internal fun BestDay(state: BestDayState, onShow: () -> Unit, onRetry: () -> Uni
                         BestDayState.Initial, BestDayState.Loading -> BestDaySkeleton()
                         BestDayState.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(
-                                "No se pudo descargar el histórico.",
+                                stringResource(Res.string.bestday_error),
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.weight(1f)
                             )
-                            TextButton(onClick = onRetry) { Text("Reintentar") }
+                            TextButton(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
                         }
                         is BestDayState.Data -> BestDayResult(e.byDay)
                     }
@@ -121,11 +125,13 @@ internal fun BestDay(state: BestDayState, onShow: () -> Unit, onRetry: () -> Uni
 /** Same shape as [BestDayResult]: two lines of text and the seven bars with their initial. */
 @Composable
 private fun BestDaySkeleton() {
+    val initials = stringArrayResource(Res.array.weekday_initials)
+    val loadingDescription = stringResource(Res.string.bestday_loading)
     val bone = MaterialTheme.colorScheme.surfaceContainerHighest
     val height = with(LocalDensity.current) { MaterialTheme.typography.bodyMedium.lineHeight.toDp() }
     Column(
         verticalArrangement = Arrangement.spacedBy(8.dp),
-        modifier = Modifier.semantics { contentDescription = "Calculando el día más barato" }
+        modifier = Modifier.semantics { contentDescription = loadingDescription }
     ) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             listOf(1f, 0.9f, 0.55f).forEach { width ->
@@ -139,7 +145,7 @@ private fun BestDaySkeleton() {
                     Box(Modifier.width(20.dp).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
                     Box(Modifier.height(30.dp), contentAlignment = Alignment.TopCenter) { Bar(10.dp, bone) }
                     Text(
-                        INITIALS.getValue(d),
+                        initials[d.ordinal],
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -151,11 +157,13 @@ private fun BestDaySkeleton() {
 
 @Composable
 private fun BestDayResult(byDay: Map<DayOfWeek, Double>) {
+    val names = stringArrayResource(Res.array.weekday_names)
+    val initials = stringArrayResource(Res.array.weekday_initials)
     val best = byDay.minByOrNull { it.value }
     val worst = byDay.maxByOrNull { it.value }
     if (best == null || worst == null || byDay.size < 7) {
         Text(
-            "No hay datos suficientes de las últimas semanas.",
+            stringResource(Res.string.bestday_no_data),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
@@ -163,29 +171,36 @@ private fun BestDayResult(byDay: Map<DayOfWeek, Double>) {
     }
     if (worst.value - best.value < RELEVANT_DIFFERENCE) {
         Text(
-            "Aquí el precio apenas cambia según el día: reposta cuando te venga bien.",
+            stringResource(Res.string.bestday_flat),
             style = MaterialTheme.typography.bodyMedium
         )
         return
     }
     Text(
-        "Suele estar más barata el ${NAMES.getValue(best.key)}: " +
-            "${formatDecimal(-best.value * 100, 1)} cént./L por debajo de la media de su semana. " +
-            "El más caro, el ${NAMES.getValue(worst.key)}.",
+        stringResource(
+            Res.string.bestday_summary,
+            names[best.key.ordinal],
+            formatDecimal(-best.value * 100, 1),
+            names[worst.key.ordinal]
+        ),
         style = MaterialTheme.typography.bodyMedium
     )
+    // What TalkBack says: one phrase per day ("lunes menos 1,2 céntimos").
+    val spoken = DayOfWeek.entries.map { d ->
+        val v = byDay[d] ?: 0.0
+        stringResource(
+            if (v <= 0) Res.string.bestday_day_below else Res.string.bestday_day_above,
+            names[d.ordinal],
+            formatDecimal(abs(v) * 100, 1)
+        )
+    }.joinToString(", ")
     // Bars centered on the average: cheap downwards, expensive upwards.
     val p = LocalPriceColors.current
     val maximum = byDay.values.maxOf { abs(it) }.takeIf { it > 0 } ?: 1.0
     Row(
         Modifier
             .fillMaxWidth()
-            .clearAndSetSemantics {
-                contentDescription = DayOfWeek.entries.joinToString(", ") { d ->
-                    val v = byDay[d] ?: 0.0
-                    "${NAMES.getValue(d)} ${if (v <= 0) "menos" else "más"} ${formatDecimal(abs(v) * 100, 1)} céntimos"
-                }
-            },
+            .clearAndSetSemantics { contentDescription = spoken },
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         DayOfWeek.entries.forEach { d ->
@@ -205,7 +220,7 @@ private fun BestDayResult(byDay: Map<DayOfWeek, Double>) {
                     if (v <= 0) Bar(height, color)
                 }
                 Text(
-                    INITIALS.getValue(d),
+                    initials[d.ordinal],
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (d == best.key) FontWeight.Black else FontWeight.Normal
                 )

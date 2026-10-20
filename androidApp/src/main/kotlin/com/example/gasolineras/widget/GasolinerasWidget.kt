@@ -72,16 +72,16 @@ class GasolinerasWidget : GlanceAppWidget() {
             val label = TextStyle(color = colors.onPrimaryContainer, fontSize = 12.sp)
             if (data == null) {
                 Text("Gasolineras", style = label.copy(fontWeight = FontWeight.Bold))
-                Text("Abre la app para ver la m\u00e1s barata cerca", style = label)
+                Text("Abre la app para ver la más barata cerca", style = label)
                 return@Column
             }
-            Text("M\u00e1s barata \u00b7 ${data.fuel}", style = label, maxLines = 1)
+            Text("Más barata · ${data.fuel}", style = label, maxLines = 1)
             Text(
-                "${formatDecimal(data.price, 3)} \u20ac/L",
+                "${formatDecimal(data.price, 3)} €/L",
                 style = TextStyle(color = colors.onPrimaryContainer, fontSize = 22.sp, fontWeight = FontWeight.Bold)
             )
             Text(
-                listOfNotNull(data.name, data.distanceKm?.let { formatDistance(it) }).joinToString(" \u00b7 "),
+                listOfNotNull(data.name, data.distanceKm?.let { formatDistance(it) }).joinToString(" · "),
                 style = label.copy(fontWeight = FontWeight.Medium),
                 maxLines = 1
             )
@@ -121,7 +121,7 @@ data class WidgetData(
     val distanceKm: Double?
 ) {
     fun description(): String =
-        "M\u00e1s barata cerca: $name, ${formatDecimal(price, 3)} euros por litro de $fuel" +
+        "Más barata cerca: $name, ${formatDecimal(price, 3)} euros por litro de $fuel" +
             (distanceKm?.let { ", a ${formatDistance(it)}" } ?: "")
 
     fun write(prefs: MutablePreferences) {

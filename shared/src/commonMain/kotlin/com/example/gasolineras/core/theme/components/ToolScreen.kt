@@ -13,6 +13,9 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.font.FontWeight
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.action_back
+import org.jetbrains.compose.resources.stringResource
 
 /** Scaffold of the tool screens (route, LPG, refuels, favorites). */
 @Composable
@@ -30,7 +33,10 @@ fun ToolScreen(
                 title = { Text(title, fontWeight = FontWeight.Bold) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Atrás")
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(Res.string.action_back)
+                        )
                     }
                 },
                 actions = actions,

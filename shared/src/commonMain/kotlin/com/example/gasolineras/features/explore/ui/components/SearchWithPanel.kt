@@ -54,7 +54,13 @@ import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.core.ui.components.ProfileChip
 import com.example.gasolineras.features.explore.domain.Suggestions
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.filters_title
+import com.example.gasolineras.resources.search_clear
+import com.example.gasolineras.resources.search_hint
+import com.example.gasolineras.resources.search_hint_short
 import kotlinx.coroutines.flow.first
+import org.jetbrains.compose.resources.stringResource
 
 /** Radius of the search container when it is already the suggestions panel. */
 internal val PANEL_RADIUS = 24.dp
@@ -144,7 +150,9 @@ internal fun SearchWithPanel(
                     placeholder = {
                         Text(
                             // With the profile chip next to it the whole phrase does not fit.
-                            if (profile != null) "Buscar…" else "Buscar gasolinera o ciudad...",
+                            stringResource(
+                                if (profile != null) Res.string.search_hint_short else Res.string.search_hint
+                            ),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -164,7 +172,7 @@ internal fun SearchWithPanel(
                 )
                 if (search.isNotEmpty()) {
                     IconButton(onClick = { onSearchChange("") }) {
-                        Icon(Icons.Filled.Clear, contentDescription = "Borrar búsqueda")
+                        Icon(Icons.Filled.Clear, contentDescription = stringResource(Res.string.search_clear))
                     }
                 }
                 BadgedBox(
@@ -173,7 +181,7 @@ internal fun SearchWithPanel(
                     }
                 ) {
                     IconButton(onClick = onFilters) {
-                        Icon(AppIcons.Tune, contentDescription = "Filtros")
+                        Icon(AppIcons.Tune, contentDescription = stringResource(Res.string.filters_title))
                     }
                 }
             }

@@ -21,13 +21,18 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.domain.PriceLevel
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.price_level_cheap
+import com.example.gasolineras.resources.price_level_expensive
+import org.jetbrains.compose.resources.stringResource
 
 /** What a screen reader says about the price level. */
 val PriceLevel.spoken: String?
+    @Composable
     get() = when (this) {
-        PriceLevel.CHEAP -> "de las más baratas"
+        PriceLevel.CHEAP -> stringResource(Res.string.price_level_cheap)
         PriceLevel.NORMAL -> null
-        PriceLevel.EXPENSIVE -> "de las más caras"
+        PriceLevel.EXPENSIVE -> stringResource(Res.string.price_level_expensive)
     }
 
 @Composable
@@ -64,7 +69,7 @@ fun PricePill(
                 LevelArrow(level)
                 Text(formatDecimal(price, 3), style = style, fontWeight = FontWeight.Black)
                 Text(
-                    "\u20ac/L",
+                    "€/L",
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(start = 2.dp, top = 2.dp)
                 )
@@ -78,7 +83,7 @@ fun PricePill(
                     LevelArrow(level)
                     Text(formatDecimal(price, 3), style = style, fontWeight = FontWeight.Black)
                 }
-                Text("\u20ac/L", style = MaterialTheme.typography.labelSmall)
+                Text("€/L", style = MaterialTheme.typography.labelSmall)
             }
         }
     }

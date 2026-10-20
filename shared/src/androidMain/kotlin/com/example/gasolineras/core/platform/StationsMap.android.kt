@@ -37,7 +37,12 @@ import com.example.gasolineras.core.theme.LocalDarkTheme
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.utils.GeoCoordinate
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.map_attribution
+import com.example.gasolineras.resources.map_attribution_route
+import com.example.gasolineras.resources.map_my_location
 import kotlinx.coroutines.delay
+import org.jetbrains.compose.resources.stringResource
 import org.osmdroid.api.IGeoPoint
 import org.osmdroid.events.DelayedMapListener
 import org.osmdroid.events.MapListener
@@ -374,11 +379,12 @@ actual fun StationsMap(
     }
 
     // --- user
+    val myLocation = stringResource(Res.string.map_my_location)
     val userMarker = remember {
         Marker(mapView).apply {
             setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
             setInfoWindow(null)
-            title = "Tu ubicación"
+            title = myLocation
         }
     }
     LaunchedEffect(user) {
@@ -481,8 +487,7 @@ actual fun StationsMap(
     Box(modifier.clipToBounds()) {
         AndroidView(factory = { mapView }, modifier = Modifier.fillMaxSize())
         Text(
-            if (route.isEmpty()) "© IGN España (CC BY 4.0)"
-            else "© IGN España · Ruta © OpenStreetMap (OSRM)",
+            stringResource(if (route.isEmpty()) Res.string.map_attribution else Res.string.map_attribution_route),
             style = MaterialTheme.typography.labelSmall,
             color = MaterialTheme.colorScheme.onSurface,
             modifier = Modifier

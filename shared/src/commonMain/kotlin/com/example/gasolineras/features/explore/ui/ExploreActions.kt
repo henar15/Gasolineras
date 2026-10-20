@@ -31,11 +31,15 @@ import com.example.gasolineras.core.ui.components.rememberCurrentMinute
 import com.example.gasolineras.features.explore.domain.MIN_SUGGESTION_CHARS
 import com.example.gasolineras.features.explore.ui.components.STARTUP_LOAD_WINDOW_MS
 import com.example.gasolineras.features.explore.ui.components.rememberLoadVisible
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.explore_no_results_for
+import com.example.gasolineras.resources.explore_update_failed
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
+import org.jetbrains.compose.resources.getString
 
 private const val SEARCH_RESULTS_WAIT_MS = 2_000L
 
@@ -144,7 +148,7 @@ internal class ExploreActions(
                 screen.requestCamera(framePoints = true)
             } else {
                 haptics.error()
-                snackbar.showSnackbar("Sin resultados para «$text»")
+                snackbar.showSnackbar(getString(Res.string.explore_no_results_for, text))
             }
         }
     }
@@ -157,8 +161,10 @@ internal class ExploreActions(
             screen.panelOpen(state.search) -> focusManager.clearFocus()
             screen.fabMenuExpanded -> screen.fabMenuExpanded = false
             screen.viewFullDetail -> screen.viewFullDetail = false
-            sheetState.currentValue == SheetAnchor.EXPANDED -> scope.launch { sheetState.animateTo(SheetAnchor.HALF, sheetSpec) }
-            sheetState.currentValue == SheetAnchor.HALF -> scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }
+            sheetState.currentValue == SheetAnchor.EXPANDED ->
+                scope.launch { sheetState.animateTo(SheetAnchor.HALF, sheetSpec) }
+            sheetState.currentValue == SheetAnchor.HALF ->
+                scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }
             screen.mapSelection != null -> screen.mapSelection = null
         }
     }
@@ -233,7 +239,7 @@ internal fun exploreEffects(
     LaunchedEffect(state.error, hasData) {
         if (state.error != null && hasData) {
             if (!screen.areaLoad) haptics.error()
-            actions.snackbar.showSnackbar("No se pudieron actualizar los precios")
+            actions.snackbar.showSnackbar(getString(Res.string.explore_update_failed))
             actions.onEvent(ExploreEvent.ErrorShown)
         }
     }

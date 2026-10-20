@@ -93,8 +93,12 @@ import com.example.gasolineras.features.explore.ui.components.StationsSheetConte
 import com.example.gasolineras.features.explore.ui.components.blockTouches
 import com.example.gasolineras.features.explore.ui.components.loadIconCrossfade
 import com.example.gasolineras.features.explore.ui.components.rememberLoadVisible
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.location_center
+import com.example.gasolineras.resources.location_searching_description
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * Layers, from the back: the map, the search header, the "unsaved changes" bar and the area pill, the sheet with the list
@@ -523,15 +527,16 @@ private fun RecenterButton(loading: Boolean, onClick: () -> Unit) {
         // Same button: the icon transforms into the indicator while the location is requested and goes back along the
         // inverse path.
         val expressive = remember { MotionScheme.expressive() }
+        val searchingLocation = stringResource(Res.string.location_searching_description)
         AnimatedContent(
             targetState = loadingLocation,
             transitionSpec = { loadIconCrossfade(expressive) },
             contentAlignment = Alignment.Center
         ) { isLoading ->
             if (isLoading) {
-                LoadingIndicator(Modifier.size(24.dp).semantics { contentDescription = "Buscando tu ubicación" })
+                LoadingIndicator(Modifier.size(24.dp).semantics { contentDescription = searchingLocation })
             } else {
-                Icon(AppIcons.MyLocation, contentDescription = "Centrar en mi ubicación")
+                Icon(AppIcons.MyLocation, contentDescription = stringResource(Res.string.location_center))
             }
         }
     }

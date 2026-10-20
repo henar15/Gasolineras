@@ -37,6 +37,17 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.favorites_title
+import com.example.gasolineras.resources.menu_garage
+import com.example.gasolineras.resources.menu_lpg
+import com.example.gasolineras.resources.menu_route
+import com.example.gasolineras.resources.menu_tools
+import com.example.gasolineras.resources.menu_tools_close
+import com.example.gasolineras.resources.settings_title
+import com.example.gasolineras.resources.state_closed
+import com.example.gasolineras.resources.state_open
+import org.jetbrains.compose.resources.stringResource
 
 private data class MenuAction(val label: String, val icon: ImageVector, val onClick: () -> Unit)
 
@@ -58,13 +69,16 @@ fun ExpressiveFabMenu(
     modifier: Modifier = Modifier
 ) {
     val haptics = rememberHaptics()
+    val toolsLabel = stringResource(Res.string.menu_tools)
+    val openLabel = stringResource(Res.string.state_open)
+    val closedLabel = stringResource(Res.string.state_closed)
     // From top to bottom; the most used is closest to the FAB.
     val actions = listOf(
-        MenuAction("Ajustes", Icons.Filled.Settings, onSettings),
-        MenuAction("¿Me conviene el GLP?", AppIcons.Pump, onLpg),
-        MenuAction("Mi coche", AppIcons.DirectionsCar, onGarage),
-        MenuAction("En mi ruta", AppIcons.Directions, onRouteMode),
-        MenuAction("Favoritas y alertas", Icons.Filled.Favorite, onFavorites)
+        MenuAction(stringResource(Res.string.settings_title), Icons.Filled.Settings, onSettings),
+        MenuAction(stringResource(Res.string.menu_lpg), AppIcons.Pump, onLpg),
+        MenuAction(stringResource(Res.string.menu_garage), AppIcons.DirectionsCar, onGarage),
+        MenuAction(stringResource(Res.string.menu_route), AppIcons.Directions, onRouteMode),
+        MenuAction(stringResource(Res.string.favorites_title), Icons.Filled.Favorite, onFavorites)
     )
     FloatingActionButtonMenu(
         expanded = expanded,
@@ -77,8 +91,8 @@ fun ExpressiveFabMenu(
                     onExpandedChange(it)
                 },
                 modifier = Modifier.semantics {
-                    contentDescription = "Herramientas"
-                    stateDescription = if (expanded) "Abierto" else "Cerrado"
+                    contentDescription = toolsLabel
+                    stateDescription = if (expanded) openLabel else closedLabel
                 }
             ) {
                 val icon by remember {
@@ -112,6 +126,7 @@ fun ExpressiveFabMenu(
 /** Dims the map and the sheet with the menu open; tapping outside closes it. */
 @Composable
 fun MenuScrim(visible: Boolean, onClose: () -> Unit) {
+    val closeLabel = stringResource(Res.string.menu_tools_close)
     val motion = MaterialTheme.motionScheme
     val haptics = rememberHaptics()
     AnimatedVisibility(
@@ -130,7 +145,7 @@ fun MenuScrim(visible: Boolean, onClose: () -> Unit) {
                     haptics.toggle(false)
                     onClose()
                 }
-                .semantics { contentDescription = "Cerrar herramientas" }
+                .semantics { contentDescription = closeLabel }
         )
     }
 }

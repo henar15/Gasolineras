@@ -43,11 +43,24 @@ import com.example.gasolineras.core.utils.formatEuros
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.shortOpeningText
-import com.example.gasolineras.core.utils.spokenDistance
-import com.example.gasolineras.core.utils.spokenPrice
+import com.example.gasolineras.core.ui.components.spokenDistance
+import com.example.gasolineras.core.ui.components.spokenPrice
 import com.example.gasolineras.core.utils.titleFormat
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.card_fill
+import com.example.gasolineras.resources.card_nearest
+import com.example.gasolineras.resources.card_savings
+import com.example.gasolineras.resources.card_spoken_closed
+import com.example.gasolineras.resources.card_spoken_distance
+import com.example.gasolineras.resources.card_spoken_extra
+import com.example.gasolineras.resources.card_spoken_fill
+import com.example.gasolineras.resources.card_spoken_nearest
+import com.example.gasolineras.resources.card_spoken_savings
+import com.example.gasolineras.resources.opening_open_24h
+import com.example.gasolineras.resources.station_generic_name
 import kotlinx.datetime.LocalDateTime
 import com.example.gasolineras.core.ui.components.spoken
+import org.jetbrains.compose.resources.stringResource
 
 // --------------------------------------------------------------- card
 
@@ -61,7 +74,7 @@ internal fun StationCard(
     modifier: Modifier = Modifier
 ) {
     val g = item.station
-    val name = g.brandLabel.ifBlank { "Gasolinera" }
+    val name = g.brandLabel.ifBlank { stringResource(Res.string.station_generic_name) }
     val address = remember(g.id) { g.address.trim().trimEnd(',').trim().titleFormat() }
     val locality = remember(g.id) { g.locality.titleFormat() }
 
@@ -69,16 +82,17 @@ internal fun StationCard(
         openingStatus(g.schedule, currentMinute)
     }
     // Long one for TalkBack; the short one is shown on screen.
-    val spokenOpening = currentOpeningStatus?.let { openingText(it) } ?: if (g.opens24h) "Abierta · 24 h" else null
+    val spokenOpening = currentOpeningStatus?.let { openingText(it) }
+        ?: if (g.opens24h) stringResource(Res.string.opening_open_24h) else null
     val opening = currentOpeningStatus?.let { shortOpeningText(it) } ?: if (g.opens24h) "24 h" else null
 
     val cost = tankCost(item.price, tankLiters)
     // Against the nearest open one (the reference); null if it does not reach the threshold.
     val savings = item.savings
     val savingsText = when {
-        item.isReference -> "Más cercana"
+        item.isReference -> stringResource(Res.string.card_nearest)
         savings == null -> null
-        savings > 0 -> "Ahorras ${formatDecimal(savings, 2)} €"
+        savings > 0 -> stringResource(Res.string.card_savings, formatDecimal(savings, 2))
         savings < 0 -> "+${formatDecimal(-savings, 2)} €"
         else -> null
     }
@@ -87,17 +101,17 @@ internal fun StationCard(
         add(name)
         add(spokenPrice(item.price))
         level.spoken?.let(::add)
-        item.distanceKm?.let { add("a ${spokenDistance(it)}") }
+        item.distanceKm?.let { add(stringResource(Res.string.card_spoken_distance, spokenDistance(it))) }
         if (locality.isNotBlank()) add(locality)
         spokenOpening?.let(::add)
-        if (item.closed) add("cerrada ahora")
+        if (item.closed) add(stringResource(Res.string.card_spoken_closed))
         when {
-            item.isReference -> add("es la más cercana")
+            item.isReference -> add(stringResource(Res.string.card_spoken_nearest))
             savings == null -> Unit
-            savings > 0 -> add("ahorras ${formatDecimal(savings, 2)} euros frente a la más cercana")
-            savings < 0 -> add("${formatDecimal(-savings, 2)} euros más que la más cercana")
+            savings > 0 -> add(stringResource(Res.string.card_spoken_savings, formatDecimal(savings, 2)))
+            savings < 0 -> add(stringResource(Res.string.card_spoken_extra, formatDecimal(-savings, 2)))
         }
-        cost?.let { add("llenar el depósito, ${formatDecimal(it, 0)} euros") }
+        cost?.let { add(stringResource(Res.string.card_spoken_fill, formatDecimal(it, 0))) }
     }.joinToString(", ")
 
     val priceColors = LocalPriceColors.current
@@ -187,7 +201,11 @@ internal fun StationCard(
                     modifier = Modifier.sharedLimits("precio-${g.id}", sheetScope, MaterialTheme.shapes.small)
                 )
                 if (cost != null) {
-                    Text("Llenar ${formatEuros(cost)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        stringResource(Res.string.card_fill, formatEuros(cost)),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

@@ -38,6 +38,10 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.theme.floatingGlass
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.area_search
+import com.example.gasolineras.resources.area_searching
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * "Search this area" as an asynchronous button: when tapped the text fades and the pill compacts into a circle; if
@@ -47,6 +51,7 @@ import com.example.gasolineras.core.theme.floatingGlass
 internal fun SearchAreaPill(compact: Boolean, loading: Boolean, onClick: () -> Unit) {
     val expressive = remember { MotionScheme.expressive() }
     // 40 dp tall: with 8 dp on each side of the 24 dp gap an exact circle remains.
+    val searchingDescription = stringResource(Res.string.area_searching)
     val start by animateDpAsState(if (compact) 8.dp else 12.dp, expressive.fastSpatialSpec())
     val end by animateDpAsState(if (compact) 8.dp else 16.dp, expressive.fastSpatialSpec())
     CompositionLocalProvider(LocalContentColor provides MaterialTheme.colorScheme.onSurface) {
@@ -57,7 +62,7 @@ internal fun SearchAreaPill(compact: Boolean, loading: Boolean, onClick: () -> U
                 .height(40.dp)
                 .floatingGlass(CircleShape, 3.dp)
                 .clickable(enabled = !compact, role = Role.Button, onClick = onClick)
-                .semantics { if (compact) contentDescription = "Buscando en esta zona" }
+                .semantics { if (compact) contentDescription = searchingDescription }
                 .padding(start = start, end = end)
         ) {
             Box(Modifier.size(24.dp), contentAlignment = Alignment.Center) {
@@ -82,7 +87,11 @@ internal fun SearchAreaPill(compact: Boolean, loading: Boolean, onClick: () -> U
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Spacer(Modifier.width(6.dp))
-                    Text("Buscar en esta zona", style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(
+                        stringResource(Res.string.area_search),
+                        style = MaterialTheme.typography.labelLarge,
+                        maxLines = 1
+                    )
                 }
             }
         }
