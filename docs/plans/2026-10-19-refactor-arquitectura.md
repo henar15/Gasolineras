@@ -87,7 +87,7 @@ Regla: una fase no se cierra con una puerta en rojo. Los renombrados y movimient
 ### Fase 7 — ✅ COMPLETADA (2026-10-20; ver `docs/refactor/13-verificacion-fase7.md`) Funcionalidades una a una (cada una: TDD, `onEvent`, estado elevado, componentes, textos a recursos)
 Orden de menor a mayor riesgo: `settings` → `favorites` (incluye alertas) → `garage` (perfiles y repostajes) → `lpg` → `route`. Cada funcionalidad: contenedor con estado + contenido sin estado, ViewModel solo con `onEvent`, lógica a motores/casos de uso puros, componentes en su nivel (D8), sin literales, pruebas de ViewModel con fakes.
 
-### Fase 8 — Explorar, ficha de estación y Navigation 3
+### Fase 8 — ✅ COMPLETADA (2026-10-20; ver `docs/refactor/14-verificacion-fase8.md`) Explorar, ficha de estación y Navigation 3
 - Dividir `GasolinerasViewModel` (597 líneas) en `ExploreViewModel` + motores puros (filtrar/ordenar/coste real/ahorro, sugerencias y lugares, sincronización de perfil, estado de ubicación); `GasolinerasScreen` (1.719 líneas) en contenedor + contenido + componentes.
 - Contrato `StationMap` (estado y eventos) con las implementaciones actuales detrás.
 - Navigation 3: rutas `@Serializable : NavKey`, un ViewModel por entrada (con los *decorators*), escenas adaptativas en lugar de `DosPaneles`; la ficha deja de depender del `GasolinerasViewModel` compartido y lee de las «estaciones conocidas» del repositorio. Se quita `navigation-compose`.

@@ -23,7 +23,7 @@
 Objetivo, alineado con `IoTInventoryApp`: Kotlin 2.4.x, AGP 9.x con `com.android.kotlin.multiplatform.library` en el módulo compartido, Compose Multiplatform 1.12.x con Material 3 Expressive, Koin, Ktor (OkHttp / Darwin), **Room 3 KMP** (`androidx.room3`, SQLite incluido, KSP) para datos de usuario, **DataStore Preferences** para ajustes, **Navigation 3**, kotlinx-serialization / coroutines / datetime / io, Turbine para tests de `Flow`. Detalle y fuentes: `docs/refactor/`.
 
 - **Añadir una dependencia requiere confirmación expresa del usuario.**
-- **detekt 2.0 alpha + compose-rules**: el spike salió bien (`docs/refactor/09-spikes-fase3.md`); activo desde la Fase 5 (`./gradlew :shared:detekt`); `config/detekt/detekt.yml` y la línea base `config/detekt/baseline.xml` (298 hallazgos de hoy) hacen que solo fallen los hallazgos nuevos. Regenerar la línea base solo al limpiar hallazgos: `./gradlew :shared:detektBaseline`.
+- **detekt 2.0 alpha + compose-rules**: el spike salió bien (`docs/refactor/09-spikes-fase3.md`); activo desde la Fase 5 (`./gradlew :shared:detekt`); `config/detekt/detekt.yml` y la línea base `config/detekt/baseline.xml` (213 hallazgos de hoy) hacen que solo fallen los hallazgos nuevos. Regenerar la línea base solo al limpiar hallazgos: `./gradlew :shared:detektBaseline`.
 
 ### Estructura (`:androidApp` + `:shared` desde la Fase 1; `core/` y `features/` desde la Fase 5)
 
@@ -47,7 +47,7 @@ Nunca importar paquetes de plataforma (`android.*`, `platform.*`) en `commonMain
 
 | Qué | Comando |
 |---|---|
-| Tests (línea base: 272 en verde) | `./gradlew :shared:testAndroidHostTest` |
+| Tests (línea base: 310 en verde) | `./gradlew :shared:testAndroidHostTest` |
 | Análisis estático (solo hallazgos nuevos) | `./gradlew :shared:detekt` |
 | APK debug | `./gradlew :androidApp:assembleDebug` |
 | iOS (puerta en Windows) | `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 :shared:compileIosMainKotlinMetadata :shared:compileTestKotlinIosSimulatorArm64` (en verde desde la Fase 2) |
