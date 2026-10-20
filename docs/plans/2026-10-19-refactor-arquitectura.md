@@ -97,7 +97,7 @@ Orden de menor a mayor riesgo: `settings` → `favorites` (incluye alertas) → 
 - Perfiles, favoritas y repostajes pasan de ficheros a Room 3 repositorio a repositorio, sin importador. En desarrollo: `fallbackToDestructiveMigration(dropAllTables = true)`; esquemas exportados.
 - Tests de integración de Room en `androidHostTest` (SQLite de escritorio extraído de `sqlite-bundled-jvm`).
 
-### Fase 10 — Cierre
+### Fase 10 — ✅ COMPLETADA (2026-10-20; ver `docs/refactor/16-verificacion-fase10.md`) Cierre
 - Repaso de los textos que queden fuera de recursos; activar `allWarningsAsErrors` tras corregir las advertencias obsoletas; si el spike fue bien, activar detekt y compose-rules; actualizar README y `docs/`; vaciar la lista de excepciones de `ArchitectureTest`.
 - Quedan fuera de este refactor (seguimientos): migración del mapa (MapLibre Compose o MapKit completo), alertas y anuncios en iOS, traducción al inglés, tests de UI y capturas de pantalla, web, cambio de `applicationId`, versionado de esquemas y release.
 

@@ -591,3 +591,36 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 
 ### Files
 - docs/refactor/10-verificacion-fase4.md
+
+## Fases 5-9 completadas: capas, MVVM con onEvent, Navigation 3 y Room 3
+
+- id: fases-5-9-completadas-capas-mvvm-con-onevent-navigation-3-y-20261020-132017
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: architecture
+- date: 2026-10-20
+
+2026-10-20. Fases 5-9 cerradas con tests, detekt, compilacion iOS y emulador. Decisiones que no salen del codigo: (1) core/di, core/navigation y core/database son raices de composicion y las unicas de core que pueden importar features (ArchitectureTest). (2) Explorar y la ficha se comunican por contrato (ExplorationRepository.snapshot, LocationRepository, StationDetailSlot), no por un ViewModel compartido. (3) Room 3: lecturas Flow, escrituras suspend con AppError.StorageFailure; las operaciones de dos escrituras son UNA transaccion del contrato (createAndActivate, refreshAndActivate) porque Room emite por transaccion confirmada y un estado intermedio borraba la exploracion de Explorar. (4) Sin lectura bloqueante de Room al arrancar: los ViewModels arrancan en estado de carga. (5) El editor de coche lee el perfil con ScreenOpened, no en el constructor. (6) Navigation 3 sin escenas adaptativas (TwoPanes a mano en ExploreHost); la cascada de atras en iOS sigue sin probar en dispositivo.
+
+### Files
+- docs/refactor/11-verificacion-fase5.md
+- docs/refactor/12-verificacion-fase6.md
+- docs/refactor/13-verificacion-fase7.md
+- docs/refactor/14-verificacion-fase8.md
+- docs/refactor/15-verificacion-fase9.md
+
+## Fase 10 completada: textos a recursos, advertencias a cero y README
+
+- id: fase-10-completada-textos-a-recursos-advertencias-a-cero-y-r-20261020-132017
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: quality
+- date: 2026-10-20
+
+2026-10-20. Todo texto de interfaz sale de composeResources; ArchitectureTest falla ante literales nuevos en ui/theme/platform (excepcion documentada: ayudas de presentacion de core/utils/Formats.kt y etiquetas de enumerados, hasta decidir el ingles). allWarningsAsErrors activo en :shared y :androidApp (excepcion: tareas *KotlinMetadata por bibliotecas duplicadas de las dependencias). El aviso de version del plugin de Koin con Kotlin 2.4.21 se baja a info con koinCompiler versionCheckSeverity. Obsoletos sustituidos: AnchoredDraggableState con flingBehavior, rememberBottomSheetState (rememberFullSheetState), TextFieldLabelPosition.Cutout, banner adaptativo grande. Quedan abiertos en AGENTS.md seccion 11: iOS en dispositivo, adaptive de Navigation 3, migraciones de Room antes de release, traduccion, mapa y alertas en iOS.
+
+### Files
+- docs/refactor/16-verificacion-fase10.md
+- AGENTS.md

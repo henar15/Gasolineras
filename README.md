@@ -1,83 +1,96 @@
 # GasolinerasKMP
 
-App Kotlin Multiplatform (Android + iOS) con Compose Multiplatform y arquitectura MVVM que lista las
-gasolineras de Espana con los datos del Ministerio (API REST de Precios de Carburantes, EstacionesTerrestres).
+App Kotlin Multiplatform (Android + iOS) con Compose Multiplatform que lista las gasolineras de España con los
+datos del Ministerio para la Transición Ecológica (API REST de Precios de Carburantes, EstacionesTerrestres). La web
+no está implementada: el código está preparado para ella (contratos por interfaz, sin dependencias de plataforma en
+`commonMain`).
+
+> Las reglas de arquitectura, de código y de trabajo están en [`AGENTS.md`](AGENTS.md). Las decisiones y la
+> verificación de cada fase del refactor, en [`docs/refactor/`](docs/refactor/).
 
 ## Funciones
 
-- **Ubicacion:** al abrir la app pide permiso y localiza al usuario. Si lo deniega, la app sigue
-  funcionando ordenando por precio en toda Espana.
-- **Orden:** mas barata, mas cercana o equilibrada (precio + coste del desvio; supone deposito de 50 L y
-  6 L/100 km, ida y vuelta).
-- **Filtros:** combustible (23 tipos), radio (5/10/25/50 km/todas), precio maximo, solo 24 h, marca y
-  busqueda por texto (municipio, provincia, rotulo, direccion o C.P.). Con texto escrito el radio no se aplica.
-- **Detalle:** al pulsar una gasolinera se abre una pantalla con mapa del punto exacto, direccion, horario,
-  distancia, todos los precios, comparacion con la media provincial y boton "Como llegar".
+- **Mapa y lista** de gasolineras cercanas, con ubicación, búsqueda por texto, orden (mejor, barata, cerca), radio,
+  precio máximo, solo 24 h y marca. Sin permiso de ubicación se ordena por precio en toda España.
+- **Ficha** de cada gasolinera: mapa del punto, horario, comparación con la media provincial, evolución de 30 días,
+  mejor día de la semana y «Cómo llegar».
+- **Perfiles de coche** (depósito, consumo, GLP, qué busca Explorar al abrir), **registro de repostajes** con consumo
+  real y gasto mensual, y **comparativa GLP**.
+- **Gasolineras en mi ruta** (OSRM) con el desvío y los tramos sin gasolineras según la autonomía del coche.
+- **Favoritas** con aviso de bajada de precio (Android: WorkManager) y widget.
+- Tema claro/oscuro/alto contraste (Material 3 Expressive), arranque rápido con el último listado en caché.
 
-- **Arranque rapido:** el ultimo listado se guarda en el movil (ProtoBuf, ~2 MB) y se muestra al
-  instante; si tiene mas de 30 min se refresca en segundo plano. Solo la primera apertura espera a la red.
-- **Diseno:** Material 3 Expressive con colores generados en HCT (MaterialKolor, semilla verde petroleo),
-  modo claro/oscuro y superficies "glass" (Haze) en la barra de busqueda y la barra de orden.
-
-- **Carga progresiva:** la lista muestra 20 gasolineras y carga otras 20 al acercarte al final. Se reinicia
-  al cambiar filtros, orden o ubicacion. Es paginacion de visualizacion: el servicio del Ministerio devuelve
-  todos los datos de una vez.
-
-## Estructura (MVVM)
+## Estructura
 
 ```
-shared/src/commonMain/kotlin/com/example/gasolineras/
-├── App.kt                         # NavHost (lista -> detalle) + DI manual + ViewModel compartido
-├── data/
-│   ├── local/                     # CacheEstaciones + CacheCodec (ProtoBuf)
-│   ├── remote/                    # Ktor: GasolineraApi, DTOs, factoria del HttpClient
-│   └── repository/                # GasolineraRepository (DTO -> modelo de dominio)
-├── domain/
-│   ├── model/                     # Gasolinera, Combustible
-│   └── util/                      # Geo (Haversine), Marcas
-├── platform/Plataforma.kt         # expect: ubicacion, mapa, abrir app de mapas
-└── ui/
-    ├── list/                      # GasolinerasViewModel (StateFlow), pantalla, hoja de filtros, Filtros.kt
-    ├── detail/                    # DetalleScreen
-    └── format/                    # formato de precios y distancias
-shared/src/androidMain/             # actual: FusedLocation (Play Services), mapa osmdroid con teselas del IGN
-androidApp/                         # aplicacion Android: MainActivity, manifiesto, recursos, widget
-shared/src/iosMain/                 # actual: CoreLocation, MapKit
+shared/src/
+  commonMain/kotlin/com/example/gasolineras/
+    App.kt                                # tema, ajustes y raíz de navegación
+    core/{data,database,di,domain,error,navigation,network,platform,settings,theme,ui,utils}/
+    features/{explore,stationdetail,favorites,garage,lpg,route,settings}/{data,domain,ui}/
+  androidMain/  iosMain/                  # implementaciones de plataforma (ubicación, mapa, alertas, anuncios)
+  commonTest/   androidHostTest/          # tests de todas las plataformas / solo JVM (Room, arquitectura, Koin)
+androidApp/                               # entrada Android: MainActivity, manifiesto, widget
+iosApp/                                   # entrada iOS: SwiftUI + iosApp.xcodeproj
+docs/                                     # designs/, plans/, refactor/
 ```
+
+Capas por funcionalidad (vertical slice): `domain` (Kotlin puro, motores y contratos de repositorio), `data`
+(repositorios sobre Room, DataStore, Ktor y ficheros de caché) y `ui` (ViewModel con `onEvent` y un único `uiState`,
+pantalla con estado y contenido sin estado). `ArchitectureTest` hace cumplir las reglas leyendo los `import`.
+
+Pila: Kotlin 2.4, AGP 9 (`com.android.kotlin.multiplatform.library`), Compose Multiplatform 1.12, Koin (con
+validación del grafo en compilación), Ktor, **Room 3** (datos del usuario), **DataStore** (ajustes), **Navigation 3**,
+kotlinx-serialization / coroutines / datetime / io y Kermit. Las versiones están solo en
+`gradle/libs.versions.toml`.
+
+## Compilar y verificar
+
+| Qué | Comando |
+|---|---|
+| Tests (JVM, incluye Room con SQLite de escritorio) | `./gradlew :shared:testAndroidHostTest` |
+| Análisis estático (solo hallazgos nuevos) | `./gradlew :shared:detekt` |
+| APK debug | `./gradlew :androidApp:assembleDebug` |
+| Puerta de iOS (Windows/Linux) | `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 :shared:compileIosMainKotlinMetadata :shared:compileTestKotlinIosSimulatorArm64` |
+
+Requisitos: JDK 17, Gradle 9.8.1 (wrapper incluido), `compileSdk` 37. Las advertencias del compilador rompen el
+build (`allWarningsAsErrors`).
 
 ## Android
-1. Android Studio -> Open -> carpeta del proyecto (la que contiene `settings.gradle.kts`).
-2. Ejecuta la configuracion `androidApp`.
-3. **Emulador:** usa una imagen "Google APIs" o "Google Play" y fija la ubicacion en Espana
-   (`...` > Location > busca una ciudad > Set location). La ubicacion por defecto es California.
 
-El mapa usa el mapa base del IGN (WMTS, datos abiertos CC BY 4.0, sin clave; solo cubre Espana).
-El servidor publico de OpenStreetMap bloquea (403) a las apps que no cumplen su politica de uso, y CARTO
-ya exige clave.
+1. Android Studio → Open → carpeta del proyecto (la que contiene `settings.gradle.kts`).
+2. Ejecuta la configuración `androidApp`.
+3. **Emulador:** usa una imagen «Google APIs» o «Google Play» y fija la ubicación en España
+   (`...` → Location → busca una ciudad → Set location). La ubicación por defecto es California.
 
-Requisitos de build: JDK 17, AGP 9.4.1 / Gradle 9.8.1 (wrapper incluido), compileSdk 37.
-Los modulos son `:androidApp` (aplicacion) y `:shared` (libreria KMP con `com.android.kotlin.multiplatform.library`).
+El mapa usa el mapa base del IGN (WMTS, datos abiertos CC BY 4.0, sin clave; solo cubre España). El servidor público
+de OpenStreetMap bloquea (403) a las apps que no cumplen su política de uso, y CARTO ya exige clave.
+
+Los datos del usuario (coches, favoritas, repostajes) están en una base Room (`gasolineras.db`). **Mientras no haya
+release** el esquema se recrea al cambiar de versión (`fallbackToDestructiveMigration`); antes de publicar hay que
+quitarlo y escribir migraciones (ver `AGENTS.md` §11).
 
 ## iOS
-El proyecto Xcode esta en `iosApp/iosApp.xcodeproj`; su fase de script "Compile Kotlin Framework" ejecuta
-`./gradlew :shared:embedAndSignAppleFrameworkForXcode` y enlaza el framework `Shared`. Version minima de iOS: 16.
 
-- **En Windows** se comprueba que el codigo de iOS compila con `./gradlew :shared:compileKotlinIosSimulatorArm64`
-  (enlazar y ejecutar necesitan un Mac).
-- **Sin Mac:** el workflow manual `.github/workflows/ios.yml` (GitHub Actions > "iOS build" > Run workflow)
-  compila en un runner de macOS sin firmar y sube `Gasolineras.ipa` como artefacto. Se instala en el iPhone con
-  Sideloadly, que lo firma con un Apple ID personal. Los minutos de macOS cuestan mucho mas que los de Linux en
-  repositorios privados: se lanza solo a mano.
-- **Con Mac:** abre `iosApp/iosApp.xcodeproj` en Xcode, pon tu `TEAM_ID` en `iosApp/Configuration/Config.xcconfig`
-  y ejecuta.
+El proyecto Xcode está en `iosApp/iosApp.xcodeproj`; su fase de script «Compile Kotlin Framework» ejecuta
+`./gradlew :shared:embedAndSignAppleFrameworkForXcode` y enlaza el framework `Shared`. Versión mínima de iOS: 16.
 
-La clave `NSLocationWhenInUseUsageDescription` ya esta en `iosApp/iosApp/Info.plist`.
-El codigo de plataforma de iOS (ubicacion y mapa) esta sin probar en un dispositivo; el mapa de iOS es una version
-basica (sin colores por precio, ruta ni toque en un punto).
+- **Sin Mac:** el workflow manual `.github/workflows/ios.yml` (GitHub Actions → «iOS build» → Run workflow) compila en
+  un runner de macOS sin firmar y sube `Gasolineras.ipa` como artefacto. Se instala en el iPhone con Sideloadly, que
+  lo firma con un Apple ID personal. Los minutos de macOS cuestan mucho más que los de Linux en repositorios
+  privados: se lanza solo a mano.
+- **Con Mac:** abre `iosApp/iosApp.xcodeproj` en Xcode, pon tu `TEAM_ID` en `iosApp/Configuration/Config.xcconfig` y
+  ejecuta.
+
+El código de iOS (ubicación, mapa básico con MapKit, Room, navegación) **compila pero no se ha probado en un
+dispositivo**. Faltan por hacer en iOS las alertas de precio y los anuncios.
 
 ## Notas
-- La respuesta del servicio pesa ~12 MB sin comprimir (el servidor no admite gzip); la primera carga puede
-  tardar unos segundos. Las siguientes salen de la cache.
-- Los precios llegan con coma decimal y vacios si la estacion no vende ese combustible; se normalizan en el repositorio.
-- Versiones en `gradle/libs.versions.toml`; si Android Studio sugiere actualizar, puedes subirlas.
-- El codigo fuente esta en UTF-8 con los caracteres reales (la regla antigua de ASCII con escapes \uXXXX esta derogada; ver `AGENTS.md`). Los escapes que aun quedan en caracteres imprimibles se sustituyen al tocar cada fichero.
+
+- La respuesta del servicio pesa ~12 MB sin comprimir (el servidor no admite gzip): la primera carga puede tardar
+  unos segundos; las siguientes salen de la caché de precios (ficheros descartables, con TTL de 30 min).
+- Los precios llegan con coma decimal y vacíos si la estación no vende ese combustible; se normalizan en el
+  repositorio.
+- Los textos de usuario están en `shared/src/commonMain/composeResources/values/strings.xml` (español). Un test
+  impide literales nuevos en la interfaz.
+- Todo el código está en UTF-8 con los caracteres reales.
