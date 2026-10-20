@@ -84,7 +84,7 @@ Regla: una fase no se cierra con una puerta en rojo. Los renombrados y movimient
 - `Clock` y generador de ids inyectables.
 - **Cierre:** tests, `ArchitectureTest` (sin `runCatching` en `suspend`), puertas.
 
-### Fase 7 — Funcionalidades una a una (cada una: TDD, `onEvent`, estado elevado, componentes, textos a recursos)
+### Fase 7 — ✅ COMPLETADA (2026-10-20; ver `docs/refactor/13-verificacion-fase7.md`) Funcionalidades una a una (cada una: TDD, `onEvent`, estado elevado, componentes, textos a recursos)
 Orden de menor a mayor riesgo: `settings` → `favorites` (incluye alertas) → `garage` (perfiles y repostajes) → `lpg` → `route`. Cada funcionalidad: contenedor con estado + contenido sin estado, ViewModel solo con `onEvent`, lógica a motores/casos de uso puros, componentes en su nivel (D8), sin literales, pruebas de ViewModel con fakes.
 
 ### Fase 8 — Explorar, ficha de estación y Navigation 3
