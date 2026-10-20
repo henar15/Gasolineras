@@ -6,5 +6,5 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val routeModule = module {
-    viewModel { (initialFuel: FuelType) -> RouteViewModel(get(), get(), get(), initialFuel) }
+    viewModel { (initialFuel: FuelType) -> RouteViewModel(get(), get(), get(), get(), initialFuel) }
 }

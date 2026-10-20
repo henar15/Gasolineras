@@ -1,7 +1,9 @@
 package com.example.gasolineras.features.lpg.ui
 
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.data.LocationRepositoryImpl
 import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.LocationResult
 import com.example.gasolineras.core.domain.Profiles
 import com.example.gasolineras.core.domain.SearchPreferences
 import com.example.gasolineras.core.domain.StationListing
@@ -48,6 +50,7 @@ class LpgViewModelTest {
     private val lpg = testStation("lpg", prices = mapOf(FuelType.LPG to 0.8))
     private val stations = FakeStationRepository(StationListing("", listOf(gasoline, lpg)))
     private val refuels = FakeRefuelsRepository()
+    private val location = LocationRepositoryImpl()
 
     private fun profile(vehicle: Vehicle) = VehicleProfile(
         id = "a", name = "Car", type = VehicleType.CAR, vehicle = vehicle, search = SearchPreferences(FuelType.GASOLINE_95_E5)
@@ -58,7 +61,10 @@ class LpgViewModelTest {
     )
 
     private fun TestScope.createViewModel(): LpgViewModel =
-        LpgViewModel(stations, profiles, refuels).also { keepHot(it.uiState) }
+        LpgViewModel(stations, profiles, refuels, location).also {
+            keepHot(it.uiState)
+            it.onEvent(LpgEvent.ScreenOpened)
+        }
 
     @Test
     fun `given no position when the view model is created then nothing is downloaded`() = runTest(main.testDispatcher) {
@@ -91,7 +97,7 @@ class LpgViewModelTest {
             val viewModel = createViewModel()
 
             // WHEN
-            viewModel.onEvent(LpgEvent.PositionChanged(madrid))
+            location.onResult(LocationResult.Ok(madrid.lat, madrid.lon))
 
             // THEN
             val state = viewModel.uiState.value
@@ -107,10 +113,10 @@ class LpgViewModelTest {
         runTest(main.testDispatcher) {
             // GIVEN
             val viewModel = createViewModel()
-            viewModel.onEvent(LpgEvent.PositionChanged(madrid))
+            location.onResult(LocationResult.Ok(madrid.lat, madrid.lon))
 
             // WHEN
-            viewModel.onEvent(LpgEvent.PositionChanged(madrid))
+            location.onResult(LocationResult.Ok(madrid.lat, madrid.lon))
 
             // THEN
             assertEquals(1, stations.requestedAreas.size)
@@ -121,7 +127,7 @@ class LpgViewModelTest {
         runTest(main.testDispatcher) {
             // GIVEN
             val viewModel = createViewModel()
-            viewModel.onEvent(LpgEvent.PositionChanged(madrid))
+            location.onResult(LocationResult.Ok(madrid.lat, madrid.lon))
 
             // WHEN
             viewModel.onEvent(LpgEvent.RadiusSelected(50))
@@ -137,7 +143,7 @@ class LpgViewModelTest {
             // GIVEN
             stations.failure = AppError.NetworkUnavailable()
             val viewModel = createViewModel()
-            viewModel.onEvent(LpgEvent.PositionChanged(madrid))
+            location.onResult(LocationResult.Ok(madrid.lat, madrid.lon))
             assertEquals(AppError.NetworkUnavailable(), viewModel.uiState.value.error)
             stations.failure = null
 
@@ -154,7 +160,7 @@ class LpgViewModelTest {
         runTest(main.testDispatcher) {
             // GIVEN
             val viewModel = createViewModel()
-            viewModel.onEvent(LpgEvent.PositionChanged(madrid))
+            location.onResult(LocationResult.Ok(madrid.lat, madrid.lon))
 
             // WHEN
             viewModel.onEvent(LpgEvent.TripKmChanged(400))
@@ -170,7 +176,7 @@ class LpgViewModelTest {
         runTest(main.testDispatcher) {
             // GIVEN: the car runs on gasoline and there is no diesel station around
             val viewModel = createViewModel()
-            viewModel.onEvent(LpgEvent.PositionChanged(madrid))
+            location.onResult(LocationResult.Ok(madrid.lat, madrid.lon))
             assertIs<LpgAnalysis.Ready>(viewModel.uiState.value.analysis)
 
             // WHEN

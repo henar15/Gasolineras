@@ -2,37 +2,32 @@ package com.example.gasolineras.features.explore.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.gasolineras.core.domain.BRAND_OTHERS
-import com.example.gasolineras.core.domain.DEFAULT_RADIUS_KM
 import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.LoadArea
-import com.example.gasolineras.core.domain.OpeningStatus
+import com.example.gasolineras.core.domain.LocationRepository
+import com.example.gasolineras.core.domain.LocationResult
+import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.Place
-import com.example.gasolineras.core.domain.Refuel
+import com.example.gasolineras.core.domain.ProfilesRepository
+import com.example.gasolineras.core.domain.ProvincialAverage
+import com.example.gasolineras.core.domain.RefuelsRepository
 import com.example.gasolineras.core.domain.RoutePlanner
 import com.example.gasolineras.core.domain.SearchPreferences
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationRepository
-import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.VehicleProfile
-import com.example.gasolineras.core.domain.openingStatus
-import com.example.gasolineras.core.domain.provinceName
-import com.example.gasolineras.core.domain.provincesInRadius
-import com.example.gasolineras.core.domain.realCost
-import com.example.gasolineras.core.domain.savingsVersus
+import com.example.gasolineras.core.domain.VehicleType
+import com.example.gasolineras.core.domain.isModified
+import com.example.gasolineras.core.domain.preferencesOf
+import com.example.gasolineras.core.domain.shouldReturnToProfile
 import com.example.gasolineras.core.domain.typicalLiters
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.toAppError
-import com.example.gasolineras.core.platform.LocationResult
 import com.example.gasolineras.core.utils.GeoCoordinate
-import com.example.gasolineras.core.utils.distanceKm
-import com.example.gasolineras.core.utils.isInSpain
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.runSuspendCatching
-import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.core.utils.withoutAccents
 import com.example.gasolineras.features.explore.domain.Distances
 import com.example.gasolineras.features.explore.domain.MIN_PLACE_CHARS
 import com.example.gasolineras.features.explore.domain.MIN_SUGGESTION_CHARS
@@ -48,7 +43,6 @@ import com.example.gasolineras.features.explore.domain.explore
 import com.example.gasolineras.features.explore.domain.localSuggestions
 import com.example.gasolineras.features.explore.domain.profileChange
 import com.example.gasolineras.features.explore.domain.provinceAverage
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -57,7 +51,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -71,9 +64,73 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
 import kotlin.time.Clock
-import com.example.gasolineras.core.domain.LocationState
-import com.example.gasolineras.core.domain.StationItem
-import com.example.gasolineras.core.domain.ProvincialAverage
+
+/** What happens on the Explore screen (and the app around it: profile, clock and lifecycle). */
+sealed interface ExploreEvent {
+    /** Changes what the list shows: text, fuel, order, radius, price, hours and brands. */
+    sealed interface Filter : ExploreEvent
+
+    /** Concerns the active car profile or the app lifecycle around it. */
+    sealed interface Profile : ExploreEvent
+
+    /** Starts following the profile and loading the area. Safe to send more than once. */
+    data object ScreenOpened : ExploreEvent
+
+    data class ReloadRequested(val force: Boolean = false) : ExploreEvent
+
+    data object ErrorShown : ExploreEvent
+
+    data class SearchChanged(val text: String) : Filter
+
+    data class FuelSelected(val fuel: FuelType) : Filter
+
+    data class SortOrderSelected(val sortOrder: SortOrder) : Filter
+
+    data class RadiusSelected(val radiusKm: Int?) : Filter
+
+    data class MaxPriceChanged(val maxPrice: Double?) : Filter
+
+    data class Only24hChanged(val only24h: Boolean) : Filter
+
+    data class BrandToggled(val brand: String) : Filter
+
+    /** "Only Repsol": filters by that brand and leaves the search field free. */
+    data class BrandSuggestionPicked(val brand: String) : Filter
+
+    /** A Photon place: searched around it, as with "Search this area". */
+    data class PlaceSuggestionPicked(val place: Place) : ExploreEvent
+
+    data object FiltersCleared : Filter
+
+    /** Searches around a point on the map instead of around the user. */
+    data class AreaSearched(val point: GeoCoordinate) : ExploreEvent
+
+    data object BackToMyLocation : ExploreEvent
+
+    data object LocationRequested : ExploreEvent
+
+    data class LocationResultReceived(val result: LocationResult) : ExploreEvent
+
+    /** Local time, per minute: decides which stations are closed. */
+    data class MinuteChanged(val now: LocalDateTime) : ExploreEvent
+
+    /** Goes back to the active profile: its filters, no text or area. */
+    data object ProfileRestored : Profile
+
+    data class ProfileActivated(val id: String) : Profile
+
+    /** The "Unsaved changes" bar saves the current search into profile [id] and activates it. */
+    data class SavedToProfile(val id: String) : Profile
+
+    /** The bar creates a profile with the active one's car and the current search, and activates it. */
+    data class SavedAsNewProfile(val name: String, val type: VehicleType) : Profile
+
+    /** The app went to the background. */
+    data object AppStopped : Profile
+
+    /** The app came back: after a while away Explore goes back to the active profile. */
+    data object AppStarted : Profile
+}
 
 internal data class Data(
     /** true only if there is nothing to show yet. */
@@ -88,9 +145,6 @@ internal data class Data(
     val loadArea: LoadArea? = null
 )
 
-/** If a new GPS reading is closer than this to the previous one, the list is not re-sorted. */
-private const val MOVEMENT_THRESHOLD_KM = 0.3
-
 /** Wait before asking Photon: public server, not one request per keystroke. */
 private const val PLACES_WAIT_MS = 350L
 
@@ -101,49 +155,49 @@ private data class SearchedPlaces(val places: List<Place> = emptyList(), val sea
 
 /** Wait after the last keystroke before filtering 12,000 stations. */
 private const val SEARCH_DEBOUNCE_MS = 250L
+private const val STOP_TIMEOUT_MS = 5_000L
+private const val MAX_PLACES = 5
 
 @OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
 class ExploreViewModel(
     private val repository: StationRepository,
     /** Place search (Photon); injected so as not to tie the ViewModel to the network. */
     private val planner: RoutePlanner,
+    private val profiles: ProfilesRepository,
+    refuels: RefuelsRepository,
+    private val locationRepository: LocationRepository,
     /** Source of the time the opening clock starts with; tests fix it so as not to depend on the time of day. */
-    clock: Clock,
+    private val clock: Clock,
     /** Where the ~12,000 stations are filtered and sorted; tests inject their own dispatcher. */
     private val calculation: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
     private val data = MutableStateFlow(Data(loading = true))
     private val filters = MutableStateFlow(Filters())
-    private val location = MutableStateFlow<LocationState>(LocationState.Unknown)
+    private val location: StateFlow<LocationState> = locationRepository.state
     private val area = MutableStateFlow<GeoCoordinate?>(null)
 
     /** From where it is filtered, sorted and downloaded: the chosen area or the user. */
     private val center = combine(location, area) { u, z -> effectiveCenter(u, z) }.distinctUntilChanged()
 
     /** Text as typed (the TextField cannot be delayed). */
-    private val _search = MutableStateFlow("")
-    val search: StateFlow<String> = _search.asStateFlow()
+    private val search = MutableStateFlow("")
 
     /** Distances are only recomputed when the data or the location change, not on every filter. */
-    private val distances =
-        combine(data, center) { d, c -> computeDistances(d.stations, c) }
-            .flowOn(calculation)
-
-    /** Recorded refuels: their average liters is the typical refuel of the Best order. */
-    private val refuels = MutableStateFlow<List<Refuel>>(emptyList())
+    private val distances = combine(data, center) { d, c -> computeDistances(d.stations, c) }.flowOn(calculation)
 
     /** Local time, per minute: decides which stations are closed. */
     private val minute = MutableStateFlow(clock.localNow())
 
     /** Recomputed when the refuels or the car tank change (vehicle or profile change). */
-    private val liters = combine(refuels, filters.map { it.vehicle.tankLiters }.distinctUntilChanged()) { r, dep ->
-        typicalLiters(r, dep)
-    }.distinctUntilChanged()
+    private val liters =
+        combine(refuels.items, filters.map { it.vehicle.tankLiters }.distinctUntilChanged()) { r, tank ->
+            typicalLiters(r, tank)
+        }.distinctUntilChanged()
 
     private val computationContext = combine(liters, minute) { l, m -> ComputationContext(l, m) }.distinctUntilChanged()
 
-    private val debouncedSearch = _search
+    private val debouncedSearch = search
         .debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MS }
         .distinctUntilChanged()
 
@@ -151,26 +205,22 @@ class ExploreViewModel(
      * Filtering and sorting of ~12,000 stations happen here, off the main thread, and only when the data, the filters
      * or the location change (not on every recomposition).
      */
-    val uiState: StateFlow<ExploreUiState> =
+    private val results: StateFlow<ExploreUiState> =
         combine(
             data, filters, debouncedSearch, center, combine(distances, computationContext) { dist, ctx -> dist to ctx }
-        ) { d, f, b, c, (dist, ctx) ->
-            buildUiState(d, f.copy(search = b), c, dist, ctx.liters, ctx.now)
+        ) { d, f, text, c, (dist, ctx) ->
+            buildUiState(d, f.copy(search = text), c, dist, ctx.liters, ctx.now)
         }
             // The UI paints the user at their real position, not at the center of the area.
             .combine(combine(location, area) { u, z -> u to z }) { s, (u, z) -> s.copy(location = u, area = z) }
             .flowOn(calculation)
-            .stateIn(
-                scope = viewModelScope,
-                started = SharingStarted.WhileSubscribed(5_000),
-                initialValue = ExploreUiState(loading = true)
-            )
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ExploreUiState(loading = true))
 
     /**
      * Photon places for the current text. Emits immediately (with [SearchedPlaces.searching]) so that the combine of
      * [suggestions] does not hold back the local sections; each keystroke cancels the previous one.
      */
-    private val places = _search.map { it.trim() }.distinctUntilChanged().transformLatest { q ->
+    private val places = search.map { it.trim() }.distinctUntilChanged().transformLatest { q ->
         if (q.length < MIN_PLACE_CHARS) {
             emit(SearchedPlaces())
             return@transformLatest
@@ -182,18 +232,21 @@ class ExploreViewModel(
         val found = runSuspendCatching {
             planner.searchPlaces(q, activeCenter?.let { GeoCoordinate(it.latitude, it.longitude) })
         }.getOrDefault(emptyList())
-        emit(SearchedPlaces(found.take(5)))
+        emit(SearchedPlaces(found.take(MAX_PLACES)))
     }
 
     /** Brands and stations come instantly from what is loaded; places are added when they arrive. */
-    val suggestions: StateFlow<Suggestions> =
-        combine(_search, uiState, places) { text, s, l ->
+    private val suggestions: StateFlow<Suggestions> =
+        combine(search, results, places) { text, s, l ->
             val local = localSuggestions(text, s.results, s.availableBrands)
-            if (text.trim().length < MIN_SUGGESTION_CHARS) local
-            else local.copy(places = l.places, searchingPlaces = l.searching)
+            if (text.trim().length < MIN_SUGGESTION_CHARS) {
+                local
+            } else {
+                local.copy(places = l.places, searchingPlaces = l.searching)
+            }
         }
             .flowOn(calculation)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Suggestions())
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), Suggestions())
 
     /**
      * What to download: depends on the location, radius and search. null = not yet known (waiting for the location),
@@ -209,8 +262,83 @@ class ExploreViewModel(
     /** Each increment asks to reload the current area; [forceNext] skips the cache. */
     private val reloads = MutableStateFlow(0)
     private var forceNext = false
+    private var started = false
 
-    init {
+    /** Goes up on each profile applied; the screen observes it to close the detail, selection and pending area. */
+    private val resetCount = MutableStateFlow(0)
+
+    /** Last applied profile: lives here so rotating does not re-apply the profile and wipe what was explored. */
+    private var appliedProfile: VehicleProfile? = null
+
+    /** What the "Unsaved changes" bar has just saved; consumed by the next profile sync. */
+    private var pendingSave: PendingSave? = null
+
+    /** When the app went to the background; null while it is in the foreground. */
+    private var exitMs: Long? = null
+
+    val uiState: StateFlow<ExploreUiState> = combine(
+        results, suggestions, search, resetCount, profiles.profiles
+    ) { s, sg, text, resets, all ->
+        s.copy(
+            search = text,
+            suggestions = sg,
+            resetCount = resets,
+            profiles = all,
+            profileModified = isModified(all.active, s.filters)
+        )
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ExploreUiState(loading = true))
+
+    fun onEvent(event: ExploreEvent) {
+        when (event) {
+            ExploreEvent.ScreenOpened -> start()
+            is ExploreEvent.ReloadRequested -> reload(event.force)
+            ExploreEvent.ErrorShown -> data.update { it.copy(error = null) }
+            is ExploreEvent.LocationResultReceived -> locationRepository.onResult(event.result)
+            ExploreEvent.LocationRequested -> locationRepository.onRequested()
+            is ExploreEvent.MinuteChanged -> minute.value = event.now
+            is ExploreEvent.PlaceSuggestionPicked -> searchAround(event.place.point)
+            is ExploreEvent.AreaSearched -> area.value = event.point
+            ExploreEvent.BackToMyLocation -> area.value = null
+            is ExploreEvent.Filter -> onFilter(event)
+            is ExploreEvent.Profile -> onProfile(event)
+        }
+    }
+
+    private fun onFilter(event: ExploreEvent.Filter) {
+        when (event) {
+            is ExploreEvent.SearchChanged -> search.value = event.text
+            is ExploreEvent.FuelSelected -> filters.update { it.copy(fuel = event.fuel) }
+            is ExploreEvent.SortOrderSelected -> filters.update { it.copy(sortOrder = event.sortOrder) }
+            is ExploreEvent.RadiusSelected -> filters.update { it.copy(radiusKm = event.radiusKm) }
+            is ExploreEvent.MaxPriceChanged -> filters.update { it.copy(maxPrice = event.maxPrice) }
+            is ExploreEvent.Only24hChanged -> filters.update { it.copy(only24h = event.only24h) }
+            is ExploreEvent.BrandToggled -> toggleBrand(event.brand)
+            is ExploreEvent.BrandSuggestionPicked -> pickBrand(event.brand)
+            ExploreEvent.FiltersCleared -> clearFilters()
+        }
+    }
+
+    private fun onProfile(event: ExploreEvent.Profile) {
+        when (event) {
+            ExploreEvent.ProfileRestored -> applyProfile(profiles.profiles.value.active)
+            is ExploreEvent.ProfileActivated -> profiles.activate(event.id)
+            is ExploreEvent.SavedToProfile -> saveToProfile(event.id)
+            is ExploreEvent.SavedAsNewProfile -> saveAsNew(event.name, event.type)
+            ExploreEvent.AppStopped -> exitMs = clock.now().toEpochMilliseconds()
+            ExploreEvent.AppStarted -> returnFromBackground()
+        }
+    }
+
+    // ------------------------------------------------------------------ data
+
+    /** Follows the profile and loads the area. The work lives as long as the ViewModel; it starts only once. */
+    private fun start() {
+        if (started) return
+        started = true
+        // Only the active profile matters: creating one before activating it must not look like a change of profile.
+        viewModelScope.launch {
+            profiles.profiles.map { it.active }.distinctUntilChanged().collect { syncProfile(it) }
+        }
         viewModelScope.launch {
             combine(loadArea.filterNotNull(), reloads) { a, _ -> a }.collectLatest { a ->
                 val force = forceNext.also { forceNext = false }
@@ -219,17 +347,14 @@ class ExploreViewModel(
         }
     }
 
-    // ------------------------------------------------------------------ data
-
-    fun load(force: Boolean = false) {
+    private fun reload(force: Boolean) {
         forceNext = force
         reloads.update { it + 1 }
     }
 
     private suspend fun load(loadArea: LoadArea, force: Boolean) {
         data.update {
-            if (it.stations.isEmpty()) it.copy(loading = true, error = null)
-            else it.copy(updating = true, error = null)
+            if (it.stations.isEmpty()) it.copy(loading = true, error = null) else it.copy(updating = true, error = null)
         }
         repository.stations(loadArea, forceNetwork = force).collect { event ->
             event.result
@@ -243,20 +368,10 @@ class ExploreViewModel(
                         loadArea = loadArea
                     )
                 }
-                .onFailure { e ->
-                    // If there is already data (cache) it is kept and the error is shown as a notice.
-                    data.update {
-                        it.copy(
-                            loading = false,
-                            updating = false,
-                            error = e.toAppError()
-                        )
-                    }
-                }
+                // If there is already data (cache) it is kept and the error is shown as a notice.
+                .onFailure { e -> data.update { it.copy(loading = false, updating = false, error = e.toAppError()) } }
         }
     }
-
-    fun errorShown() = data.update { it.copy(error = null) }
 
     /** From the current list or, if it is not there (opened from a route or the favorites), the last known one. */
     fun stationById(id: String): Station? =
@@ -268,68 +383,34 @@ class ExploreViewModel(
 
     // ---------------------------------------------------------------- filters
 
-    fun onSearchChange(text: String) {
-        _search.value = text
-    }
-
-    fun onFuelChange(fuel: FuelType) =
-        filters.update { it.copy(fuel = fuel) }
-
-    fun onSortOrderChange(sortOrder: SortOrder) = filters.update { it.copy(sortOrder = sortOrder) }
-
-    fun onVehicleChange(vehicle: Vehicle) = filters.update { it.copy(vehicle = vehicle) }
-
-    /** The typical liters come from here and from the current car tank (recomputed when either changes). */
-    fun onRefuels(items: List<Refuel>) {
-        refuels.value = items
-    }
-
-    fun onMinute(now: LocalDateTime) {
-        minute.value = now
-    }
-
-    fun onRadiusChange(radiusKm: Int?) = filters.update { it.copy(radiusKm = radiusKm) }
-
-    fun onMaxPriceChange(maxPrice: Double?) = filters.update { it.copy(maxPrice = maxPrice) }
-
-    fun onOnly24hChange(only24h: Boolean) = filters.update { it.copy(only24h = only24h) }
-
-    fun onBrandToggle(brand: String) = filters.update { f ->
+    private fun toggleBrand(brand: String) = filters.update { f ->
         f.copy(brands = if (brand in f.brands) f.brands - brand else f.brands + brand)
     }
 
-    /** "Only Repsol": filters by that brand and leaves the search field free. */
-    fun onBrandSuggestion(brand: String) {
-        _search.value = ""
+    private fun pickBrand(brand: String) {
+        search.value = ""
         filters.update { it.copy(brands = setOf(brand)) }
     }
 
-    /** A Photon place: searched around it, as with "Search this area". */
-    fun onPlaceSuggestion(place: Place) {
-        _search.value = ""
-        onSearchArea(place.point)
+    private fun searchAround(point: GeoCoordinate) {
+        search.value = ""
+        area.value = point
     }
 
-    /**
-     * Last applied profile: lives in the ViewModel so rotating does not re-apply the profile and wipe what was
-     * explored.
-     */
-    private var appliedProfile: VehicleProfile? = null
+    /** Resets the filters, keeping fuel and order. */
+    private fun clearFilters() {
+        search.value = ""
+        filters.update { Filters(fuel = it.fuel, sortOrder = it.sortOrder, vehicle = it.vehicle) }
+    }
 
-    private val _resets = MutableStateFlow(0)
-
-    /**
-     * Goes up on each [applyProfile] (profile change, its preferences or return after a while away). The screen
-     * observes it to close the detail, selection and pending area, also after process death.
-     */
-    val resets: StateFlow<Int> = _resets.asStateFlow()
+    // ---------------------------------------------------------------- profile
 
     /** Goes back to the profile: default filters with its fuel, order, radius, brands and car; no text or area. */
-    fun applyProfile(profile: VehicleProfile) {
+    private fun applyProfile(profile: VehicleProfile) {
         appliedProfile = profile
         pendingSave = null
-        _resets.update { it + 1 }
-        _search.value = ""
+        resetCount.update { it + 1 }
+        search.value = ""
         area.value = null
         filters.value = Filters(
             fuel = profile.search.fuel,
@@ -340,78 +421,54 @@ class ExploreViewModel(
         )
     }
 
-    /** What the "Unsaved changes" bar has just saved; consumed by the next [syncProfile]. */
-    private var pendingSave: PendingSave? = null
-
-    /**
-     * Announces that [search] is going to be saved into profile [id] (null = a new one, whose id is not yet known)
-     * and activated. Call it BEFORE writing to the repository: that way the profile change that arrives afterwards
-     * only updates the car and does not wipe what the user is exploring.
-     */
-    fun markSaved(id: String?, search: SearchPreferences) {
-        pendingSave = PendingSave(id, search)
-    }
-
     /**
      * Follows the active profile: if the profile or its preferences change, it is applied fully (text, area and
-     * detail included); if only the car changes, or it comes from a bar save ([markSaved]), the car is updated
-     * without touching what the user is exploring.
+     * detail included); if only the car changes, or it comes from a bar save, the car is updated without touching what
+     * the user is exploring.
      */
-    fun syncProfile(profile: VehicleProfile) {
-        val brand = pendingSave
+    private fun syncProfile(profile: VehicleProfile) {
+        val saved = pendingSave
         // Always consumed: a mark that does not match (e.g. a save that changed nothing and emitted nothing) must not
         // slip into a later profile change.
         pendingSave = null
-        when (profileChange(appliedProfile, profile, brand)) {
+        when (profileChange(appliedProfile, profile, saved)) {
             ProfileChange.APPLY -> applyProfile(profile)
             ProfileChange.VEHICLE_ONLY -> {
                 appliedProfile = profile
-                onVehicleChange(profile.vehicle)
+                filters.update { it.copy(vehicle = profile.vehicle) }
             }
             ProfileChange.NONE -> appliedProfile = profile
         }
     }
 
-    /** Resets the filters, keeping fuel and order. */
-    fun clearFilters() {
-        _search.value = ""
-        filters.update { Filters(fuel = it.fuel, sortOrder = it.sortOrder, vehicle = it.vehicle) }
+    /**
+     * Announces that [search] is going to be saved into profile [id] (null = a new one) BEFORE writing to the
+     * repository: that way the profile change that arrives afterwards only updates the car and does not wipe what the
+     * user is exploring.
+     */
+    private fun markSaved(id: String?, search: SearchPreferences) {
+        pendingSave = PendingSave(id, search)
     }
 
-    // -------------------------------------------------------------- location
-
-    /** Searches around a point on the map instead of around the user. */
-    fun onSearchArea(point: GeoCoordinate) {
-        area.value = point
+    private fun saveToProfile(id: String) {
+        val profile = profiles.profiles.value.items.firstOrNull { it.id == id } ?: return
+        val saved = preferencesOf(filters.value)
+        markSaved(id, saved)
+        profiles.refresh(profile.copy(search = saved))
+        profiles.activate(id)
     }
 
-    fun onBackToMyLocation() {
-        area.value = null
+    private fun saveAsNew(name: String, type: VehicleType) {
+        val saved = preferencesOf(filters.value)
+        markSaved(null, saved)
+        profiles.activate(profiles.create(name, type, profiles.profiles.value.active.vehicle, saved))
     }
 
-    fun onLocationRequested() {
-        // If there is already a position it is kept while the new one arrives (no jumps in the list).
-        if (location.value !is LocationState.Available) location.value = LocationState.Requesting
-    }
-
-    /** May be called twice per request: last known position and then the fresh one. */
-    fun onLocationResult(result: LocationResult) {
-        val actual = location.value as? LocationState.Available
-        location.value = when (result) {
-            is LocationResult.Ok -> {
-                if (actual != null &&
-                    distanceKm(actual.latitude, actual.longitude, result.latitude, result.longitude) <
-                    MOVEMENT_THRESHOLD_KM
-                ) {
-                    return
-                }
-                LocationState.Available(result.latitude, result.longitude)
-            }
-
-            LocationResult.PermissionDenied -> LocationState.Denied
-            // A failed fresh reading does not erase a position we already have.
-            LocationResult.Unavailable -> actual ?: LocationState.Unavailable
+    private fun returnFromBackground() {
+        if (shouldReturnToProfile(exitMs, clock.now().toEpochMilliseconds())) {
+            applyProfile(profiles.profiles.value.active)
         }
+        exitMs = null
     }
 }
 

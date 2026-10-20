@@ -57,7 +57,6 @@ import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.UserPreferences
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.VehicleProfile
-import com.example.gasolineras.core.domain.shouldReturnToProfile
 import com.example.gasolineras.core.platform.rememberAdsPrivacy
 import com.example.gasolineras.core.platform.rememberAlertsControl
 import com.example.gasolineras.core.platform.rememberLocationService
@@ -67,12 +66,10 @@ import com.example.gasolineras.core.theme.GlassSurface
 import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.core.theme.LocalSharedTransitionScope
 import com.example.gasolineras.core.ui.components.LocalClock
-import com.example.gasolineras.core.ui.components.rememberCurrentMinute
-import com.example.gasolineras.core.utils.GeoCoordinate
+import com.example.gasolineras.features.explore.ui.ExploreEvent
 import com.example.gasolineras.features.explore.ui.ExploreScreen
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
-import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.features.explore.ui.Tool
 import com.example.gasolineras.features.favorites.domain.FavoritesRepository
 import com.example.gasolineras.features.favorites.ui.FavoritesScreen
@@ -148,33 +145,18 @@ private fun AppContent(
         val viewModel = koinViewModel<ExploreViewModel>()
         val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()
         val activeProfile = profiles.active
-        // A single effect: the ViewModel remembers the last applied profile and decides. Starting or switching
-        // profile (or preferences) applies it fully; editing only the car does not touch the filters; and rotating
-        // (the effect is relaunched with the same profile) does nothing. It goes before cheapestRequest so the
-        // shortcut wins on start.
-        LaunchedEffect(activeProfile) { viewModel.syncProfile(activeProfile) }
-
-        // Best order: the refuels give the typical liters and the minute decides which stations are closed.
-        val recordedRefuels by deps.refuels.items.collectAsStateWithLifecycle()
-        LaunchedEffect(recordedRefuels) { viewModel.onRefuels(recordedRefuels) }
-        val minute = rememberCurrentMinute()
-        LaunchedEffect(minute) { viewModel.onMinute(minute) }
+        // The ViewModel follows the profile, the refuels and the clock by itself: it only has to be started (before
+        // cheapestRequest so the shortcut wins on start).
+        LaunchedEffect(Unit) { viewModel.onEvent(ExploreEvent.ScreenOpened) }
 
         // Return to the profile: after PROFILE_RETURN_THRESHOLD_MS or more away, Explore goes back to the active
         // profile. Here (outside the NavHost) the lifecycle is the activity's, not each destination's. The screen
-        // finds out through viewModel.resets and closes the detail and the selection.
-        var exitMs by rememberSaveable { mutableStateOf<Long?>(null) }
-        val clock = koinInject<Clock>()
-        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { exitMs = clock.now().toEpochMilliseconds() }
-        LifecycleEventEffect(Lifecycle.Event.ON_START) {
-            if (shouldReturnToProfile(exitMs, clock.now().toEpochMilliseconds())) {
-                viewModel.applyProfile(deps.profiles.profiles.value.active)
-            }
-            exitMs = null
-        }
+        // finds out through the reset counter and closes the detail and the selection.
+        LifecycleEventEffect(Lifecycle.Event.ON_STOP) { viewModel.onEvent(ExploreEvent.AppStopped) }
+        LifecycleEventEffect(Lifecycle.Event.ON_START) { viewModel.onEvent(ExploreEvent.AppStarted) }
 
         LaunchedEffect(cheapestRequest) {
-            if (cheapestRequest > 0) viewModel.onSortOrderChange(SortOrder.PRICE)
+            if (cheapestRequest > 0) viewModel.onEvent(ExploreEvent.SortOrderSelected(SortOrder.PRICE))
         }
 
         val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -238,7 +220,6 @@ private fun AppNavigation(
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val openDetail: (String) -> Unit = { id -> navController.navigate("$ROUTE_DETAIL/$id") }
     val goBack: () -> Unit = { navController.popBackStack() }
-    val userPosition = (state.location as? LocationState.Available)?.let { GeoCoordinate(it.latitude, it.longitude) }
     val openTool: (Tool) -> Unit = { h ->
         when (h) {
             Tool.ROUTE -> navController.navigate("ruta/${state.filters.fuel.name}")
@@ -290,7 +271,6 @@ private fun AppNavigation(
                     val routeViewModel = koinViewModel<RouteViewModel> { parametersOf(initial) }
                     RouteScreen(
                         viewModel = routeViewModel,
-                        position = userPosition,
                         onStationClick = openDetail,
                         onBack = goBack
                     )
@@ -299,7 +279,6 @@ private fun AppNavigation(
                     val routeViewModel = koinViewModel<RouteViewModel> { parametersOf(state.filters.fuel) }
                     RouteScreen(
                         viewModel = routeViewModel,
-                        position = userPosition,
                         onStationClick = openDetail,
                         onBack = goBack
                     )
@@ -342,10 +321,9 @@ private fun AppNavigation(
                     val locationService = rememberLocationService()
                     LpgScreen(
                         viewModel = koinViewModel<LpgViewModel>(),
-                        position = userPosition,
                         onRequestLocation = {
-                            viewModel.onLocationRequested()
-                            locationService.request(viewModel::onLocationResult)
+                            viewModel.onEvent(ExploreEvent.LocationRequested)
+                            locationService.request { viewModel.onEvent(ExploreEvent.LocationResultReceived(it)) }
                         },
                         onEditCar = { editProfile(activeProfile.id) },
                         // Nothing is saved: the editor starts with bifuel as a pending change.
@@ -373,7 +351,7 @@ private fun TwoPanes(
 ) {
     var selection by rememberSaveable { mutableStateOf<String?>(null) }
     // Same as in ExploreScreen: every profile really applied closes the detail in the right panel.
-    val resets by viewModel.resets.collectAsStateWithLifecycle()
+    val resets = viewModel.uiState.collectAsStateWithLifecycle().value.resetCount
     var resetHandled by rememberSaveable { mutableIntStateOf(resets) }
     LaunchedEffect(resets) {
         if (resets != resetHandled) {
@@ -434,7 +412,6 @@ private fun StationList(
     detailInSheet: Boolean,
     onEditProfile: (String?) -> Unit
 ) {
-    val profiles by deps.profiles.profiles.collectAsStateWithLifecycle()
     ExploreScreen(
         detailInSheet = detailInSheet,
         viewModel = viewModel,
@@ -443,18 +420,6 @@ private fun StationList(
         onStationClick = onStationClick,
         onOpenSettings = onOpenSettings,
         onTool = onTool,
-        profiles = profiles,
-        onActivateProfile = deps.profiles::activate,
-        onSaveToProfile = { id, search ->
-            deps.profiles.profiles.value.items.firstOrNull { it.id == id }?.let { profile ->
-                deps.profiles.refresh(profile.copy(search = search))
-                deps.profiles.activate(id)
-            }
-        },
-        onSaveAsNew = { name, type, search ->
-            val vehicle = deps.profiles.profiles.value.active.vehicle
-            deps.profiles.activate(deps.profiles.create(name, type, vehicle, search))
-        },
         onEditProfile = onEditProfile
     )
 }

@@ -25,7 +25,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.theme.components.ToolScreen
-import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.lpg.domain.LpgAnalysis
 import com.example.gasolineras.features.lpg.ui.components.LpgConsumptionsCard
@@ -56,11 +55,10 @@ import com.example.gasolineras.resources.lpg_setup_title
 import com.example.gasolineras.resources.lpg_title
 import org.jetbrains.compose.resources.stringResource
 
-/** Is LPG worth it for my car? Compares the base fuel with LPG using the stations around [position]. */
+/** Is LPG worth it for my car? Compares the base fuel with LPG using the stations around the user. */
 @Composable
 fun LpgScreen(
     viewModel: LpgViewModel,
-    position: GeoCoordinate?,
     onRequestLocation: () -> Unit,
     onEditCar: () -> Unit,
     onActivateBifuel: () -> Unit,
@@ -70,7 +68,7 @@ fun LpgScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(position) { viewModel.onEvent(LpgEvent.PositionChanged(position)) }
+    LaunchedEffect(Unit) { viewModel.onEvent(LpgEvent.ScreenOpened) }
     LpgScreenContent(
         state = state,
         onEvent = viewModel::onEvent,

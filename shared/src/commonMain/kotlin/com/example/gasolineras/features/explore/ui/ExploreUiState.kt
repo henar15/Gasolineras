@@ -2,11 +2,13 @@ package com.example.gasolineras.features.explore.ui
 
 import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.LocationState
+import com.example.gasolineras.core.domain.Profiles
 import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.features.explore.domain.AreaDescription
+import com.example.gasolineras.features.explore.domain.Suggestions
 
 data class ExploreUiState(
     val loading: Boolean = false,
@@ -29,5 +31,13 @@ data class ExploreUiState(
     val minPrice: Double? = null,
     val provincialAverages: Map<String, ProvincialAverage> = emptyMap(),
     /** Center chosen with "Search this area"; null = around the user. */
-    val area: GeoCoordinate? = null
+    val area: GeoCoordinate? = null,
+    /** Text as typed in the search field (the filter applies it after a short wait). */
+    val search: String = "",
+    val suggestions: Suggestions = Suggestions(),
+    /** Goes up on each profile applied: the screen closes the detail, selection and pending area. */
+    val resetCount: Int = 0,
+    val profiles: Profiles? = null,
+    /** The filters differ from what the active profile saves. */
+    val profileModified: Boolean = false
 )

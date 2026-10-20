@@ -14,6 +14,7 @@ import platform.CoreLocation.kCLLocationAccuracyHundredMeters
 import platform.Foundation.NSError
 import platform.Foundation.timeIntervalSinceNow
 import platform.darwin.NSObject
+import com.example.gasolineras.core.domain.LocationResult
 
 /** Maximum age of the last known position to use it as the first answer. */
 private const val MAX_AGE_S = 10 * 60.0

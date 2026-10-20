@@ -5,6 +5,8 @@ import androidx.lifecycle.viewModelScope
 import com.example.gasolineras.core.domain.ComputedRoute
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.LocationRepository
+import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.PriceBands
 import com.example.gasolineras.core.domain.ProfilesRepository
@@ -56,9 +58,6 @@ private const val STOP_TIMEOUT_MS = 5_000L
 
 /** What happens on the route screen. */
 sealed interface RouteEvent {
-    /** Where the user is now; null while it is unknown. Default origin and search bias. */
-    data class LocationChanged(val point: GeoCoordinate?) : RouteEvent
-
     /** A field gained focus; null = none. */
     data class EditStarted(val endpoint: Endpoint?) : RouteEvent
 
@@ -106,17 +105,21 @@ class RouteViewModel(
     private val repository: StationRepository,
     private val planner: RoutePlanner,
     profiles: ProfilesRepository,
+    private val location: LocationRepository,
     initialFuel: FuelType
 ) : ViewModel() {
 
     private val state = MutableStateFlow(RouteUiState(fuel = initialFuel))
 
-    val uiState: StateFlow<RouteUiState> = combine(state, profiles.profiles) { current, all ->
-        current.copy(vehicle = all.active.vehicle)
+    val uiState: StateFlow<RouteUiState> = combine(state, profiles.profiles, location.state) { current, all, where ->
+        current.copy(vehicle = all.active.vehicle, userPosition = where.toCoordinate())
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        state.value.copy(vehicle = profiles.profiles.value.active.vehicle)
+        state.value.copy(
+            vehicle = profiles.profiles.value.active.vehicle,
+            userPosition = location.state.value.toCoordinate()
+        )
     )
 
     private var geo: RouteGeometry? = null
@@ -126,7 +129,6 @@ class RouteViewModel(
 
     fun onEvent(event: RouteEvent) {
         when (event) {
-            is RouteEvent.LocationChanged -> state.update { it.copy(userPosition = event.point) }
             is RouteEvent.EditStarted -> state.update { it.copy(editing = event.endpoint, suggestions = emptyList()) }
             is RouteEvent.TextChanged -> typeText(event.endpoint, event.text)
             is RouteEvent.PlacePicked -> pick(event.endpoint, event.place)
@@ -141,6 +143,11 @@ class RouteViewModel(
             RouteEvent.RetryClicked -> compute()
         }
     }
+
+    private fun userPosition(): GeoCoordinate? = location.state.value.toCoordinate()
+
+    private fun LocationState.toCoordinate(): GeoCoordinate? =
+        (this as? LocationState.Available)?.let { GeoCoordinate(it.latitude, it.longitude) }
 
     private fun typeText(endpoint: Endpoint, text: String) {
         state.update {
@@ -157,7 +164,7 @@ class RouteViewModel(
         search = viewModelScope.launch {
             delay(SEARCH_WAIT_MS)
             state.update { it.copy(searching = true) }
-            val places = runSuspendCatching { planner.searchPlaces(text.trim(), state.value.userPosition) }
+            val places = runSuspendCatching { planner.searchPlaces(text.trim(), userPosition()) }
                 .getOrDefault(emptyList())
             state.update { it.copy(suggestions = places, searching = false) }
         }
@@ -177,7 +184,7 @@ class RouteViewModel(
     private fun compute() {
         val current = state.value
         val destination = current.destination?.point ?: return
-        val origin = current.origin?.point ?: current.userPosition
+        val origin = current.origin?.point ?: userPosition()
         if (origin == null) {
             state.update { it.copy(error = AppError.OriginUnknown()) }
             return

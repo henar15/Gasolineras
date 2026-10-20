@@ -1,6 +1,8 @@
 package com.example.gasolineras.features.route.ui
 
+import com.example.gasolineras.core.data.LocationRepositoryImpl
 import com.example.gasolineras.core.domain.ComputedRoute
+import com.example.gasolineras.core.domain.LocationResult
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.Profiles
@@ -55,6 +57,7 @@ class RouteViewModelTest {
 
     private val stations = FakeStationRepository(StationListing("", listOf(gasoline, diesel)))
     private val planner = FakeRoutePlanner(places = listOf(destination), route = route)
+    private val location = LocationRepositoryImpl()
     private val profiles = FakeProfilesRepository(
         Profiles(
             listOf(
@@ -65,7 +68,7 @@ class RouteViewModelTest {
     )
 
     private fun TestScope.createViewModel(fuel: FuelType = FuelType.GASOLINE_95_E5): RouteViewModel =
-        RouteViewModel(stations, planner, profiles, fuel).also { keepHot(it.uiState) }
+        RouteViewModel(stations, planner, profiles, location, fuel).also { keepHot(it.uiState) }
 
     @Test
     fun `given the initial fuel when the view model is created then the state starts with it and the active car`() =
@@ -81,12 +84,12 @@ class RouteViewModelTest {
         }
 
     @Test
-    fun `given a location when it changes then the state keeps the position`() = runTest(main.testDispatcher) {
+    fun `given a location when it arrives then the state keeps the position`() = runTest(main.testDispatcher) {
         // GIVEN
         val viewModel = createViewModel()
 
         // WHEN
-        viewModel.onEvent(RouteEvent.LocationChanged(start))
+        location.onResult(LocationResult.Ok(start.lat, start.lon))
 
         // THEN
         assertEquals(start, viewModel.uiState.value.userPosition)
@@ -126,7 +129,7 @@ class RouteViewModelTest {
         runTest(main.testDispatcher) {
             // GIVEN
             val viewModel = createViewModel()
-            viewModel.onEvent(RouteEvent.LocationChanged(start))
+            location.onResult(LocationResult.Ok(start.lat, start.lon))
 
             // WHEN
             viewModel.onEvent(RouteEvent.PlacePicked(Endpoint.DESTINATION, destination))
@@ -159,7 +162,7 @@ class RouteViewModelTest {
             // GIVEN
             planner.failure = AppError.NetworkUnavailable()
             val viewModel = createViewModel()
-            viewModel.onEvent(RouteEvent.LocationChanged(start))
+            location.onResult(LocationResult.Ok(start.lat, start.lon))
             viewModel.onEvent(RouteEvent.PlacePicked(Endpoint.DESTINATION, destination))
             val failed = viewModel.uiState.first { it.error != null }
             assertEquals(AppError.NetworkUnavailable(), failed.error)
@@ -179,7 +182,7 @@ class RouteViewModelTest {
         runTest(main.testDispatcher) {
             // GIVEN
             val viewModel = createViewModel()
-            viewModel.onEvent(RouteEvent.LocationChanged(start))
+            location.onResult(LocationResult.Ok(start.lat, start.lon))
             viewModel.onEvent(RouteEvent.PlacePicked(Endpoint.DESTINATION, destination))
             viewModel.uiState.first { it.stations.isNotEmpty() }
 

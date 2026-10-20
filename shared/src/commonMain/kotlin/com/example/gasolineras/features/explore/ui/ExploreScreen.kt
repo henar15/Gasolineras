@@ -233,19 +233,15 @@ fun ExploreScreen(
     onGarage: () -> Unit = { onTool(Tool.REFUELS) },
     onRouteMode: () -> Unit = { onTool(Tool.ROUTE) },
     onFavorites: () -> Unit = { onTool(Tool.FAVORITES) },
-    profiles: Profiles? = null,
-    onActivateProfile: (String) -> Unit = {},
-    /** Saves the search into that profile and activates it. */
-    onSaveToProfile: (id: String, search: SearchPreferences) -> Unit = { _, _ -> },
-    /** Creates a profile with the active one's car and this search, and activates it. */
-    onSaveAsNew: (name: String, type: VehicleType, search: SearchPreferences) -> Unit = { _, _, _ -> },
     /** null = new profile. */
     onEditProfile: (id: String?) -> Unit = {}
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val resets by viewModel.resets.collectAsStateWithLifecycle()
-    val search by viewModel.search.collectAsStateWithLifecycle()
-    val suggestions by viewModel.suggestions.collectAsStateWithLifecycle()
+    val resets = state.resetCount
+    val search = state.search
+    val suggestions = state.suggestions
+    val profiles = state.profiles
+    val onEvent = viewModel::onEvent
     val focusManager = LocalFocusManager.current
     var focusedSearch by remember { mutableStateOf(false) }
     // Replaces the chips while typing; closes with empty text or without focus.
@@ -263,7 +259,7 @@ fun ExploreScreen(
     var fabMenuExpanded by remember { mutableStateOf(false) }
     var showFilters by rememberSaveable { mutableStateOf(false) }
     var showProfileSelector by rememberSaveable { mutableStateOf(false) }
-    val modifiedProfile = profiles != null && isModified(profiles.active, state.filters)
+    val modifiedProfile = profiles != null && state.profileModified
     // Search field and chips are measured separately (not their container): the suggestions panel takes the place of
     // the chips, but neither its size nor its animation must move the map or the anchors.
     var searchHeight by remember { mutableStateOf(56.dp) }
@@ -316,6 +312,7 @@ fun ExploreScreen(
         animationSpec = motion.defaultSpatialSpec()
     )
     val currentMinute = rememberCurrentMinute()
+    LaunchedEffect(currentMinute) { onEvent(ExploreEvent.MinuteChanged(currentMinute)) }
 
     // The menu does not move the sheet: the FAB stays under the finger and the items grow upwards (above the header
     // if needed, which stays under the scrim).
@@ -340,8 +337,8 @@ fun ExploreScreen(
     }
 
     fun requestLocationAccess() {
-        viewModel.onLocationRequested()
-        locationService.request(viewModel::onLocationResult)
+        onEvent(ExploreEvent.LocationRequested)
+        locationService.request { onEvent(ExploreEvent.LocationResultReceived(it)) }
     }
 
     fun openDetail(id: String) {
@@ -362,7 +359,7 @@ fun ExploreScreen(
     fun recenter() {
         haptics.selection()
         pendingArea = null
-        if (state.area != null) viewModel.onBackToMyLocation()
+        if (state.area != null) onEvent(ExploreEvent.BackToMyLocation)
         if (state.location is LocationState.Available) requestCamera() else requestLocationAccess()
     }
 
@@ -378,7 +375,7 @@ fun ExploreScreen(
         pendingArea = null
         mapSelection = null
         viewFullDetail = false
-        viewModel.onPlaceSuggestion(place)
+        onEvent(ExploreEvent.PlaceSuggestionPicked(place))
         requestCamera(point = place.point)
     }
 
@@ -422,7 +419,7 @@ fun ExploreScreen(
         if (error != null && hasData) {
             if (!areaLoad) haptics.error()
             snackbar.showSnackbar("No se pudieron actualizar los precios")
-            viewModel.errorShown()
+            onEvent(ExploreEvent.ErrorShown)
         }
     }
 
@@ -575,7 +572,7 @@ fun ExploreScreen(
                             selectedItem = state.filters.fuel,
                             onChange = {
                                 haptics.selection()
-                                viewModel.onFuelChange(it)
+                                onEvent(ExploreEvent.FuelSelected(it))
                             }
                         )
                     }
@@ -585,7 +582,7 @@ fun ExploreScreen(
                 SearchWithPanel(
                     panelOpen = panelOpen,
                     search = search,
-                    onSearchChange = viewModel::onSearchChange,
+                    onSearchChange = { onEvent(ExploreEvent.SearchChanged(it)) },
                     onSearch = ::searchWithKeyboard,
                     onFocus = { focusedSearch = it },
                     activeFilters = state.activeFilters,
@@ -599,7 +596,7 @@ fun ExploreScreen(
                     modifiedProfile = modifiedProfile,
                     onProfile = { showProfileSelector = true },
                     suggestions = suggestions,
-                    onBrand = { m -> pickSuggestion { viewModel.onBrandSuggestion(m) } },
+                    onBrand = { m -> pickSuggestion { onEvent(ExploreEvent.BrandSuggestionPicked(m)) } },
                     onStation = { id -> pickSuggestion { openDetail(id) } },
                     onPlace = ::pickPlace
                 )
@@ -636,19 +633,9 @@ fun ExploreScreen(
                 active = profiles.active,
                 others = profiles.items.filter { it.id != profiles.activeId },
                 // The active profile does not change: it is enough to apply it again (without writing to disk).
-                onRestore = { viewModel.applyProfile(profiles.active) },
-                // markSaved goes before writing: the profile change caused by the save only updates the car and does
-                // not clear the text or the area being explored.
-                onRefresh = { id ->
-                    val search = preferencesOf(state.filters)
-                    viewModel.markSaved(id, search)
-                    onSaveToProfile(id, search)
-                },
-                onSaveAsNew = { name, type ->
-                    val search = preferencesOf(state.filters)
-                    viewModel.markSaved(null, search)
-                    onSaveAsNew(name, type, search)
-                },
+                onRestore = { onEvent(ExploreEvent.ProfileRestored) },
+                onRefresh = { id -> onEvent(ExploreEvent.SavedToProfile(id)) },
+                onSaveAsNew = { name, type -> onEvent(ExploreEvent.SavedAsNewProfile(name, type)) },
                 modifier = Modifier
                     .align(Alignment.TopCenter)
                     .padding(top = headerBorder + 8.dp)
@@ -678,7 +665,7 @@ fun ExploreScreen(
                         haptics.selection()
                         searchingArea = true
                         areaLoad = true
-                        viewModel.onSearchArea(area)
+                        onEvent(ExploreEvent.AreaSearched(area))
                         pendingArea = null
                         mapSelection = null
                         viewFullDetail = false
@@ -749,12 +736,12 @@ fun ExploreScreen(
                                 onUnmark = { mapSelection = null },
                                 onSortOrderChange = {
                                     haptics.selection()
-                                    viewModel.onSortOrderChange(it)
+                                    onEvent(ExploreEvent.SortOrderSelected(it))
                                 },
                                 onStationClick = ::openDetail,
-                                onViewAll = { viewModel.onRadiusChange(null) },
-                                onClearFilters = viewModel::clearFilters,
-                                onRetry = { viewModel.load(force = true) },
+                                onViewAll = { onEvent(ExploreEvent.RadiusSelected(null)) },
+                                onClearFilters = { onEvent(ExploreEvent.FiltersCleared) },
+                                onRetry = { onEvent(ExploreEvent.ReloadRequested(force = true)) },
                                 onCardHeight = { selectionCardHeight = it },
                                 onSummaryHeight = { summaryHeight = maxOf(SUMMARY_HEIGHT, it) },
                                 navInset = navInset
@@ -882,21 +869,21 @@ fun ExploreScreen(
             locationAvailable = state.location is LocationState.Available,
             onRadiusChange = {
                 haptics.selection()
-                viewModel.onRadiusChange(it)
+                onEvent(ExploreEvent.RadiusSelected(it))
             },
             onMaxPriceChange = {
                 if (it != state.filters.maxPrice) haptics.step()
-                viewModel.onMaxPriceChange(it)
+                onEvent(ExploreEvent.MaxPriceChanged(it))
             },
             onOnly24hChange = {
                 haptics.toggle(it)
-                viewModel.onOnly24hChange(it)
+                onEvent(ExploreEvent.Only24hChanged(it))
             },
             onBrandToggle = { brand ->
                 haptics.toggle(brand !in state.filters.brands)
-                viewModel.onBrandToggle(brand)
+                onEvent(ExploreEvent.BrandToggled(brand))
             },
-            onClear = viewModel::clearFilters,
+            onClear = { onEvent(ExploreEvent.FiltersCleared) },
             onClose = { showFilters = false }
         )
     }
@@ -905,7 +892,7 @@ fun ExploreScreen(
     if (showProfileSelector && profiles != null) {
         ProfileSelectorSheet(
             profiles = profiles,
-            onPick = onActivateProfile,
+            onPick = { onEvent(ExploreEvent.ProfileActivated(it)) },
             onEdit = { onEditProfile(it) },
             onAdd = { onEditProfile(null) },
             onClose = { showProfileSelector = false }

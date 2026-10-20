@@ -7,8 +7,13 @@ import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.initialProfile
-import com.example.gasolineras.core.platform.LocationResult
+import com.example.gasolineras.core.domain.LocationResult
+import com.example.gasolineras.core.data.LocationRepositoryImpl
+import com.example.gasolineras.core.domain.Profiles
+import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.testing.FakeClock
+import com.example.gasolineras.testing.FakeProfilesRepository
+import com.example.gasolineras.testing.FakeRefuelsRepository
 import com.example.gasolineras.testing.FakeRoutePlanner
 import com.example.gasolineras.testing.MainDispatcherHelper
 import com.example.gasolineras.testing.SeededRepository
@@ -85,14 +90,22 @@ class ExploreViewModelCharacterizationTest {
         station("F", northKm = 2.0, price = 1.75, brand = "REPSOL")
     )
 
+    private val profileRepository = FakeProfilesRepository(Profiles(listOf(initialProfile(Vehicle(), "p0")), "p0"))
+
     private fun TestScope.viewModel(data: List<Station> = stations): ExploreViewModel {
         val repo = SeededRepository(data).also { seeded = it }
         return ExploreViewModel(
             repository = repo.repository,
             planner = FakeRoutePlanner(),
+            profiles = profileRepository,
+            refuels = FakeRefuelsRepository(),
+            locationRepository = LocationRepositoryImpl(),
             calculation = StandardTestDispatcher(main.scheduler),
             clock = FakeClock(noon.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds())
-        ).also { created += it }
+        ).also {
+            created += it
+            it.onEvent(ExploreEvent.ScreenOpened)
+        }
     }
 
     private suspend fun ExploreViewModel.settled(
@@ -106,7 +119,7 @@ class ExploreViewModelCharacterizationTest {
         runTest(main.testDispatcher) {
             val vm = viewModel()
 
-            vm.onLocationResult(madrid)
+            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
             advanceUntilIdle()
             val state = vm.settled { it.results.isNotEmpty() }
 
@@ -121,7 +134,7 @@ class ExploreViewModelCharacterizationTest {
         runTest(main.testDispatcher) {
             val vm = viewModel()
 
-            vm.onLocationResult(madrid)
+            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
             advanceUntilIdle()
             val state = vm.settled { it.results.isNotEmpty() }
 
@@ -135,9 +148,9 @@ class ExploreViewModelCharacterizationTest {
     fun `given the price order when listing then stations are sorted by price ascending`() =
         runTest(main.testDispatcher) {
             val vm = viewModel()
-            vm.onSortOrderChange(SortOrder.PRICE)
+            vm.onEvent(ExploreEvent.SortOrderSelected(SortOrder.PRICE))
 
-            vm.onLocationResult(madrid)
+            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
             advanceUntilIdle()
             val state = vm.settled { it.results.isNotEmpty() }
 
@@ -148,9 +161,9 @@ class ExploreViewModelCharacterizationTest {
     fun `given the distance order when listing then stations are sorted by distance ascending`() =
         runTest(main.testDispatcher) {
             val vm = viewModel()
-            vm.onSortOrderChange(SortOrder.DISTANCE)
+            vm.onEvent(ExploreEvent.SortOrderSelected(SortOrder.DISTANCE))
 
-            vm.onLocationResult(madrid)
+            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
             advanceUntilIdle()
             val state = vm.settled { it.results.isNotEmpty() }
 
@@ -161,9 +174,9 @@ class ExploreViewModelCharacterizationTest {
     @Test
     fun `given no radius limit when listing then far stations are included`() = runTest(main.testDispatcher) {
         val vm = viewModel()
-        vm.onRadiusChange(null)
+        vm.onEvent(ExploreEvent.RadiusSelected(null))
 
-        vm.onLocationResult(madrid)
+        vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
         advanceUntilIdle()
         val state = vm.settled { it.results.isNotEmpty() }
 
@@ -173,9 +186,9 @@ class ExploreViewModelCharacterizationTest {
     @Test
     fun `given another fuel when listing then only stations selling it appear`() = runTest(main.testDispatcher) {
         val vm = viewModel()
-        vm.onFuelChange(FuelType.DIESEL_A)
+        vm.onEvent(ExploreEvent.FuelSelected(FuelType.DIESEL_A))
 
-        vm.onLocationResult(madrid)
+        vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
         advanceUntilIdle()
         val state = vm.settled { it.results.isNotEmpty() }
 
@@ -187,9 +200,9 @@ class ExploreViewModelCharacterizationTest {
     fun `given a maximum price when listing then dearer stations are dropped and the filter counts as active`() =
         runTest(main.testDispatcher) {
             val vm = viewModel()
-            vm.onMaxPriceChange(1.72)
+            vm.onEvent(ExploreEvent.MaxPriceChanged(1.72))
 
-            vm.onLocationResult(madrid)
+            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
             advanceUntilIdle()
             val state = vm.settled { it.results.isNotEmpty() }
 
@@ -200,9 +213,9 @@ class ExploreViewModelCharacterizationTest {
     @Test
     fun `given a brand filter when listing then only that brand appears`() = runTest(main.testDispatcher) {
         val vm = viewModel()
-        vm.onBrandToggle("REPSOL")
+        vm.onEvent(ExploreEvent.BrandToggled("REPSOL"))
 
-        vm.onLocationResult(madrid)
+        vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
         advanceUntilIdle()
         val state = vm.settled { it.results.isNotEmpty() }
 
@@ -214,11 +227,11 @@ class ExploreViewModelCharacterizationTest {
     fun `given a text search when the debounce passes then the radius is ignored and the whole country is searched`() =
         runTest(main.testDispatcher) {
             val vm = viewModel()
-            vm.onLocationResult(madrid)
+            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
             advanceUntilIdle()
             vm.settled { it.results.isNotEmpty() }
 
-            vm.onSearchChange("rotulo d")
+            vm.onEvent(ExploreEvent.SearchChanged("rotulo d"))
             advanceUntilIdle()
             val state = vm.settled { it.filters.search == "rotulo d" && it.scope == AreaDescription.WholeCountry }
 
@@ -243,9 +256,9 @@ class ExploreViewModelCharacterizationTest {
     fun `given the location is denied when listing then the whole country loads sorted by price without distances`() =
         runTest(main.testDispatcher) {
             val vm = viewModel()
-            vm.onSortOrderChange(SortOrder.DISTANCE)
+            vm.onEvent(ExploreEvent.SortOrderSelected(SortOrder.DISTANCE))
 
-            vm.onLocationResult(LocationResult.PermissionDenied)
+            vm.onEvent(ExploreEvent.LocationResultReceived(LocationResult.PermissionDenied))
             advanceUntilIdle()
             val state = vm.settled { it.results.isNotEmpty() }
 
@@ -259,15 +272,15 @@ class ExploreViewModelCharacterizationTest {
     fun `given active filters when clearing them then fuel and order stay and the rest resets`() =
         runTest(main.testDispatcher) {
             val vm = viewModel()
-            vm.onLocationResult(LocationResult.PermissionDenied)
-            vm.onFuelChange(FuelType.GASOLINE_95_E10)
-            vm.onSortOrderChange(SortOrder.PRICE)
-            vm.onMaxPriceChange(1.0)
-            vm.onOnly24hChange(true)
-            vm.onBrandToggle("REPSOL")
-            vm.onSearchChange("algo")
+            vm.onEvent(ExploreEvent.LocationResultReceived(LocationResult.PermissionDenied))
+            vm.onEvent(ExploreEvent.FuelSelected(FuelType.GASOLINE_95_E10))
+            vm.onEvent(ExploreEvent.SortOrderSelected(SortOrder.PRICE))
+            vm.onEvent(ExploreEvent.MaxPriceChanged(1.0))
+            vm.onEvent(ExploreEvent.Only24hChanged(true))
+            vm.onEvent(ExploreEvent.BrandToggled("REPSOL"))
+            vm.onEvent(ExploreEvent.SearchChanged("algo"))
 
-            vm.clearFilters()
+            vm.onEvent(ExploreEvent.FiltersCleared)
             advanceUntilIdle()
             val state = vm.settled()
 
@@ -284,7 +297,7 @@ class ExploreViewModelCharacterizationTest {
     fun `given loaded data when asking for a station id then it is found and unknown ids are not`() =
         runTest(main.testDispatcher) {
             val vm = viewModel()
-            vm.onLocationResult(madrid)
+            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
             advanceUntilIdle()
             vm.settled { it.results.isNotEmpty() }
 
@@ -296,7 +309,7 @@ class ExploreViewModelCharacterizationTest {
     fun `given fewer than three samples in a province when asking for the average then there is none`() =
         runTest(main.testDispatcher) {
             val vm = viewModel(stations.take(2))
-            vm.onLocationResult(madrid)
+            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
             advanceUntilIdle()
             vm.settled { it.results.isNotEmpty() }
 
@@ -307,7 +320,7 @@ class ExploreViewModelCharacterizationTest {
     fun `given three samples in a province when asking for the average then it is their mean`() =
         runTest(main.testDispatcher) {
             val vm = viewModel(stations.take(3))
-            vm.onLocationResult(madrid)
+            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
             advanceUntilIdle()
             vm.settled { it.results.isNotEmpty() }
 
@@ -323,46 +336,48 @@ class ExploreViewModelCharacterizationTest {
     @Test
     fun `given the first profile sync when applying it then filters come from the profile and the reset counter rises`() =
         runTest(main.testDispatcher) {
+            profileRepository.create("P1", VehicleType.CAR, profile.vehicle, profile.search).also(profileRepository::activate)
             val vm = viewModel()
 
-            vm.syncProfile(profile)
             val state = vm.uiState.first { it.filters.fuel == FuelType.DIESEL_A }
 
             assertEquals(SortOrder.PRICE, state.filters.sortOrder)
             assertEquals(25, state.filters.radiusKm)
             assertEquals(setOf("REPSOL"), state.filters.brands)
-            assertEquals(1, vm.resets.value)
+            assertEquals(1, state.resetCount)
         }
 
     @Test
     fun `given an applied profile when only its vehicle changes then the exploration is kept`() =
         runTest(main.testDispatcher) {
+            val activeId = profileRepository.create("P1", VehicleType.CAR, profile.vehicle, profile.search)
+                .also(profileRepository::activate)
             val vm = viewModel()
-            vm.syncProfile(profile)
-            vm.onSearchChange("centro")
+            vm.onEvent(ExploreEvent.SearchChanged("centro"))
             vm.uiState.first { it.filters.search == "centro" }
-            val withOtherTank = profile.copy(vehicle = Vehicle(tankLiters = 30))
+            val applied = profileRepository.profiles.value.active
 
-            vm.syncProfile(withOtherTank)
+            profileRepository.refresh(applied.copy(vehicle = Vehicle(tankLiters = 30)))
             val state = vm.uiState.first { it.filters.vehicle.tankLiters == 30 }
 
+            assertEquals(activeId, applied.id)
             assertEquals("centro", state.filters.search)
-            assertEquals(1, vm.resets.value)
+            assertEquals(1, state.resetCount)
         }
 
     @Test
     fun `given an applied profile when another profile arrives then the exploration resets and the counter rises`() =
         runTest(main.testDispatcher) {
+            profileRepository.create("P1", VehicleType.CAR, profile.vehicle, profile.search).also(profileRepository::activate)
             val vm = viewModel()
-            vm.syncProfile(profile)
-            vm.onSearchChange("centro")
+            vm.onEvent(ExploreEvent.SearchChanged("centro"))
             vm.uiState.first { it.filters.search == "centro" }
-            val other = initialProfile(Vehicle(), "p2")
 
-            vm.syncProfile(other)
-            val state = vm.uiState.first { it.filters.search.isEmpty() && it.filters.fuel == other.search.fuel }
+            val other = SearchPreferences(FuelType.GASOLINE_95_E10, SortOrder.DISTANCE)
+            profileRepository.create("P2", VehicleType.CAR, Vehicle(), other).also(profileRepository::activate)
+            val state = vm.uiState.first { it.filters.search.isEmpty() && it.filters.fuel == other.fuel }
 
-            assertEquals(2, vm.resets.value)
-            assertEquals(other.search.sortOrder, state.filters.sortOrder)
+            assertEquals(2, state.resetCount)
+            assertEquals(other.sortOrder, state.filters.sortOrder)
         }
 }

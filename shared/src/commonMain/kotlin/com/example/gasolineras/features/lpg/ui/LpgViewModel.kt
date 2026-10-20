@@ -4,6 +4,8 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.LocationRepository
+import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationRepository
@@ -25,6 +27,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -37,8 +41,8 @@ private const val DEFAULT_TRIP_KM = 100
 
 /** What happens on the LPG comparison screen. */
 sealed interface LpgEvent {
-    /** Where the user is now; null while it is unknown. */
-    data class PositionChanged(val position: GeoCoordinate?) : LpgEvent
+    /** Starts following the user's position. Safe to send more than once. */
+    data object ScreenOpened : LpgEvent
 
     data class RadiusSelected(val km: Int) : LpgEvent
 
@@ -70,7 +74,8 @@ data class LpgUiState(
 class LpgViewModel(
     private val repository: StationRepository,
     profiles: ProfilesRepository,
-    refuels: RefuelsRepository
+    refuels: RefuelsRepository,
+    private val location: LocationRepository
 ) : ViewModel() {
 
     private data class Local(
@@ -89,6 +94,7 @@ class LpgViewModel(
 
     private val local = MutableStateFlow(Local())
     private var loadJob: Job? = null
+    private var started = false
     private var cachedKey: OptionsKey? = null
     private var cachedOptions = LpgOptions.EMPTY
 
@@ -102,7 +108,7 @@ class LpgViewModel(
 
     fun onEvent(event: LpgEvent) {
         when (event) {
-            is LpgEvent.PositionChanged -> changePosition(event.position)
+            LpgEvent.ScreenOpened -> start()
             is LpgEvent.RadiusSelected -> {
                 local.update { it.copy(radiusKm = event.km) }
                 load()
@@ -110,6 +116,17 @@ class LpgViewModel(
             LpgEvent.RetryClicked -> load()
             is LpgEvent.TripKmChanged -> local.update { it.copy(tripKm = event.km) }
             is LpgEvent.UseRealConsumptionChanged -> local.update { it.copy(useReal = event.enabled) }
+        }
+    }
+
+    private fun start() {
+        if (started) return
+        started = true
+        viewModelScope.launch {
+            location.state
+                .map { (it as? LocationState.Available)?.let { p -> GeoCoordinate(p.latitude, p.longitude) } }
+                .distinctUntilChanged()
+                .collect { changePosition(it) }
         }
     }
 

@@ -14,7 +14,6 @@ import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,7 +25,6 @@ import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.FuelChip
 import com.example.gasolineras.core.ui.components.FuelRow
-import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.features.route.ui.components.PlaceField
 import com.example.gasolineras.features.route.ui.components.PlaceSuggestions
 import com.example.gasolineras.features.route.ui.components.RouteComputing
@@ -49,13 +47,11 @@ import kotlin.math.roundToInt
 @Composable
 fun RouteScreen(
     viewModel: RouteViewModel,
-    position: GeoCoordinate?,
     onStationClick: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    LaunchedEffect(position) { viewModel.onEvent(RouteEvent.LocationChanged(position)) }
     RouteScreenContent(
         state = state,
         onEvent = viewModel::onEvent,

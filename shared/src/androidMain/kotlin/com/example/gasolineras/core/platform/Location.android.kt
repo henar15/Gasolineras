@@ -12,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import com.google.android.gms.location.LocationServices
 import com.google.android.gms.location.Priority
 import com.google.android.gms.tasks.CancellationTokenSource
+import com.example.gasolineras.core.domain.LocationResult
 
 private class PendingCallback {
     var callback: ((LocationResult) -> Unit)? = null

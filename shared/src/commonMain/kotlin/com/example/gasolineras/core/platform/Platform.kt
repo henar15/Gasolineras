@@ -3,18 +3,13 @@ package com.example.gasolineras.core.platform
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.example.gasolineras.core.domain.LocationResult
 import com.example.gasolineras.core.ui.components.PriceLevel
 import com.example.gasolineras.core.utils.GeoCoordinate
 
 // ---------------------------------------------------------------------------
 // Location: permission + reading the current position. Each platform implements it.
 // ---------------------------------------------------------------------------
-
-sealed interface LocationResult {
-    data class Ok(val latitude: Double, val longitude: Double) : LocationResult
-    data object PermissionDenied : LocationResult
-    data object Unavailable : LocationResult
-}
 
 interface LocationService {
     /**
