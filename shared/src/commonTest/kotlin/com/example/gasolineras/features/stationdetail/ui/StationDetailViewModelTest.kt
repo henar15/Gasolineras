@@ -257,4 +257,35 @@ class StationDetailViewModelTest {
             vm.onEvent(StationDetailEvent.FavoriteToggled)
             assertFalse(vm.uiState.value.isFavorite)
         }
+
+    @Test
+    fun `given a failing database when the favorite is toggled then it is not a favorite and the error is shown`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            publishExploration()
+            val vm = createViewModel()
+            favorites.failure = AppError.StorageFailure()
+
+            // WHEN
+            vm.onEvent(StationDetailEvent.FavoriteToggled)
+
+            // THEN
+            assertFalse(vm.uiState.value.isFavorite)
+            assertIs<AppError.StorageFailure>(vm.uiState.value.error)
+        }
+
+    @Test
+    fun `given an error was shown when it is dismissed then the state forgets it`() = runTest(main.testDispatcher) {
+        // GIVEN
+        publishExploration()
+        val vm = createViewModel()
+        favorites.failure = AppError.StorageFailure()
+        vm.onEvent(StationDetailEvent.FavoriteToggled)
+
+        // WHEN
+        vm.onEvent(StationDetailEvent.ErrorDismissed)
+
+        // THEN
+        assertNull(vm.uiState.value.error)
+    }
 }

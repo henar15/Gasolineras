@@ -18,6 +18,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -28,6 +32,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.core.platform.SingleStationMap
 import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.core.theme.LocalSharedTransitionScope
@@ -56,6 +61,8 @@ fun DetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val station = state.station
+    val snackbar = remember { SnackbarHostState() }
+    ErrorSnackbarEffect(state.error, snackbar) { viewModel.onEvent(StationDetailEvent.ErrorDismissed) }
     LaunchedEffect(station != null) { if (station != null) viewModel.onEvent(StationDetailEvent.ScreenOpened) }
     val sharedScope = LocalSharedTransitionScope.current
     val animScope = LocalNavAnimatedVisibilityScope.current
@@ -138,6 +145,7 @@ fun DetailScreen(
             }
         }
 
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
         if (onBack != null) {
             // Back button floating over the map (the map is a native view: it does not allow blur behind).
             Surface(

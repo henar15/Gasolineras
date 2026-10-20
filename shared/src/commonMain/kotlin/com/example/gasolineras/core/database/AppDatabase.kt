@@ -5,6 +5,8 @@ import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
 import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.example.gasolineras.features.favorites.data.FavoriteDao
+import com.example.gasolineras.features.favorites.data.FavoriteEntity
 import com.example.gasolineras.features.garage.data.RefuelDao
 import com.example.gasolineras.features.garage.data.RefuelEntity
 import kotlinx.coroutines.Dispatchers
@@ -16,13 +18,14 @@ import kotlin.coroutines.CoroutineContext
  * version changes). **Before a release**: remove the fallback in [getRoomDatabase], add the migrations and commit the
  * exported schema.
  */
-const val APP_DATABASE_VERSION: Int = 1
+const val APP_DATABASE_VERSION: Int = 2
 
 /** The user's data (refuels, favorites, car profiles). The composition root: it knows every feature's entities. */
-@Database(entities = [RefuelEntity::class], version = APP_DATABASE_VERSION)
+@Database(entities = [RefuelEntity::class, FavoriteEntity::class], version = APP_DATABASE_VERSION)
 @ConstructedBy(AppDatabaseConstructor::class)
 abstract class AppDatabase : RoomDatabase() {
     abstract fun refuelDao(): RefuelDao
+    abstract fun favoriteDao(): FavoriteDao
 }
 
 expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {

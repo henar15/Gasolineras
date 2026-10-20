@@ -50,30 +50,35 @@ class FakeStationRepository(
     }
 }
 
-/** In-memory [FavoritesRepository]. */
+/** In-memory [FavoritesRepository]; set [failure] to make every write throw it. */
 class FakeFavoritesRepository(initial: List<Favorite> = emptyList()) : FavoritesRepository {
     private val state = MutableStateFlow(initial)
-    var reloads = 0
-        private set
+    var failure: AppError? = null
 
-    override val items: StateFlow<List<Favorite>> = state.asStateFlow()
+    /** The current list, for assertions. */
+    val current: List<Favorite> get() = state.value
 
-    override fun reload() {
-        reloads++
-    }
+    override val items: Flow<List<Favorite>> = state.asStateFlow()
 
-    override fun toggle(station: Station, fuel: FuelType) = state.update { list ->
-        if (list.any { it.id == station.id }) {
-            list.filterNot { it.id == station.id }
-        } else {
-            list + Favorite(station.id, station.brandLabel, station.locality, station.provinceId, fuel)
+    override suspend fun toggle(station: Station, fuel: FuelType) {
+        failure?.let { throw it }
+        state.update { list ->
+            if (list.any { it.id == station.id }) {
+                list.filterNot { it.id == station.id }
+            } else {
+                list + Favorite(station.id, station.brandLabel, station.locality, station.provinceId, fuel)
+            }
         }
     }
 
-    override fun removeItem(id: String) = state.update { list -> list.filterNot { it.id == id } }
+    override suspend fun removeItem(id: String) {
+        failure?.let { throw it }
+        state.update { list -> list.filterNot { it.id == id } }
+    }
 
-    override fun refresh(favorite: Favorite) = state.update { list ->
-        list.map { if (it.id == favorite.id) favorite else it }
+    override suspend fun refresh(favorite: Favorite) {
+        failure?.let { throw it }
+        state.update { list -> list.map { if (it.id == favorite.id) favorite else it } }
     }
 }
 

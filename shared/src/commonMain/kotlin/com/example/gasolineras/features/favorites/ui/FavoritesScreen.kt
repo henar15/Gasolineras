@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.platform.AlertsControl
 import com.example.gasolineras.core.theme.components.ToolScreen
+import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.core.domain.Favorite
 import com.example.gasolineras.features.favorites.ui.components.AlertsDialog
 import com.example.gasolineras.features.favorites.ui.components.FavoriteRow
@@ -51,6 +52,7 @@ fun FavoritesScreen(
     val noPermission = stringResource(Res.string.favorites_no_permission)
 
     LaunchedEffect(Unit) { viewModel.onEvent(FavoritesEvent.ScreenOpened) }
+    ErrorSnackbarEffect(state.writeError, snackbar) { viewModel.onEvent(FavoritesEvent.ErrorDismissed) }
     // The background check only exists while there is some favorite with a threshold.
     LaunchedEffect(state.favorites) { alerts.scheduleWork(state.favorites.any { it.threshold != null }) }
 
@@ -84,49 +86,26 @@ internal fun FavoritesScreenContent(
 ) {
     var editing by remember { mutableStateOf<Favorite?>(null) }
 
-    ToolScreen(title = stringResource(Res.string.favorites_title), onBack = onBack) { padding ->
+    ToolScreen(
+        title = stringResource(Res.string.favorites_title),
+        onBack = onBack,
+        snackbarHost = { SnackbarHost(snackbar) }
+    ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (state.loading) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
             if (state.favorites.isEmpty()) {
-                NoFavorites(onExplore = onBack, modifier = Modifier.weight(1f))
-                SnackbarHost(snackbar)
+                // Until the list is read, an empty list is not "no favorites".
+                if (state.listLoaded) NoFavorites(onExplore = onBack, modifier = Modifier.weight(1f))
                 return@Column
             }
-            LazyColumn(
-                contentPadding = PaddingValues(16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+            FavoritesList(
+                state = state,
+                alertsAvailable = alertsAvailable,
+                onStationClick = onStationClick,
+                onAlert = { editing = it },
+                onDelete = { onEvent(FavoritesEvent.FavoriteRemoved(it)) },
                 modifier = Modifier.weight(1f)
-            ) {
-                state.error?.let { error ->
-                    item {
-                        Text(
-                            error.asString(),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.error
-                        )
-                    }
-                }
-                items(state.favorites, key = { it.id }) { favorite ->
-                    FavoriteRow(
-                        f = favorite,
-                        station = state.stations[favorite.id],
-                        alertsAvailable = alertsAvailable,
-                        onClick = { onStationClick(favorite.id) },
-                        onAlert = { editing = favorite },
-                        onDelete = { onEvent(FavoritesEvent.FavoriteRemoved(favorite.id)) }
-                    )
-                }
-                if (!alertsAvailable) {
-                    item {
-                        Text(
-                            stringResource(Res.string.favorites_alerts_unavailable),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
-            SnackbarHost(snackbar)
+            )
         }
     }
 
@@ -140,5 +119,50 @@ internal fun FavoritesScreenContent(
             },
             onClose = { editing = null }
         )
+    }
+}
+
+@Composable
+private fun FavoritesList(
+    state: FavoritesUiState,
+    alertsAvailable: Boolean,
+    onStationClick: (String) -> Unit,
+    onAlert: (Favorite) -> Unit,
+    onDelete: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    LazyColumn(
+        contentPadding = PaddingValues(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        modifier = modifier
+    ) {
+        state.error?.let { error ->
+            item {
+                Text(
+                    error.asString(),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.error
+                )
+            }
+        }
+        items(state.favorites, key = { it.id }) { favorite ->
+            FavoriteRow(
+                f = favorite,
+                station = state.stations[favorite.id],
+                alertsAvailable = alertsAvailable,
+                onClick = { onStationClick(favorite.id) },
+                onAlert = { onAlert(favorite) },
+                onDelete = { onDelete(favorite.id) }
+            )
+        }
+        if (!alertsAvailable) {
+            item {
+                Text(
+                    stringResource(Res.string.favorites_alerts_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        }
     }
 }

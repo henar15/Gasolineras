@@ -8,4 +8,5 @@ import org.koin.dsl.module
 val databaseModule = module {
     single { getRoomDatabase(get()) }
     single { get<AppDatabase>().refuelDao() }
+    single { get<AppDatabase>().favoriteDao() }
 }

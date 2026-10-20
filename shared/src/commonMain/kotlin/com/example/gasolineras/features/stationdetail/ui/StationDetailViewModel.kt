@@ -14,6 +14,8 @@ import com.example.gasolineras.core.domain.differenceByWeekday
 import com.example.gasolineras.core.domain.provinceAverage
 import com.example.gasolineras.core.utils.distanceKm
 import com.example.gasolineras.core.utils.localNow
+import com.example.gasolineras.core.error.AppError
+import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.domain.FavoritesRepository
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
@@ -49,6 +51,8 @@ sealed interface StationDetailEvent {
     data object BestDayShown : StationDetailEvent
 
     data object BestDayRetried : StationDetailEvent
+
+    data object ErrorDismissed : StationDetailEvent
 }
 
 /** The price evolution of the last 30 days. */
@@ -81,7 +85,9 @@ data class StationDetailUiState(
     val date: String = "",
     val isFavorite: Boolean = false,
     val trend: TrendState = TrendState.Loading,
-    val bestDay: BestDayState = BestDayState.Initial
+    val bestDay: BestDayState = BestDayState.Initial,
+    /** The last favorite change that could not be saved; shown once, then [StationDetailEvent.ErrorDismissed]. */
+    val error: AppError? = null
 )
 
 private const val STOP_TIMEOUT_MS = 5_000L
@@ -99,7 +105,8 @@ class StationDetailViewModel(
         val fuel: FuelType? = null,
         val trend: TrendState = TrendState.Loading,
         val bestDay: BestDayState = BestDayState.Initial,
-        val bestDayShown: Boolean = false
+        val bestDayShown: Boolean = false,
+        val error: AppError? = null
     )
 
     private val local = MutableStateFlow(Local())
@@ -125,6 +132,7 @@ class StationDetailViewModel(
             StationDetailEvent.TrendRetried -> trendRetries.update { it + 1 }
             StationDetailEvent.BestDayShown -> local.update { it.copy(bestDayShown = true) }
             StationDetailEvent.BestDayRetried -> bestDayRetries.update { it + 1 }
+            StationDetailEvent.ErrorDismissed -> local.update { it.copy(error = null) }
         }
     }
 
@@ -171,7 +179,11 @@ class StationDetailViewModel(
 
     private fun toggleFavorite() {
         val station = repository.knownStation(stationId) ?: return
-        favorites.toggle(station, local.value.fuel ?: exploration.snapshot.value.fuel)
+        val fuel = local.value.fuel ?: exploration.snapshot.value.fuel
+        viewModelScope.launch {
+            runSuspendCatching { favorites.toggle(station, fuel) }
+                .onFailure { e -> local.update { it.copy(error = e.toAppError()) } }
+        }
     }
 
     private fun state(
@@ -201,7 +213,8 @@ class StationDetailViewModel(
             date = snapshot.date,
             isFavorite = favorite,
             trend = edited.trend,
-            bestDay = edited.bestDay
+            bestDay = edited.bestDay,
+            error = edited.error
         )
     }
 

@@ -31,6 +31,7 @@ import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.core.domain.Favorite
 import com.example.gasolineras.core.domain.FavoritesRepository
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.flow.first
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject
 
@@ -91,8 +92,7 @@ class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker
     private val repository: StationRepository by inject()
 
     override suspend fun doWork(): Result {
-        favorites.reload()
-        val withNotice = favorites.items.value.filter { it.threshold != null }
+        val withNotice = favorites.items.first().filter { it.threshold != null }
         if (withNotice.isEmpty()) return Result.success()
 
         val listing = runSuspendCatching {

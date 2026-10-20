@@ -69,7 +69,6 @@ class FavoritesViewModelTest {
             val state = fixture.viewModel.uiState.first { it.stations.isNotEmpty() }
             assertEquals(setOf("1", "2"), state.stations.keys)
             assertEquals(listOf<LoadArea>(LoadArea.Provinces(setOf("05", "28"))), fixture.stations.requestedAreas)
-            assertEquals(1, fixture.favorites.reloads)
         }
 
     @Test
@@ -124,4 +123,50 @@ class FavoritesViewModelTest {
 
         assertNull(fixture.viewModel.uiState.first { true }.favorites.single().threshold)
     }
+
+    @Test
+    fun `given the list was not read yet when the state is first observed then it is not loaded`() =
+        runTest(main.testDispatcher) {
+            val fixture = createFixture(favorites = listOf(favorite("1")))
+
+            assertEquals(false, fixture.viewModel.uiState.value.listLoaded)
+            assertEquals(true, fixture.viewModel.uiState.first { it.listLoaded }.listLoaded)
+        }
+
+    @Test
+    fun `given a failing database when a favorite is removed then the error is shown and it stays`() =
+        runTest(main.testDispatcher) {
+            val fixture = createFixture(favorites = listOf(favorite("1")))
+            fixture.favorites.failure = AppError.StorageFailure()
+
+            fixture.viewModel.onEvent(FavoritesEvent.FavoriteRemoved("1"))
+
+            assertIs<AppError.StorageFailure>(fixture.viewModel.uiState.first { it.writeError != null }.writeError)
+            assertEquals(listOf("1"), fixture.favorites.current.map { it.id })
+        }
+
+    @Test
+    fun `given a failing database when an alert is saved then the error is shown and the old alert stays`() =
+        runTest(main.testDispatcher) {
+            val fixture = createFixture(favorites = listOf(favorite("1")))
+            fixture.favorites.failure = AppError.StorageFailure()
+
+            fixture.viewModel.onEvent(FavoritesEvent.AlertSaved(favorite("1", threshold = 1.4)))
+
+            assertIs<AppError.StorageFailure>(fixture.viewModel.uiState.first { it.writeError != null }.writeError)
+            assertNull(fixture.favorites.current.single().threshold)
+        }
+
+    @Test
+    fun `given a write error was shown when it is dismissed then the state forgets it`() =
+        runTest(main.testDispatcher) {
+            val fixture = createFixture(favorites = listOf(favorite("1")))
+            fixture.favorites.failure = AppError.StorageFailure()
+            fixture.viewModel.onEvent(FavoritesEvent.FavoriteRemoved("1"))
+            fixture.viewModel.uiState.first { it.writeError != null }
+
+            fixture.viewModel.onEvent(FavoritesEvent.ErrorDismissed)
+
+            assertNull(fixture.viewModel.uiState.first { it.writeError == null }.writeError)
+        }
 }

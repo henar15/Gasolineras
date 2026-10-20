@@ -1,5 +1,12 @@
 package com.example.gasolineras.features.stationdetail.ui
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -25,12 +32,17 @@ fun StationDetailScreen(
     LaunchedEffect(state.station != null) {
         if (state.station == null) currentOnUnavailable() else viewModel.onEvent(StationDetailEvent.ScreenOpened)
     }
-    StationDetailContent(
-        state = state,
-        onEvent = viewModel::onEvent,
-        onStationClick = onStationClick,
-        modifier = modifier,
-        onBack = onBack,
-        showBackAction = showBackAction
-    )
+    val snackbar = remember { SnackbarHostState() }
+    ErrorSnackbarEffect(state.error, snackbar) { viewModel.onEvent(StationDetailEvent.ErrorDismissed) }
+    Box(modifier) {
+        StationDetailContent(
+            state = state,
+            onEvent = viewModel::onEvent,
+            onStationClick = onStationClick,
+            modifier = Modifier.fillMaxSize(),
+            onBack = onBack,
+            showBackAction = showBackAction
+        )
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+    }
 }
