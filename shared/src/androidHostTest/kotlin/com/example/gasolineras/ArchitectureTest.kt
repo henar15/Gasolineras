@@ -179,16 +179,7 @@ class ArchitectureTest {
             "catch:features/garage/data/ProfilesRepositoryImpl.kt: runCatching",
             "catch:features/garage/data/ProfilesRepositoryImpl.kt: runCatching",
             "core:core/network/RoutesApi.kt: $APP.features.route.domain.decodePolyline",
-            "core:core/platform/Alerts.android.kt: $APP.features.favorites.domain.FavoritesRepository",
-            "core:core/platform/Alerts.android.kt: $APP.features.favorites.domain.Favorite",
             "data:features/garage/data/ProfilesRepositoryImpl.kt: $APP.core.platform.moveReplacing",
-            "feature:features/explore/ui/ExploreScreen.kt: $APP.features.favorites.domain.FavoritesRepository",
-            "feature:features/explore/ui/ExploreScreen.kt: $APP.features.stationdetail.domain.HistoryRepository",
-            "feature:features/explore/ui/ExploreScreen.kt: $APP.features.stationdetail.ui.StationDetailContent",
-            "feature:features/stationdetail/ui/DetailScreen.kt: $APP.features.explore.ui.ExploreViewModel",
-            "feature:features/stationdetail/ui/DetailScreen.kt: $APP.features.favorites.domain.FavoritesRepository",
-            "feature:features/stationdetail/ui/StationDetailContent.kt: $APP.features.explore.ui.ExploreUiState",
-            "feature:features/stationdetail/ui/StationDetailContent.kt: $APP.features.favorites.domain.FavoritesRepository"
         )
     }
 }

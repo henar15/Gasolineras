@@ -20,20 +20,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.utils.formatDecimal
+import com.example.gasolineras.core.domain.PriceLevel
 
-enum class PriceLevel(val spoken: String?) {
-    CHEAP("de las m\u00e1s baratas"),
-    NORMAL(null),
-    EXPENSIVE("de las m\u00e1s caras")
-}
-
-/** Cheap = lower quartile of the results; expensive = upper quartile. */
-fun priceLevel(price: Double, cheap: Double?, expensive: Double?): PriceLevel = when {
-    cheap == null || expensive == null || cheap >= expensive -> PriceLevel.NORMAL
-    price <= cheap -> PriceLevel.CHEAP
-    price >= expensive -> PriceLevel.EXPENSIVE
-    else -> PriceLevel.NORMAL
-}
+/** What a screen reader says about the price level. */
+val PriceLevel.spoken: String?
+    get() = when (this) {
+        PriceLevel.CHEAP -> "de las más baratas"
+        PriceLevel.NORMAL -> null
+        PriceLevel.EXPENSIVE -> "de las más caras"
+    }
 
 @Composable
 fun levelColors(level: PriceLevel): Pair<Color, Color> {

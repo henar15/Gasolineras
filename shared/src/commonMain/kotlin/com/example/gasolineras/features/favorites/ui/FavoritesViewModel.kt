@@ -8,8 +8,8 @@ import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.utils.runSuspendCatching
-import com.example.gasolineras.features.favorites.domain.Favorite
-import com.example.gasolineras.features.favorites.domain.FavoritesRepository
+import com.example.gasolineras.core.domain.Favorite
+import com.example.gasolineras.core.domain.FavoritesRepository
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow

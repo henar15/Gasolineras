@@ -5,7 +5,7 @@ import com.example.gasolineras.core.domain.LoadArea
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationListing
 import com.example.gasolineras.core.error.AppError
-import com.example.gasolineras.features.favorites.domain.Favorite
+import com.example.gasolineras.core.domain.Favorite
 import com.example.gasolineras.testing.FakeFavoritesRepository
 import com.example.gasolineras.testing.FakeStationRepository
 import com.example.gasolineras.testing.MainDispatcherHelper

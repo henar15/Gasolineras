@@ -19,8 +19,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
@@ -32,10 +32,6 @@ import com.example.gasolineras.core.platform.SingleStationMap
 import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.core.theme.LocalSharedTransitionScope
 import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.features.explore.ui.ExploreViewModel
-import com.example.gasolineras.core.domain.LocationState
-import com.example.gasolineras.features.favorites.domain.FavoritesRepository
-import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 
 /** Map height: 40 % of the screen, between 160 and 300 dp (in landscape it does not eat the detail). */
 private val MIN_MAP_HEIGHT = 160.dp
@@ -53,15 +49,14 @@ private val OVERLAP = 28.dp
  */
 @Composable
 fun DetailScreen(
-    viewModel: ExploreViewModel,
-    history: HistoryRepository,
+    viewModel: StationDetailViewModel,
     stationId: String,
-    favorites: FavoritesRepository,
     onBack: (() -> Unit)?,
     onStationClick: (String) -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    val station = remember(stationId, state.date) { viewModel.stationById(stationId) }
+    val station = state.station
+    LaunchedEffect(station != null) { if (station != null) viewModel.onEvent(StationDetailEvent.ScreenOpened) }
     val sharedScope = LocalSharedTransitionScope.current
     val animScope = LocalNavAnimatedVisibilityScope.current
     val motion = MaterialTheme.motionScheme
@@ -91,7 +86,7 @@ fun DetailScreen(
             val lat = station.latitude
             val lon = station.longitude
             val name = station.brandLabel.ifBlank { "Gasolinera" }
-            val position = state.location as? LocationState.Available
+            val position = state.position
             val address = station.address.titleFormat()
 
             // Fixed map behind: scrolling over it must not fight with the map pan.
@@ -133,14 +128,11 @@ fun DetailScreen(
                     .padding(top = mapHeight - OVERLAP)
             ) {
                 StationDetailContent(
-                    station = station,
                     state = state,
-                    history = history,
-                    favorites = favorites,
-                    onBack = onBack,
+                    onEvent = viewModel::onEvent,
                     onStationClick = onStationClick,
-                    provinceAverage = viewModel::provinceAverage,
                     modifier = Modifier.fillMaxSize(),
+                    onBack = onBack,
                     showBackAction = false
                 )
             }

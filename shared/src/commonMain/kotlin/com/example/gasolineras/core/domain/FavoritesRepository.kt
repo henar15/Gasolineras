@@ -1,8 +1,4 @@
-package com.example.gasolineras.features.favorites.domain
-
-import com.example.gasolineras.core.domain.FuelType
-import com.example.gasolineras.core.domain.ReloadableList
-import com.example.gasolineras.core.domain.Station
+package com.example.gasolineras.core.domain
 
 /** The stations the user follows. */
 interface FavoritesRepository : ReloadableList<Favorite> {

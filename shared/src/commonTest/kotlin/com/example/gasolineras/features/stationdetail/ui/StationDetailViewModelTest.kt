@@ -1,0 +1,260 @@
+package com.example.gasolineras.features.stationdetail.ui
+
+import com.example.gasolineras.core.data.ExplorationRepositoryImpl
+import com.example.gasolineras.core.domain.ExplorationSnapshot
+import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.PriceLevel
+import com.example.gasolineras.core.domain.ProvincialAverage
+import com.example.gasolineras.core.domain.StationItem
+import com.example.gasolineras.core.domain.StationListing
+import com.example.gasolineras.core.error.AppError
+import com.example.gasolineras.testing.FakeClock
+import com.example.gasolineras.testing.FakeFavoritesRepository
+import com.example.gasolineras.testing.FakeHistoryRepository
+import com.example.gasolineras.testing.FakeStationRepository
+import com.example.gasolineras.testing.MainDispatcherHelper
+import com.example.gasolineras.testing.keepHot
+import com.example.gasolineras.testing.testStation
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.isoDayNumber
+import kotlin.test.AfterTest
+import kotlin.test.BeforeTest
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertIs
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class StationDetailViewModelTest {
+
+    private val main = MainDispatcherHelper()
+
+    @BeforeTest
+    fun setUp() = main.setUp()
+
+    @AfterTest
+    fun tearDown() = main.tearDown()
+
+    private val gasolinePrices = mapOf(FuelType.GASOLINE_95_E5 to 1.70, FuelType.DIESEL_A to 1.60)
+    private val target = testStation("target", prices = gasolinePrices)
+    private val others = listOf(1.50, 1.60, 1.80).mapIndexed { i, price ->
+        testStation("o$i", prices = mapOf(FuelType.GASOLINE_95_E5 to price))
+    }
+    private val repository = FakeStationRepository(StationListing("", listOf(target) + others))
+    private val exploration = ExplorationRepositoryImpl()
+    private val history = FakeHistoryRepository()
+    private val favorites = FakeFavoritesRepository()
+    private val clock = FakeClock(nowMs = 1_790_000_000_000L)
+
+    private fun items(vararg stations: com.example.gasolineras.core.domain.Station) =
+        stations.map { StationItem(it, it.prices.getValue(FuelType.GASOLINE_95_E5), distanceKm = 1.0) }
+
+    private fun publishExploration(fuel: FuelType = FuelType.GASOLINE_95_E5) = exploration.publish(
+        ExplorationSnapshot(
+            fuel = fuel,
+            tankLiters = 40,
+            date = "19/10/2026",
+            results = items(target, *others.toTypedArray()),
+            stations = listOf(target) + others
+        )
+    )
+
+    private fun TestScope.createViewModel(id: String = "target"): StationDetailViewModel =
+        StationDetailViewModel(id, repository, exploration, history, favorites, clock).also {
+            keepHot(it.uiState)
+            it.onEvent(StationDetailEvent.ScreenOpened)
+        }
+
+    @Test
+    fun `given a known station when the detail opens then the station and the explored fuel are shown`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            publishExploration()
+
+            // WHEN
+            val state = createViewModel().uiState.value
+
+            // THEN
+            assertEquals("target", state.station?.id)
+            assertEquals(FuelType.GASOLINE_95_E5, state.fuel)
+            assertEquals(40, state.tankLiters)
+        }
+
+    @Test
+    fun `given an unknown station when the detail opens then there is no station`() = runTest(main.testDispatcher) {
+        assertNull(createViewModel("missing").uiState.value.station)
+    }
+
+    @Test
+    fun `given the explored fuel is not sold there when the detail opens then the first fuel it sells is used`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            publishExploration(fuel = FuelType.GASOLINE_98_E5)
+
+            // WHEN
+            val state = createViewModel().uiState.value
+
+            // THEN
+            assertEquals(FuelType.GASOLINE_95_E5, state.fuel)
+        }
+
+    @Test
+    fun `given the explored list when the detail opens then the station is compared with it`() =
+        runTest(main.testDispatcher) {
+            // GIVEN: 1.50 1.60 1.70 1.80 and the station sells at 1.70
+            publishExploration()
+
+            // WHEN
+            val comparison = createViewModel().uiState.value.comparison
+
+            // THEN
+            assertEquals(3, comparison.rank)
+            assertEquals(4, comparison.total)
+            assertEquals("o0", comparison.cheapest?.station?.id)
+        }
+
+    @Test
+    fun `given another fuel when it is selected then the comparison uses the province average`() =
+        runTest(main.testDispatcher) {
+            // GIVEN: three more stations sell diesel, so the province average exists
+            val extra = listOf(1.40, 1.40, 1.40).mapIndexed { i, p -> testStation("d$i", prices = mapOf(FuelType.DIESEL_A to p)) }
+            exploration.publish(
+                ExplorationSnapshot(
+                    fuel = FuelType.GASOLINE_95_E5, tankLiters = 40, date = "d",
+                    results = items(target, *others.toTypedArray()),
+                    stations = listOf(target) + others + extra
+                )
+            )
+            val vm = createViewModel()
+
+            // WHEN
+            vm.onEvent(StationDetailEvent.FuelSelected(FuelType.DIESEL_A))
+
+            // THEN
+            val state = vm.uiState.value
+            assertEquals(FuelType.DIESEL_A, state.fuel)
+            assertNull(state.comparison.rank)
+            assertEquals(PriceLevel.EXPENSIVE, state.comparison.level)
+            assertNotNull(state.averages[FuelType.DIESEL_A])
+        }
+
+    @Test
+    fun `given the province average of the explored fuel when there are too few stations then the published one is used`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            exploration.publish(
+                ExplorationSnapshot(
+                    fuel = FuelType.GASOLINE_95_E5, date = "d", results = items(target),
+                    provincialAverages = mapOf(target.provinceId to ProvincialAverage(1.65, 8)),
+                    stations = listOf(target)
+                )
+            )
+
+            // WHEN
+            val averages = createViewModel().uiState.value.averages
+
+            // THEN
+            assertEquals(ProvincialAverage(1.65, 8), averages[FuelType.GASOLINE_95_E5])
+        }
+
+    @Test
+    fun `given the detail is opened when the history arrives then the trend has the points and the current price`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            publishExploration()
+
+            // WHEN
+            val trend = createViewModel().uiState.value.trend
+
+            // THEN
+            val data = assertIs<TrendState.Data>(trend)
+            assertEquals(1.70, data.points.last().price)
+            assertTrue(data.points.size > 2)
+        }
+
+    @Test
+    fun `given the history fails when the detail opens then the trend is an error and retry loads it again`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            history.failure = AppError.NetworkUnavailable()
+            publishExploration()
+            val vm = createViewModel()
+            assertIs<TrendState.Error>(vm.uiState.value.trend)
+            history.failure = null
+
+            // WHEN
+            vm.onEvent(StationDetailEvent.TrendRetried)
+
+            // THEN
+            assertIs<TrendState.Data>(vm.uiState.value.trend)
+        }
+
+    @Test
+    fun `given the section is not seen when the detail opens then the best day is not requested`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            publishExploration()
+            val vm = createViewModel()
+            val afterTrend = history.requests
+
+            // THEN
+            assertEquals(BestDayState.Initial, vm.uiState.value.bestDay)
+            assertEquals(afterTrend, history.requests)
+        }
+
+    @Test
+    fun `given the best day section is seen when the history arrives then the cheapest weekday is computed`() =
+        runTest(main.testDispatcher) {
+            // GIVEN: Mondays are 2 cents cheaper
+            history.priceOn = { date -> if (date.dayOfWeek == DayOfWeek.MONDAY) 1.48 else 1.50 }
+            publishExploration()
+            val vm = createViewModel()
+
+            // WHEN
+            vm.onEvent(StationDetailEvent.BestDayShown)
+
+            // THEN
+            val data = assertIs<BestDayState.Data>(vm.uiState.value.bestDay)
+            assertEquals(DayOfWeek.MONDAY, data.byDay.minByOrNull { it.value }?.key)
+            assertEquals(1, DayOfWeek.MONDAY.isoDayNumber)
+        }
+
+    @Test
+    fun `given the best day fails when it is seen then it is an error and retry loads it again`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            publishExploration()
+            val vm = createViewModel()
+            history.failure = AppError.NetworkUnavailable()
+            vm.onEvent(StationDetailEvent.BestDayShown)
+            assertIs<BestDayState.Error>(vm.uiState.value.bestDay)
+            history.failure = null
+
+            // WHEN
+            vm.onEvent(StationDetailEvent.BestDayRetried)
+
+            // THEN
+            assertIs<BestDayState.Data>(vm.uiState.value.bestDay)
+        }
+
+    @Test
+    fun `given a station when the favorite is toggled then it becomes a favorite and back`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            publishExploration()
+            val vm = createViewModel()
+            assertFalse(vm.uiState.value.isFavorite)
+
+            // WHEN
+            vm.onEvent(StationDetailEvent.FavoriteToggled)
+
+            // THEN
+            assertTrue(vm.uiState.value.isFavorite)
+            vm.onEvent(StationDetailEvent.FavoriteToggled)
+            assertFalse(vm.uiState.value.isFavorite)
+        }
+}

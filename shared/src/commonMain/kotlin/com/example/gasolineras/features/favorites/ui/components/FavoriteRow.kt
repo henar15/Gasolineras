@@ -33,13 +33,13 @@ import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.theme.PriceColors
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
-import com.example.gasolineras.core.ui.components.PriceLevel
+import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.ui.components.PricePill
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.features.favorites.domain.Favorite
+import com.example.gasolineras.core.domain.Favorite
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.favorites_alert_description
 import com.example.gasolineras.resources.favorites_remove_description

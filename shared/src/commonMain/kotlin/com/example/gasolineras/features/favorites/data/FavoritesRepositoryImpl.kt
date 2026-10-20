@@ -3,8 +3,8 @@ package com.example.gasolineras.features.favorites.data
 import com.example.gasolineras.core.data.PersistentList
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
-import com.example.gasolineras.features.favorites.domain.Favorite
-import com.example.gasolineras.features.favorites.domain.FavoritesRepository
+import com.example.gasolineras.core.domain.Favorite
+import com.example.gasolineras.core.domain.FavoritesRepository
 
 class FavoritesRepositoryImpl(directoryPath: String) :
     PersistentList<Favorite>(directoryPath, "favorites.json", Favorite.serializer()),

@@ -13,16 +13,21 @@ import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.core.error.AppError
-import com.example.gasolineras.features.favorites.domain.Favorite
-import com.example.gasolineras.features.favorites.domain.FavoritesRepository
+import com.example.gasolineras.core.domain.Favorite
+import com.example.gasolineras.core.domain.FavoritesRepository
 import com.example.gasolineras.core.domain.ProfilesRepository
 import com.example.gasolineras.core.domain.RefuelsRepository
+import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
+import com.example.gasolineras.features.stationdetail.domain.PricePoint
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.update
+import kotlinx.datetime.DatePeriod
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
 
 /** In-memory [StationRepository]: returns [listing] or throws [failure], and remembers what was asked. */
 class FakeStationRepository(
@@ -110,5 +115,26 @@ class FakeProfilesRepository(initial: Profiles) : ProfilesRepository {
         val rest = current.items.filterNot { it.id == id }
         state.value = current.copy(items = rest, activeId = if (current.activeId == id) rest.first().id else current.activeId)
         return true
+    }
+}
+
+/** In-memory [HistoryRepository]: the price of a day comes from [priceOn]; flip [failure] to make every call throw. */
+class FakeHistoryRepository(
+    var priceOn: (LocalDate) -> Double = { 1.5 },
+    var failure: AppError? = null
+) : HistoryRepository {
+    var requests = 0
+        private set
+
+    override suspend fun history(station: Station, fuel: FuelType, today: LocalDate, days: Int, step: Int): List<PricePoint> {
+        requests++
+        failure?.let { throw it }
+        return (days downTo 1 step step).map { back -> today.minus(DatePeriod(days = back)).let { PricePoint(it, priceOn(it)) } }
+    }
+
+    override suspend fun daily(station: Station, fuel: FuelType, today: LocalDate, days: Int): List<PricePoint> {
+        requests++
+        failure?.let { throw it }
+        return (days downTo 1).map { back -> today.minus(DatePeriod(days = back)).let { PricePoint(it, priceOn(it)) } }
     }
 }

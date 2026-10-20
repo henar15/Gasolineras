@@ -1,6 +1,7 @@
 package com.example.gasolineras.features.explore.ui
 
 import androidx.lifecycle.viewModelScope
+import com.example.gasolineras.core.data.ExplorationRepositoryImpl
 import com.example.gasolineras.core.data.LocationRepositoryImpl
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.PROFILE_RETURN_THRESHOLD_MS
@@ -53,6 +54,7 @@ class ExploreViewModelProfileEventsTest {
         profiles = profiles,
         refuels = FakeRefuelsRepository(),
         locationRepository = LocationRepositoryImpl(),
+            exploration = ExplorationRepositoryImpl(),
         clock = clock,
         calculation = StandardTestDispatcher(main.scheduler)
     ).also {

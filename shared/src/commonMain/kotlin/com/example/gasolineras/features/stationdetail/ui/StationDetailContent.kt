@@ -91,83 +91,47 @@ import com.example.gasolineras.core.theme.components.sharedItem
 import com.example.gasolineras.core.theme.components.sharedLimits
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
-import com.example.gasolineras.core.ui.components.PriceLevel
+import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.ui.components.levelColors
-import com.example.gasolineras.core.utils.distanceKm
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.readableSchedule
-import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.features.explore.ui.ExploreUiState
-import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.ProvincialAverage
-import com.example.gasolineras.core.domain.StationItem
-import com.example.gasolineras.features.favorites.domain.FavoritesRepository
-import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
+import com.example.gasolineras.features.stationdetail.domain.PRICE_TOLERANCE
 import com.example.gasolineras.features.stationdetail.domain.PricePoint
+import com.example.gasolineras.features.stationdetail.domain.StationComparison
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.math.abs
 import kotlin.time.Clock
 
-private const val TOLERANCE = 0.005
 
 /** What [readableSchedule] returns for "L-D: 24H". */
 private const val SCHEDULE_24H = "Abierto 24 h"
 
 /**
  * Complete detail of a station. Extracted for reuse both in [DetailScreen] and in the interactive map BottomSheet or
- * tablet panes.
+ * tablet panes. It only paints [state]; every change goes out as an event.
  */
 @Composable
 fun StationDetailContent(
-    station: Station,
-    state: ExploreUiState,
-    history: HistoryRepository,
-    favorites: FavoritesRepository,
-    onBack: (() -> Unit)? = null,
+    state: StationDetailUiState,
+    onEvent: (StationDetailEvent) -> Unit,
     onStationClick: (String) -> Unit,
-    provinceAverage: ((province: String, fuel: FuelType) -> ProvincialAverage?)? = null,
     modifier: Modifier = Modifier,
+    onBack: (() -> Unit)? = null,
     showBackAction: Boolean = onBack != null
 ) {
+    val station = state.station ?: return
     val density = LocalDensity.current
     var barHeight by remember { mutableStateOf(0.dp) }
-
-    val lat = station.latitude
-    val lon = station.longitude
     val name = station.brandLabel.ifBlank { "Gasolinera" }
     // Without the trailing comma the Ministry sometimes sends ("CALLE JOSE PAULETE,").
     val address = station.address.trim().trimEnd(',').trim().titleFormat()
-    val position = state.location as? LocationState.Available
-    val distance = if (position != null && lat != null && lon != null) {
-        distanceKm(position.latitude, position.longitude, lat, lon)
-    } else {
-        null
-    }
-
-    var fuel by remember(station.id) {
-        mutableStateOf(
-            state.filters.fuel.takeIf { it in station.prices }
-                ?: station.prices.keys.minByOrNull { it.ordinal }
-                ?: state.filters.fuel
-        )
-    }
-
-    val averages = remember(station.id, state.date, state.provincialAverages, state.filters.fuel, provinceAverage) {
-        station.prices.keys.associateWith { provFuel ->
-            provinceAverage?.invoke(station.province, provFuel)
-                ?: if (provFuel == state.filters.fuel) {
-                    state.provincialAverages[station.provinceId]?.takeIf { it.samples >= 3 }
-                } else {
-                    null
-                }
-        }
-    }
 
     Box(modifier = modifier.fillMaxSize()) {
         Column(
@@ -178,50 +142,51 @@ fun StationDetailContent(
                 .padding(top = 24.dp, bottom = barHeight + 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            val comparison = rememberComparison(station, fuel, averages[fuel], state)
             // Order by usefulness: what is looked for when opening the detail (price, is it worth it?, the other
             // fuels) before the evolution and the day-by-day analysis.
             Header(
                 station = station,
                 name = name,
                 address = address,
-                distance = distance,
-                fuel = fuel,
-                comparison = comparison,
+                distance = state.distanceKm,
+                fuel = state.fuel,
+                comparison = state.comparison,
                 onClose = onBack.takeIf { showBackAction }
             )
             ComparisonLine(
                 station = station,
-                c = comparison,
-                average = averages[fuel],
-                tankLiters = state.filters.vehicle.tankLiters,
+                c = state.comparison,
+                average = state.averages[state.fuel],
+                tankLiters = state.tankLiters,
                 onStationClick = onStationClick
             )
             PriceTable(
                 station = station,
-                selectedItem = fuel,
-                averages = averages,
-                onSelection = { fuel = it }
+                selectedItem = state.fuel,
+                averages = state.averages,
+                onSelection = { onEvent(StationDetailEvent.FuelSelected(it)) }
             )
-            PriceTrend(station, fuel, history)
-            BestDay(station, fuel, history)
+            PriceTrend(state.trend, onRetry = { onEvent(StationDetailEvent.TrendRetried) })
+            BestDay(
+                state = state.bestDay,
+                onShow = { onEvent(StationDetailEvent.BestDayShown) },
+                onRetry = { onEvent(StationDetailEvent.BestDayRetried) }
+            )
             ReferenceInfo(station, state.date)
             BannerAd()
         }
 
-        val favoritesList by favorites.items.collectAsStateWithLifecycle()
         ActionBar(
             station = station,
             name = name,
             address = address,
-            fuel = fuel,
-            isFavorite = favoritesList.any { it.id == station.id },
-            onFavorite = { favorites.toggle(station, fuel) },
+            fuel = state.fuel,
+            isFavorite = state.isFavorite,
+            onFavorite = { onEvent(StationDetailEvent.FavoriteToggled) },
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .onSizeChanged { barHeight = with(density) { it.height.toDp() } }
         )
-
     }
 }
 
@@ -238,7 +203,7 @@ private fun Header(
     address: String,
     distance: Double?,
     fuel: FuelType,
-    comparison: Comparison,
+    comparison: StationComparison,
     onClose: (() -> Unit)?
 ) {
     val clock = LocalClock.current
@@ -346,44 +311,8 @@ private fun Chip(
 
 // --------------------------------------------------------------- comparison
 
-private class Comparison(
-    val price: Double?,
-    val level: PriceLevel,
-    val rank: Int?,
-    val total: Int,
-    val cheapest: StationItem?
-)
-
 @Composable
-private fun rememberComparison(
-    station: Station,
-    fuel: FuelType,
-    average: ProvincialAverage?,
-    state: ExploreUiState
-): Comparison = remember(station.id, fuel, average, state.results, state.filters.fuel) {
-    val price = station.prices[fuel]
-    val around = if (fuel != state.filters.fuel) {
-        emptyList()
-    } else {
-        state.results.sortedBy { it.price }.takeIf { l -> l.any { it.station.id == station.id } }.orEmpty()
-    }
-    val rank = around.indexOfFirst { it.station.id == station.id }.takeIf { it >= 0 }?.plus(1)
-    val level = when {
-        price == null -> PriceLevel.NORMAL
-        rank != null && around.size >= 4 -> when {
-            rank <= (around.size + 3) / 4 -> PriceLevel.CHEAP
-            rank > around.size * 3 / 4 -> PriceLevel.EXPENSIVE
-            else -> PriceLevel.NORMAL
-        }
-        average != null && abs(price - average.average) >= TOLERANCE ->
-            if (price < average.average) PriceLevel.CHEAP else PriceLevel.EXPENSIVE
-        else -> PriceLevel.NORMAL
-    }
-    Comparison(price, level, rank, around.size, around.firstOrNull())
-}
-
-@Composable
-private fun PriceCard(fuel: FuelType, c: Comparison, modifier: Modifier = Modifier) {
+private fun PriceCard(fuel: FuelType, c: StationComparison, modifier: Modifier = Modifier) {
     val (background, text) = levelColors(c.level)
     Surface(color = background, contentColor = text, shape = MaterialTheme.shapes.large, modifier = modifier) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -415,7 +344,7 @@ private fun PriceCard(fuel: FuelType, c: Comparison, modifier: Modifier = Modifi
 @Composable
 private fun ComparisonLine(
     station: Station,
-    c: Comparison,
+    c: StationComparison,
     average: ProvincialAverage?,
     tankLiters: Int,
     onStationClick: (String) -> Unit
@@ -442,7 +371,7 @@ private fun ComparisonLine(
             val province = station.province.titleFormat()
             val p = LocalPriceColors.current
             val (text, color) = when {
-                abs(diff) < TOLERANCE -> "En la media de $province" to MaterialTheme.colorScheme.onSurface
+                abs(diff) < PRICE_TOLERANCE -> "En la media de $province" to MaterialTheme.colorScheme.onSurface
                 diff < 0 -> "${formatDecimal(-diff, 2)} € menos que la media de $province" to p.cheap
                 else -> "${formatDecimal(diff, 2)} € más que la media de $province" to p.expensive
             }
@@ -458,55 +387,33 @@ private fun ComparisonLine(
 
 // ----------------------------------------------------------------- evolution
 
-private sealed interface HistoryState {
-    data object Loading : HistoryState
-    data object Error : HistoryState
-    data class Data(val points: List<PricePoint>) : HistoryState
-}
-
 @Composable
-private fun PriceTrend(station: Station, fuel: FuelType, history: HistoryRepository) {
-    val clock = LocalClock.current
-    var state by remember(station.id, fuel) { mutableStateOf<HistoryState>(HistoryState.Loading) }
-    var retries by remember { mutableIntStateOf(0) }
-    LaunchedEffect(station.id, fuel, retries) {
-        state = HistoryState.Loading
-        val today = clock.localNow().date
-        state = runSuspendCatching { history.history(station, fuel, today) }.fold(
-            onSuccess = { points ->
-                val actual = station.prices[fuel]?.let { PricePoint(today, it) }
-                HistoryState.Data(points + listOfNotNull(actual))
-            },
-            onFailure = { HistoryState.Error }
-        )
-    }
-
+private fun PriceTrend(trend: TrendState, onRetry: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     "Últimos 30 días",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
+                    style = MaterialTheme.typography.titleMediumEmphasized,
                     modifier = Modifier.weight(1f).semantics { heading() }
                 )
-                (state as? HistoryState.Data)?.points?.takeIf { it.size >= 2 }?.let { TrendChip(it) }
+                (trend as? TrendState.Data)?.points?.takeIf { it.size >= 2 }?.let { TrendChip(it) }
             }
-            when (val e = state) {
-                HistoryState.Loading -> Box(Modifier.fillMaxWidth().height(140.dp), Alignment.Center) {
+            when (trend) {
+                TrendState.Loading -> Box(Modifier.fillMaxWidth().height(140.dp), Alignment.Center) {
                     LoadingIndicator()
                 }
-                HistoryState.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
+                TrendState.Error -> Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
                         "No se pudo cargar el histórico.",
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.weight(1f)
                     )
-                    TextButton(onClick = { retries++ }) { Text("Reintentar") }
+                    TextButton(onClick = onRetry) { Text("Reintentar") }
                 }
-                is HistoryState.Data ->
-                    if (e.points.size >= 2) {
-                        PriceChart(e.points)
+                is TrendState.Data ->
+                    if (trend.points.size >= 2) {
+                        PriceChart(trend.points)
                     } else {
                         Text(
                             "El Ministerio no tiene histórico de este combustible aquí.",
@@ -524,7 +431,7 @@ private fun TrendChip(points: List<PricePoint>) {
     val diff = points.last().price - points.first().price
     val p = LocalPriceColors.current
     when {
-        abs(diff) < TOLERANCE -> Chip("Estable")
+        abs(diff) < PRICE_TOLERANCE -> Chip("Estable")
         diff < 0 -> Chip("${formatDecimal(-diff, 3)} €", Icons.Filled.KeyboardArrowDown, p.cheapContainer, p.onCheapContainer)
         else -> Chip("${formatDecimal(diff, 3)} €", Icons.Filled.KeyboardArrowUp, p.expensiveContainer, p.onExpensiveContainer)
     }
@@ -560,7 +467,7 @@ private fun PriceTable(
                 val highlighted = type == selectedItem
                 val average = averages[type]?.average
                 val arrow = when {
-                    average == null || abs(price - average) < TOLERANCE -> null
+                    average == null || abs(price - average) < PRICE_TOLERANCE -> null
                     price < average -> Icons.Filled.KeyboardArrowDown to p.cheap
                     else -> Icons.Filled.KeyboardArrowUp to p.expensive
                 }

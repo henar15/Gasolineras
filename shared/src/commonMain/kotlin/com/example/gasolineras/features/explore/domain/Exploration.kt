@@ -3,7 +3,6 @@ package com.example.gasolineras.features.explore.domain
 import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.DEFAULT_RADIUS_KM
 import com.example.gasolineras.core.domain.Filters
-import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.ProvincialAverage
@@ -175,11 +174,3 @@ private fun provincialAverages(stations: List<Station>, f: Filters): Map<String,
         }
         .groupBy({ it.first }, { it.second })
         .mapValues { (_, prices) -> ProvincialAverage(average = prices.average(), samples = prices.size) }
-
-/** Average of the fuel among the stations of the province (minimum 3 samples). */
-fun provinceAverage(stations: List<Station>, province: String, fuel: FuelType): ProvincialAverage? {
-    val prices = stations.filter { it.province == province }.mapNotNull { it.prices[fuel] }
-    return if (prices.size >= MIN_AVERAGE_SAMPLES) ProvincialAverage(prices.average(), prices.size) else null
-}
-
-private const val MIN_AVERAGE_SAMPLES = 3

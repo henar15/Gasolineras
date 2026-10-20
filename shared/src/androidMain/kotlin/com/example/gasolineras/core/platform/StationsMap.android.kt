@@ -35,7 +35,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.gasolineras.core.theme.LocalDarkTheme
 import com.example.gasolineras.core.theme.LocalPriceColors
-import com.example.gasolineras.core.ui.components.PriceLevel
+import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.utils.GeoCoordinate
 import kotlinx.coroutines.delay
 import org.osmdroid.api.IGeoPoint

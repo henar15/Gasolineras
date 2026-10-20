@@ -12,7 +12,6 @@
     <ID>ComposableParamOrder:PagedList.kt:@Composable fun PagedList</ID>
     <ID>ComposableParamOrder:Platform.kt:@Composable expect fun StationsMap</ID>
     <ID>ComposableParamOrder:StationCard.kt:@Composable internal fun StationCard</ID>
-    <ID>ComposableParamOrder:StationDetailContent.kt:@Composable fun StationDetailContent</ID>
     <ID>CompositionLocalAllowlist:SharedTransitions.kt:/** * Scope of the sheet AnimatedContent (list ↔ detail), with its own SharedTransitionLayout. Null outside the sheet: * then the navigation one is used ([navigationScope]). */ val LocalSheetAnimatedScope = staticCompositionLocalOf&lt;SharedScope?&gt; { null }</ID>
     <ID>CompositionLocalAllowlist:Theme.kt:/** Effective app theme (may differ from the system one if the user forces it). */ val LocalDarkTheme = staticCompositionLocalOf { false }</ID>
     <ID>CompositionLocalAllowlist:Theme.kt:/** High contrast: opaque surfaces instead of glass (see GlassSurface). */ val LocalHighContrast = staticCompositionLocalOf { false }</ID>
@@ -46,7 +45,6 @@
     <ID>LongMethod:RefuelsSummaryCard.kt:@Composable internal fun RefuelsSummaryCard</ID>
     <ID>LongMethod:SearchWithPanel.kt:@Composable internal fun SearchWithPanel</ID>
     <ID>LongMethod:StationCard.kt:@Composable internal fun StationCard</ID>
-    <ID>LongMethod:StationDetailContent.kt:@Composable fun StationDetailContent</ID>
     <ID>LongMethod:StationDetailContent.kt:@Composable private fun Header</ID>
     <ID>LongMethod:StationDetailContent.kt:@Composable private fun PriceTable</ID>
     <ID>LongMethod:StationsMap.android.kt:@Composable actual fun StationsMap</ID>
@@ -141,12 +139,9 @@
     <ID>MatchingDeclarationName:BottomSheet3Anchors.kt:SheetAnchor</ID>
     <ID>MatchingDeclarationName:Geo.kt:GeoCoordinate</ID>
     <ID>MatchingDeclarationName:Map.android.kt:IgnTiles : OnlineTileSourceBase</ID>
-    <ID>MatchingDeclarationName:Price.kt:PriceLevel</ID>
     <ID>MatchingDeclarationName:Provinces.kt:Province</ID>
     <ID>MatchingDeclarationName:SharedTransitions.kt:SharedScope</ID>
     <ID>MaxLineLength:Ads.android.kt:NativeTemplate$layoutParams</ID>
-    <ID>MaxLineLength:App.kt:StationList(viewModel, deps, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)</ID>
-    <ID>MaxLineLength:App.kt:StationList(viewModel, deps, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)</ID>
     <ID>MaxLineLength:App.kt:val</ID>
     <ID>MaxLineLength:AppIcons.kt:AppIcons$"c-2.21,0 -4,1.79 -4,4s1.79,4 4,4c2.21,0 4,-1.79 4,-4l2,2h3l3.49,-6.1 1.01,1.01C16.59,12.64 16,13.75 16,15"</ID>
     <ID>MaxLineLength:AppIcons.kt:AppIcons$"c0,2.21 1.79,4 4,4s4,-1.79 4,-4S22.21,11 20,11zM4,17c-1.1,0 -2,-0.9 -2,-2c0,-1.1 0.9,-2 2,-2c1.1,0 2,0.9 2,2"</ID>
@@ -228,11 +223,9 @@
     <ID>TooManyFunctions:PillsLayer.kt:PillLayer : Overlay</ID>
     <ID>TooManyFunctions:StationDetailContent.kt:com.example.gasolineras.features.stationdetail.ui.StationDetailContent.kt</ID>
     <ID>UnusedParameter:PillsLayer.kt:dp: Float</ID>
-    <ID>ViewModelForwarding:App.kt:DetailScreen( viewModel = viewModel, history = deps.history, stationId = entry.arguments?.read { getStringOrNull("id") }.orEmpty(), favorites = deps.favorites, onBack = goBack, onStationClick = openDetail )</ID>
-    <ID>ViewModelForwarding:App.kt:DetailScreen( viewModel = viewModel, history = deps.history, stationId = id, favorites = deps.favorites, onBack = null, onStationClick = { selection = it } )</ID>
-    <ID>ViewModelForwarding:App.kt:ExploreScreen( detailInSheet = detailInSheet, viewModel = viewModel, history = deps.history, favorites = deps.favorites, onStationClick = onStationClick, onOpenSettings = onOpenSettings, onTool = onTool, onEditProfile = onEditProfile )</ID>
-    <ID>ViewModelForwarding:App.kt:StationList(viewModel, deps, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)</ID>
-    <ID>ViewModelForwarding:App.kt:StationList(viewModel, deps, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)</ID>
-    <ID>ViewModelForwarding:App.kt:TwoPanes(viewModel, deps, onOpenSettings, openTool, editProfile)</ID>
+    <ID>ViewModelForwarding:App.kt:ExploreScreen( detailInSheet = detailInSheet, viewModel = viewModel, detail = StationDetailInSheet, onStationClick = onStationClick, onOpenSettings = onOpenSettings, onTool = onTool, onEditProfile = onEditProfile )</ID>
+    <ID>ViewModelForwarding:App.kt:StationList( viewModel = viewModel, onStationClick = openDetail, onOpenSettings = onOpenSettings, onTool = openTool, detailInSheet = true, onEditProfile = editProfile )</ID>
+    <ID>ViewModelForwarding:App.kt:StationList( viewModel = viewModel, onStationClick = { selection = it }, onOpenSettings = onOpenSettings, onTool = onTool, detailInSheet = false, onEditProfile = onEditProfile )</ID>
+    <ID>ViewModelForwarding:App.kt:TwoPanes(viewModel, onOpenSettings, openTool, editProfile)</ID>
   </CurrentIssues>
 </SmellBaseline>

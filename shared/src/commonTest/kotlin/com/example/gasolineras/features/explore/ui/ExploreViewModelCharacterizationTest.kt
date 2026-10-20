@@ -8,6 +8,7 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.initialProfile
 import com.example.gasolineras.core.domain.LocationResult
+import com.example.gasolineras.core.data.ExplorationRepositoryImpl
 import com.example.gasolineras.core.data.LocationRepositoryImpl
 import com.example.gasolineras.core.domain.Profiles
 import com.example.gasolineras.core.domain.VehicleType
@@ -100,6 +101,7 @@ class ExploreViewModelCharacterizationTest {
             profiles = profileRepository,
             refuels = FakeRefuelsRepository(),
             locationRepository = LocationRepositoryImpl(),
+            exploration = ExplorationRepositoryImpl(),
             calculation = StandardTestDispatcher(main.scheduler),
             clock = FakeClock(noon.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds())
         ).also {
@@ -291,42 +293,6 @@ class ExploreViewModelCharacterizationTest {
             assertEquals(emptySet(), state.filters.brands)
             assertEquals("", state.filters.search)
             assertEquals(Vehicle(), state.filters.vehicle)
-        }
-
-    @Test
-    fun `given loaded data when asking for a station id then it is found and unknown ids are not`() =
-        runTest(main.testDispatcher) {
-            val vm = viewModel()
-            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
-            advanceUntilIdle()
-            vm.settled { it.results.isNotEmpty() }
-
-            assertEquals("B", vm.stationById("B")?.id)
-            assertNull(vm.stationById("no-such-id"))
-        }
-
-    @Test
-    fun `given fewer than three samples in a province when asking for the average then there is none`() =
-        runTest(main.testDispatcher) {
-            val vm = viewModel(stations.take(2))
-            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
-            advanceUntilIdle()
-            vm.settled { it.results.isNotEmpty() }
-
-            assertNull(vm.provinceAverage("MADRID", FuelType.GASOLINE_95_E5))
-        }
-
-    @Test
-    fun `given three samples in a province when asking for the average then it is their mean`() =
-        runTest(main.testDispatcher) {
-            val vm = viewModel(stations.take(3))
-            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
-            advanceUntilIdle()
-            vm.settled { it.results.isNotEmpty() }
-
-            val average = assertNotNull(vm.provinceAverage("MADRID", FuelType.GASOLINE_95_E5))
-            assertEquals(3, average.samples)
-            assertEquals((1.90 + 1.70 + 1.50) / 3, average.average, 1e-9)
         }
 
     private val profile = initialProfile(Vehicle(), "p1").let {

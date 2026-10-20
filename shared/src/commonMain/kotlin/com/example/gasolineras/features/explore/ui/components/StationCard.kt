@@ -35,7 +35,7 @@ import com.example.gasolineras.core.theme.components.sharedItem
 import com.example.gasolineras.core.theme.components.sharedLimits
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
-import com.example.gasolineras.core.ui.components.PriceLevel
+import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.ui.components.PricePill
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
@@ -47,6 +47,7 @@ import com.example.gasolineras.core.utils.spokenDistance
 import com.example.gasolineras.core.utils.spokenPrice
 import com.example.gasolineras.core.utils.titleFormat
 import kotlinx.datetime.LocalDateTime
+import com.example.gasolineras.core.ui.components.spoken
 
 // --------------------------------------------------------------- card
 

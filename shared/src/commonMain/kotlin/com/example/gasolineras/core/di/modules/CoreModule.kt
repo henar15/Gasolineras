@@ -1,8 +1,10 @@
 package com.example.gasolineras.core.di.modules
 
+import com.example.gasolineras.core.data.ExplorationRepositoryImpl
 import com.example.gasolineras.core.data.LocationRepositoryImpl
 import com.example.gasolineras.core.data.StationCache
 import com.example.gasolineras.core.data.StationRepositoryImpl
+import com.example.gasolineras.core.domain.ExplorationRepository
 import com.example.gasolineras.core.domain.LocationRepository
 import com.example.gasolineras.core.domain.RoutePlanner
 import com.example.gasolineras.core.domain.StationRepository
@@ -24,6 +26,7 @@ val coreModule = module {
     single<CoroutineScope> { CoroutineScope(SupervisorJob() + Dispatchers.Default) }
     single { createHttpClient() }
     single<LocationRepository> { LocationRepositoryImpl() }
+    single<ExplorationRepository> { ExplorationRepositoryImpl() }
     single { StationApi(get()) }
     single<RoutePlanner> { RoutesApi(get()) }
     single { StationCache(get<AppDirectories>().cache, get()) }

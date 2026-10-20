@@ -1,6 +1,5 @@
-package com.example.gasolineras.features.favorites.domain
+package com.example.gasolineras.core.domain
 
-import com.example.gasolineras.core.domain.FuelType
 import kotlinx.serialization.Serializable
 
 /** Station followed by the user, with an optional notice when [fuel] drops below [threshold]. */

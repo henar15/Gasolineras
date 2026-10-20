@@ -21,6 +21,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -66,49 +68,26 @@ private val INITIALS = mapOf(
     DayOfWeek.FRIDAY to "V", DayOfWeek.SATURDAY to "S", DayOfWeek.SUNDAY to "D"
 )
 
-private sealed interface BestDayState {
-    /** The section has not been seen yet: the skeleton is painted, but nothing is requested. */
-    data object Initial : BestDayState
-    data object Loading : BestDayState
-    data object Error : BestDayState
-    data class Data(val byDay: Map<DayOfWeek, Double>) : BestDayState
-}
-
 /**
  * Computed only when the section enters the screen: it is 28 small requests (one per day) and the detail is a
- * scrolling Column, so composing it is not enough to know it will be seen. Compares each day with the average of its
- * own week, so a general rise does not blur it.
+ * scrolling Column, so composing it is not enough to know it will be seen.
  */
 @Composable
-internal fun BestDay(station: Station, fuel: FuelType, history: HistoryRepository) {
-    val clock = LocalClock.current
-    var state by remember(station.id, fuel) { mutableStateOf<BestDayState>(BestDayState.Initial) }
-    var retries by remember(station.id, fuel) { mutableIntStateOf(0) }
-    // One-way: once seen, changing the fuel recomputes even if the section does not move (if it were reset,
-    // onGloballyPositioned might not be called again and the skeleton would stay).
-    var view by remember(station.id) { mutableStateOf(false) }
-    LaunchedEffect(station.id, fuel, retries, view) {
-        if (!view) return@LaunchedEffect
-        state = BestDayState.Loading
-        val today = clock.localNow().date
-        state = runSuspendCatching { history.daily(station, fuel, today) }.fold(
-            onSuccess = { points -> BestDayState.Data(differenceByWeekday(points.map { it.date to it.price })) },
-            onFailure = { BestDayState.Error }
-        )
-    }
-
+internal fun BestDay(state: BestDayState, onShow: () -> Unit, onRetry: () -> Unit) {
     val motion = MaterialTheme.motionScheme
+    val currentOnShown by rememberUpdatedState(onShow)
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         shape = MaterialTheme.shapes.large,
         // boundsInWindow clips with the parents: outside the visible scroll the height is 0.
-        modifier = Modifier.onGloballyPositioned { if (!view && it.boundsInWindow().height > 0f) view = true }
+        modifier = Modifier.onGloballyPositioned {
+            if (state is BestDayState.Initial && it.boundsInWindow().height > 0f) currentOnShown()
+        }
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 "¿Qué día es más barato?",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 modifier = Modifier.semantics { heading() }
             )
             AnimatedContent(
@@ -129,7 +108,7 @@ internal fun BestDay(station: Station, fuel: FuelType, history: HistoryRepositor
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier.weight(1f)
                             )
-                            TextButton(onClick = { retries++ }) { Text("Reintentar") }
+                            TextButton(onClick = onRetry) { Text("Reintentar") }
                         }
                         is BestDayState.Data -> BestDayResult(e.byDay)
                     }

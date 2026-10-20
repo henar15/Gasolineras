@@ -70,8 +70,9 @@ import com.example.gasolineras.features.explore.ui.ExploreEvent
 import com.example.gasolineras.features.explore.ui.ExploreScreen
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
+import com.example.gasolineras.features.explore.ui.StationDetailSlot
 import com.example.gasolineras.features.explore.ui.Tool
-import com.example.gasolineras.features.favorites.domain.FavoritesRepository
+import com.example.gasolineras.core.domain.FavoritesRepository
 import com.example.gasolineras.features.favorites.ui.FavoritesScreen
 import com.example.gasolineras.features.favorites.ui.FavoritesViewModel
 import com.example.gasolineras.core.domain.ProfilesRepository
@@ -90,6 +91,8 @@ import com.example.gasolineras.features.settings.ui.SettingsSheet
 import com.example.gasolineras.features.settings.ui.SettingsViewModel
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 import com.example.gasolineras.features.stationdetail.ui.DetailScreen
+import com.example.gasolineras.features.stationdetail.ui.StationDetailScreen
+import com.example.gasolineras.features.stationdetail.ui.StationDetailViewModel
 import dev.chrisbanes.haze.rememberHazeState
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
@@ -185,7 +188,6 @@ private fun AppContent(
                     (maxWidth >= TWO_PANE_WIDTH_LANDSCAPE && maxWidth > maxHeight)
                 AppNavigation(
                     navController = navController,
-                    deps = deps,
                     viewModel = viewModel,
                     activeProfile = activeProfile,
                     twoPanes = twoPanes,
@@ -210,7 +212,6 @@ private fun AppContent(
 @Composable
 private fun AppNavigation(
     navController: NavHostController,
-    deps: AppDependencies,
     viewModel: ExploreViewModel,
     activeProfile: VehicleProfile,
     twoPanes: Boolean,
@@ -242,10 +243,17 @@ private fun AppNavigation(
             ) {
                 composable(NavTarget.EXPLORE.route) {
                     if (twoPanes) {
-                        TwoPanes(viewModel, deps, onOpenSettings, openTool, editProfile)
+                        TwoPanes(viewModel, onOpenSettings, openTool, editProfile)
                     } else {
                         CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
-                            StationList(viewModel, deps, openDetail, onOpenSettings, openTool, detailInSheet = true, onEditProfile = editProfile)
+                            StationList(
+                                viewModel = viewModel,
+                                onStationClick = openDetail,
+                                onOpenSettings = onOpenSettings,
+                                onTool = openTool,
+                                detailInSheet = true,
+                                onEditProfile = editProfile
+                            )
                         }
                     }
                 }
@@ -255,11 +263,12 @@ private fun AppNavigation(
                     exitTransition = { fadeOut(tween(150)) }
                 ) { entry ->
                     CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides this) {
+                        val stationId = entry.arguments?.read { getStringOrNull("id") }.orEmpty()
                         DetailScreen(
-                            viewModel = viewModel,
-                            history = deps.history,
-                            stationId = entry.arguments?.read { getStringOrNull("id") }.orEmpty(),
-                            favorites = deps.favorites,
+                            viewModel = koinViewModel<StationDetailViewModel>(key = stationId) {
+                                parametersOf(stationId)
+                            },
+                            stationId = stationId,
                             onBack = goBack,
                             onStationClick = openDetail
                         )
@@ -340,11 +349,22 @@ private fun AppNavigation(
     }
 }
 
+/** The detail of a station inside the Explore sheet; it keeps its own ViewModel per station. */
+private val StationDetailInSheet: StationDetailSlot = { id, onBack, onStationClick, onUnavailable, modifier ->
+    StationDetailScreen(
+        viewModel = koinViewModel<StationDetailViewModel>(key = id) { parametersOf(id) },
+        onStationClick = onStationClick,
+        modifier = modifier,
+        onBack = onBack,
+        showBackAction = true,
+        onUnavailable = onUnavailable
+    )
+}
+
 /** Wide screens: list on the left and the selected detail on the right. */
 @Composable
 private fun TwoPanes(
     viewModel: ExploreViewModel,
-    deps: AppDependencies,
     onOpenSettings: () -> Unit,
     onTool: (Tool) -> Unit,
     onEditProfile: (String?) -> Unit
@@ -361,7 +381,14 @@ private fun TwoPanes(
     }
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.weight(0.45f).fillMaxHeight()) {
-            StationList(viewModel, deps, { selection = it }, onOpenSettings, onTool, detailInSheet = false, onEditProfile = onEditProfile)
+            StationList(
+                viewModel = viewModel,
+                onStationClick = { selection = it },
+                onOpenSettings = onOpenSettings,
+                onTool = onTool,
+                detailInSheet = false,
+                onEditProfile = onEditProfile
+            )
         }
         VerticalDivider()
         Box(Modifier.weight(0.55f).fillMaxHeight()) {
@@ -386,10 +413,8 @@ private fun TwoPanes(
                 // key: every detail starts clean (highlighted fuel, scroll, history).
                 key(id) {
                     DetailScreen(
-                        viewModel = viewModel,
-                        history = deps.history,
+                        viewModel = koinViewModel<StationDetailViewModel>(key = id) { parametersOf(id) },
                         stationId = id,
-                        favorites = deps.favorites,
                         onBack = null,
                         onStationClick = { selection = it }
                     )
@@ -405,7 +430,6 @@ private fun TwoPanes(
 @Composable
 private fun StationList(
     viewModel: ExploreViewModel,
-    deps: AppDependencies,
     onStationClick: (String) -> Unit,
     onOpenSettings: () -> Unit,
     onTool: (Tool) -> Unit,
@@ -415,8 +439,7 @@ private fun StationList(
     ExploreScreen(
         detailInSheet = detailInSheet,
         viewModel = viewModel,
-        history = deps.history,
-        favorites = deps.favorites,
+        detail = StationDetailInSheet,
         onStationClick = onStationClick,
         onOpenSettings = onOpenSettings,
         onTool = onTool,

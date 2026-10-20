@@ -24,7 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.platform.NativeAdSlot
 import com.example.gasolineras.core.platform.adsAvailable
 import com.example.gasolineras.core.ui.components.LocalClock
-import com.example.gasolineras.core.ui.components.priceLevel
+import com.example.gasolineras.core.domain.priceLevel
 import com.example.gasolineras.core.utils.localNow
 import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone

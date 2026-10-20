@@ -28,8 +28,8 @@ import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.features.favorites.domain.Favorite
-import com.example.gasolineras.features.favorites.domain.FavoritesRepository
+import com.example.gasolineras.core.domain.Favorite
+import com.example.gasolineras.core.domain.FavoritesRepository
 import java.util.concurrent.TimeUnit
 import org.koin.core.component.KoinComponent
 import org.koin.core.component.inject

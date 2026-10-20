@@ -4,7 +4,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.example.gasolineras.core.domain.LocationResult
-import com.example.gasolineras.core.ui.components.PriceLevel
+import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.utils.GeoCoordinate
 
 // ---------------------------------------------------------------------------

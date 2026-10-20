@@ -30,7 +30,7 @@ import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
-import com.example.gasolineras.core.ui.components.PriceLevel
+import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.ui.components.PricePill
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.formatPrice

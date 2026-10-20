@@ -17,7 +17,7 @@ import android.view.animation.OvershootInterpolator
 import androidx.compose.ui.graphics.asAndroidPath
 import androidx.compose.ui.graphics.vector.PathParser
 import com.example.gasolineras.core.theme.logoOf
-import com.example.gasolineras.core.ui.components.PriceLevel
+import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.resources.Res
 import kotlinx.coroutines.Dispatchers

@@ -26,7 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.platform.AlertsControl
 import com.example.gasolineras.core.theme.components.ToolScreen
-import com.example.gasolineras.features.favorites.domain.Favorite
+import com.example.gasolineras.core.domain.Favorite
 import com.example.gasolineras.features.favorites.ui.components.AlertsDialog
 import com.example.gasolineras.features.favorites.ui.components.FavoriteRow
 import com.example.gasolineras.features.favorites.ui.components.NoFavorites

@@ -165,12 +165,12 @@ import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.FuelChip
 import com.example.gasolineras.core.ui.components.FuelRow
 import com.example.gasolineras.core.ui.components.LocalClock
-import com.example.gasolineras.core.ui.components.PriceLevel
+import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.ui.components.PricePill
 import com.example.gasolineras.core.ui.components.ProfileChangesBar
 import com.example.gasolineras.core.ui.components.ProfileChip
 import com.example.gasolineras.core.ui.components.ProfileSelectorSheet
-import com.example.gasolineras.core.ui.components.priceLevel
+import com.example.gasolineras.core.domain.priceLevel
 import com.example.gasolineras.core.ui.components.rememberCurrentMinute
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.SummaryScope
@@ -185,9 +185,6 @@ import com.example.gasolineras.core.utils.shortOpeningText
 import com.example.gasolineras.core.utils.spokenDistance
 import com.example.gasolineras.core.utils.spokenPrice
 import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.features.favorites.domain.FavoritesRepository
-import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
-import com.example.gasolineras.features.stationdetail.ui.StationDetailContent
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
@@ -213,6 +210,18 @@ import com.example.gasolineras.features.explore.ui.components.SearchWithPanel
 import com.example.gasolineras.features.explore.ui.components.SearchAreaPill
 import com.example.gasolineras.features.explore.ui.components.blockTouches
 
+/**
+ * Detail of a station inside the sheet: (station id, back, open another station, station unavailable, modifier). Explore
+ * does not know the detail feature; the navigation root supplies this.
+ */
+typealias StationDetailSlot = @Composable (
+    stationId: String,
+    onBack: () -> Unit,
+    onStationClick: (String) -> Unit,
+    onUnavailable: () -> Unit,
+    modifier: Modifier
+) -> Unit
+
 enum class Tool(val title: String) {
     ROUTE("Gasolineras en mi ruta"),
     LPG("¿Me conviene el GLP?"),
@@ -229,8 +238,8 @@ internal val SUMMARY_HEIGHT = 72.dp
 @Composable
 fun ExploreScreen(
     viewModel: ExploreViewModel,
-    history: HistoryRepository? = null,
-    favorites: FavoritesRepository? = null,
+    /** Paints the detail of a station inside the sheet; the navigation root supplies it. */
+    detail: StationDetailSlot,
     /** Only used in two-pane mode (detailInSheet = false): opens the detail in the right pane. */
     onStationClick: (String) -> Unit,
     /** true (mobile): the detail opens inside the sheet. false (two panes): it is delegated to [onStationClick]. */
@@ -708,28 +717,20 @@ fun ExploreScreen(
                 ) { view ->
                     val scope = remember(transitionValue, this) { SharedScope(transitionValue, this) }
                     CompositionLocalProvider(LocalSheetAnimatedScope provides scope) {
-                        val selectedStation = (view as? SheetView.Detail)?.let { f ->
-                            state.results.firstOrNull { it.station.id == f.id }?.station
-                                ?: viewModel.stationById(f.id)
-                        }
-                        if (selectedStation != null && history != null && favorites != null) {
-                            StationDetailContent(
-                                station = selectedStation,
-                                state = state,
-                                history = history,
-                                favorites = favorites,
-                                onBack = { viewFullDetail = false },
-                                onStationClick = { id ->
+                        if (view is SheetView.Detail) {
+                            detail(
+                                view.id,
+                                { viewFullDetail = false },
+                                { id ->
                                     mapSelection = id
                                     viewFullDetail = true
                                 },
-                                provinceAverage = viewModel::provinceAverage,
-                                showBackAction = true,
-                                modifier = Modifier.fillMaxSize()
+                                // Also if the detail cannot be painted (e.g. after process death, before the data
+                                // arrives): better the list than a blank sheet.
+                                { viewFullDetail = false },
+                                Modifier.fillMaxSize()
                             )
                         } else {
-                            // Also if the detail cannot be painted (e.g. after process death, before the data
-                            // arrives): better the list than a blank sheet.
                             StationsSheetContent(
                                 state = state,
                                 // Its own destination's, even if null: with "?: mapSelection" the outgoing list would

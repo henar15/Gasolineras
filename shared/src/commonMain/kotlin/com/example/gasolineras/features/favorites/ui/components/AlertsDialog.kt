@@ -25,7 +25,7 @@ import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.utils.toDecimalText
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatPrice
-import com.example.gasolineras.features.favorites.domain.Favorite
+import com.example.gasolineras.core.domain.Favorite
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.action_cancel
 import com.example.gasolineras.resources.action_save

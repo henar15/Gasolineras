@@ -2,6 +2,8 @@ package com.example.gasolineras.features.explore.ui
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.gasolineras.core.domain.ExplorationRepository
+import com.example.gasolineras.core.domain.ExplorationSnapshot
 import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.LoadArea
@@ -10,7 +12,6 @@ import com.example.gasolineras.core.domain.LocationResult
 import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.ProfilesRepository
-import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.RefuelsRepository
 import com.example.gasolineras.core.domain.RoutePlanner
 import com.example.gasolineras.core.domain.SearchPreferences
@@ -42,7 +43,6 @@ import com.example.gasolineras.features.explore.domain.effectiveCenter
 import com.example.gasolineras.features.explore.domain.explore
 import com.example.gasolineras.features.explore.domain.localSuggestions
 import com.example.gasolineras.features.explore.domain.profileChange
-import com.example.gasolineras.features.explore.domain.provinceAverage
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -166,6 +166,7 @@ class ExploreViewModel(
     private val profiles: ProfilesRepository,
     refuels: RefuelsRepository,
     private val locationRepository: LocationRepository,
+    private val exploration: ExplorationRepository,
     /** Source of the time the opening clock starts with; tests fix it so as not to depend on the time of day. */
     private val clock: Clock,
     /** Where the ~12,000 stations are filtered and sorted; tests inject their own dispatcher. */
@@ -339,6 +340,8 @@ class ExploreViewModel(
         viewModelScope.launch {
             profiles.profiles.map { it.active }.distinctUntilChanged().collect { syncProfile(it) }
         }
+        // The detail compares a station with the list the user is looking at.
+        viewModelScope.launch { results.collect { exploration.publish(snapshotOf(it)) } }
         viewModelScope.launch {
             combine(loadArea.filterNotNull(), reloads) { a, _ -> a }.collectLatest { a ->
                 val force = forceNext.also { forceNext = false }
@@ -346,6 +349,16 @@ class ExploreViewModel(
             }
         }
     }
+
+    private fun snapshotOf(s: ExploreUiState) = ExplorationSnapshot(
+        fuel = s.filters.fuel,
+        tankLiters = s.filters.vehicle.tankLiters,
+        location = s.location,
+        date = s.date,
+        results = s.results,
+        provincialAverages = s.provincialAverages,
+        stations = data.value.stations
+    )
 
     private fun reload(force: Boolean) {
         forceNext = force
@@ -372,14 +385,6 @@ class ExploreViewModel(
                 .onFailure { e -> data.update { it.copy(loading = false, updating = false, error = e.toAppError()) } }
         }
     }
-
-    /** From the current list or, if it is not there (opened from a route or the favorites), the last known one. */
-    fun stationById(id: String): Station? =
-        data.value.stations.firstOrNull { it.id == id } ?: repository.knownStation(id)
-
-    /** Average of the fuel among the stations of the province (minimum 3 samples). */
-    fun provinceAverage(province: String, fuel: FuelType): ProvincialAverage? =
-        provinceAverage(data.value.stations, province, fuel)
 
     // ---------------------------------------------------------------- filters
 

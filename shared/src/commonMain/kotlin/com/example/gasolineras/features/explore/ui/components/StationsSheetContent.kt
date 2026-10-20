@@ -32,7 +32,7 @@ import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.theme.components.ConnectedButtons
-import com.example.gasolineras.core.ui.components.priceLevel
+import com.example.gasolineras.core.domain.priceLevel
 import com.example.gasolineras.core.utils.SummaryScope
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.resultsSummary
