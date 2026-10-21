@@ -1,0 +1,35 @@
+{
+  "version": 1,
+  "project_name": "refactor-arquitectura",
+  "project_type": "kmp",
+  "platforms": [
+    "android",
+    "ios",
+    "shared"
+  ],
+  "build_systems": [
+    "gradle"
+  ],
+  "ui": [
+    "compose",
+    "compose_multiplatform"
+  ],
+  "di": [],
+  "network": [
+    "ktor"
+  ],
+  "persistence": [],
+  "serialization": [
+    "kotlinx.serialization"
+  ],
+  "testing": [],
+  "integrations": [],
+  "ci_cd": [],
+  "detected_files": {
+    "android_manifest": "composeApp/src/androidMain/AndroidManifest.xml",
+    "settings_gradle": "settings.gradle.kts"
+  },
+  "warnings": [],
+  "created_at": "2026-10-19T10:25:16Z",
+  "updated_at": "2026-10-19T10:25:16Z"
+}

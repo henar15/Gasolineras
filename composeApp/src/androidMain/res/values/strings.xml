@@ -1,6 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<resources>
-    <string name="widget_descripcion">La gasolinera más barata cerca de ti</string>
-    <string name="atajo_mas_barata_corto">Más barata</string>
-    <string name="atajo_mas_barata_largo">Gasolinera más barata cerca</string>
-</resources>

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shortcut when long-pressing the icon: opens the list sorted by price. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="cheapest"
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutShortLabel="@string/shortcut_cheapest_short"
+        android:shortcutLongLabel="@string/shortcut_cheapest_long">
+        <intent
+            android:action="com.example.gasolineras.CHEAPEST"
+            android:targetPackage="com.example.gasolineras"
+            android:targetClass="com.example.gasolineras.MainActivity" />
+    </shortcut>
+</shortcuts>

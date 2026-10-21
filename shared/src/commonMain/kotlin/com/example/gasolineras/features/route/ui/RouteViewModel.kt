@@ -1,0 +1,228 @@
+package com.example.gasolineras.features.route.ui
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.example.gasolineras.core.domain.ComputedRoute
+import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.LocationRepository
+import com.example.gasolineras.core.domain.LocationState
+import com.example.gasolineras.core.domain.Place
+import com.example.gasolineras.core.domain.PriceBands
+import com.example.gasolineras.core.domain.ProfilesRepository
+import com.example.gasolineras.core.domain.RoutePlanner
+import com.example.gasolineras.core.domain.Station
+import com.example.gasolineras.core.domain.StationRepository
+import com.example.gasolineras.core.domain.Vehicle
+import com.example.gasolineras.core.domain.priceBands
+import com.example.gasolineras.core.error.AppError
+import com.example.gasolineras.core.error.toAppError
+import com.example.gasolineras.core.utils.GeoCoordinate
+import com.example.gasolineras.core.utils.rethrowIfCurrentCoroutineCancelled
+import com.example.gasolineras.core.utils.runSuspendCatching
+import com.example.gasolineras.features.route.domain.LegWithoutStation
+import com.example.gasolineras.features.route.domain.RangeReport
+import com.example.gasolineras.features.route.domain.RouteGeometry
+import com.example.gasolineras.features.route.domain.RouteStation
+import com.example.gasolineras.features.route.domain.legsWithoutStation
+import com.example.gasolineras.features.route.domain.provincesOnRoute
+import com.example.gasolineras.features.route.domain.rangeReport
+import com.example.gasolineras.features.route.domain.stationsOnRoute
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/** Which of the two fields is being typed in. */
+enum class Endpoint { ORIGIN, DESTINATION }
+
+/** Maximum detours offered (straight-line km from the route). */
+val DETOURS_KM = listOf(1.0, 2.0, 5.0, 10.0)
+
+/** The provinces are downloaded with the maximum detour, so changing the detour does not go back to the network. */
+private val DOWNLOAD_MARGIN_KM = DETOURS_KM.max()
+
+/** With more provinces than these it is cheaper to download the full listing at once. */
+private const val MAX_PROVINCES = 20
+
+private const val SEARCH_WAIT_MS = 350L
+private const val MIN_SEARCH_LENGTH = 3
+private const val STOP_TIMEOUT_MS = 5_000L
+
+/** What happens on the route screen. */
+sealed interface RouteEvent {
+    /** A field gained focus; null = none. */
+    data class EditStarted(val endpoint: Endpoint?) : RouteEvent
+
+    data class TextChanged(val endpoint: Endpoint, val text: String) : RouteEvent
+
+    /** [place] null at the origin = back to "your location". */
+    data class PlacePicked(val endpoint: Endpoint, val place: Place?) : RouteEvent
+
+    data class FuelSelected(val fuel: FuelType) : RouteEvent
+
+    data class DetourSelected(val km: Double) : RouteEvent
+
+    data object RetryClicked : RouteEvent
+}
+
+data class RouteUiState(
+    /** The active car, for the range warnings. */
+    val vehicle: Vehicle = Vehicle(),
+    val userPosition: GeoCoordinate? = null,
+    /** null = your location. */
+    val origin: Place? = null,
+    val destination: Place? = null,
+    val originText: String = "",
+    val destinationText: String = "",
+    val editing: Endpoint? = Endpoint.DESTINATION,
+    val suggestions: List<Place> = emptyList(),
+    val searching: Boolean = false,
+    val computing: Boolean = false,
+    val error: AppError? = null,
+    val route: ComputedRoute? = null,
+    val fuel: FuelType = FuelType.GASOLINE_95_E5,
+    val detourKm: Double = 2.0,
+    val stations: List<RouteStation> = emptyList(),
+    /** Cheap/expensive limits among the stations of the route. */
+    val priceBands: PriceBands = PriceBands(cheap = null, expensive = null),
+    val legs: List<LegWithoutStation> = emptyList()
+) {
+    val cheapest: RouteStation? get() = stations.minByOrNull { it.price }
+
+    /** What the legs without stations mean for the car's range. */
+    val range: RangeReport? get() = rangeReport(legs, fuel, vehicle)
+}
+
+class RouteViewModel(
+    private val repository: StationRepository,
+    private val planner: RoutePlanner,
+    profiles: ProfilesRepository,
+    private val location: LocationRepository,
+    initialFuel: FuelType
+) : ViewModel() {
+
+    private val state = MutableStateFlow(RouteUiState(fuel = initialFuel))
+
+    val uiState: StateFlow<RouteUiState> = combine(state, profiles.profiles, location.state) { current, all, where ->
+        current.copy(vehicle = all.active.vehicle, userPosition = where.toCoordinate())
+    }.stateIn(
+        viewModelScope,
+        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+        state.value.copy(userPosition = location.state.value.toCoordinate())
+    )
+
+    private var geo: RouteGeometry? = null
+    private var allStations: List<Station> = emptyList()
+    private var search: Job? = null
+    private var calculation: Job? = null
+
+    fun onEvent(event: RouteEvent) {
+        when (event) {
+            is RouteEvent.EditStarted -> state.update { it.copy(editing = event.endpoint, suggestions = emptyList()) }
+            is RouteEvent.TextChanged -> typeText(event.endpoint, event.text)
+            is RouteEvent.PlacePicked -> pick(event.endpoint, event.place)
+            is RouteEvent.FuelSelected -> {
+                state.update { it.copy(fuel = event.fuel) }
+                recomputeStations()
+            }
+            is RouteEvent.DetourSelected -> {
+                state.update { it.copy(detourKm = event.km) }
+                recomputeStations()
+            }
+            RouteEvent.RetryClicked -> compute()
+        }
+    }
+
+    private fun userPosition(): GeoCoordinate? = location.state.value.toCoordinate()
+
+    private fun LocationState.toCoordinate(): GeoCoordinate? =
+        (this as? LocationState.Available)?.let { GeoCoordinate(it.latitude, it.longitude) }
+
+    private fun typeText(endpoint: Endpoint, text: String) {
+        state.update {
+            when (endpoint) {
+                Endpoint.ORIGIN -> it.copy(originText = text, editing = endpoint)
+                Endpoint.DESTINATION -> it.copy(destinationText = text, editing = endpoint)
+            }
+        }
+        search?.cancel()
+        if (text.trim().length < MIN_SEARCH_LENGTH) {
+            state.update { it.copy(suggestions = emptyList(), searching = false) }
+            return
+        }
+        search = viewModelScope.launch {
+            delay(SEARCH_WAIT_MS)
+            state.update { it.copy(searching = true) }
+            val places = runSuspendCatching { planner.searchPlaces(text.trim(), userPosition()) }
+                .getOrDefault(emptyList())
+            state.update { it.copy(suggestions = places, searching = false) }
+        }
+    }
+
+    private fun pick(endpoint: Endpoint, place: Place?) {
+        search?.cancel()
+        state.update {
+            when (endpoint) {
+                Endpoint.ORIGIN -> it.copy(origin = place, originText = place?.name.orEmpty())
+                Endpoint.DESTINATION -> it.copy(destination = place, destinationText = place?.name.orEmpty())
+            }.copy(editing = null, suggestions = emptyList(), searching = false)
+        }
+        compute()
+    }
+
+    private fun compute() {
+        val current = state.value
+        val destination = current.destination?.point ?: return
+        val origin = current.origin?.point ?: userPosition()
+        if (origin == null) {
+            state.update { it.copy(error = AppError.OriginUnknown()) }
+            return
+        }
+        calculation?.cancel()
+        calculation = viewModelScope.launch {
+            state.update { it.copy(computing = true, error = null) }
+            try {
+                val route = planner.route(origin, destination)
+                val routeGeometry = withContext(Dispatchers.Default) { RouteGeometry(route.points) }
+                val ids = withContext(Dispatchers.Default) { provincesOnRoute(routeGeometry, DOWNLOAD_MARGIN_KM) }
+                val loadArea = if (ids.size > MAX_PROVINCES) LoadArea.All else LoadArea.Provinces(ids)
+                allStations = repository.load(loadArea).stations
+                geo = routeGeometry
+                state.update { it.copy(route = route) }
+                recomputeStations()
+            } catch (e: Exception) {
+                e.rethrowIfCurrentCoroutineCancelled()
+                state.update { it.copy(error = e.toAppError()) }
+            } finally {
+                state.update { it.copy(computing = false) }
+            }
+        }
+    }
+
+    private fun recomputeStations() {
+        val routeGeometry = geo ?: return
+        val requested = state.value
+        viewModelScope.launch {
+            val (stations, legs) = withContext(Dispatchers.Default) {
+                val onRoute = stationsOnRoute(routeGeometry, allStations, requested.fuel, requested.detourKm)
+                onRoute to legsWithoutStation(onRoute, routeGeometry.totalKm)
+            }
+            // If the fuel or detour was changed in the meantime, the newest request wins.
+            state.update {
+                if (it.fuel == requested.fuel && it.detourKm == requested.detourKm) {
+                    it.copy(stations = stations, legs = legs, priceBands = priceBands(stations.map { s -> s.price }))
+                } else {
+                    it
+                }
+            }
+        }
+    }
+}

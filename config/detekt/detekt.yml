@@ -1,0 +1,16 @@
+# Overrides on top of detekt's default configuration (buildUponDefaultConfig = true).
+style:
+  MagicNumber:
+    # Layout and animation constants are everywhere in Compose code; named constants are required for domain values.
+    ignorePropertyDeclaration: true
+    ignoreCompanionObjectPropertyDeclaration: true
+    ignoreAnnotation: true
+    ignoreNamedArgument: true
+    ignoreExtensionFunctions: true
+  MaxLineLength:
+    maxLineLength: 120
+    excludeCommentStatements: true
+naming:
+  FunctionNaming:
+    # @Composable functions are PascalCase by convention.
+    ignoreAnnotated: ['Composable']

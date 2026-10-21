@@ -1,0 +1,181 @@
+# AGENTS.md
+
+**Resumen.** App Kotlin Multiplatform (Android + iOS, Compose Multiplatform) que lista las gasolineras de España con los datos del Ministerio, con mapa, ruta, favoritas con alertas, perfiles de coche y registro de repostajes. La web no se toca todavía, pero el código debe quedar preparado para ella. Código en inglés; textos de usuario, commits y documentación en español. **Sin usuarios ni release: no se conservan datos ni se escribe código de transición.**
+
+> **Estado: refactor de arquitectura terminado en la rama `refactor/arquitectura-kmp`** (fases 1–10; plan en `docs/plans/2026-10-19-refactor-arquitectura.md`, verificación de cada fase en `docs/refactor/`, decisiones en `.mobiai/brain/`). Pendiente de integrar en `master` (requiere orden expresa, §9). Las reglas de este documento se hacen cumplir por `ArchitectureTest`, `detekt`, `allWarningsAsErrors` y los tests; lo que aún queda abierto está en §11.
+
+---
+
+## 1. Herramientas y flujo de trabajo
+
+- **Skills de MobiAI** (herramienta `Skill`): `mobiai-kmp`, `mobiai-mobile-tdd`, `mobiai-mobile-planning`, `mobiai-mobile-verification`, `mobiai-write-tests`, etc. Anuncia: `Usando mobiai-<nombre> para <acción>`.
+- **CLI de MobiAI** (`mobiai`): `mobiai brain context|search` antes de decidir arquitectura y `mobiai brain save` después; `mobiai graph context|callers` antes de cambiar una firma. La memoria del proyecto está en `.mobiai/brain/` (versionada); el índice de `mobiai graph` se regenera y no se versiona.
+- **Decisiones**: una pregunta cada vez, con opciones A/B/C, **los pros y contras de cada una y la recomendada con su razón**. Antes de afirmar «se usa más X» o «X está en estado Y», verificar contra la fuente oficial o el repositorio, no de memoria.
+- **Proyecto de referencia**: `IoTInventoryApp` (mismo propietario) es la plantilla de estructura, versiones, CI, tests y reglas. No modificarlo desde aquí.
+- Las instrucciones específicas de una herramienta van en su propia configuración, no aquí.
+
+---
+
+## 2. Datos del proyecto
+
+### Pila (versiones solo en `gradle/libs.versions.toml`)
+
+Objetivo, alineado con `IoTInventoryApp`: Kotlin 2.4.x, AGP 9.x con `com.android.kotlin.multiplatform.library` en el módulo compartido, Compose Multiplatform 1.12.x con Material 3 Expressive, Koin, Ktor (OkHttp / Darwin), **Room 3 KMP** (`androidx.room3`, SQLite incluido, KSP) para datos de usuario, **DataStore Preferences** para ajustes, **Navigation 3**, kotlinx-serialization / coroutines / datetime / io, Turbine para tests de `Flow`. Detalle y fuentes: `docs/refactor/`.
+
+- **Añadir una dependencia requiere confirmación expresa del usuario.**
+- **detekt 2.0 alpha + compose-rules**: el spike salió bien (`docs/refactor/09-spikes-fase3.md`); activo desde la Fase 5 (`./gradlew :shared:detekt`); `config/detekt/detekt.yml` y la línea base `config/detekt/baseline.xml` (196 hallazgos heredados) hacen que solo fallen los hallazgos nuevos. Regenerar la línea base solo al limpiar hallazgos: `./gradlew :shared:detektBaseline`.
+
+### Estructura (`:androidApp` + `:shared`; `core/` y `features/`)
+
+```
+shared/src/
+  commonMain/kotlin/com/example/gasolineras/
+    App.kt, ...                          # raíz de composición
+    core/{data,database,di,domain,error,navigation,network,platform,settings,theme,ui,utils}/
+    features/<feature>/{data,domain,ui}/ # vertical slices
+  androidMain/   iosMain/                # implementaciones de plataforma
+  commonTest/                            # tests de todas las plataformas; ayudas en testing/
+  androidHostTest/                       # solo JVM: Room, ArchitectureTest, grafo de Koin
+androidApp/                              # entrada Android: MainActivity, manifiesto, widget, worker
+iosApp/                                  # entrada iOS: SwiftUI, iosApp.xcodeproj
+docs/                                    # designs/, plans/, refactor/
+```
+
+Nunca importar paquetes de plataforma (`android.*`, `platform.*`) en `commonMain`. Paquete raíz y `applicationId`: `com.example.gasolineras` **de momento**; hay que cambiarlo antes de subir nada a Google Play.
+
+### Compilar y verificar
+
+| Qué | Comando |
+|---|---|
+| Tests (línea base: 341 en verde) | `./gradlew :shared:testAndroidHostTest` |
+| Análisis estático (solo hallazgos nuevos) | `./gradlew :shared:detekt` |
+| APK debug | `./gradlew :androidApp:assembleDebug` |
+| iOS (puerta en Windows) | `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 :shared:compileIosMainKotlinMetadata :shared:compileTestKotlinIosSimulatorArm64` (en verde desde la Fase 2) |
+
+Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS, `.ipa` sin firmar, instalación con Sideloadly), como en `IoTInventoryApp`. Los workflows son locales hasta que el usuario pida el `push`.
+
+---
+
+## 3. Arquitectura
+
+```
+[ UI ]     Composables, ViewModels, UiState, eventos sellados
+   │ depende de interfaces de repositorio y casos de uso
+   ▼
+[ Domain ] modelos, interfaces de repositorio y puertos, casos de uso, motores puros
+   ▲ implementado por
+[ Data ]   RepositoryImpl → DataSource local/remoto (Room, DataStore, Ktor), mapeadores
+```
+
+1. **Domain** (`features/<f>/domain/`): Kotlin puro (stdlib + kotlinx). Sin Compose, Ktor, Room, DataStore, Koin ni código de plataforma. Un caso de uso existe **solo si contiene lógica** o coordina varios repositorios; si no, el ViewModel inyecta el repositorio. Filtrar, ordenar, calcular coste real o validar vive en motores puros del dominio, nunca en la UI.
+2. **Data** (`features/<f>/data/`): `RepositoryImpl` → fuentes locales/remotas. Entidades y DTO no salen de esta capa. Traduce las excepciones de bajo nivel (red, E/S) a `AppError` en la frontera.
+3. **UI** (`features/<f>/ui/`): `XScreen` (con ViewModel) + `XScreenContent` sin estado. Ni composables ni ViewModels tocan DAO, fuentes de datos, Ktor ni DataStore.
+4. **`core/`** solo importa de las funcionalidades en sus raíces de composición (`core/di`, `core/navigation`, `core/database`). Las funcionalidades pueden depender de `core/`.
+5. **Plataforma**: preferir una interfaz enlazada en `platformModule`, o `expect fun rememberX()` que devuelva una interfaz para lanzadores componibles, antes que clases `expect/actual`.
+6. **Se hace cumplir por test**: `ArchitectureTest` (`androidHostTest`) lee los `import` de `commonMain`, `androidMain` e `iosMain` y falla si se rompen las reglas 1, 3 o 4 (y las de §4). Se corrige el import, no el test.
+
+---
+
+## 4. Estado, eventos, errores y asincronía
+
+- **Estado**: cada ViewModel expone **un** `uiState: StateFlow<XUiState>`, producido con `stateIn(viewModelScope, WhileSubscribed(5_000), …)` cuando deriva de flujos; la UI lo recoge con `collectAsStateWithLifecycle()`.
+- **Eventos**: las acciones del usuario entran por `fun onEvent(event: XEvent)` con una interfaz sellada por pantalla. **Un ViewModel no tiene más funciones públicas que `onEvent`.** Cada rama del `when` delega en una función privada o en una clase (≈3 líneas, sin lógica). Los eventos se nombran por lo que ocurre en la UI (`QueryChanged`, `FuelSelected`).
+- **Eventos puntuales como estado**: nada de `Channel` ni `SharedFlow` del ViewModel a la UI; el resultado es estado (`saveCompleted`, `error`) y la navegación sigue al estado.
+- **Errores**: `AppError` es una clase sellada que extiende `Exception`, cada error una clase final sin jerarquías intermedias. Los repositorios lanzan; el ViewModel captura con `runSuspendCatching` (o `try/catch` con `rethrowIfCurrentCoroutineCancelled()` primero) y `toAppError()`. El estado guarda `AppError?`, **nunca un `String` ya resuelto ni `e.message`**; la UI lo traduce con un `when` exhaustivo y recursos (`AppError.asString()`).
+- **Cancelación**: en código `suspend` nunca `runCatching` de la biblioteca estándar, nunca `catch (e: Throwable)`, nunca `catch (e: Exception)` sin `rethrowIfCurrentCoroutineCancelled()` antes. Lo vigila `ArchitectureTest`.
+- **Sin trabajo asíncrono en `init` ni en el constructor** de un ViewModel (usar `stateIn`/`WhileSubscribed` o un `initialize()` idempotente).
+- Inyectar `kotlin.time.Clock` (y un generador de ids); nunca `Clock.System` ni marcas de tiempo como ids dentro de la lógica.
+- El trabajo que debe sobrevivir a una pantalla corre en un `appScope` compartido (`SupervisorJob() + Dispatchers.Default`), nunca en `viewModelScope`.
+
+---
+
+## 5. Persistencia e inyección de dependencias
+
+- **Contrato primero**: la UI y el dominio solo conocen interfaces de repositorio (devuelven `Flow` y lanzan `AppError`). Eso es lo que deja la web preparada.
+- **Datos de usuario** (perfiles de coche, favoritas con umbral de alerta, repostajes): Room 3 con `BundledSQLiteDriver` (`core/database/AppDatabase`, fichero `gasolineras.db` en `AppDirectories.settings`; entidades, DAO y repositorios en `features/<f>/data/`). Lecturas con `Flow`, escrituras `suspend` que lanzan `AppError.StorageFailure`. Las operaciones que antes eran dos escrituras (crear + activar, guardar + activar) son **una sola transacción en el contrato**: Room emite en cada transacción confirmada y un estado intermedio rompería a quien sigue el perfil activo. Esquemas exportados en `shared/schemas/`; pruebas de Room en `androidHostTest` (base en memoria).
+- **Ajustes** (tema, alto contraste): DataStore Preferences detrás de `UserPreferencesRepository`. Una única lectura bloqueante al arrancar, en el punto de entrada de cada plataforma, para que el primer fotograma salga con el tema correcto.
+- **Caché de precios**: ficheros descartables (ProtoBuf), con TTL y versión en el nombre; se puede borrar sin consecuencias.
+- **Sin usuarios, sin migraciones**: se puede cambiar cualquier formato de datos sin compatibilidad hacia atrás; se desinstala y reinstala la app. Con Room, un cambio de esquema sin subir la versión falla al abrir la base: **solo en desarrollo** se usa `fallbackToDestructiveMigration(dropAllTables = true)` (firma de la referencia de `androidx.room3`; confirmar al integrarlo) y se exportan los esquemas. **Antes de una release se quita ese fallback, se introducen versionado y migraciones de esquema y se avisa al usuario** (en `IoTInventoryApp` está prohibido porque ya publicó).
+- **Koin**: un módulo por funcionalidad en `core/di/modules` y un `platformModule`; ViewModels con `viewModelOf(::X)`. El **plugin de compilador de Koin 1.2.1** valida el grafo en compilación (también en iOS) **solo si el punto de entrada (`initKoin`, con `startKoin`) está en `commonMain` del mismo módulo `:shared`**; con una dependencia ausente el build falla con `KOIN-D001`. Además, un test de `androidHostTest` ejecuta `verify()` (solo JVM; con `@OptIn(KoinExperimentalAPI::class)`). Adoptado en la Fase 6 (`core/di`).
+
+---
+
+## 6. UI, diseño e i18n
+
+- **Navegación**: Navigation 3 con rutas `@Serializable : NavKey`; un ViewModel por entrada (con los *decorators* de entrada). Las escenas adaptativas sustituyen al panel dividido hecho a mano.
+- **Componentes en tres niveles**: `core/theme/components` (design system: primitivas visuales sin dominio, tema, hápticos), `core/ui/components` (componentes compartidos con significado de dominio, usados por **2 o más** funcionalidades) y `features/<f>/ui/components` (locales). Un componente sube de nivel cuando lo usa una segunda funcionalidad. Los modelos de dominio que comparten varias funcionalidades (estación, combustible, coche…) viven en `core/domain`, para que `core/ui/components` no dependa de ninguna funcionalidad concreta. Los componentes son **sin estado** y reciben solo datos y callbacks, **nunca un ViewModel ni un repositorio**. `@Preview` en los públicos cuando sea posible. Tope orientativo: ~300 líneas por fichero y ~100 por composable.
+- **Tema y movimiento**: `MaterialTheme.colorScheme`, `typography` y `shapes`; movimiento con `MaterialTheme.motionScheme` (nunca `spring(...)` suelto); sin `fontWeight` ni `.sp` a mano. Criterio de animación y hápticos: skill `compose-ui-feel`.
+- **Accesibilidad**: objetivos táctiles de al menos 48 dp, `contentDescription` en todo icono con significado, filas conmutables con `toggleable(role = Role.Switch)`.
+- **Textos**: nunca texto visible en línea; siempre `stringResource(Res.string.xxx)` desde `composeResources/values/strings.xml` (español por defecto; fuera de un `@Composable`, `getString(...)` en una función `suspend`). `ArchitectureTest` falla si aparece un literal que parezca texto en `ui/`, `core/theme` o `core/platform` (excepciones exactas en `KNOWN_LITERALS`). **Excepción documentada**: las ayudas de presentación en español de `core/utils/Formats.kt` (separador decimal, horarios, «Abierta · cierra a las…», resumen de resultados) y las etiquetas de los enumerados de dominio (`FuelType.label`, `SortOrder.label`) siguen en código: son el trabajo de la traducción y se pasan a recursos cuando se decida el inglés (`values-en`).
+- **Mapa**: un componente con contrato estable (`StationMap`: estado y eventos) en el nivel de compartidos de dominio. Hoy: osmdroid en Android y MapKit básico en iOS detrás del contrato. La migración a un mapa multiplataforma se decide en una fase aparte, con spike.
+- **Estados**: `isLoading` en el estado de UI; una lista vacía siempre muestra un estado vacío.
+- **Pantallas anchas**: la app tiene modo de dos paneles (tableta, plegable, horizontal). Las decisiones por tamaño de ventana viven **solo en la capa de navegación/escenas**, nunca dentro de componentes; sin truncar texto fijo ni bloquear la orientación.
+
+---
+
+## 7. Tests
+
+- **Disposición**: `commonTest` (todas las plataformas, con ayudas en `testing/`) y `androidHostTest` (solo JVM: Room, `ArchitectureTest`, `verify()` de Koin). Los paquetes de test replican los de producción.
+- **TDD**: ninguna línea de producción sin un test fallido antes. Antes de dividir `GasolinerasViewModel`, tests de caracterización de su comportamiento. **Excepción**: los movimientos y renombrados puramente mecánicos (separación de módulos, renombrado a inglés, mover paquetes) no llevan un test fallido nuevo; se verifican con los tests existentes en verde y las puertas de compilación (Android e iOS).
+- **SQLite en tests de host**: el artefacto Android de `sqlite-bundled` solo trae nativos de Android; para los tests de Room en JVM hay que extraer la librería de escritorio de `sqlite-bundled-jvm` (misma versión) y pasársela al driver, como resuelve `IoTInventoryApp` (§8 de su `AGENTS.md`, `shared/build.gradle.kts`).
+- **Advertencias como errores**: `allWarningsAsErrors` está activo en `:shared` y `:androidApp`; un aviso nuevo (API obsoleta, valor sin usar…) rompe el build. Excepciones: la compilación de metadatos (`*KotlinMetadata`), que avisa de bibliotecas duplicadas que vienen de las dependencias, y el aviso de versión del plugin de Koin, bajado a `info` con `koinCompiler { versionCheckSeverity }` porque Kotlin 2.4.21 aún no figura entre las versiones que verificó el plugin (funciona).
+- **Nombres**: con acentos graves, `` `given <estado> when <acción> then <resultado>`() ``, con comentarios `// GIVEN`, `// WHEN`, `// THEN`.
+- **Aserciones**: solo `kotlin.test`; `assertIs`/`assertNotNull` con smart-cast, nunca `!!`; preferir una igualdad sobre el valor completo.
+- **Fakes, no mocks**: fakes escritos a mano que implementan la interfaz de dominio, en memoria y apoyados en `MutableStateFlow`; los fallos se provocan con interruptores del fake; un fake nunca es más listo que producción. Sin MockK (solo JVM); Mokkery únicamente con confirmación.
+- **Datos de prueba**: *builders* y *object mothers* en `testing/`; cada clase de test tiene una función `createViewModel(...)`/`createUseCase(...)` con fakes por defecto.
+- **Tiempo y asincronía**: `FakeClock`; un solo planificador por test (`runTest`), sin esperas reales; la cancelación se prueba suspendiendo al colaborador, no lanzando `CancellationException`.
+- **Flujos**: Turbine; no contar emisiones de un `StateFlow` conflado.
+- **Antes de dar algo por terminado**: ejecutar los tests (y, con corrutinas, tres veces con `--rerun-tasks`) y la puerta de compilación de iOS. Nunca debilitar ni borrar una aserción para que pase.
+- **Tests de UI y capturas de pantalla**: pendientes (§11); la refactorización ya está estable.
+
+---
+
+## 8. Convenciones
+
+- **Inglés** en identificadores, ficheros, paquetes, comentarios/KDoc y nombres de tests. **Español** en textos de usuario (recursos), mensajes de commit, este fichero y `docs/`.
+- Mensajes de commit con prefijo de tipo (`feat:`, `fix:`, `refactor:`, `test:`, `docs:`, `chore:`) y la línea `Co-Authored-By` del agente.
+- **Codificación**: todo en UTF-8 y con el carácter real (`á`, `ñ`, `€`, `·`), según la [guía de estilo de Android para Kotlin](https://developer.android.com/kotlin/style-guide). Los escapes `\uXXXX` se reservan para caracteres no imprimibles, con un comentario si hace falta; no se escapan caracteres imprimibles. La regla antigua del README (ASCII puro con escapes) queda derogada; los escapes que aún existen en caracteres imprimibles se sustituyen al tocar cada fichero.
+
+---
+
+## 9. Git
+
+- Rama de trabajo del refactor: `refactor/arquitectura-kmp`, creada desde `origin/master`. `monolith-cottontail` ya está integrada y no se toca.
+- **El agente puede** hacer `git add` de ficheros concretos y `git commit` local en la rama de trabajo, un commit por paso del plan.
+- **Sin orden expresa del usuario, nunca**: `push`, merge, PR, `rebase`, `reset`, `stash`, push forzado ni cambios en ramas remotas. Antes de integrar: skills `mobiai-create-pr` y `mobiai-mobile-finishing-branch`.
+- Nunca commitear secretos: `keystore.properties`, `admob.properties`, `local.properties`, claves.
+
+---
+
+## 10. Prohibiciones
+
+1. **Sin mutaciones de git no autorizadas** (ver §9).
+2. **Sin dependencias sin confirmar** con el usuario.
+3. **Sin tiempo ni ids fijos** en la lógica: inyectar `Clock` y el generador de ids.
+4. **Sin URLs, textos ni colores fijos** en composables: `stringResource(...)` y `MaterialTheme.colorScheme`.
+5. **Sin `spring(...)` suelto, `fontWeight` ni `.sp` a mano** en la UI.
+6. **Sin fugas de capa**: ViewModels y composables no llaman a DAO, fuentes de datos, Ktor ni DataStore; entidades y DTO no salen de `data`.
+7. **Sin funciones públicas en un ViewModel salvo `onEvent`**.
+8. **Sin lógica de negocio en la UI**: filtrar, ordenar y validar viven en motores puros del dominio.
+9. **Sin errores tragados**: los fallos de escritura local llegan a `UiState.error`; sin `e.message` mostrado al usuario.
+10. **Sin cancelación tragada** (ver §4).
+11. **Sin trabajo asíncrono en `init`** de un ViewModel.
+12. **Sin ViewModel ni repositorio como parámetro de un componente**.
+13. **Sin código de migración ni compatibilidad de datos** hasta que el usuario avise o haya release.
+14. **Sin tocar la web** en este refactor: solo dejar contratos y puntos de extensión.
+15. **Sin tocar `IoTInventoryApp`** desde este proyecto.
+16. **Sin secretos en claro**: claves, contraseñas o tokens nunca en texto plano ni en logs.
+
+---
+
+## 11. Abierto tras el refactor
+
+Lo que el refactor deja sin hacer, para no darlo por hecho:
+
+- **iOS en ejecución**: solo compila (Android e iOS, incluido KSP de Room). La cascada de «atrás» de Navigation 3 (CMP-9338), Room y las transiciones se prueban con el `.ipa` (workflow manual `.github/workflows/ios.yml`, sin ejecutar). Plan B si falla la navegación en iOS: mantener `navigation-compose` solo allí.
+- **Adaptive de Navigation 3** (`ListDetailSceneStrategy`): no adoptado; el modo de dos paneles es `TwoPanes` dentro de `ExploreHost`.
+- **Antes de una release**: quitar `fallbackToDestructiveMigration` y escribir las migraciones de Room (`core/database/AppDatabase.kt`), cambiar `applicationId`, tests de UI y capturas.
+- **Traducción al inglés** y las ayudas de presentación de `core/utils/Formats.kt` (§6).
+- **Mapa** multiplataforma (osmdroid / MapKit básico detrás de `StationMap`), alertas y anuncios en iOS, web.
+- **Sin ejecutar en emulador tras el refactor**: la notificación de bajada de precio y `AlertsWorker`, el widget y el banner de anuncios (compilan; su lógica no se tocó salvo `reload()` y los textos).
+- Las lecturas de Room que fallen (base corrupta, disco lleno) no se capturan: la app falla en lugar de seguir con datos falsos.

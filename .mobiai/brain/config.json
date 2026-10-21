@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "project_name": "GasolinerasKMP",
+  "project_type": "kmp",
+  "platforms": [
+    "android",
+    "ios",
+    "shared"
+  ],
+  "rules": [
+    "Prioritize clean architecture",
+    "Prepare code for testing",
+    "Do not introduce hacks",
+    "Respect existing project conventions"
+  ],
+  "created_at": "2026-10-19T10:25:16Z",
+  "updated_at": "2026-10-19T10:25:16Z"
+}

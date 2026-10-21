@@ -1,0 +1,214 @@
+package com.example.gasolineras
+
+import java.io.File
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+
+/**
+ * Reads the imports of the production sources so the layer rules of AGENTS.md cannot erode unnoticed.
+ *
+ * Layout: `core/<module>` (shared code) and `features/<feature>/{data,domain,ui}` (vertical slices).
+ * Known violations live in [KNOWN_VIOLATIONS] and the lists must match exactly: a new violation fails, and so does a
+ * fixed one that is still listed, so the allowlist can only shrink.
+ */
+class ArchitectureTest {
+
+    private val sources: List<SourceFile> = listOf("commonMain", "androidMain", "iosMain")
+        .map { it to File("src/$it/kotlin") }
+        .filter { (_, dir) -> dir.isDirectory }
+        .flatMap { (sourceSet, dir) ->
+            dir.walkTopDown().filter { it.extension == "kt" }.map { SourceFile(sourceSet, it) }.toList()
+        }
+
+    @Test
+    fun `given the source sets when they are read then the production files are found`() {
+        assertTrue(sources.size > 80, "only ${sources.size} source files found")
+    }
+
+    @Test
+    fun `given the domain layer when its imports are read then it stays pure Kotlin`() {
+        val violations = sources.filter { it.layer == Layer.DOMAIN }.violations("domain") { import ->
+            DOMAIN_FORBIDDEN.any(import::startsWith) || import.isFeatureLayer("ui") || import.isFeatureLayer("data")
+        }
+
+        assertKnown("domain", violations)
+    }
+
+    @Test
+    fun `given the data layer when its imports are read then it reaches no ui code`() {
+        val violations = sources.filter { it.layer == Layer.DATA }.violations("data") { import ->
+            DATA_FORBIDDEN.any(import::startsWith) || import.isFeatureLayer("ui")
+        }
+
+        assertKnown("data", violations)
+    }
+
+    @Test
+    fun `given the ui layer when its imports are read then it reaches no storage or network library`() {
+        val violations = sources.filter { it.layer == Layer.UI }.violations("ui") { import ->
+            UI_FORBIDDEN.any(import::startsWith)
+        }
+
+        assertKnown("ui", violations)
+    }
+
+    @Test
+    fun `given a feature when its imports are read then it does not depend on another feature`() {
+        val violations = sources.filter { it.feature != null }.violations("feature") { import ->
+            val other = import.featureOf()
+            other != null && other != feature
+        }
+
+        assertKnown("feature", violations)
+    }
+
+    @Test
+    fun `given core when its imports are read then it does not depend on any feature`() {
+        // core/di, core/navigation and core/database are the composition roots: the only places allowed to know every feature.
+        val roots = listOf("core/di/", "core/navigation/", "core/database/")
+        val violations = sources.filter { src -> src.isCore && roots.none { src.path.startsWith(it) } }
+            .violations("core") { import -> import.featureOf() != null }
+
+        assertKnown("core", violations)
+    }
+
+    @Test
+    fun `given production code when it is read then it never uses the stdlib runCatching around suspend code`() {
+        val violations = sources.flatMap { file ->
+            file.codeLines.filter { RUN_CATCHING.containsMatchIn(it) }.map { "catch:${file.path}: runCatching" }
+        }
+
+        assertKnown("catch", violations)
+    }
+
+    @Test
+    fun `given production code when it is read then a broad catch rethrows the cancellation first`() {
+        val violations = sources.flatMap { file ->
+            val lines = file.codeLines
+            lines.indices.filter { BROAD_CATCH.containsMatchIn(lines[it]) }
+                .filterNot { i -> lines.drop(i + 1).take(3).any { "rethrowIfCurrentCoroutineCancelled" in it } }
+                .map { "cancel:${file.path}: ${lines[it].trim()}" }
+        }
+
+        assertKnown("cancel", violations)
+    }
+
+    @Test
+    fun `given commonMain when its imports are read then it reaches no Android or Apple platform API`() {
+        val violations = sources.filter { it.sourceSet == "commonMain" }.violations("common") { import ->
+            COMMON_FORBIDDEN.any(import::startsWith)
+        }
+
+        assertEquals(emptyList(), violations)
+    }
+
+    @Test
+    fun `given the ui code when it is read then it has no hardcoded user text`() {
+        val found = sources.filter { it.isUserFacing }.flatMap { file ->
+            file.codeLines
+                .filterNot { line -> TEXT_EXEMPT_LINES.any(line::contains) }
+                .flatMap { line -> STRING_LITERAL.findAll(line).map { it.groupValues[1] }.toList() }
+                .map { literal -> TEMPLATE.replace(literal, "") }
+                .filter { text -> LETTERS.containsMatchIn(text) && (' ' in text.trim() || text.trim().first().isUpperCase()) }
+                .map { text -> "${file.path}: $text" }
+        }
+
+        assertEquals(KNOWN_LITERALS.sorted(), found.sorted())
+    }
+
+    private fun assertKnown(rule: String, violations: List<String>) {
+        assertEquals(KNOWN_VIOLATIONS.filter { it.startsWith("$rule:") }.sorted(), violations.sorted())
+    }
+
+    private fun List<SourceFile>.violations(rule: String, isForbidden: SourceFile.(String) -> Boolean): List<String> =
+        flatMap { file -> file.imports.filter { file.isForbidden(it) }.map { "$rule:${file.path}: $it" } }
+
+    private fun String.featureOf(): String? =
+        takeIf { startsWith("$APP.features.") }?.removePrefix("$APP.features.")?.substringBefore('.')
+
+    private fun String.isFeatureLayer(layer: String): Boolean =
+        featureOf() != null && removePrefix("$APP.features.").split('.').getOrNull(1) == layer
+
+    private enum class Layer { DOMAIN, DATA, UI, OTHER }
+
+    private class SourceFile(val sourceSet: String, file: File) {
+        private val lines = file.readLines()
+        val path: String = file.invariantSeparatorsPath.substringAfter("$sourceSet/kotlin/")
+            .removePrefix(APP.replace('.', '/') + "/")
+        private val packageName: String = lines.firstOrNull { it.startsWith("package ") }
+            ?.removePrefix("package ")?.trim().orEmpty()
+        /** Lines without full-line comments. */
+        val codeLines: List<String> = lines.filterNot { line -> listOf("//", "/*", "*").any { line.trimStart().startsWith(it) } }
+        val imports: List<String> = lines.filter { it.startsWith("import ") }
+            .map { it.removePrefix("import ").substringBefore(" as ").trim() }
+
+        private val segments = packageName.removePrefix(APP).removePrefix(".").split('.').filter { it.isNotEmpty() }
+        val isCore: Boolean = segments.firstOrNull() == "core"
+
+        /** Where the user's text is shown: it comes from `composeResources`, never from the code. */
+        val isUserFacing: Boolean = path.substringAfterLast('/') !in NOT_TEXT_FILES &&
+            ("/ui/" in "/$path" || path.startsWith("core/theme/") || path.startsWith("core/platform/"))
+        val feature: String? = segments.takeIf { it.firstOrNull() == "features" }?.getOrNull(1)
+
+        val layer: Layer = when {
+            feature != null -> when (segments.getOrNull(2)) {
+                "domain" -> Layer.DOMAIN
+                "data" -> Layer.DATA
+                "ui" -> Layer.UI
+                else -> Layer.OTHER
+            }
+            isCore -> when (segments.getOrNull(1)) {
+                "domain" -> Layer.DOMAIN
+                "data", "network", "settings" -> Layer.DATA
+                "ui", "theme" -> Layer.UI
+                else -> Layer.OTHER
+            }
+            else -> Layer.OTHER
+        }
+    }
+
+    private companion object {
+        const val APP = "com.example.gasolineras"
+
+        val RUN_CATCHING = Regex("""(?<![\w.])runCatching\b""")
+        val BROAD_CATCH = Regex("""catch \((\w+|_): (Throwable|Exception)\)""")
+
+        val DOMAIN_FORBIDDEN = listOf(
+            "$APP.core.ui.", "$APP.core.theme.", "$APP.core.data.", "$APP.core.network.", "$APP.core.settings.",
+            "$APP.core.platform.", "androidx.compose.", "io.ktor.", "androidx.room", "androidx.datastore", "org.koin."
+        )
+        val DATA_FORBIDDEN = listOf(
+            "$APP.core.ui.", "$APP.core.theme.", "$APP.core.platform.", "androidx.compose."
+        )
+        val UI_FORBIDDEN = listOf("io.ktor.", "androidx.room", "androidx.datastore", "kotlinx.io.")
+        val COMMON_FORBIDDEN = listOf(
+            "android.", "androidx.activity.", "androidx.work.", "androidx.glance.",
+            "com.google.android.", "org.osmdroid.", "platform."
+        )
+
+        val STRING_LITERAL = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"")
+        val TEMPLATE = Regex("\\$\\{[^}]*}|\\$\\w+")
+        val LETTERS = Regex("[A-Za-z\u00c0-\u00ff]{3,}")
+
+        /** Lines whose strings are not user text: logs, preconditions, constants and resource lookups. */
+        val TEXT_EXEMPT_LINES = listOf(
+            "import ", "const val", "Logger", "log.", "@Suppress", "Res.string", "Res.array", "error(", "require(", "check("
+        )
+
+        /** Files made of identifiers (icon and brand names), not of text. */
+        val NOT_TEXT_FILES = setOf("AppIcons.kt", "BrandLogos.kt")
+
+        /**
+         * Literals that look like text but are not translatable: the name of a map tile source. New user text goes in
+         * `composeResources/values/strings.xml`.
+         */
+        val KNOWN_LITERALS = listOf(
+            "core/platform/Map.android.kt: IGNBase"
+        )
+
+        // Exact list of today's violations (Phase 5 baseline). The `catch` ones are non-suspend file reads that disappear
+        // with DataStore and Room. Fix them in Phases 6-9 and delete the lines.
+        val KNOWN_VIOLATIONS = emptyList<String>()
+    }
+}

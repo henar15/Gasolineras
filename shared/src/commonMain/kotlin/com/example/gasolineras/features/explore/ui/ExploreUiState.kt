@@ -1,0 +1,43 @@
+package com.example.gasolineras.features.explore.ui
+
+import com.example.gasolineras.core.domain.Filters
+import com.example.gasolineras.core.domain.LocationState
+import com.example.gasolineras.core.domain.Profiles
+import com.example.gasolineras.core.domain.ProvincialAverage
+import com.example.gasolineras.core.domain.StationItem
+import com.example.gasolineras.core.error.AppError
+import com.example.gasolineras.core.utils.GeoCoordinate
+import com.example.gasolineras.features.explore.domain.AreaDescription
+import com.example.gasolineras.features.explore.domain.Suggestions
+
+data class ExploreUiState(
+    val loading: Boolean = false,
+    /** Showing cache data while the new data is downloaded. */
+    val updating: Boolean = false,
+    val error: AppError? = null,
+    val date: String = "",
+    val filters: Filters = Filters(),
+    val location: LocationState = LocationState.Unknown,
+    val locationOutsideSpain: Boolean = false,
+    val availableBrands: List<String> = emptyList(),
+    val activeFilters: Int = 0,
+    val results: List<StationItem> = emptyList(),
+    /** 25th and 75th percentiles of the price among the results, to mark what is cheap and what is expensive. */
+    val cheapPrice: Double? = null,
+    /** Where the data comes from: "Avila", "Madrid y 3 mas", "toda Espana". */
+    val scope: AreaDescription? = null,
+    val expensivePrice: Double? = null,
+    /** Lowest price among the results (the one announced in the header; cheapPrice is a percentile). */
+    val minPrice: Double? = null,
+    val provincialAverages: Map<String, ProvincialAverage> = emptyMap(),
+    /** Center chosen with "Search this area"; null = around the user. */
+    val area: GeoCoordinate? = null,
+    /** Text as typed in the search field (the filter applies it after a short wait). */
+    val search: String = "",
+    val suggestions: Suggestions = Suggestions(),
+    /** Goes up on each profile applied: the screen closes the detail, selection and pending area. */
+    val resetCount: Int = 0,
+    val profiles: Profiles? = null,
+    /** The filters differ from what the active profile saves. */
+    val profileModified: Boolean = false
+)
