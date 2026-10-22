@@ -5,7 +5,7 @@
 ## 0. Resumen
 
 - **Casi todo está en la última estable.** Solo dos dependencias tienen estable nueva que sustituye a la RC en uso: **DataStore 1.3.0** (publicada el 2026-10-21; hoy `1.3.0-rc01`) y **kotlinx-serialization 1.12.0** (2026-10-19; hoy `1.12.0-RC`). Lo demás o ya es la última estable, o solo tiene alfa/beta por delante, o (Navigation 3 de JetBrains, detekt) no tiene estable todavía.
-- **Para R3 no hace falta subir nada.** Todo lo que usa `commonMain` y es multiplataforma **publica `wasm-js`** en las versiones actuales, incluidas Room 3.0.3 y DataStore 1.3.0-rc01. La parte que se queda fuera es la de Android puro (osmdroid, Play Services, WorkManager, Glance), que no tiene web por naturaleza y es asunto de R5.
+- **Para R3 no hace falta subir nada.** Todas las dependencias directas de `commonMain` **publican `wasm-js`** en las versiones actuales, incluidas Room 3.0.3 y DataStore 1.3.0-rc01, **salvo `sqlite-bundled`** (que hay que sacar del común). Solo se han comprobado las directas: las transitivas se confirman al añadir el target en R3. La parte que se queda fuera es la de Android puro (osmdroid, Play Services, WorkManager, Glance), que no tiene web por naturaleza y es asunto de R5.
 - **Lo que hoy rompería o fallaría en web no son las bibliotecas sino nuestro código** (§4): `sqlite-bundled` (no publica web) está en `commonMain`; `Dispatchers.IO`, `runBlocking`, `SystemFileSystem` (caché) y `FileSystem.SYSTEM` (DataStore sobre Okio) no existen o fallan en el navegador; el arranque con lectura bloqueante de ajustes no tiene equivalente en web.
 - **Estado de la plataforma:** Compose Multiplatform para web y Kotlin/Wasm están en **Beta**; navegadores mínimos Chrome/Edge 119, Firefox 120, Safari 18.2.
 - Dos textos de la hoja de ruta (R3) han quedado anticuados: Room **sí** confirma web en 3.0.0 (3.0.3 lo mantiene) y DataStore trae web **estable** en 1.3.0, no solo en alfa (§5).
@@ -70,7 +70,7 @@ Leyenda de la columna «En el navegador»: **D** documentado, **S** supuesto, **
 |---|---|---|---|
 | Compose runtime, foundation, ui, components-resources, Material3, material-icons-core, ui-tooling-preview | js + wasm-js | **D**: Compose para web (Wasm) es **Beta** | Navegadores: Chrome/Edge ≥119, Firefox ≥120, Safari ≥18.2 (WasmGC). CMP 1.13.0-alpha02 anota un error «memory access out of bounds» (CMP-10732, alfa) |
 | Lifecycle: viewmodel, viewmodel-compose, runtime-compose, viewmodel-navigation3 (2.11.0) | js + wasm-js | S | |
-| **Navigation 3** `navigation3-ui` (1.2.0-rc01) | js + wasm-js | **D**: CMP ≥1.10 la admite en web. **Sin historial del navegador** (CMP-8924 pendiente; hay una biblioteca comunitaria de prueba de concepto) | Ya usamos `SavedStateConfiguration` + `subclassesOfSealed<Route>()`, que es lo que exige no-JVM. Aviso de JS: `contentKey` por defecto usa el nombre simple de la clase; los `data object` con el mismo nombre pueden chocar (documentado para `js`; para `wasmJs` **?**). Nuestras rutas están en `core/navigation/Route.kt`: revisar nombres únicos |
+| **Navigation 3** `navigation3-ui` (1.2.0-rc01) | js + wasm-js | **D**: CMP ≥1.10 la admite en web. **Sin historial del navegador** (CMP-8924 pendiente; hay una biblioteca comunitaria de prueba de concepto) | Ya usamos `SavedStateConfiguration` + `subclassesOfSealed<Route>()`, que es lo que exige no-JVM. Aviso de JS: `contentKey` por defecto usa el nombre simple de la clase; los `data object` con el mismo nombre pueden chocar (documentado para `js`; para `wasmJs` **?**). Nuestras ocho rutas (`core/navigation/Route.kt`) tienen nombres simples distintos, así que hoy no chocan |
 | **Room 3** `room3-runtime` (3.0.3) | js + wasm-js | **D**: web oficial desde la 3.0.0 (1 de julio); la 3.0.3 corrige un fallo de web al cancelar en una transacción. Web exige **API asíncrona** | Necesita el controlador de web (`sqlite-web`, §4). Compilador `room3-compiler` es solo JVM (KSP) |
 | `sqlite` (2.7.1) | js + wasm-js | D | |
 | **`sqlite-bundled`** (2.7.1) | **No: solo android, jvm e ios** | — | Hoy está en `commonMain.dependencies`: **romperá la resolución de `wasmJs`**. Moverla a `androidMain`/`iosMain` |
@@ -82,7 +82,7 @@ Leyenda de la columna «En el navegador»: **D** documentado, **S** supuesto, **
 | **Ktor `ktor-client-js`** (3.6.0) | js + wasm-js | **D**: motor Fetch. **Solo respeta el tiempo de espera total** de `HttpTimeout`; el de conexión y el de socket no se admiten | Nuestro `createHttpClient` fija los tres: en web se ignoran/no valen. Comprobar con el listado de 12 MB |
 | kotlinx-coroutines (1.11.0), `-test` | js + wasm-js (+ wasi) | D: ver `Dispatchers.IO` y `runBlocking` en §4 | |
 | kotlinx-serialization json y protobuf (1.12.0-RC) | js + wasm-js | S | |
-| kotlinx-datetime (0.8.0) | js + wasm-js | **D** con límite: en JS/Wasm por defecto solo hay la zona `SYSTEM` **con desplazamiento fijo**; las zonas completas piden `@js-joda/timezone` (paquete npm) | Solo usamos `TimeZone.currentSystemDefault()` (no hay `TimeZone.of`). Riesgo menor: la hora de apertura alrededor de un cambio de horario de verano |
+| kotlinx-datetime (0.8.0) | js + wasm-js | **D** con límite: en JS/Wasm por defecto solo hay la zona `SYSTEM` **con desplazamiento fijo**; las zonas completas piden `@js-joda/timezone` (paquete npm) | Solo usamos `TimeZone.currentSystemDefault()` (no hay `TimeZone.of`). Riesgo (supuesto): fechas pasadas de la otra estación del año; ver D5 |
 | kotlinx-io (0.9.1) | js + wasm-js | **D**: `SystemFileSystem` en JS **solo en Node.js; en navegador lanza una excepción en ejecución** (para `wasmJs` la documentación habla de `js`: **?**) | Rompe `StationCache` (`core/data`); cómo se resuelve es decisión (§6, D3) |
 | Koin core, compose-viewmodel, test (4.2.2) | js + wasm-js | S | `koin-test` `verify()` sigue siendo solo JVM |
 | Plugin de compilador de Koin (1.2.1) | Plugin de compilador (solo JVM); aplica a cualquier target | **D** (README): JS/WASM soportados; **la API por anotaciones en WASM/JS requiere Kotlin ≥2.4.0**; con DSL funciona en todo el rango. Verificado hasta Kotlin 2.4.20 | Usamos DSL (`viewModelOf`), no anotaciones. 2.4.21 ya avisa como `info` |
@@ -110,8 +110,8 @@ Comprobado leyendo `shared/src/commonMain` y contrastado con la documentación c
 | `SystemFileSystem` | `core/data/StationCache.kt` | Excepción en ejecución en navegador | kotlinx-io |
 | `OkioStorage` + `FileSystem.SYSTEM` | `core/settings/PreferencesDataStore.kt`; `Modules.android.kt`, `Modules.ios.kt` | `SYSTEM` no existe en navegador | Okio (**S**) |
 | `HttpTimeout` con tres tiempos | `core/network/HttpClientFactory.kt` | Solo vale el total | Ktor |
-| Rutas `@Serializable` de Navigation 3 | `core/navigation/Route.kt` | `contentKey` por nombre simple en JS | Nav 3 |
-| `TimeZone.currentSystemDefault()` | `core/utils/Time.kt`, `core/domain/Consumption.kt`, `RefuelRow.kt` y otros | Desplazamiento fijo | kotlinx-datetime |
+| Rutas `@Serializable` de Navigation 3 | `core/navigation/Route.kt` | `contentKey` por nombre simple en JS; hoy sin choques (ocho nombres distintos) | Nav 3 |
+| `TimeZone.currentSystemDefault()` | `core/utils/Time.kt`, `core/domain/Consumption.kt`, `RefuelRow.kt` y otros | Desplazamiento fijo (ver D5) | kotlinx-datetime |
 
 Lo que **sí** está limpio: ningún DAO tiene funciones bloqueantes (todas `suspend` o `Flow`, incluidas las `@Transaction`), que es lo que exige Room 3 en web; no hay `java.*`, `System.` ni `String.format` en `commonMain`.
 
@@ -138,7 +138,7 @@ Lo que **sí** está limpio: ningún DAO tiene funciones bloqueantes (todas `sus
 - B) Dejarlas. A favor: cero trabajo. En contra: nos quedamos en candidatos cuando ya hay estable.
 - **Recomendada: A**, en una rama `chore/subir-estables` con tests ×3, detekt y puerta de iOS.
 
-**D2. Arranque sin lectura bloqueante en web** (afecta a `AGENTS.md` §5, «una única lectura bloqueante al arrancar»).
+**D2. Arranque sin lectura bloqueante en web** (afecta a `AGENTS.md` §5, «una única lectura bloqueante al arrancar», que es la decisión D17 del usuario en `.mobiai/brain/memories/decisions.md`, opción B del 2026-10-19; las opciones de abajo la mantienen en Android e iOS y solo la cambian en web, salvo C).
 - A) En web, el primer fotograma usa los ajustes por defecto y la lectura real llega de forma asíncrona. A favor: sencillo; Android e iOS no cambian. En contra: posible parpadeo de tema; hay que sustituir `runBlockingAtStartup` por un proveedor de valor inicial con `actual` distinto.
 - B) Leer el tema de `localStorage` directamente de forma síncrona en web. A favor: sin parpadeo. En contra: segundo mecanismo de ajustes solo en web; podría pedir `kotlinx-browser` (artefacto aparte; **sin verificar** que ya venga con el Gradle plugin).
 - C) Hacerlo asíncrono en todas las plataformas con una pantalla de arranque. A favor: un solo camino. En contra: cambia Android e iOS y contradice la regla actual de §5.
@@ -147,13 +147,23 @@ Lo que **sí** está limpio: ningún DAO tiene funciones bloqueantes (todas `sus
 **D3. Dónde guardar datos en web** (perfiles, favoritas, repostajes y caché de precios).
 - Datos de usuario. A) Room con `WebWorkerSQLiteDriver` + worker. A favor: mismo código de repositorios y esquema que hoy, transacciones incluidas. En contra: artefacto nuevo más un paquete npm de worker propio, mantenimiento del worker, sin worker por defecto. B) Repositorios web aparte sobre DataStore (OPFS/`localStorage`). A favor: sin SQLite en web; DataStore ya es dependencia. En contra: segunda implementación y se pierden las transacciones (`insertAndActivate`, `toggle`). C) Sin persistencia en la primera versión (memoria o `sessionStorage`). A favor: cero artefactos. En contra: el usuario pierde coches y favoritas al cerrar.
 - **Recomendada: A**, comprobándolo en R3; si el worker no se deja empaquetar con nuestro Gradle, B.
-- Caché de precios (`StationCache`). A) Sin caché propia en web: memoria más la caché HTTP del navegador. B) Caché en DataStore/OPFS. C) IndexedDB con biblioteca nueva. **Recomendada: A** (en C hace falta una dependencia más y la respuesta comprimida es manejable); revisar si el listado de 12 MB tarda demasiado.
+- Caché de precios (`StationCache`).
+  - A) Sin caché propia en web: memoria más la caché HTTP del navegador. A favor: ni código ni dependencias. En contra: sin uso sin conexión; si el Ministerio no manda cabeceras de caché (**no comprobado**), los ~12 MB se descargan en cada sesión.
+  - B) Caché en DataStore con `WebOpfsStorage`. A favor: persistente y reutiliza una dependencia que ya tenemos. En contra: habría que adaptar el formato (hoy son ficheros ProtoBuf); `WebLocalStorage` probablemente no cabe (las cuotas de `localStorage` suelen ser de pocos MB, **supuesto**), así que solo valdría OPFS.
+  - C) IndexedDB con una biblioteca nueva. A favor: pensada para blobs grandes. En contra: dependencia nueva y más superficie.
+  - **Recomendada: A** para la primera versión; si el listado de 12 MB resulta lento, B.
+- Contexto ya decidido: la decisión D7 del brain (`.mobiai/brain/memories/decisions.md`, 2026-10-19) dejó la persistencia detrás de interfaces de repositorio precisamente para poder cambiar la implementación en web; aquí no se contradice, se usa.
 
 **D4. Historial del navegador en web (botón atrás y URL).** Navigation 3 multiplataforma no lo trae (CMP-8924).
-- A) Esperar a CMP-8924. B) Usar la biblioteca comunitaria de prueba de concepto (dependencia nueva). C) Sin URLs en la primera versión. 
-- **Recomendada: C para R3/R7 inicial**, y volver a mirar CMP-8924 antes de R7.
+- A) Esperar a CMP-8924. A favor: solución oficial, sin dependencias. En contra: sin fecha publicada.
+- B) La biblioteca comunitaria de prueba de concepto. A favor: funciona hoy. En contra: es una prueba de concepto de la comunidad y una dependencia nueva.
+- C) Sin URLs en la primera versión. A favor: ningún trabajo. En contra: el botón «atrás» del navegador probablemente saca al usuario de la app y recargar la página probablemente pierde la pila de navegación (**supuesto**, no probado).
+- **Recomendada: C para el spike R3**, y decidir entre A y B antes de R7 según cómo vaya CMP-8924.
 
-**D5. Zonas horarias en web.** A) Aceptar la zona `SYSTEM` de desplazamiento fijo. A favor: sin dependencias. En contra: horas de apertura 1 h desfasadas alrededor del cambio de horario. B) `@js-joda/timezone` (npm). A favor: zonas completas. En contra: paquete npm nuevo. **Recomendada: A** para el spike y reevaluar al implementar R7.
+**D5. Zonas horarias en web.** Según el README de kotlinx-datetime, JS y Wasm/JS solo traen la zona `SYSTEM` con desplazamiento fijo. Ese desplazamiento es el de ahora, así que «ahora» sale bien; la exposición está en convertir instantes pasados de la otra estación del año (fechas de repostajes en `RefuelRow`, cubos mensuales de `spendByMonth`) con una hora de diferencia (**supuesto**: el README no detalla cómo se calcula el desplazamiento).
+- A) Aceptar la zona `SYSTEM`. A favor: sin dependencias. En contra: posible desfase de 1 h en instantes de la otra estación (un repostaje de madrugada podría caer en el día o el mes contiguo).
+- B) `@js-joda/timezone` (npm). A favor: zonas completas. En contra: paquete npm nuevo y su inicialización.
+- **Recomendada: A** para el spike; reevaluar al implementar R7.
 
 ## 7. Qué no se ha podido verificar
 
@@ -165,6 +175,7 @@ Lo que **sí** está limpio: ningún DAO tiene funciones bloqueantes (todas `sus
 - Que el plugin de Koin funcione con Kotlin 2.4.21 en web (verificado por README hasta 2.4.20; en Android e iOS funciona).
 - El requisito mínimo de Kotlin para web de CMP **1.12.2**: la cifra «2.4.20» sale de las notas de la 1.13.0-alpha02.
 - Compose Multiplatform «Beta» y los navegadores mínimos se han leído en la documentación de Kotlin; no hay prueba de ejecución.
+- Solo se comprobaron las dependencias **directas** (más Okio, `sqlite-web` y `sqlite-async` a mano). Que **todas las transitivas** publiquen web solo se sabrá al añadir el target (R3).
 - No se ha ejecutado Gradle en este bloque (no hacía falta; los datos salen de Maven y de la documentación). Las subidas de §2 no se han probado.
 
 ## 8. Fuentes
