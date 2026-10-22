@@ -146,4 +146,4 @@ Room 3 (`androidx.room3` 3.0.3), KSP 2.3.12, `sqlite-bundled` 2.7.1 (+ `sqlite-b
 - [x] Sin secretos en el diff (`keystore.properties`, `admob.properties`, `local.properties` fuera de git)
 - [x] `AGENTS.md`, README y `docs/refactor/` al día
 - [ ] Prueba en un iPhone (`.ipa`)
-- [ ] Revisión de las dependencias nuevas
+- [x] Revisión de las dependencias nuevas (R2, informe 18; subidas a estable en R2b)
