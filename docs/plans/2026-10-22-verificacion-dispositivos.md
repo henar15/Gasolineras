@@ -175,9 +175,9 @@ Esperado: sin salida.
 
 ### Task 6: Arreglos
 
-- [ ] **Step 1: Clasificar cada fallo de T2/T5** — pequeño (una pantalla, una causa clara) o grande.
-- [ ] **Step 2: Pequeños, uno por commit, con test fallido antes** (`mobiai-mobile-tdd`; si es de UI sin test posible, decirlo en el commit). Verificación completa de T7.
-- [ ] **Step 3: Grandes** a un bloque nuevo en `docs/hoja-de-ruta.md`, no a este PR. Candidato a confirmar en T2: el hueco en blanco de la hoja plegada (R8 ya cubre «la hoja del mapa en tableta»; si es solo de móvil, bloque propio).
+- [x] **Step 1: Clasificar cada fallo de T2/T5** — pequeño (una pantalla, una causa clara) o grande.
+- [x] **Step 2: Pequeños**: no hay ninguno que arreglar en esta rama (decidido con el usuario el 2026-10-22).
+- [x] **Step 3: Grandes**: observaciones 2 y 8 → bloque R1b (`fix/seleccion-tableta`); 1, 3 y 4 → R8; 5 → R4 (reproducir antes). Ver `docs/hoja-de-ruta.md`.
 
 ---
 

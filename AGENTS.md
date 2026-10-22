@@ -183,6 +183,7 @@ El orden, la división en ramas y PRs y el detalle de cada tarea están en **`do
 | Bloque | Rama | Depende de |
 |---|---|---|
 | R1 Verificación en emulador e iOS (`.ipa`) | `test/verificacion-dispositivos` | — |
+| R1b Selección y «atrás» en tableta | `fix/seleccion-tableta` | — |
 | R2 Revisar dependencias nuevas (y su soporte web) | `chore/revisar-dependencias` | — |
 | R3 Spike web (`wasmJs`) | `spike/web` | R2 |
 | R4 Flecos: lecturas de Room, borrador del editor, comparación de la ficha | `fix/flecos-refactor` | — |

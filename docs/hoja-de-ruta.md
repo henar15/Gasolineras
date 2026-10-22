@@ -10,7 +10,7 @@ Orden acordado el 2026-10-22 para lo pendiente después del refactor de arquitec
 4. **Al terminar**: en la misma rama, marcar la casilla del bloque (`- [x]`) y anotar en una línea el resultado o lo que cambia para los siguientes. Verificación según `AGENTS.md` §7, PR con `mobiai-create-pr` cuando el usuario lo pida, y proponer seguir en una sesión nueva.
 5. Los bloques grandes (R7, R8, R10) empiezan con un plan en `docs/plans/` que los divide en varios PRs; ese plan se ejecuta con subagentes (`AGENTS.md` §1).
 
-**En paralelo** (no tocan los mismos ficheros): R1, R2 y R4 pueden ir a la vez; R6 en cualquier momento.
+**En paralelo** (no tocan los mismos ficheros): R1, R1b, R2 y R4 pueden ir a la vez (R1b mejor antes de R8); R6 en cualquier momento.
 
 ---
 
@@ -23,6 +23,16 @@ Orden acordado el 2026-10-22 para lo pendiente después del refactor de arquitec
 - **Depende de**: nada.
 - **Te toca**: lanzar el workflow de iOS (gasta minutos de macOS) e instalar el `.ipa` con Sideloadly.
 - **Skills**: `mobiai-android-device`, `mobiai-mobile-verification`.
+
+### - [ ] R1b · Selección y «atrás» en tableta — `fix/seleccion-tableta`
+
+Sale de R1 (observaciones 2 y 8 de `docs/verificacion/2026-10-22-android.md`).
+
+- **Qué**: (a) la estación elegida no se traslada al rotar o cambiar de tamaño de ventana: hay una selección en vertical y otra en horizontal, y al volver aparece la anterior; (b) en horizontal con la ficha abierta, «atrás» no la cierra: la tercera pulsación sale de la app con la ficha aún abierta. Probable causa común: el estado de selección vive por escena en `ExploreHost` / `TwoPanes` y no en el estado de la pantalla. Las decisiones por tamaño de ventana siguen solo en la capa de navegación/escenas (`AGENTS.md` §6).
+- **Hecho cuando**: una sola selección que sobrevive a la rotación, «atrás» cierra primero la ficha y después la hoja, con tests de caracterización antes del arreglo y un test por comportamiento; tests ×3 con `--rerun-tasks`, detekt y puerta de iOS en verde.
+- **Depende de**: nada. Mejor antes de R8, que rediseña esa misma zona.
+- **Te toca**: decidir qué cierra «atrás» en dos paneles (la ficha antes que la hoja de la lista, o salir) si no es obvio al reproducirlo.
+- **Skills**: `mobiai-mobile-debugging`, `mobiai-mobile-tdd`, `navigation-3`, `adaptive`.
 
 ### - [ ] R2 · Revisar las dependencias nuevas — `chore/revisar-dependencias`
 
@@ -46,7 +56,7 @@ Tres arreglos pequeños e independientes, un commit con test cada uno:
 
 - **Lecturas de Room que fallen** (base corrupta, disco lleno): hoy no se capturan y la app se cae.
 - **Borrador del editor de coche**: no sobrevive a que el sistema mate el proceso.
-- **Comparación de la ficha**: usa las estaciones del mismo combustible, no la lista filtrada.
+- **Comparación de la ficha**: usa las estaciones del mismo combustible, no la lista filtrada. En R1 se vio en tableta el texto «cuesta 0,000 €/L menos (0,00 € en 50 L)» en la ficha (observación 5, sin captura): reproducirlo y capturarlo antes de arreglar.
 - **Hecho cuando**: los tres con su test, tests ×3 con `--rerun-tasks` y puerta de iOS en verde.
 - **Depende de**: nada.
 - **Te toca**: decidir qué se muestra si falla una lectura (estado de error o seguir con lo último) y qué conjunto compara la ficha.
@@ -76,7 +86,7 @@ Tres arreglos pequeños e independientes, un commit con test cada uno:
 
 ### - [ ] R8 · Rediseño de la UI — varias ramas según su plan
 
-- **Qué**: reunir apps de referencia, listar lo que hay que mejorar y rediseñar. Incluye la pantalla del GLP, la hoja del mapa en tableta (si R1 no la dejó bien) y decidir si se adopta Adaptive de Navigation 3 (`ListDetailSceneStrategy`; hoy `TwoPanes` dentro de `ExploreHost`). Tiene en cuenta la pantalla ancha del navegador.
+- **Qué**: reunir apps de referencia, listar lo que hay que mejorar y rediseñar. Incluye la pantalla del GLP, el hueco en blanco de la hoja del mapa a media altura, Favoritas y alertas sin ancho máximo en tableta y resaltar en la lista la estación seleccionada (observaciones 1, 3 y 4 de `docs/verificacion/2026-10-22-android.md`) y decidir si se adopta Adaptive de Navigation 3 (`ListDetailSceneStrategy`; hoy `TwoPanes` dentro de `ExploreHost`). Tiene en cuenta la pantalla ancha del navegador.
 - **Hecho cuando**: lo define su plan.
 - **Depende de**: R6 y R7.
 - **Te toca**: las apps o interfaces de referencia (bloquea el inicio).
