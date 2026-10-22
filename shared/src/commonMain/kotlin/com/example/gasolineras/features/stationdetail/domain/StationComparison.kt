@@ -21,7 +21,7 @@ private const val QUARTILES = 4
 data class StationComparison(
     val price: Double?,
     val level: PriceLevel,
-    /** Position by price among the results (1 = cheapest); null if the station is not ranked. */
+    /** Position by price among the stations of its province (1 = cheapest, ties share it); null if not ranked. */
     val rank: Int?,
     val total: Int,
     val cheapest: StationItem?

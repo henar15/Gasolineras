@@ -11,7 +11,7 @@ data class ExplorationSnapshot(
     val tankLiters: Int = Vehicle().tankLiters,
     val location: LocationState = LocationState.Unknown,
     val date: String = "",
-    /** The list as filtered and sorted for [fuel]. */
+    /** The list as filtered and sorted for [fuel]. The detail does not read it: it compares with [stations]. */
     val results: List<StationItem> = emptyList(),
     val provincialAverages: Map<String, ProvincialAverage> = emptyMap(),
     /** Every station of the loaded area, with or without the fuel. */

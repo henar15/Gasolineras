@@ -341,7 +341,7 @@ class ExploreViewModel(
         viewModelScope.launch {
             profiles.profiles.map { it.active }.distinctUntilChanged().collect { syncProfile(it) }
         }
-        // The detail compares a station with the list the user is looking at.
+        // The detail reads the loaded stations, the fuel, the tank and the location of what the user is exploring.
         viewModelScope.launch { results.collect { exploration.publish(snapshotOf(it)) } }
         viewModelScope.launch {
             combine(loadArea.filterNotNull(), reloads) { a, _ -> a }.collectLatest { a ->
