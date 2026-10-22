@@ -10,7 +10,7 @@ Orden acordado el 2026-10-22 para lo pendiente después del refactor de arquitec
 4. **Al terminar**: en la misma rama, marcar la casilla del bloque (`- [x]`) y anotar en una línea el resultado o lo que cambia para los siguientes. Verificación según `AGENTS.md` §7, PR con `mobiai-create-pr` cuando el usuario lo pida, y proponer seguir en una sesión nueva.
 5. Los bloques grandes (R7, R8, R10) empiezan con un plan en `docs/plans/` que los divide en varios PRs; ese plan se ejecuta con subagentes (`AGENTS.md` §1).
 
-**En paralelo** (no tocan los mismos ficheros): R1b, R1c, R1d, R1e, R2 y R4 pueden ir a la vez (R1b y R1c, mejor antes de R8); R6 en cualquier momento.
+**En paralelo** (no tocan los mismos ficheros): R1b, R1c, R1d, R1e, R2 y R4 pueden ir a la vez (R1b y R1c, mejor antes de R8); R6 en cualquier momento. Los bloques del GLP (R6b–R6f) dependen de que R6 esté en `master` y tienen solapes entre sí: orden y solapes en `docs/designs/2026-10-22-glp-evaluacion.md` §7 (R6b antes que R6c; R6f antes que R6d; R6e el último).
 
 ---
 
@@ -109,15 +109,68 @@ Tres arreglos pequeños e independientes, un commit con test cada uno:
 - **Skills**: `mobiai-mobile-brainstorming`, `mobiai-mobile-tdd`.
 - **Resultado (2026-10-22)**: investigación y decisiones en `docs/designs/2026-10-22-glp-modelo-design.md`; se corrigió el consumo real de un bifuel de gasolina (veredictos falsos), y se añadieron `Vehicle.totalRangeKm` y `LpgAnalysis.Ready.tripCostFallingBack` con tests (353 en verde). «GLP híbrido» no necesita tipo propio. **Para R8**: mostrar la autonomía total y el combustible base gastado en modo GLP, ofrecer «terminar con gasolina» (repostar GLP no es obligatorio), revisar `RangeReport`, y decidir si se retira el dual-fuel diésel (sin fuente actual de que exista en España); detalle en §7 del diseño y en `docs/handoff/2026-10-22-r6-glp.md`.
 
+### - [x] R6a · Evaluación de la sección de GLP frente a la realidad — `docs/glp-evaluacion`
+
+Sale de R6: la primera lectura de «modelo» fue el modelo de dominio; lo que se quería era juzgar la sección de GLP frente a cómo se usa un coche de gas.
+
+- **Qué**: inventario del código, realidad del usuario de GLP/GNC en España, contraste y propuesta, en `docs/designs/2026-10-22-glp-evaluacion.md`; los bloques R6c–R6f y las notas de R8 salen de ahí.
+- **Hecho cuando**: documento, bloques y traspaso (`docs/handoff/2026-10-22-glp-evaluacion.md`). Solo documentos.
+- **Depende de**: R6 en `master` (la rama se corta de `feat/glp-modelo`).
+- **Resultado (2026-10-22)**: la pantalla «¿Me conviene el GLP?» tiene un veredicto casi constante (el GLP cuesta el 48–73 % de la gasolina en la misma estación y el equilibrio está en 0,76–0,83) mientras Explorar, «Llenar», la ficha, Garaje y la ruta ignoran el GLP del coche; se proponen cuatro bloques de arreglos que no necesitan rediseño (R6c–R6f), integrar el GLP en el coche, Explorar, ficha y ruta (R8), no modelar un coche de gas natural y retirar el diésel dual-fuel. **Decisiones E1–E7 con la recomendada aplicada, pendientes de confirmar con el usuario** (§8 del documento).
+- **Te toca**: confirmar o cambiar E1–E7 (sobre todo E2, el dual-fuel, y E1, la estructura).
+- **Skills**: `mobiai-mobile-planning`, `mobiai-brain`.
+
 ### - [ ] R6b · Unidad del gas natural (GNC/GNL) — `fix/unidad-gas-natural`
 
 Sale de R6 (diseño `docs/designs/2026-10-22-glp-modelo-design.md`, §6).
 
 - **Qué**: los precios de GNC y GNL del Ministerio (1,8–2,2 en Madrid) parecen €/kg, pero el servicio no documenta unidades y la app los muestra como «€/L» (`Formats.kt` `formatPrice`, `core/ui/components/Price.kt`, `StationDetailContent.kt`, y los textos «cuesta X €/L menos (… € en 50 L)» de la ficha). Confirmar la unidad con una fuente oficial (Ministerio para la Transición Ecológica o una estación) y mostrar «€/kg» para GNC/GNL; decidir qué hace la comparación de la ficha con litros en estos combustibles.
 - **Hecho cuando**: unidad confirmada con fuente, un test por combustible (la unidad sale del tipo de combustible, no de la UI), tests ×3, detekt y puerta de iOS en verde.
-- **Depende de**: nada. Mejor antes de R8 y R9 (los textos pasan a recursos).
+- **Depende de**: R6 en `master`. Mejor antes de R8 y R9 (los textos pasan a recursos), y **antes de R6c** (los dos tocan `StationDetailContent.kt`).
 - **Te toca**: confirmar la unidad si no hay fuente oficial.
 - **Skills**: `mobiai-mobile-tdd`.
+- **Añadido por R6a**: (1) la unidad del Ministerio sigue sin documentar (revisados `help`, las páginas de operaciones y el listado de productos); la prensa da €/kg para el GNC (Motor.es: 1,892 €/kg el 2026-09-29, frente a 1,954 de la media del servicio), así que la unidad es un supuesto bien apoyado. (2) Los sitios con «€/L» fijo son más que los citados: `Formats.kt:21,26`, `Price.kt:72,86`, `StationDetailContent.kt:364`, widget (`GasolinerasWidget.kt:80`), notificación de alertas, `filters_max_price_value` y `detail_cheaper_*`; el hidrógeno (2 estaciones, 9,90 y 25,00) también va en €/kg. (3) La unidad sale del `FuelType`, no de la UI. (4) Qué hacen con GNC/GNL «Llenar X €» (`StationCard.kt:89`) y la comparación de la ficha, que multiplican un precio por kg por los litros del depósito de la gasolina: recomendado **ocultarlos** para los combustibles que no se miden en litros.
+
+### - [ ] R6c · El coche con GLP en Explorar, «Llenar» y la ficha — `fix/glp-coche-en-listas`
+
+Sale de R6a (`docs/designs/2026-10-22-glp-evaluacion.md`, §4 filas 2–4 y 11).
+
+- **Qué**: cuando el combustible es GLP y el perfil activo es bifuel, las cifras deben ser las del GLP y no las de la gasolina: (a) «Mejor» (`Exploration.kt:113`) con el consumo del GLP (`vehicle.lpgL100`); (b) «Llenar X €» (`StationCard.kt:89`) y la comparación de la ficha («cuesta X menos en N L», `StationDetailContent.kt:382-440`, `snapshot.tankLiters`) con el **depósito útil** del GLP (`lpgTankLiters × Vehicle.USABLE_LPG_FILL`, es decir 0,8 sobre la capacidad nominal); (c) `typicalLiters` (`RealCost.kt:14-15`, `ExploreViewModel.kt:195-198`) con los repostajes **del mismo combustible**, no la media de todos; (d) un único cálculo del desvío (`fillUpCost` sin factor de carretera, `Bifuel.kt:22-23`, frente a `realCost` con `ROAD_FACTOR = 1,3`, `RealCost.kt:19`); (e) `Route.Detail` (`Route.kt:15`) lleva el combustible para que una ficha abierta desde la lista del GLP se abra en GLP. Funciones puras en el dominio (por ejemplo `Vehicle.consumptionFor(fuel)` y `Vehicle.fillLitersFor(fuel)`), no lógica en la UI.
+- **Hecho cuando**: **tests de caracterización primero** (hoy no hay ninguno de GLP en «Mejor», ficha ni `typicalLiters`) y un test por comportamiento; tests ×3 con `--rerun-tasks`, detekt y puerta de iOS en verde; en el emulador, con un perfil bifuel, «Llenar X €» con el chip GLP usa el depósito de GLP.
+- **Depende de**: R6 y R6b en `master`. Coordinar con **R4** (comparación de la ficha: qué conjunto compara).
+- **Te toca**: confirmar E7 (recomendada: «Mejor» con GLP cuenta solo el consumo de GLP; la gasolina gastada en el arranque no se suma por no haber cifra fiable, D6 de R6).
+- **Skills**: `mobiai-mobile-tdd`, `mobiai-kmp`.
+
+### - [ ] R6d · Autonomía total en la ruta y en Garaje; sin autonomía de gasolina para el gas natural — `fix/glp-autonomia-total`
+
+Sale de R6a (§4 filas 5, 6 y 9) y de R6 §7.
+
+- **Qué**: (a) `rangeReport` (`RangeReport.kt:37-39`): en un bifuel el límite de peligro es `Vehicle.totalRangeKm` (con la gasolina de reserva se llega); la autonomía del GLP solo marca el coste y puede salir como información («solo con GLP, hasta N km»); (b) con GNC/GNL, `known = false` en vez de aplicar la autonomía del depósito de gasolina o diésel; (c) Garaje (`GarageSummary.kt:30`, `VehicleHeroCard.kt`) y la nota del editor (`BifuelSection.kt:111`) enseñan la autonomía total del bifuel (GLP + gasolina) en vez de la del depósito base; (d) el rótulo «Autonomía con GLP» de la ruta (`route_range_lpg_title`) se ajusta a lo que ahora significa; (e) quitar `Vehicle.primaryRangeKm` si, tras lo anterior, sigue sin consumidor fuera de `totalRangeKm`.
+- **Hecho cuando**: tests antes del arreglo (hoy `RangeReportTest` no tiene gas natural ni `totalRangeKm`); tests ×3 con `--rerun-tasks`, detekt y puerta de iOS en verde.
+- **Depende de**: R6 y **R6f** en `master` (comparten `Vehicle.kt`, `BifuelSection.kt` y los tests de `ConsumptionAndBifuelTest`).
+- **Te toca**: confirmar que, para un bifuel, el límite duro es la autonomía total (recomendada) y no la del GLP; si el usuario prefiere avisar también de «sin GLP, llegas hasta X», es una línea extra en `RangeSection`.
+- **Skills**: `mobiai-mobile-tdd`.
+
+### - [ ] R6e · Arreglos pequeños del GLP — `fix/glp-flecos`
+
+Sale de R6a (§4 filas 10, 12, 15, 17). Mejor al final: los textos los reescribe R8; si R8 empieza antes, se absorbe allí.
+
+- **Qué**: (a) **deslizador de precio máximo** de Explorar (`FiltersSheet.kt:132`, suelo 1,00 €/L): el rango pasa a depender del combustible (función pura del dominio; el GLP baja a 0,50) — 197 de las 991 estaciones con GLP están por debajo de 1 € (datos del Ministerio del 2026-10-22); (b) los textos que mandan a «Ajustes» para editar el coche (`route_range_unknown`, `lpg_origin_settings`) dicen «Editar coche»; (c) `lpg_limit_bad` (habla de gasóleo) y `lpg_no_stations_text` (dice que falta GLP cuando puede faltar el combustible base); (d) la promesa de Garaje «según tus kilómetros anuales» (`garage_lpg_convert`): quitarla mientras no haya calculadora (E4); (e) el rótulo del consumo real de un bifuel (`garage_consumption_label`, `RefuelsSummaryCard.kt:127-155`) dice que es el del modo mixto, y la nota de consumos de la pantalla del GLP deja de decir «de tus repostajes» cuando los números salen del coche; (f) el editor aclara «capacidad nominal del depósito (no lo que cabe al repostar)» (D5 de R6); (g) el rango del consumo con GLP admite lo que escribe un coche de 12 L/100 km con +35 % (`Vehicle.LPG_CONSUMPTION_RANGE` 4,0..16,0 → hasta 20,0); (h) emoji literal de `LpgPromoCard.kt:55` a recurso; (i) quitar `Vehicle.litersPerKmRoundTrip` (sin uso).
+- **Hecho cuando**: un test por cada cambio que tenga lógica (rango del deslizador, rango del consumo); los textos nuevos en `strings.xml`; tests ×3, detekt y puerta de iOS en verde.
+- **Depende de**: R6 y R6d en `master`.
+- **Te toca**: confirmar E4 (quitar la promesa de conversión) y E6 (rango del deslizador por combustible).
+- **Skills**: `mobiai-mobile-tdd`.
+
+### - [ ] R6f · Retirar el diésel dual-fuel — `refactor/retirar-dual-fuel`
+
+Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decisión del usuario (retirar el dual-fuel desde R8 en adelante si no hay mercado real de turismos en España); la investigación resultó **no concluyente** —hay kits a la venta en 2026 pero ningún turismo con ficha anotada, R115 deja el combustible dual «por definir», el R143 es de motores pesados y no hay coche de fábrica—. Se aplica la retirada y se anota la condición para reabrirla.
+
+- **Qué**: quitar del modelo y de la UI el coche diésel con GLP. Lista exacta de ficheros, textos y tests en `docs/designs/2026-10-22-glp-evaluacion.md`, **Anexo A**: `Vehicle.kt` (campo `dieselSubstitution`, ramas diésel de `lpgL100`/`baseInLpgModeL100`/`totalRangeKm`/`withBaseFuel`, constantes, `BASE_LPG_FUELS` solo con gasolinas), `ProfileEntity` y **esquema de Room a la versión 4 con `4.json` exportado** (el `fallbackToDestructiveMigration` sigue en desarrollo; no hay usuarios), `BifuelSection` y las pantallas del GLP, nueve textos exclusivos y cinco que lo mencionan, la línea del `baseline.xml` de detekt y los siete grupos de tests. **No se tocan**: `primaryInLpgMode`/`baseInLpgModeL100` (los usa el bifuel de gasolina), `FuelType.isDiesel`, `shortName`, el orden de `FuelType` (la caché lo serializa por `ordinal`), ni `ConsumptionAndBifuelTest:179-188` (coche diésel sin GLP).
+- **Hecho cuando**: la búsqueda de `dieselSubstitution`, `isDualFuelDiesel` y de los textos exclusivos no devuelve nada; el selector de combustible principal del bifuel solo ofrece gasolinas; tests ×3 con `--rerun-tasks`, detekt y puerta de iOS en verde; `shared/schemas/…/4.json` exportado.
+- **Reabrir si**: aparece un turismo diésel con ficha técnica anotada «incorpora sistema de alimentación de GLP» (o un fabricante lo vende de serie); entonces se vuelve a este bloque en el historial de git.
+- **Depende de**: R6 en `master`. Antes de **R6d** y **R8** (el rediseño parte sin dual-fuel).
+- **Te toca**: **confirmar la retirada (E2)** antes de empezar; si el usuario prefiere mantenerlo como nicho, el bloque se cancela y quedan solo los textos que dicen «diésel dual-fuel» con el aviso de la investigación.
+- **Skills**: `mobiai-mobile-tdd`, `mobiai-kmp`.
 
 ### - [ ] R7 · Primera versión web — `feat/web` (varios PRs)
 
@@ -130,9 +183,17 @@ Sale de R6 (diseño `docs/designs/2026-10-22-glp-modelo-design.md`, §6).
 
 - **Qué**: reunir apps de referencia, listar lo que hay que mejorar y rediseñar. Incluye la pantalla del GLP, el hueco en blanco de la hoja del mapa a media altura, Favoritas y alertas sin ancho máximo en tableta y resaltar en la lista la estación seleccionada (observaciones 1, 3 y 4 de `docs/verificacion/2026-10-22-android.md`) y decidir si se adopta Adaptive de Navigation 3 (`ListDetailSceneStrategy`; hoy `TwoPanes` dentro de `ExploreHost`). Tiene en cuenta la pantalla ancha del navegador.
 - **Hecho cuando**: lo define su plan.
-- **Depende de**: R6 y R7.
+- **Depende de**: R6 y R7; los bloques del GLP R6b–R6f (recomendado: antes, para que el rediseño parta sin cifras erróneas y **sin el diésel dual-fuel**: «desde R8 en adelante» no existe en el modelo ni en la UI, bloque R6f).
 - **Te toca**: las apps o interfaces de referencia (bloquea el inicio).
 - **Skills**: `mobiai-mobile-brainstorming`, `compose-ui-feel`, `adaptive`, `navigation-3`.
+- **Entradas de la evaluación del GLP (R6a, `docs/designs/2026-10-22-glp-evaluacion.md`)**:
+  - **Estructura de la sección de GLP** (E1): recomendada integrarla en el coche, Explorar, ficha y ruta (opción B) en vez de una pantalla de comparativa; alternativas: mantenerla (A) o reconvertirla en un panel (C). La decisión se toma aquí con las referencias; los bloques R6c–R6f valen con cualquiera.
+  - **Explorar**: conmutador rápido GLP / combustible base para un perfil bifuel; que un bifuel pueda abrir Explorar en GLP, como ajuste explícito y no forzado (E5).
+  - **Garaje**: tarjeta «Tu ahorro con GLP» (umbral de equilibrio `lpgPriceLimit`, ahorro por 100 km, ahorro anual a partir de los repostajes), con la autonomía total (`Vehicle.totalRangeKm`) y el consumo con gasolina en modo GLP (`primaryInLpgMode`) cuando sea mayor que 0; el editor dice «capacidad nominal» (D5).
+  - **Ruta y trayecto**: ofrecer «terminar con gasolina» frente a «repostar GLP por el camino» (`tripCostFallingBack`); recomendar dónde repostar para llegar; aviso de zonas con pocas estaciones de GLP (hueco máximo en la ruta; en la A-2 llega a 162 km).
+  - **Quitar**: la entrada «¿Me conviene el GLP?» del FAB para coches sin GLP; la promesa de conversión salvo que el usuario quiera la calculadora (E4: km al año, 1.500–3.000 € de coste, amortización de ~50.000–100.000 km).
+  - **No prometer**: disponibilidad o antigüedad del precio por estación, conector por ruta, etiqueta ECO/ZBE o mantenimiento: el Ministerio no da el dato o no es el objeto de la app.
+  - **Gas natural**: sin coche de GNC/GNL en el modelo (E3); solo precio en €/kg (R6b).
 
 ### - [ ] R9 · Traducción al inglés — `feat/ingles`
 
