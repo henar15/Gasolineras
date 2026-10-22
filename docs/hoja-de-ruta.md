@@ -10,7 +10,9 @@ Orden acordado el 2026-10-22 para lo pendiente después del refactor de arquitec
 4. **Al terminar**: en la misma rama, marcar la casilla del bloque (`- [x]`) y anotar en una línea el resultado o lo que cambia para los siguientes. Verificación según `AGENTS.md` §7, PR con `mobiai-create-pr` cuando el usuario lo pida, y proponer seguir en una sesión nueva.
 5. Los bloques grandes (R7, R8, R10) empiezan con un plan en `docs/plans/` que los divide en varios PRs; ese plan se ejecuta con subagentes (`AGENTS.md` §1).
 
-**En paralelo** (no tocan los mismos ficheros): R1b, R1c, R1d, R1e, R2 y R4 pueden ir a la vez (R1b y R1c, mejor antes de R8); R6 en cualquier momento.
+**Bloques pequeños agrupados** (acordado el 2026-10-22): R1c, R1d y R1e van en **una sola rama y un solo PR**, `fix/ios-giro-red-release`, con un commit por bloque y cada casilla marcada en ese mismo PR. Los tres se prueban con el mismo `.ipa` (un solo push y un solo run de macOS). Sigue siendo un bloque por commit: si uno crece, se separa a su propia rama.
+
+**En paralelo** (no tocan los mismos ficheros): R1b, el grupo iOS (R1c, R1d y R1e), R2 y R4 pueden ir a la vez (R1b y R1c, mejor antes de R8); R6 en cualquier momento.
 
 ---
 
@@ -35,7 +37,7 @@ Sale de R1 (observaciones 2 y 8 de `docs/verificacion/2026-10-22-android.md`).
 - **Te toca**: decidir qué cierra «atrás» en dos paneles (la ficha antes que la hoja de la lista, o salir) si no es obvio al reproducirlo.
 - **Skills**: `mobiai-mobile-debugging`, `mobiai-mobile-tdd`, `navigation-3`, `adaptive`.
 
-### - [ ] R1c · Crash al girar en iOS — `fix/ios-giro`
+### - [ ] R1c · Crash al girar en iOS — `fix/ios-giro-red-release` (con R1d y R1e)
 
 Sale de R1 (hallazgo 1 de `docs/verificacion/2026-10-22-ios.md`, verificado con 5 informes de fallo).
 
@@ -45,17 +47,17 @@ Sale de R1 (hallazgo 1 de `docs/verificacion/2026-10-22-ios.md`, verificado con 
 - **Te toca**: probar el `.ipa` en el iPhone y confirmar si la vista dividida en vertical persiste.
 - **Skills**: `mobiai-mobile-debugging`, `mobiai-mobile-tdd`, `adaptive`.
 
-### - [ ] R1d · Sin listado en iOS (ATS) — `fix/ios-red-ats`
+### - [ ] R1d · Sin listado en iOS (ATS) — `fix/ios-giro-red-release` (con R1c y R1e)
 
 Sale de R1 (hallazgo 2 de `docs/verificacion/2026-10-22-ios.md`).
 
 - **Qué**: el servidor del Ministerio (`sedeaplicaciones.minetur.gob.es`) solo habla TLS 1.2 y no acepta ninguna suite ECDHE (comprobado con `openssl`), así que App Transport Security de iOS lo bloquea y la app muestra «Sin conexión». Arreglo recomendado (A): excepción por dominio en `iosApp/iosApp/Info.plist` (`NSAppTransportSecurity` → `NSExceptionDomains` → ese host, `NSExceptionRequiresForwardSecrecy = false`). Además, conservar la causa original en el log cuando se traduce a `AppError.NetworkUnavailable` (`NetworkErrors.kt`), comprobando antes que no choque con `ArchitectureTest`.
 - **Hecho cuando**: el listado y el histórico cargan en el iPhone y, si falla, el log muestra el `NSError`. Con datos se prueba por fin lo que R1 no pudo: cascada de «atrás» de Navigation 3 (CMP-9338), favoritas (Room) y transiciones. Si el atrás falla, plan B: bloque `fix/navegacion-ios`.
-- **Depende de**: nada (el `.ipa` se genera con el workflow de iOS; mejor con R1e).
+- **Depende de**: nada (el `.ipa` se genera con el workflow de iOS; en esta rama, R1e va antes para que el run salga en Release).
 - **Te toca**: lanzar el workflow (necesita `push` de la rama y tu orden; gasta minutos de macOS) e instalar el `.ipa`. Si el error real fuera otro, se descarta esta causa.
 - **Skills**: `mobiai-mobile-debugging`, `mobiai-ios-build`, `mobiai-mobile-verification`.
 
-### - [ ] R1e · Workflow de iOS con Debug o Release — `chore/ios-release-workflow`
+### - [ ] R1e · Workflow de iOS con Debug o Release — `fix/ios-giro-red-release` (con R1c y R1d)
 
 Sale de R1 (hallazgo 3 de `docs/verificacion/2026-10-22-ios.md`).
 
