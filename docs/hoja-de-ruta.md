@@ -47,7 +47,7 @@ Sale de R1 (hallazgo 1 de `docs/verificacion/2026-10-22-ios.md`, verificado con 
 - **Te toca**: probar el `.ipa` en el iPhone y confirmar si la vista dividida en vertical persiste.
 - **Skills**: `mobiai-mobile-debugging`, `mobiai-mobile-tdd`, `adaptive`.
 
-### - [ ] R1d · Sin listado en iOS (ATS) — `fix/ios-giro-red-release` (con R1c y R1e)
+### - [x] R1d · Sin listado en iOS (ATS) — `fix/ios-giro-red-release` (con R1c y R1e)
 
 Sale de R1 (hallazgo 2 de `docs/verificacion/2026-10-22-ios.md`).
 
@@ -56,6 +56,7 @@ Sale de R1 (hallazgo 2 de `docs/verificacion/2026-10-22-ios.md`).
 - **Depende de**: nada (el `.ipa` se genera con el workflow de iOS; en esta rama, R1e va antes para que el run salga en Release).
 - **Te toca**: lanzar el workflow (necesita `push` de la rama y tu orden; gasta minutos de macOS) e instalar el `.ipa`. Si el error real fuera otro, se descarta esta causa.
 - **Skills**: `mobiai-mobile-debugging`, `mobiai-ios-build`, `mobiai-mobile-verification`.
+- **Resultado (2026-10-22)**: excepción ATS solo para `sedeaplicaciones.minetur.gob.es` en `Info.plist` y causa original conservada en `AppError.NetworkUnavailable.cause` y en el log (etiqueta `Network`), con test; sin probar en el iPhone: queda por verificar con el `.ipa`, y con datos la cascada de «atrás», favoritas y transiciones.
 
 ### - [x] R1e · Workflow de iOS con Debug o Release — `fix/ios-giro-red-release` (con R1c y R1d)
 

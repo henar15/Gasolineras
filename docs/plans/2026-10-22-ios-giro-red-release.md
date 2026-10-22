@@ -96,8 +96,8 @@ git commit -m "chore: ios.yml con entrada configuration (Release por defecto)" -
 - Create: `shared/src/commonTest/kotlin/com/example/gasolineras/core/network/NetworkErrorsTest.kt`
 - Modify: `docs/hoja-de-ruta.md`, `docs/verificacion/2026-10-22-ios.md`
 
-- [ ] **Step 0: Comprobaciones previas.** (a) Callers del cambio de constructor: `mobiai graph callers`/`callsites` sobre `AppError.NetworkUnavailable` y `toNetworkError` (el parámetro por defecto debe mantener compilando a todos). (b) Kermit en tests de host: el `log.w` se ejecutará en cada traducción de `IOException` (`RoutesApiTest`, `StationRepositoryTest`…). En Android, Kermit escribe a logcat por `android.util.Log`; `shared/build.gradle.kts` solo tiene `isIncludeAndroidResources = true` en `withHostTest` (sin `isReturnDefaultValues`). Si un test de host lanza «not mocked», no se añade `kermit-test` (dependencia, requiere confirmación): se resuelve decidiendo con el usuario, o registrando el log solo en `iosMain`/vía un `LogWriter` propio sin dependencias. Esto se sabe en el Step 2/4.
-- [ ] **Step 1: Test que falla** (`NetworkErrorsTest.kt`):
+- [x] **Step 0: Comprobaciones previas.** (a) Callers del cambio de constructor: `mobiai graph callers`/`callsites` sobre `AppError.NetworkUnavailable` y `toNetworkError` (el parámetro por defecto debe mantener compilando a todos). (b) Kermit en tests de host: el `log.w` se ejecutará en cada traducción de `IOException` (`RoutesApiTest`, `StationRepositoryTest`…). En Android, Kermit escribe a logcat por `android.util.Log`; `shared/build.gradle.kts` solo tiene `isIncludeAndroidResources = true` en `withHostTest` (sin `isReturnDefaultValues`). Si un test de host lanza «not mocked», no se añade `kermit-test` (dependencia, requiere confirmación): se resuelve decidiendo con el usuario, o registrando el log solo en `iosMain`/vía un `LogWriter` propio sin dependencias. Esto se sabe en el Step 2/4.
+- [x] **Step 1: Test que falla** (`NetworkErrorsTest.kt`):
 
 ```kotlin
 package com.example.gasolineras.core.network
@@ -134,8 +134,8 @@ class NetworkErrorsTest {
 }
 ```
 
-- [ ] **Step 2: Verlo fallar.** `./gradlew :shared:testAndroidHostTest --tests "*NetworkErrorsTest*" --console=plain -q 2>&1 | tail -30`. Expected: no compila / `cause` es `null` (falla `assertSame`).
-- [ ] **Step 3: Implementar.** `AppError`: `sealed class AppError(message: String? = null, cause: Throwable? = null) : Exception(message, cause)` y `class NetworkUnavailable(cause: Throwable? = null) : AppError(cause = cause)` (la igualdad por clase no cambia). `NetworkErrors.kt`:
+- [x] **Step 2: Verlo fallar.** `./gradlew :shared:testAndroidHostTest --tests "*NetworkErrorsTest*" --console=plain -q 2>&1 | tail -30`. Expected: no compila / `cause` es `null` (falla `assertSame`).
+- [x] **Step 3: Implementar.** `AppError`: `sealed class AppError(message: String? = null, cause: Throwable? = null) : Exception(message, cause)` y `class NetworkUnavailable(cause: Throwable? = null) : AppError(cause = cause)` (la igualdad por clase no cambia). `NetworkErrors.kt`:
 
 ```kotlin
 private val log = Logger.withTag("Network")
@@ -153,8 +153,8 @@ fun Throwable.toNetworkError(): AppError = when (this) {
 ```
 
   Importar `co.touchlab.kermit.Logger`. No se muestra `e.message` en la UI (el `message` del `AppError` sigue siendo `null`). Comprobar antes que `ArchitectureTest` (reglas de `Logger`, `catch`, imports) no choca.
-- [ ] **Step 4: Tests en verde.** El mismo comando; después `AppErrorTest` y `RoutesApiTest`/`StationRepositoryTest` siguen en verde: `./gradlew :shared:testAndroidHostTest --console=plain -q 2>&1 | tail -30`.
-- [ ] **Step 5: ATS.** Comprobar en la documentación de Apple / Context7 las claves exactas (`NSAppTransportSecurity`, `NSExceptionDomains`, `NSExceptionRequiresForwardSecrecy`; si hacen falta `NSIncludesSubdomains` o `NSExceptionMinimumTLSVersion`; el host es `https`, así que no se toca `NSExceptionAllowsInsecureHTTPLoads`). Añadir al `Info.plist`:
+- [x] **Step 4: Tests en verde.** El mismo comando; después `AppErrorTest` y `RoutesApiTest`/`StationRepositoryTest` siguen en verde: `./gradlew :shared:testAndroidHostTest --console=plain -q 2>&1 | tail -30`.
+- [x] **Step 5: ATS.** Comprobar en la documentación de Apple / Context7 las claves exactas (`NSAppTransportSecurity`, `NSExceptionDomains`, `NSExceptionRequiresForwardSecrecy`; si hacen falta `NSIncludesSubdomains` o `NSExceptionMinimumTLSVersion`; el host es `https`, así que no se toca `NSExceptionAllowsInsecureHTTPLoads`). Añadir al `Info.plist`:
 
 ```xml
 	<key>NSAppTransportSecurity</key>
@@ -171,8 +171,8 @@ fun Throwable.toNetworkError(): AppError = when (this) {
 ```
 
   (conservar las claves existentes; solo ese host.) Validar: `python -I -c "import plistlib;print(plistlib.load(open('iosApp/iosApp/Info.plist','rb')))"`.
-- [ ] **Step 6: Documentar cómo verificar en el iPhone** en `docs/verificacion/2026-10-22-ios.md`: instalar el `.ipa` de esta rama; el listado carga; el histórico de una ficha carga; la búsqueda de Ruta (Photon) sigue funcionando; si el listado sigue sin cargar, leer el log (Xcode/Console con el dispositivo, etiqueta `Network`) y descartar la causa ATS.
-- [ ] **Step 7:** Marcar `- [x]` en R1d con el resultado (sin poder probar en el iPhone: queda como «Te toca») y commit.
+- [x] **Step 6: Documentar cómo verificar en el iPhone** en `docs/verificacion/2026-10-22-ios.md`: instalar el `.ipa` de esta rama; el listado carga; el histórico de una ficha carga; la búsqueda de Ruta (Photon) sigue funcionando; si el listado sigue sin cargar, leer el log (Xcode/Console con el dispositivo, etiqueta `Network`) y descartar la causa ATS.
+- [x] **Step 7:** Marcar `- [x]` en R1d con el resultado (sin poder probar en el iPhone: queda como «Te toca») y commit.
 
 ```bash
 git add iosApp/iosApp/Info.plist shared/src/commonMain/kotlin/com/example/gasolineras/core/error/AppError.kt shared/src/commonMain/kotlin/com/example/gasolineras/core/network/NetworkErrors.kt shared/src/commonTest/kotlin/com/example/gasolineras/core/network/NetworkErrorsTest.kt docs/hoja-de-ruta.md docs/verificacion/2026-10-22-ios.md
