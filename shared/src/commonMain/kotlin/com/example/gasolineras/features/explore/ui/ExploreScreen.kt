@@ -41,14 +41,13 @@ internal class ExploreNavigation(
 /**
  * The map with the stations, the search header and the sheet with the list or the detail.
  *
- * @param onStationClick only used in two-pane mode ([detailInSheet] = false): opens the detail in the right pane.
- * @param detailInSheet true (mobile): the detail opens inside the sheet; false: it is delegated to [onStationClick].
+ * @param detailInSheet true (phone): the detail of the selected station opens inside the sheet; false (two panes): the
+ * navigation layer paints it in the right pane and the sheet keeps the list. The selection itself is the ViewModel's.
  */
 @Composable
 fun ExploreScreen(
     viewModel: ExploreViewModel,
     detail: StationDetailSlot,
-    onStationClick: (String) -> Unit,
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     detailInSheet: Boolean = true,
@@ -66,7 +65,6 @@ fun ExploreScreen(
         screen = screen,
         sheetState = sheetState,
         detailInSheet = detailInSheet,
-        onStationClick = onStationClick,
         onEvent = viewModel::onEvent,
         stateFlow = viewModel.uiState
     )

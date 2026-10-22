@@ -13,23 +13,22 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.features.explore.ui.ExploreEvent
 import com.example.gasolineras.features.explore.ui.ExploreScreen
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
 import com.example.gasolineras.features.explore.ui.StationDetailSlot
 import com.example.gasolineras.features.explore.ui.Tool
+import com.example.gasolineras.features.explore.ui.paneDetailId
 import com.example.gasolineras.features.stationdetail.ui.DetailScreen
 import com.example.gasolineras.features.stationdetail.ui.StationDetailScreen
 import com.example.gasolineras.features.stationdetail.ui.StationDetailViewModel
@@ -60,14 +59,14 @@ private val StationDetailInSheet: StationDetailSlot = { id, onBack, onStationCli
 /**
  * The map with the list.
  *
- * @param onStationClick only used with [detailInSheet] = false (two panes); on mobile the detail goes in the sheet.
+ * @param detailInSheet true on a phone (the detail of the selected station goes in the sheet); false with two panes (it
+ * goes in the right pane, see [TwoPanes]). The selection is the same in both: it lives in the ViewModel.
  */
 @Composable
-internal fun ExploreHost.ListPane(onStationClick: (String) -> Unit, detailInSheet: Boolean) {
+internal fun ExploreHost.ListPane(detailInSheet: Boolean) {
     ExploreScreen(
         viewModel = viewModel,
         detail = StationDetailInSheet,
-        onStationClick = onStationClick,
         onOpenSettings = onOpenSettings,
         detailInSheet = detailInSheet,
         onTool = onTool,
@@ -75,26 +74,22 @@ internal fun ExploreHost.ListPane(onStationClick: (String) -> Unit, detailInShee
     )
 }
 
-/** Wide screens: list on the left and the selected detail on the right. */
+/**
+ * Wide screens: list on the left and the selected station's detail on the right. It keeps no selection of its own: it
+ * paints the one in the ViewModel, the same one the phone layout paints in the sheet, so rotating keeps it.
+ */
 @Composable
 internal fun ExploreHost.TwoPanes() {
-    var selection by rememberSaveable { mutableStateOf<String?>(null) }
-    // Same as in ExploreScreen: every profile really applied closes the detail in the right panel.
-    val resets = viewModel.uiState.collectAsStateWithLifecycle().value.resetCount
-    var resetHandled by rememberSaveable { mutableIntStateOf(resets) }
-    LaunchedEffect(resets) {
-        if (resets != resetHandled) {
-            resetHandled = resets
-            selection = null
-        }
-    }
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    // Only a change of the pane's station recomposes this, not every change of the Explore state.
+    val paneStationId by remember { derivedStateOf { state.selection.paneDetailId(detailInSheet = false) } }
     Row(Modifier.fillMaxSize()) {
         Box(Modifier.weight(LIST_WEIGHT).fillMaxHeight()) {
-            ListPane(onStationClick = { selection = it }, detailInSheet = false)
+            ListPane(detailInSheet = false)
         }
         VerticalDivider()
         Box(Modifier.weight(DETAIL_WEIGHT).fillMaxHeight()) {
-            val id = selection
+            val id = paneStationId
             if (id == null) {
                 NoStationSelected()
             } else {
@@ -104,7 +99,7 @@ internal fun ExploreHost.TwoPanes() {
                         viewModel = koinViewModel<StationDetailViewModel>(key = id) { parametersOf(id) },
                         stationId = id,
                         onBack = null,
-                        onStationClick = { selection = it }
+                        onStationClick = { viewModel.onEvent(ExploreEvent.DetailOpened(it)) }
                     )
                 }
             }

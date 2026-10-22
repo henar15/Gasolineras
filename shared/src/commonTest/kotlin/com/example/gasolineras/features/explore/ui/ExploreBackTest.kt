@@ -1,0 +1,90 @@
+package com.example.gasolineras.features.explore.ui
+
+import com.example.gasolineras.core.theme.components.SheetAnchor
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+/** The order in which the system "back" unwinds Explore. It was verified on a phone in R1 and must not change. */
+class ExploreBackTest {
+
+    private fun step(
+        searchPanelOpen: Boolean = false,
+        menuOpen: Boolean = false,
+        detailShown: Boolean = false,
+        sheet: SheetAnchor = SheetAnchor.PEEK,
+        hasSelection: Boolean = false
+    ) = backStep(searchPanelOpen, menuOpen, detailShown, sheet, hasSelection)
+
+    @Test
+    fun `given everything open when back is pressed then the search panel closes first`() {
+        // GIVEN
+        val sheet = SheetAnchor.EXPANDED
+
+        // WHEN
+        val result = step(searchPanelOpen = true, menuOpen = true, detailShown = true, sheet = sheet, hasSelection = true)
+
+        // THEN
+        assertEquals(BackStep.CLOSE_SEARCH_PANEL, result)
+    }
+
+    @Test
+    fun `given the menu a detail and an expanded sheet when back is pressed then the menu closes first`() {
+        assertEquals(BackStep.CLOSE_MENU, step(menuOpen = true, detailShown = true, sheet = SheetAnchor.EXPANDED))
+    }
+
+    @Test
+    fun `given a detail an expanded sheet and a selection when back is pressed then the detail closes before the sheet`() {
+        assertEquals(
+            BackStep.CLOSE_DETAIL,
+            step(detailShown = true, sheet = SheetAnchor.EXPANDED, hasSelection = true)
+        )
+    }
+
+    @Test
+    fun `given an expanded sheet and a selection when back is pressed then the sheet goes down to half`() {
+        assertEquals(BackStep.SHEET_TO_HALF, step(sheet = SheetAnchor.EXPANDED, hasSelection = true))
+    }
+
+    @Test
+    fun `given a half sheet and a selection when back is pressed then the sheet goes down to peek`() {
+        assertEquals(BackStep.SHEET_TO_PEEK, step(sheet = SheetAnchor.HALF, hasSelection = true))
+    }
+
+    @Test
+    fun `given a sheet at peek and a selection when back is pressed then the selection clears`() {
+        assertEquals(BackStep.CLEAR_SELECTION, step(sheet = SheetAnchor.PEEK, hasSelection = true))
+    }
+
+    @Test
+    fun `given a sheet at peek and nothing selected when back is pressed then Explore has nothing to close`() {
+        assertEquals(BackStep.NONE, step())
+    }
+
+    @Test
+    fun `given the detail in the sheet when back closes it then the station stays marked`() {
+        assertEquals(ExploreEvent.DetailClosed, backSelectionEvent(BackStep.CLOSE_DETAIL, detailInSheet = true))
+    }
+
+    @Test
+    fun `given the detail in the right pane when back closes it then the selection is cleared`() {
+        assertEquals(ExploreEvent.SelectionCleared, backSelectionEvent(BackStep.CLOSE_DETAIL, detailInSheet = false))
+    }
+
+    @Test
+    fun `given a marked station when back clears it then the selection is cleared in both layouts`() {
+        assertEquals(ExploreEvent.SelectionCleared, backSelectionEvent(BackStep.CLEAR_SELECTION, detailInSheet = true))
+        assertEquals(ExploreEvent.SelectionCleared, backSelectionEvent(BackStep.CLEAR_SELECTION, detailInSheet = false))
+    }
+
+    @Test
+    fun `given a step that only moves a panel or the sheet when back is pressed then the selection is untouched`() {
+        val others = listOf(
+            BackStep.CLOSE_SEARCH_PANEL,
+            BackStep.CLOSE_MENU,
+            BackStep.SHEET_TO_HALF,
+            BackStep.SHEET_TO_PEEK,
+            BackStep.NONE
+        )
+        others.forEach { assertEquals(null, backSelectionEvent(it, detailInSheet = true), it.name) }
+    }
+}

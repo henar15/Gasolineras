@@ -624,3 +624,19 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 ### Files
 - docs/refactor/16-verificacion-fase10.md
 - AGENTS.md
+
+## La selección de estación de Explore vive en el ViewModel (R1b)
+
+- id: la-selecci-n-de-estaci-n-de-explore-vive-en-el-viewmodel-r1b-20261022-142447
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: explore
+- date: 2026-10-22
+
+Una sola selección (StationSelection: id + detailOpen) en ExploreViewModel; vertical y dos paneles solo la proyectan (la capa de navegación pasa detailInSheet). Antes había una selección por disposición (rememberSaveable por posición de composición) y por eso, al rotar, volvía la anterior. Atrás cierra primero la ficha visible (backStep pura): DetailClosed en la hoja, SelectionCleared en el panel. No hay estado de selección en ExploreScreenState ni en TwoPanes. Alternativa descartada: un rememberSaveable subido a AppNavigation (sin test posible en commonTest).
+
+### Files
+- shared/src/commonMain/kotlin/com/example/gasolineras/features/explore/domain/StationSelection.kt
+- shared/src/commonMain/kotlin/com/example/gasolineras/features/explore/ui/ExploreSelectionView.kt
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/navigation/ExploreHost.kt
