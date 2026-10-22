@@ -23,7 +23,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
 /** What happens on the car editor. Once the editor has finished every event is ignored (a double tap does nothing). */
 sealed interface ProfileEditorEvent {
@@ -112,6 +111,7 @@ class ProfileEditorViewModel(
     private var original: VehicleProfile? = null
     private var baseline: VehicleProfile = BLANK
     private var started = false
+    private val drafts = EditorDraftStore(savedState)
     private val local = MutableStateFlow(Local())
 
     val uiState: StateFlow<ProfileEditorUiState> = combine(profiles.profiles, local) { current, edited ->
@@ -136,10 +136,16 @@ class ProfileEditorViewModel(
 
     private fun dispatch(event: ProfileEditorEvent) {
         when (event) {
-            is ProfileEditorEvent.Edit -> edit(event)
+            is ProfileEditorEvent.Edit -> {
+                local.update { it.copy(draft = it.draft.edited(event)) }
+                drafts.save(local.value.draft)
+            }
             ProfileEditorEvent.SaveClicked -> save()
             ProfileEditorEvent.BackClicked -> back()
-            ProfileEditorEvent.DiscardConfirmed -> local.update { it.copy(confirmDiscard = false).finished() }
+            ProfileEditorEvent.DiscardConfirmed -> {
+                drafts.clear()
+                local.update { it.copy(confirmDiscard = false, finished = true) }
+            }
             ProfileEditorEvent.DiscardDismissed -> local.update { it.copy(confirmDiscard = false) }
             ProfileEditorEvent.DeleteClicked -> requestDelete()
             ProfileEditorEvent.DeleteConfirmed -> delete()
@@ -156,36 +162,11 @@ class ProfileEditorViewModel(
             original = stored
             baseline = stored ?: BLANK
             val missing = profileId != null && stored == null
-            val loaded = Local(loaded = true, draft = restoredDraft() ?: startingDraft())
+            val starting =
+                if (startBifuel) baseline.copy(vehicle = baseline.vehicle.copy(bifuelLpg = true)) else baseline
             // An id that no longer exists leaves at once.
-            local.value = if (missing) loaded.finished() else loaded
+            local.value = Local(loaded = true, draft = drafts.restore(baseline.id) ?: starting, finished = missing)
         }
-    }
-
-    private fun startingDraft(): VehicleProfile =
-        if (startBifuel) baseline.copy(vehicle = baseline.vehicle.copy(bifuelLpg = true)) else baseline
-
-    /** The draft the system saved before killing the process, if it is still about the car being edited. */
-    private fun restoredDraft(): VehicleProfile? {
-        val text = savedState.get<String>(DRAFT_KEY) ?: return null
-        val draft = try {
-            DRAFT_JSON.decodeFromString<VehicleProfile>(text)
-        } catch (_: IllegalArgumentException) {
-            // SerializationException included: a saved state that cannot be read is the same as none.
-            return null
-        }
-        return draft.takeIf { it.id == baseline.id }
-    }
-
-    private fun edit(event: ProfileEditorEvent.Edit) {
-        local.update { it.copy(draft = it.draft.edited(event)) }
-        savedState[DRAFT_KEY] = DRAFT_JSON.encodeToString(local.value.draft)
-    }
-
-    /** The editor is done: the saved draft is no longer wanted. */
-    private fun Local.finished(): Local {
-        savedState.remove<String>(DRAFT_KEY)
-        return copy(finished = true)
     }
 
     private fun VehicleProfile.edited(event: ProfileEditorEvent.Edit): VehicleProfile = when (event) {
@@ -219,8 +200,13 @@ class ProfileEditorViewModel(
         }
     }
 
-    private fun back() = local.update {
-        if (it.draft != baseline) it.copy(confirmDiscard = true) else it.finished()
+    private fun back() {
+        if (local.value.draft != baseline) {
+            local.update { it.copy(confirmDiscard = true) }
+        } else {
+            drafts.clear()
+            local.update { it.copy(finished = true) }
+        }
     }
 
     private fun delete() {
@@ -237,7 +223,10 @@ class ProfileEditorViewModel(
         local.update { it.copy(saving = true, error = null) }
         viewModelScope.launch {
             runSuspendCatching { change() }
-                .onSuccess { done -> local.update { it.copy(saving = false).let { l -> if (done) l.finished() else l } } }
+                .onSuccess { done ->
+                    if (done) drafts.clear()
+                    local.update { it.copy(saving = false, finished = done) }
+                }
                 .onFailure { e -> local.update { it.copy(saving = false, error = e.toAppError()) } }
         }
     }
@@ -260,10 +249,6 @@ class ProfileEditorViewModel(
 
     private companion object {
         const val STOP_TIMEOUT_MS = 5_000L
-
-        /** Where the draft is kept in the saved state of the entry (it survives the process being killed). */
-        const val DRAFT_KEY = "profile_editor_draft"
-        val DRAFT_JSON = Json { ignoreUnknownKeys = true }
 
         /** A new car starts from the defaults with an empty name; it is also the placeholder while loading. */
         val BLANK: VehicleProfile = initialProfile(Vehicle(), "").copy(name = "")
