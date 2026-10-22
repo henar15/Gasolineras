@@ -54,8 +54,8 @@ internal class ExploreActions(
     private val sheetState: AnchoredDraggableState<SheetAnchor>,
     /** How the sheet moves when the code (not the finger) moves it: the motion scheme's spatial spring. */
     private val sheetSpec: AnimationSpec<Float>,
-    private val detailInSheet: Boolean,
-    private val onStationClick: (String) -> Unit,
+    /** Set by the navigation layer: true opens the detail in the sheet (phone); false in the right pane (two panes). */
+    val detailInSheet: Boolean,
     val onEvent: (ExploreEvent) -> Unit,
     private val uiState: StateFlow<ExploreUiState>,
     val haptics: Haptics,
@@ -71,25 +71,20 @@ internal class ExploreActions(
         locationService.request { onEvent(ExploreEvent.LocationResultReceived(it)) }
     }
 
+    /** A list row or a link: the station's detail opens, in the sheet or in the right pane as the layout decides. */
     fun openDetail(id: String) {
+        onEvent(ExploreEvent.DetailOpened(id))
         if (detailInSheet) {
-            screen.mapSelection = id
-            screen.viewFullDetail = true
             // At HALF the map with the station and the detail are seen at once (also if it came from EXPANDED).
             scope.launch {
                 if (sheetState.currentValue != SheetAnchor.HALF) sheetState.animateTo(SheetAnchor.HALF, sheetSpec)
             }
-        } else {
-            // Two panes: the detail goes to the right pane. mapSelection is not touched, so that a list row does not
-            // replace it with the card (with a pin, the card is already there and stays).
-            onStationClick(id)
         }
     }
 
     /** A pin on the map: its card goes in the sheet at the lowest anchor. */
     fun selectPin(id: String) {
-        screen.mapSelection = id
-        screen.viewFullDetail = false
+        onEvent(ExploreEvent.StationSelected(id))
         haptics.selection()
         scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }
     }
@@ -111,8 +106,7 @@ internal class ExploreActions(
     fun pickPlace(place: Place) = pickSuggestion {
         // Like "Search this area": the area changes and whatever was selected is no longer valid.
         screen.pendingArea = null
-        screen.mapSelection = null
-        screen.viewFullDetail = false
+        onEvent(ExploreEvent.SelectionCleared)
         onEvent(ExploreEvent.PlaceSuggestionPicked(place))
         screen.requestCamera(point = place.point)
     }
@@ -126,8 +120,7 @@ internal class ExploreActions(
         screen.areaLoad = true
         onEvent(ExploreEvent.AreaSearched(area))
         screen.pendingArea = null
-        screen.mapSelection = null
-        screen.viewFullDetail = false
+        onEvent(ExploreEvent.SelectionCleared)
     }
 
     /**
@@ -157,17 +150,25 @@ internal class ExploreActions(
 
     /** Stepped back handling Google Maps style: panel, menu, detail, then the sheet and the selection. */
     fun stepBack() {
-        when {
-            screen.panelOpen(state.search) -> focusManager.clearFocus()
-            screen.fabMenuExpanded -> screen.fabMenuExpanded = false
-            screen.viewFullDetail -> screen.viewFullDetail = false
-            sheetState.currentValue == SheetAnchor.EXPANDED ->
-                scope.launch { sheetState.animateTo(SheetAnchor.HALF, sheetSpec) }
-            sheetState.currentValue == SheetAnchor.HALF ->
-                scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }
-            screen.mapSelection != null -> screen.mapSelection = null
+        val step = nextBackStep()
+        backSelectionEvent(step, detailInSheet)?.let(onEvent)
+        when (step) {
+            BackStep.CLOSE_SEARCH_PANEL -> focusManager.clearFocus()
+            BackStep.CLOSE_MENU -> screen.fabMenuExpanded = false
+            BackStep.SHEET_TO_HALF -> scope.launch { sheetState.animateTo(SheetAnchor.HALF, sheetSpec) }
+            BackStep.SHEET_TO_PEEK -> scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }
+            BackStep.CLOSE_DETAIL, BackStep.CLEAR_SELECTION, BackStep.NONE -> Unit
         }
     }
+
+    /** What back would do now; [BackStep.NONE] lets the system handle it (leave Explore). */
+    fun nextBackStep(): BackStep = backStep(
+        searchPanelOpen = screen.panelOpen(state.search),
+        menuOpen = screen.fabMenuExpanded,
+        detailShown = state.selection.detailShown(detailInSheet),
+        sheet = sheetState.currentValue,
+        hasSelection = state.selection.id != null
+    )
 }
 
 /** Replaces the chips while typing; closes with empty text or without focus. */
@@ -181,7 +182,6 @@ internal fun rememberExploreActions(
     screen: ExploreScreenState,
     sheetState: AnchoredDraggableState<SheetAnchor>,
     detailInSheet: Boolean,
-    onStationClick: (String) -> Unit,
     onEvent: (ExploreEvent) -> Unit,
     stateFlow: StateFlow<ExploreUiState>
 ): ExploreActions = ExploreActions(
@@ -190,7 +190,6 @@ internal fun rememberExploreActions(
     sheetState = sheetState,
     sheetSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
     detailInSheet = detailInSheet,
-    onStationClick = onStationClick,
     onEvent = onEvent,
     uiState = stateFlow,
     haptics = rememberHaptics(),
@@ -251,7 +250,7 @@ internal fun exploreEffects(
         wasUpdating = state.updating
     }
 
-    GhostSelectionCleanup(state, screen)
+    GhostSelectionCleanup(state, actions)
     return areaSearchCycle(state, screen, haptics)
 }
 
@@ -286,12 +285,13 @@ private fun areaSearchCycle(state: ExploreUiState, screen: ExploreScreenState, h
  * data arrives after recreation.
  */
 @Composable
-private fun GhostSelectionCleanup(state: ExploreUiState, screen: ExploreScreenState) {
-    val selectionInResults = remember(state.results, screen.mapSelection) {
-        screen.mapSelection != null && state.results.any { it.station.id == screen.mapSelection }
+private fun GhostSelectionCleanup(state: ExploreUiState, actions: ExploreActions) {
+    val selection = state.selection
+    val selectionInResults = remember(state.results, selection.id) {
+        selection.id != null && state.results.any { it.station.id == selection.id }
     }
-    LaunchedEffect(selectionInResults, screen.viewFullDetail, state.loading) {
-        val ghost = screen.mapSelection != null && !selectionInResults
-        if (ghost && !screen.viewFullDetail && !state.loading) screen.mapSelection = null
+    LaunchedEffect(selectionInResults, selection, state.loading) {
+        val ghost = selection.id != null && !selectionInResults
+        if (ghost && !selection.detailOpen && !state.loading) actions.onEvent(ExploreEvent.SelectionCleared)
     }
 }

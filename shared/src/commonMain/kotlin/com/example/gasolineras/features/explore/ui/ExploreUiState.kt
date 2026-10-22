@@ -8,6 +8,7 @@ import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.features.explore.domain.AreaDescription
+import com.example.gasolineras.features.explore.domain.StationSelection
 import com.example.gasolineras.features.explore.domain.Suggestions
 
 data class ExploreUiState(
@@ -35,8 +36,10 @@ data class ExploreUiState(
     /** Text as typed in the search field (the filter applies it after a short wait). */
     val search: String = "",
     val suggestions: Suggestions = Suggestions(),
-    /** Goes up on each profile applied: the screen closes the detail, selection and pending area. */
+    /** Goes up on each profile applied: the screen closes the pending area (the selection is cleared by the ViewModel). */
     val resetCount: Int = 0,
+    /** The station the user has chosen, the same in every layout. */
+    val selection: StationSelection = StationSelection(),
     val profiles: Profiles? = null,
     /** The filters differ from what the active profile saves. */
     val profileModified: Boolean = false

@@ -120,18 +120,16 @@ internal fun ExploreScreenContent(
     val panelOpen = screen.panelOpen(state.search)
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val headerBorder = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp + screen.headerHeight
-    val selectionInResults = remember(state.results, screen.mapSelection) {
-        screen.mapSelection != null && state.results.any { it.station.id == screen.mapSelection }
+    val selectedId = state.selection.id
+    val selectionInResults = remember(state.results, selectedId) {
+        selectedId != null && state.results.any { it.station.id == selectedId }
     }
-    val showingCard = selectionInResults && !screen.viewFullDetail
+    val showingCard = selectionInResults && !state.selection.detailOpen
     // With a selected station the peek grows to its card (like Google Maps): nothing is cut off.
     val peekHeight = HANDLE_HEIGHT + navInset +
         if (showingCard && screen.selectionCardHeight > 0.dp) screen.selectionCardHeight else screen.summaryHeight
 
-    HandleBack(
-        active = panelOpen || screen.fabMenuExpanded || screen.viewFullDetail ||
-            sheetState.currentValue != SheetAnchor.PEEK || screen.mapSelection != null
-    ) { actions.stepBack() }
+    HandleBack(active = actions.nextBackStep() != BackStep.NONE) { actions.stepBack() }
 
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         val totalHeightPx = with(density) { maxHeight.toPx() }
@@ -192,7 +190,7 @@ private fun BoxScope.ExploreMapLayer(
         points = points,
         user = position?.let { it.latitude to it.longitude },
         route = emptyList(),
-        selectedItem = screen.mapSelection,
+        selectedItem = state.selection.id,
         onPointClick = actions::selectPin,
         // Only when the first data (or the location) arrives: filters and search do not re-frame.
         framingKey = Pair(position != null, screen.initialFramingDone),
@@ -374,12 +372,13 @@ private fun BoxScope.ExploreSheet(
         animationSpec = motion.defaultSpatialSpec(),
         modifier = Modifier.align(Alignment.BottomCenter)
     ) {
-        // The destination is a snapshot of the state: the outgoing list keeps the selection it had. If it read
-        // mapSelection live, when opening the detail from a row it would switch to "card selected" while leaving and the
-        // morph would start from there, not from the tapped row.
-        val sheetView: SheetView = screen.mapSelection.let { id ->
-            if (screen.viewFullDetail && id != null) SheetView.Detail(id) else SheetView.StationList(id)
-        }
+        // The destination is a snapshot of the state: the outgoing list keeps the card it had. If it read the
+        // selection live, when opening the detail from a row it would switch to "card selected" while leaving and the
+        // morph would start from there, not from the tapped row. With two panes the detail is not in the sheet: it
+        // keeps the list (or the card of a pin).
+        val selection = state.selection
+        val sheetView: SheetView = selection.sheetDetailId(actions.detailInSheet)
+            ?.let { SheetView.Detail(it) } ?: SheetView.StationList(selection.cardId())
         // Own layout: the morph overlay stays inside the sheet (under search field, FAB and scrim).
         SharedTransitionLayout(Modifier.fillMaxSize()) {
             val transitionValue = this
@@ -392,25 +391,26 @@ private fun BoxScope.ExploreSheet(
                 val scope = remember(transitionValue, this) { SharedScope(transitionValue, this) }
                 CompositionLocalProvider(LocalSheetAnimatedScope provides scope) {
                     if (view is SheetView.Detail) {
+                        val closeDetail = { actions.onEvent(ExploreEvent.DetailClosed) }
                         detail(
                             view.id,
-                            screen::closeDetail,
-                            screen::openDetailOf,
+                            closeDetail,
+                            { id -> actions.onEvent(ExploreEvent.DetailOpened(id)) },
                             // Also if the detail cannot be painted (e.g. after process death, before the data arrives):
                             // better the list than a blank sheet.
-                            screen::closeDetail,
+                            closeDetail,
                             Modifier.fillMaxSize()
                         )
                     } else {
                         StationsSheetContent(
                             state = state,
-                            // Its own destination's, even if null: with "?: mapSelection" the outgoing list would read
-                            // the selection live again.
-                            selectedId = if (view is SheetView.StationList) view.selection else screen.mapSelection,
+                            // Its own destination's, even if null: reading the selection live would let the outgoing
+                            // list change while it leaves.
+                            selectedId = (view as? SheetView.StationList)?.selection,
                             currentMinute = currentMinute,
                             onViewDetail = actions::openDetail,
                             onDirections = actions.openDirections,
-                            onUnmark = { screen.mapSelection = null },
+                            onUnmark = { actions.onEvent(ExploreEvent.SelectionCleared) },
                             onSortOrderChange = {
                                 actions.haptics.selection()
                                 actions.onEvent(ExploreEvent.SortOrderSelected(it))

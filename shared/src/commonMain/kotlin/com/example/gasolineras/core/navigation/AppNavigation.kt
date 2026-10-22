@@ -157,7 +157,7 @@ private fun EntryProviderScope<NavKey>.exploreEntries(navigator: Navigator, host
         } else {
             val animatedScope = LocalNavAnimatedContentScope.current
             CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides animatedScope) {
-                host.ListPane(onStationClick = { navigator.push(Route.Detail(it)) }, detailInSheet = true)
+                host.ListPane(detailInSheet = true)
             }
         }
     }

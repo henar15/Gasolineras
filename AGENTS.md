@@ -101,7 +101,7 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 ## 5. Persistencia e inyección de dependencias
 
 - **Contrato primero**: la UI y el dominio solo conocen interfaces de repositorio (devuelven `Flow` y lanzan `AppError`). Eso es lo que deja la web preparada.
-- **Datos de usuario** (perfiles de coche, favoritas con umbral de alerta, repostajes): Room 3 con `BundledSQLiteDriver` (`core/database/AppDatabase`, fichero `gasolineras.db` en `AppDirectories.settings`; entidades, DAO y repositorios en `features/<f>/data/`). Lecturas con `Flow`, escrituras `suspend` que lanzan `AppError.StorageFailure`. Las operaciones que antes eran dos escrituras (crear + activar, guardar + activar) son **una sola transacción en el contrato**: Room emite en cada transacción confirmada y un estado intermedio rompería a quien sigue el perfil activo. Esquemas exportados en `shared/schemas/`; pruebas de Room en `androidHostTest` (base en memoria).
+- **Datos de usuario** (perfiles de coche, favoritas con umbral de alerta, repostajes): Room 3 con `BundledSQLiteDriver` (`core/database/AppDatabase`, fichero `gasolineras.db` en `AppDirectories.settings`; entidades, DAO y repositorios en `features/<f>/data/`). Lecturas con `Flow` que no lanzan (el operador `reading()` registra el fallo, ofrece un valor de reserva si aún no había ninguno y termina; la app no se cae), escrituras `suspend` que lanzan `AppError.StorageFailure`. Las operaciones que antes eran dos escrituras (crear + activar, guardar + activar) son **una sola transacción en el contrato**: Room emite en cada transacción confirmada y un estado intermedio rompería a quien sigue el perfil activo. Esquemas exportados en `shared/schemas/`; pruebas de Room en `androidHostTest` (base en memoria).
 - **Ajustes** (tema, alto contraste): DataStore Preferences detrás de `UserPreferencesRepository`. Una única lectura bloqueante al arrancar, en el punto de entrada de cada plataforma, para que el primer fotograma salga con el tema correcto.
 - **Caché de precios**: ficheros descartables (ProtoBuf), con TTL y versión en el nombre; se puede borrar sin consecuencias.
 - **Sin usuarios, sin migraciones**: se puede cambiar cualquier formato de datos sin compatibilidad hacia atrás; se desinstala y reinstala la app. Con Room, un cambio de esquema sin subir la versión falla al abrir la base: **solo en desarrollo** se usa `fallbackToDestructiveMigration(dropAllTables = true)` (firma de la referencia de `androidx.room3`; confirmar al integrarlo) y se exportan los esquemas. **Antes de una release se quita ese fallback, se introducen versionado y migraciones de esquema y se avisa al usuario** (en `IoTInventoryApp` está prohibido porque ya publicó).
@@ -190,7 +190,7 @@ El orden, la división en ramas y PRs y el detalle de cada tarea están en **`do
 | R1e Workflow de iOS con Debug o Release | `fix/ios-giro-red-release` | — |
 | R2 Revisar dependencias nuevas (y su soporte web) | `chore/revisar-dependencias` | — |
 | R3 Spike web (`wasmJs`) | `spike/web` | R2 |
-| R4 Flecos: lecturas de Room, borrador del editor, comparación de la ficha | `fix/flecos-refactor` | — |
+| R4b Aviso visible cuando falla una lectura de Room (R4 ya hecho) | `fix/aviso-lectura-room` | — |
 | R5 Evaluación `expect/actual` frente a biblioteca (3 plataformas) | `docs/evaluacion-plataforma` | R3, R1 |
 | R6 GLP: investigación y modelo | `feat/glp-modelo` | — |
 | R7 Primera versión web | `feat/web` (varios PRs) | R3, R5 |

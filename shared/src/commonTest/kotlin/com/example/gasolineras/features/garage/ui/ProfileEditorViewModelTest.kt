@@ -1,5 +1,6 @@
 package com.example.gasolineras.features.garage.ui
 
+import androidx.lifecycle.SavedStateHandle
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.domain.MAX_PROFILE_NAME_LENGTH
@@ -53,8 +54,9 @@ class ProfileEditorViewModelTest {
         profileId: String? = "a",
         startBifuel: Boolean = false,
         repository: ProfilesRepository = profiles,
-        open: Boolean = true
-    ) = ProfileEditorViewModel(repository, profileId, startBifuel).also { viewModel ->
+        open: Boolean = true,
+        savedState: SavedStateHandle = SavedStateHandle()
+    ) = ProfileEditorViewModel(repository, profileId, startBifuel, savedState).also { viewModel ->
         backgroundScope.launch { viewModel.uiState.collect {} }
         if (open) viewModel.onEvent(ProfileEditorEvent.ScreenOpened)
     }
@@ -399,4 +401,76 @@ class ProfileEditorViewModelTest {
         // THEN
         assertNull(viewModel.uiState.first { it.error == null }.error)
     }
+
+    // ------------------------------------------------- the draft survives the process being killed
+
+    @Test
+    fun `given an edited draft when the process is killed and the editor reopens then the draft is restored`() =
+        runTest(main.testDispatcher) {
+            // GIVEN: the user edits car "a"; the system kills the process, so the ViewModel is lost but the saved state
+            // of the entry comes back
+            val savedState = SavedStateHandle()
+            val before = createViewModel("a", savedState = savedState)
+            before.onEvent(ProfileEditorEvent.NameChanged("Furgo"))
+            before.onEvent(ProfileEditorEvent.TypeSelected(VehicleType.VAN))
+
+            // WHEN
+            val after = createViewModel("a", savedState = SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) }))
+
+            // THEN: the draft is back and it still counts as an unsaved change
+            val state = after.state()
+            assertEquals("Furgo", state.draft.name)
+            assertEquals(VehicleType.VAN, state.draft.type)
+            assertTrue(state.hasChanges)
+            assertEquals("Car a", state.savedName)
+        }
+
+    @Test
+    fun `given an edited new car when the process is killed and the editor reopens then the draft is restored`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val savedState = SavedStateHandle()
+            createViewModel(profileId = null, savedState = savedState).onEvent(ProfileEditorEvent.NameChanged("Moto"))
+
+            // WHEN
+            val after = createViewModel(
+                profileId = null,
+                savedState = SavedStateHandle(savedState.keys().associateWith { savedState.get<Any>(it) })
+            )
+
+            // THEN
+            assertEquals("Moto", after.state().draft.name)
+            assertTrue(after.state().isNew)
+        }
+
+    @Test
+    fun `given a saved draft when the editor finishes then the draft is forgotten`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val savedState = SavedStateHandle()
+            val viewModel = createViewModel("a", savedState = savedState)
+            viewModel.onEvent(ProfileEditorEvent.NameChanged("Furgo"))
+            assertTrue(savedState.contains("profile_editor_draft"))
+
+            // WHEN
+            viewModel.onEvent(ProfileEditorEvent.SaveClicked)
+            viewModel.uiState.first { it.finished }
+
+            // THEN
+            assertFalse(savedState.contains("profile_editor_draft"))
+        }
+
+    @Test
+    fun `given an unreadable saved draft when the editor opens then it starts from the stored car`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val savedState = SavedStateHandle(mapOf("profile_editor_draft" to "{not json"))
+
+            // WHEN
+            val state = createViewModel("a", savedState = savedState).state()
+
+            // THEN
+            assertEquals(profile("a"), state.draft)
+            assertFalse(state.hasChanges)
+        }
 }
