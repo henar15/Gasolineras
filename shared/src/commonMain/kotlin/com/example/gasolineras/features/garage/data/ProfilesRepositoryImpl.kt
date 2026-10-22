@@ -1,5 +1,6 @@
 package com.example.gasolineras.features.garage.data
 
+import com.example.gasolineras.core.database.reading
 import com.example.gasolineras.core.database.writing
 import com.example.gasolineras.core.domain.INITIAL_PROFILE_NAME
 import com.example.gasolineras.core.domain.MAX_PROFILE_NAME_LENGTH
@@ -28,7 +29,17 @@ class ProfilesRepositoryImpl(
     override val profiles: Flow<Profiles> = dao.observeAll()
         .onStart { writing { dao.seedIfEmpty(defaultProfile()) } }
         .mapNotNull { rows -> rows.toProfiles() }
+        .reading("cars") { unreadable }
         .distinctUntilChanged()
+
+    /**
+     * The default car offered when the cars cannot be read. One instance for the whole app, so every screen agrees on
+     * its id; it is never stored.
+     */
+    private val unreadable: Profiles by lazy {
+        val profile = initialProfile(Vehicle(), ids.next())
+        Profiles(listOf(profile), profile.id)
+    }
 
     override suspend fun activate(id: String) = writing { dao.activate(id) }
 

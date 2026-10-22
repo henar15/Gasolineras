@@ -103,7 +103,7 @@ class StationDetailViewModelTest {
         }
 
     @Test
-    fun `given the explored list when the detail opens then the station is compared with it`() =
+    fun `given the loaded stations when the detail opens then the station is compared with those of its province`() =
         runTest(main.testDispatcher) {
             // GIVEN: 1.50 1.60 1.70 1.80 and the station sells at 1.70
             publishExploration()
@@ -118,7 +118,47 @@ class StationDetailViewModelTest {
         }
 
     @Test
-    fun `given another fuel when it is selected then the comparison uses the province average`() =
+    fun `given a filtered list when the detail opens then the comparison ignores the filters`() =
+        runTest(main.testDispatcher) {
+            // GIVEN: the explored list was filtered down to the station alone, but four stations are loaded
+            exploration.publish(
+                ExplorationSnapshot(
+                    fuel = FuelType.GASOLINE_95_E5, tankLiters = 40, date = "d",
+                    results = items(target),
+                    stations = listOf(target) + others
+                )
+            )
+
+            // WHEN
+            val comparison = createViewModel().uiState.value.comparison
+
+            // THEN
+            assertEquals(3, comparison.rank)
+            assertEquals(4, comparison.total)
+        }
+
+    @Test
+    fun `given two stations tied at the lowest price when the detail opens then it never says it costs 0 less`() =
+        runTest(main.testDispatcher) {
+            // GIVEN: the station and another one both at the lowest price
+            val tied = testStation("tied", prices = mapOf(FuelType.GASOLINE_95_E5 to 1.70))
+            exploration.publish(
+                ExplorationSnapshot(
+                    fuel = FuelType.GASOLINE_95_E5, tankLiters = 40, date = "d",
+                    stations = listOf(tied, target)
+                )
+            )
+
+            // WHEN
+            val comparison = createViewModel().uiState.value.comparison
+
+            // THEN
+            assertEquals(1, comparison.rank)
+            assertEquals("target", comparison.cheapest?.station?.id)
+        }
+
+    @Test
+    fun `given another fuel when it is selected then the station is ranked among those that sell it`() =
         runTest(main.testDispatcher) {
             // GIVEN: three more stations sell diesel, so the province average exists
             val extra = listOf(1.40, 1.40, 1.40).mapIndexed { i, p -> testStation("d$i", prices = mapOf(FuelType.DIESEL_A to p)) }
@@ -137,7 +177,7 @@ class StationDetailViewModelTest {
             // THEN
             val state = vm.uiState.value
             assertEquals(FuelType.DIESEL_A, state.fuel)
-            assertNull(state.comparison.rank)
+            assertEquals(4, state.comparison.rank)
             assertEquals(PriceLevel.EXPENSIVE, state.comparison.level)
             assertNotNull(state.averages[FuelType.DIESEL_A])
         }
