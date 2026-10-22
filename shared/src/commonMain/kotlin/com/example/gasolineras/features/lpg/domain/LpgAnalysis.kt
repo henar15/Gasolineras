@@ -9,6 +9,7 @@ import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.distanceKm
 import kotlin.math.abs
 import kotlin.math.ceil
+import kotlin.math.min
 
 /** Differences below this many euros per 100 km are a tie. */
 const val TIE_EUROS_100 = 0.10
@@ -54,7 +55,10 @@ data class LpgConsumptions(
     val primary: Double,
     /** L of LPG per 100 km in LPG mode. */
     val lpg: Double,
-    /** L of base fuel per 100 km in LPG mode: zero for a gasoline bifuel, the diesel left in a dual-fuel's mixed mode. */
+    /**
+     * L of base fuel per 100 km in LPG mode: the diesel left in a dual-fuel's mixed mode, the gasoline of the cold
+     * starts in a gasoline bifuel (zero unless the refuels measure it).
+     */
     val primaryInLpgMode: Double,
     /** At least one of them was measured from the refuels instead of taken from the car data. */
     val fromRefuels: Boolean,
@@ -63,32 +67,26 @@ data class LpgConsumptions(
 )
 
 /**
- * With [useReal], the consumptions measured between full refuels replace the car data. A dual-fuel runs in mixed mode:
- * the diesel and LPG of its refuels are those of the mixed mode, and the diesel-only consumption always comes from the
- * car data.
+ * With [useReal], the consumptions measured between full refuels replace the car data.
+ *
+ * A car with LPG is almost always driven in LPG mode, so what its refuels measure is that mode averaged over all the
+ * km: the liters of LPG per 100 km and the liters of base fuel per 100 km that are still burned in it (diesel left in
+ * a dual-fuel's mixed mode, gasoline of the cold starts in a gasoline bifuel). The consumption on the base fuel alone
+ * is never measured by them, so it always comes from the car data: taking it from the base fuel refuels would compare
+ * the LPG mode against a few warm-up liters spread over every km. See `docs/designs/2026-10-22-glp-modelo-design.md`.
  */
 fun lpgConsumptions(vehicle: Vehicle, refuels: List<Refuel>, useReal: Boolean): LpgConsumptions {
     val base = realConsumption(refuels, vehicle.baseFuel)?.l100
     val lpg = realConsumption(refuels, FuelType.LPG)?.l100
     val realAvailable = base != null || lpg != null
     val real = useReal && realAvailable
-    return if (vehicle.isDualFuelDiesel) {
-        LpgConsumptions(
-            primary = vehicle.consumptionL100,
-            lpg = lpg.takeIf { real } ?: vehicle.lpgL100,
-            primaryInLpgMode = base.takeIf { real } ?: vehicle.baseInLpgModeL100,
-            fromRefuels = real,
-            realAvailable = realAvailable
-        )
-    } else {
-        LpgConsumptions(
-            primary = base.takeIf { real } ?: vehicle.consumptionL100,
-            lpg = lpg.takeIf { real } ?: vehicle.lpgL100,
-            primaryInLpgMode = 0.0,
-            fromRefuels = real,
-            realAvailable = realAvailable
-        )
-    }
+    return LpgConsumptions(
+        primary = vehicle.consumptionL100,
+        lpg = lpg.takeIf { real } ?: vehicle.lpgL100,
+        primaryInLpgMode = base.takeIf { real } ?: vehicle.baseInLpgModeL100,
+        fromRefuels = real,
+        realAvailable = realAvailable
+    )
 }
 
 enum class TripOutcome { SAME, LPG_SAVES, PRIMARY_SAVES }
@@ -103,8 +101,16 @@ sealed interface LpgAnalysis {
         val bestLpg: RefuelOption,
         val comparison: BifuelComparison,
         val lpgRangeKm: Double,
-        val tripKm: Int
+        val tripKm: Int,
+        /**
+         * What the trip costs if the LPG runs out on the way and the car finishes on the base fuel, instead of
+         * stopping for more LPG: the km that the usable range covers in LPG mode and the rest on the base fuel.
+         */
+        val tripCostFallingBack: Double = comparison.lpgTripCost
     ) : LpgAnalysis {
+        /** Positive = falling back to the base fuel still comes out cheaper than the base fuel all the way. */
+        val tripSavingsFallingBack: Double get() = comparison.primaryTripCost - tripCostFallingBack
+
         val tie: Boolean get() = abs(comparison.savings100) < TIE_EUROS_100
         val lpgWins: Boolean get() = !tie && comparison.worthIt == BifuelFuel.LPG
         val primaryWins: Boolean get() = !tie && comparison.worthIt == BifuelFuel.PRIMARY
@@ -146,5 +152,8 @@ fun lpgAnalysis(vehicle: Vehicle, consumptions: LpgConsumptions, options: LpgOpt
         tripKm = tripKm.toDouble(),
         primaryConsumptionInLpgMode = consumptions.primaryInLpgMode
     )
-    return LpgAnalysis.Ready(consumptions, bestPrimary, bestLpg, comparison, lpgRangeKm, tripKm)
+    // The usable share of the range, like the stops: the tank is never emptied.
+    val lpgKm = min(tripKm.toDouble(), lpgRangeKm * USABLE_RANGE_SHARE)
+    val fallingBack = (comparison.lpgCost100 * lpgKm + comparison.primaryCost100 * (tripKm - lpgKm)) / 100.0
+    return LpgAnalysis.Ready(consumptions, bestPrimary, bestLpg, comparison, lpgRangeKm, tripKm, fallingBack)
 }

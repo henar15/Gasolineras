@@ -22,7 +22,9 @@ data class RealConsumption(val l100: Double, val km: Int, val liters: Double)
 /**
  * Full-to-full method: between two refuels with a full tank, what was consumed is everything poured in after the
  * first one (including the second). All valid intervals are summed. In a bifuel the km include what was driven with
- * the other fuel, so the result comes out slightly low.
+ * the other fuel, so for each of its fuels the result is an average over all the km, not the consumption on that fuel
+ * alone: for LPG it is the LPG mode (what `lpgConsumptions` wants), and for the base fuel of a car that runs mostly on
+ * LPG it is the few liters of the cold starts.
  */
 fun realConsumption(refuels: List<Refuel>, fuel: FuelType): RealConsumption? {
     val withKm = refuels
