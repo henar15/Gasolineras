@@ -196,26 +196,32 @@ class StationDetailViewModel(
         val fuel = edited.fuel ?: startingFuel(station, snapshot.fuel)
         val averages = station.prices.keys.associateWith { averageOf(station, it, snapshot) }
         val position = snapshot.location as? LocationState.Available
-        val lat = station.latitude
-        val lon = station.longitude
         return StationDetailUiState(
             station = station,
             fuel = fuel,
             averages = averages,
-            comparison = compareStation(station, fuel, averages[fuel], snapshot.results, snapshot.fuel),
+            comparison = compareStation(station, fuel, averages[fuel], snapshot.stations) { other ->
+                distanceFrom(position, other)
+            },
             tankLiters = snapshot.tankLiters,
             position = position,
-            distanceKm = if (position != null && lat != null && lon != null) {
-                distanceKm(position.latitude, position.longitude, lat, lon)
-            } else {
-                null
-            },
+            distanceKm = distanceFrom(position, station),
             date = snapshot.date,
             isFavorite = favorite,
             trend = edited.trend,
             bestDay = edited.bestDay,
             error = edited.error
         )
+    }
+
+    private fun distanceFrom(position: LocationState.Available?, station: Station): Double? {
+        val lat = station.latitude
+        val lon = station.longitude
+        return if (position != null && lat != null && lon != null) {
+            distanceKm(position.latitude, position.longitude, lat, lon)
+        } else {
+            null
+        }
     }
 
     /** The fuel the user was exploring, if the station sells it; otherwise the first one it sells. */
