@@ -12,7 +12,8 @@ Fecha: 2026-10-22. Rama: `docs/revision-anuncios`, cortada de `origin/master` (9
 
 ## Problemas abiertos
 
-- **Decisiones D1–D9 sin responder** (documento §7, cada una con opciones, pros y contras y la recomendada). Se preguntan de una en una: **D1** (alcance del primer lanzamiento; recomendada: Android con anuncios, con «lanzar sin anuncios» como válvula), **D2** (dónde alojar política y `app-ads.txt`; recomendada: dominio propio), D3 (banner de la ficha; recomendada: quitarlo y que R8 decida), D4 (validador), D5 (capas), D6 (cuándo migrar a Next-Gen), D7 (iOS), D8 (web), D9 (público 18+). Ninguna tiene efecto hasta que arranque el bloque que la usa.
+- **Decisiones respondidas por el usuario el 2026-10-22**: **D1 = A** (Android con anuncios reales, con «lanzar sin anuncios» como válvula si R12a–R12e no llegan a tiempo), **D2 = B** (dominio propio; el usuario compra el dominio y decide quién figura como responsable), **D3 = B** (quitar el banner de la ficha; `BannerAd` sale del contrato en R12c y R8 decide si vuelve algún formato). Registradas en el §7 del documento y en `docs/hoja-de-ruta.md`.
+- **Decisiones D4–D9 pendientes por diseño** (se preguntan al empezar el bloque que las usa, de una en una, con opciones, pros y contras y recomendada, §7 del documento): D4 validador y D5 capas (R12b/R12c), D6 cuándo migrar a Next-Gen (R12d), D7 iOS (R10-ios-anuncios), D8 web (R12f), D9 público 18+ (R12e). No es un olvido: ninguna tiene efecto antes de su bloque.
 - **Sin verificar** (documento §8): comportamiento de UMP en el EEE sin mensaje publicado (solo foros), qué marca el validador, si reutilizar un `NativeAd` en vistas nuevas duplica impresiones o retiene la Activity, efecto de cargar un `AdView` a 0 dp, manifiesto fusionado actual (`AD_ID`, `ACCESS_ADSERVICES_*`), si AdMob acepta `github.io` para `app-ads.txt`, cuantías de la LSSI (el BOE avisa de modificaciones dejadas sin efecto en 2025), clasificación de las coordenadas de ruta en la ficha de datos de Play, y todo lo de iOS (solo con Mac/CI/dispositivo: CMP-10437 y CMP-9250 siguen abiertos).
 - **Nada de esto es asesoramiento jurídico** (consentimiento, LSSI, RGPD, identificación del responsable).
 - **Contradicciones entre fuentes**: las páginas de Google sobre Next-Gen difieren en `compileSdk` (34 o 35) y AdMob CMP dice minSdk 26 donde Google dice 24; sin resolver, no afecta a la recomendación.
@@ -23,7 +24,7 @@ Fecha: 2026-10-22. Rama: `docs/revision-anuncios`, cortada de `origin/master` (9
 ## Siguiente paso exacto
 
 1. Con orden expresa del usuario: `push` de `docs/revision-anuncios` y PR (`mobiai-create-pr`). No se ha hecho `push`, merge, PR, `rebase`, `reset` ni `stash`.
-2. Que el usuario responda **D1** y después **D2**; con D1-A y D2 resueltas, el primer bloque es **R12a** (sitio y política; no necesita código de lógica) y, en paralelo o después, **R12b** (contrato y consentimiento con tests).
+2. D1–D3 resueltas: el primer bloque es **R12a** (sitio y política; no necesita código de lógica; el usuario compra el dominio) y, en paralelo, **R12b** (contrato y consentimiento con tests; antes se pregunta D5).
 3. Antes de **R12e** (consolas): que exista la ficha de Play. Antes del 2027-06-30: **R12d** (Next-Gen).
 
 ## Skills sugeridas

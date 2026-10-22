@@ -284,7 +284,7 @@ Nada de esto es asesoramiento jurídico; Google remite al editor a su propio ase
 | Bloque | Rama | Depende de | Hecho cuando |
 |---|---|---|---|
 | **R12a** Sitio público y política de privacidad | `docs/privacidad-publica` | D2 | una URL pública estable sirve la política corregida y un `app-ads.txt` (vacío o con la línea de AdMob) en la raíz; la política cubre las carencias del §4.2 punto 1; hay enlace a ella en Ajustes |
-| **R12b** Contrato de anuncios, consentimiento y configuración de release, con tests | `refactor/anuncios-contrato` | R2b (para no pisar el catálogo de versiones) | existe una interfaz de consentimiento y configuración enlazada en `platformModule`, con fake y tests; `Ads.start` una vez por proceso; `canRequestAds()` gobierna los formatos; `ConsentDebugSettings` y dispositivos de prueba solo en debug; el release falla sin las tres claves; sin `AndroidAppConfig` transitorio ni `CoroutineScope` suelto |
+| **R12b** Contrato de anuncios, consentimiento y configuración de release, con tests | `refactor/anuncios-contrato` | D5 | existe una interfaz de consentimiento y configuración enlazada en `platformModule`, con fake y tests; `Ads.start` una vez por proceso; `canRequestAds()` gobierna los formatos; `ConsentDebugSettings` y dispositivos de prueba solo en debug; el release falla sin las tres claves; sin `AndroidAppConfig` transitorio ni `CoroutineScope` suelto |
 | **R12c** Banner y nativo conformes con la política | `fix/anuncios-formatos` | R12b; D3, D4 | los formatos siguen las guías de §2.1; el validador se ha revisado con «See issues» y apagado en debug; los nativos caducan a la hora y no se filtran; la plantilla se distingue del contenido; verificado con anuncios de prueba en móvil y tableta |
 | **R12d** Migración al SDK GMA Next-Gen | `chore/anuncios-next-gen` | R12b; confirmación de la dependencia | la implementación de Android usa `ads-mobile-sdk`; terminado **antes del 2027-06-30** |
 | **R12e** Salida a producción de los anuncios en Android | *(sin rama de código, salvo el IDs/manifiesto si cambian)* | R12a, R12b, R12c y la ficha de Play | app vinculada en AdMob; mensaje «European regulations» publicado con la URL de R12a y probado en el EEE; IDs reales en `admob.properties`; dispositivo de desarrollo registrado como de prueba; ficha de seguridad de datos y declaración del ID de publicidad completas; público objetivo 18+ |
@@ -304,21 +304,23 @@ R12a no depende de código y desbloquea todo lo demás (la URL se necesita en el
 
 ## 7. Decisiones del usuario (se preguntan de una en una; esta es la lista completa)
 
+**Respondidas el 2026-10-22 (en esta sesión): D1 = A (Android con anuncios reales), D2 = B (dominio propio), D3 = B (quitar el banner de la ficha).** Las opciones y razones de cada una se conservan abajo. D4–D9 **se preguntan al empezar el bloque que las usa** (D4 y D5 en R12b/R12c, D6 en R12d, D7 en R10-ios-anuncios, D8 en R12f, D9 en R12e); es una decisión de calendario, no un olvido.
+
 Cada una con opciones, a favor y en contra de **cada** opción y la recomendada con su razón.
 
-**D1 — ¿Qué alcance tiene la publicidad en el primer lanzamiento?**
+**D1 — ¿Qué alcance tiene la publicidad en el primer lanzamiento?** *(respondida: A)*
 - **A. Android con anuncios reales desde el lanzamiento (R12a–R12e).** A favor: el cumplimiento es en gran parte el que ya hace falta; abre ingresos. En contra: bloquea el lanzamiento hasta cerrar los documentos y las consolas.
 - **B. Lanzar sin anuncios y activarlos en una actualización.** A favor: quita el riesgo del lanzamiento. En contra: segunda revisión de Play con la ficha de datos cambiada; los usuarios ven aparecer anuncios después.
 - **C. Sin anuncios.** A favor: cero riesgo de publicidad. En contra: sin ingresos; hay que reescribir la política.
 - **Recomendada: A**, con B como válvula si no llegan a tiempo los documentos.
 
-**D2 — ¿Dónde se aloja la política de privacidad y el `app-ads.txt`?** (necesita raíz de hostname)
+**D2 — ¿Dónde se aloja la política de privacidad y el `app-ads.txt`?** (necesita raíz de hostname) *(respondida: B)*
 - **A. Repositorio público `henar15.github.io`.** A favor: gratis, sin dominio; sirve `/app-ads.txt` en la raíz. En contra: la cuenta personal queda en la URL; que AdMob acepte `github.io` como dominio del desarrollador es SUPUESTO.
 - **B. Dominio propio** (alojando el sitio estático en GitHub Pages desde un repo público nuevo que contenga solo el sitio). A favor: lo que haría falta de todos modos para AdSense y un correo de contacto; independiente del nombre de usuario. En contra: coste anual (unos euros, SUPUESTO) y alta de dominio.
 - **C. Hosting estático gratuito con subdominio** (Cloudflare Pages, Netlify). A favor: gratis, el repo principal sigue privado. En contra: subdominio de terceros; misma duda sobre la aceptación en `app-ads.txt`.
 - **Recomendada: B.** Razón: es lo único que sirve a la vez para Play, AdMob, `app-ads.txt` y una futura web con anuncios. Aparte, hay que decidir **quién figura como responsable** en la política (nombre completo, correo y dirección), que es un dato personal público; si la actividad pasa a ser económica, la LSSI exige identificarse (no es asesoramiento jurídico).
 
-**D3 — ¿Qué se hace con el banner de la ficha?**
+**D3 — ¿Qué se hace con el banner de la ficha?** *(respondida: B; consecuencia: `BannerAd` sale del contrato y de la UI en R12c, y el trabajo de iOS pasa a ser solo nativo)*
 - **A. Banner inline adaptive al final, con más separación de la barra de botones.** A favor: conserva el formato; sigue la recomendación de Google para contenido con scroll. En contra: aún queda cerca de «Cómo llegar»; sin cifra oficial de separación, hay que comprobarlo; más código (tamaño, carga sin adjuntar, `pause`/`resume`).
 - **B. Quitarlo de la ficha; solo nativos en la lista.** A favor: elimina el riesgo de clics accidentales; menos código (y menos Swift en iOS); R8 rehace la ficha de todos modos. En contra: menos huecos publicitarios.
 - **C. Anclado fuera del scroll** (fijo abajo). A favor: es el uso para el que está pensado el tipo «anclado». En contra: siempre visible junto a los controles y ocupa pantalla.

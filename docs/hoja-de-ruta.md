@@ -234,8 +234,8 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
 
 ### - [ ] R10-ios-anuncios · Anuncios en iOS — `feat/anuncios-ios` (3 PRs)
 
-- **Qué**: puente Swift propio (D7-A): (1) contrato Kotlin `AdsBridge`/`AdsBridgeHolder`/`NoopAdsBridge` enlazado en `platformModule` y los `actual` de iOS (`BannerAd`/`NativeAdSlot` con `UIKitView`, `adsAvailable`, `rememberAdsPrivacy`) sobre un fake, verificable en Windows con la puerta de compilación de iOS; (2) adaptador Swift con SPM (Google Mobile Ads 13.x y UMP 3.x), `Info.plist` (`GADApplicationIdentifier`, `SKAdNetworkItems`, ATS fusionado con la excepción de minetur, ATT si se decide), UMP y el banner; (3) nativo y pruebas en dispositivo con el `.ipa` de CI. Reservar altura sin animarla (CMP-10437) y vigilar el toque tras un fling (CMP-9250); no poner anuncios en diálogos.
-- **Hecho cuando**: banner (si D3 lo conserva), nativo y formulario europeo funcionan en un iPhone con IDs de prueba; la política y la ficha de privacidad de App Store cubren iOS.
+- **Qué**: puente Swift propio (D7-A): (1) contrato Kotlin `AdsBridge`/`AdsBridgeHolder`/`NoopAdsBridge` enlazado en `platformModule` y los `actual` de iOS (`NativeAdSlot` con `UIKitView`, `adsAvailable`, `rememberAdsPrivacy`) sobre un fake, verificable en Windows con la puerta de compilación de iOS; (2) adaptador Swift con SPM (Google Mobile Ads 13.x y UMP 3.x), `Info.plist` (`GADApplicationIdentifier`, `SKAdNetworkItems`, ATS fusionado con la excepción de minetur, ATT si se decide), UMP (sin banner, D3-B) y el nativo; (3) pruebas en dispositivo con el `.ipa` de CI. Reservar altura sin animarla (CMP-10437) y vigilar el toque tras un fling (CMP-9250); no poner anuncios en diálogos.
+- **Hecho cuando**: nativo y formulario europeo funcionan en un iPhone con IDs de prueba; la política y la ficha de privacidad de App Store cubren iOS.
 - **Depende de**: R12b, R12e, D7, R1d y de la decisión de publicar en App Store (una app iOS sin publicar recibe servicio limitado de AdMob).
 - **Te toca**: confirmar los dos paquetes SPM de Google; crear la app iOS en AdMob con su App ID y sus unidades; publicar su mensaje de consentimiento (y el IDFA si se decide).
 - **Skills**: `mobiai-kmp`, `mobiai-mobile-tdd`, `mobiai-ios-build`, `mobiai-ios-device`.
@@ -247,13 +247,13 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
 
 ### Publicidad (R12) — sale de la revisión `docs/designs/2026-10-23-anuncios-revision.md`
 
-Veredicto de la revisión: lo que hay en Android es **incompleto, no mal planteado**; no se puede publicar tal cual (sin política de privacidad pública, consentimiento sin probar en el EEE, release que sale con IDs de prueba sin avisar, banner mal colocado). Las decisiones D1–D9 (alcance, alojamiento, banner, validador, capas, SDK, iOS, web, público objetivo) están en el §7 del documento y **se preguntan de una en una antes de empezar cada bloque**; D1 primero. Orden: R12a → R12b → R12c → R12d; R12e cuando exista la ficha de Play. Sin dependencias nuevas salvo R12d (confirmación expresa, `AGENTS.md` §2).
+Veredicto de la revisión: lo que hay en Android es **incompleto, no mal planteado**; no se puede publicar tal cual (sin política de privacidad pública, consentimiento sin probar en el EEE, release que sale con IDs de prueba sin avisar, banner mal colocado). Las decisiones D1–D9 (alcance, alojamiento, banner, validador, capas, SDK, iOS, web, público objetivo) están en el §7 del documento y **se preguntan de una en una antes de empezar cada bloque**. **Respondidas el 2026-10-22: D1 = A (Android con anuncios reales), D2 = B (dominio propio), D3 = B (quitar el banner de la ficha)**; D4–D9 se preguntan al empezar su bloque. (Estas «D» son las del documento de anuncios, no las de R2.) Orden: R12a → R12b → R12c → R12d; R12e cuando exista la ficha de Play. Sin dependencias nuevas salvo R12d (confirmación expresa, `AGENTS.md` §2).
 
 ### - [ ] R12a · Sitio público y política de privacidad — `docs/privacidad-publica`
 
-- **Qué**: una URL pública estable (raíz de un hostname) con la política corregida y un `app-ads.txt`; enlace a la política desde Ajustes. Corrige las carencias del documento §4.2 punto 1: responsable identificado, IP de los servicios de terceros (Photon, OSRM, IGN, Ministerio), base jurídica, conservación y derechos, umbral de menores (14 en España), consentimiento descrito según el mensaje real de AdMob, almacenamiento de UMP/AdMob, `AD_ID` y Topics. Una sola copia de la política (hoy hay dos idénticas: `docs/politica-privacidad.html` y `docs/web-privacidad/index.html`).
+- **Qué**: una URL pública estable (raíz de un hostname; **dominio propio**, D2-B, con el sitio estático en un repositorio público nuevo que solo contiene el sitio) con la política corregida y un `app-ads.txt`; enlace a la política desde Ajustes. Corrige las carencias del documento §4.2 punto 1: responsable identificado, IP de los servicios de terceros (Photon, OSRM, IGN, Ministerio), base jurídica, conservación y derechos, umbral de menores (14 en España), consentimiento descrito según el mensaje real de AdMob, almacenamiento de UMP/AdMob, `AD_ID` y Topics. Una sola copia de la política (hoy hay dos idénticas: `docs/politica-privacidad.html` y `docs/web-privacidad/index.html`).
 - **Hecho cuando**: la URL abre sin iniciar sesión; el enlace está en la app y en el `README`; el repositorio principal puede seguir privado.
-- **Depende de**: D2 (dónde se aloja). Sin código de lógica; el enlace en Ajustes toca `SettingsSheet.kt` (UI mínima).
+- **Depende de**: D2 (decidida: dominio propio; el usuario compra el dominio). Sin código de lógica; el enlace en Ajustes toca `SettingsSheet.kt` (UI mínima).
 - **Te toca**: D2; decidir quién figura como responsable (nombre, correo, dirección) y revisar el texto (no es asesoramiento jurídico); crear el sitio o dominio.
 - **Skills**: `mobiai-mobile-planning`, `engineering:documentation`.
 
@@ -261,14 +261,16 @@ Veredicto de la revisión: lo que hay en Android es **incompleto, no mal plantea
 
 - **Qué**: una interfaz de consentimiento y configuración enlazada en `platformModule` (con fake en `commonTest`) en lugar del `object Ads` global y de `AndroidAppConfig` (D5); `Ads.start` una sola vez por proceso y sin capturar la Activity; `canRequestAds()` pasa a ser estado y gobierna `BannerAd` y `NativeAdSlot`; `appScope` en vez de `CoroutineScope(Dispatchers.IO)` suelto; `ConsentDebugSettings` + dispositivo de prueba + `reset()` **solo en debug**; el release **falla** si falta `admob.properties` o alguna de las tres claves (`appId`, `banner`, `nativo`), y el App ID real solo se aplica en release; corregir el comentario de `Ads.android.kt:95-96`; documentar en `AGENTS.md` §6 el mapa de anuncios.
 - **Hecho cuando**: tests con fakes en verde (`./gradlew :shared:testAndroidHostTest`), `:shared:detekt` sin hallazgos nuevos, `./gradlew :androidApp:assembleDebug`, puerta de compilación de iOS, y una prueba en el emulador con un dispositivo de prueba que muestre el formulario de UMP y el botón «Privacidad de anuncios».
-- **Depende de**: R2b (para no pisar el catálogo de versiones), D5.
+- **Depende de**: D5 (no necesita R2b: no toca `gradle/libs.versions.toml`). Solapa con R12c en `core/platform/Ads*.kt`, así que R12b va antes.
+- **Te toca**: D5 del documento de anuncios (capas); tener un dispositivo o emulador para ver el formulario de UMP.
 - **Skills**: `mobiai-mobile-tdd`, `mobiai-kmp`, `mobiai-write-tests`, `mobiai-mobile-verification`.
 
 ### - [ ] R12c · Banner y nativo conformes con la política — `fix/anuncios-formatos`
 
-- **Qué**: según D3, quitar el banner de la ficha (recomendado) o pasarlo a inline adaptive cargado sin adjuntar, con `pause`/`resume` y más separación de la barra de botones; nativos con caducidad de 1 hora (`Clock` inyectado), `applicationContext` en el `AdLoader`, marca de generación frente a `release()`, `onReset`/`onRelease` en el `AndroidView`; diferenciar visualmente el nativo de las fichas; diagnóstico del «native ad validator» (D4): pulsar «See Issues», corregir lo que marque y apagarlo solo en debug con un `manifestPlaceholder` (`NATIVE_AD_DEBUGGER_ENABLED`); averiguar por qué el popup aparece sobre el editor de coche.
+- **Qué**: **quitar el banner de la ficha** (D3-B, decidido) y con él `BannerAd` del contrato `Ads.kt`, de Android y de iOS (R8 decide si vuelve algún formato); nativos con caducidad de 1 hora (`Clock` inyectado), `applicationContext` en el `AdLoader`, marca de generación frente a `release()`, `onReset`/`onRelease` en el `AndroidView`; diferenciar visualmente el nativo de las fichas; diagnóstico del «native ad validator» (D4): pulsar «See Issues», corregir lo que marque y apagarlo solo en debug con un `manifestPlaceholder` (`NATIVE_AD_DEBUGGER_ENABLED`); averiguar por qué el popup aparece sobre el editor de coche.
 - **Hecho cuando**: en móvil y tableta con anuncios de prueba, sin popup del validador en debug; sin avisos de «Not enough space» en logcat; LeakCanary sin fugas del `NativeAd`; el nativo no tapa la lista (observación 6 de `docs/verificacion/2026-10-22-android.md`).
-- **Depende de**: R12b, D3, D4. Si R8 llega antes, la parte de la ficha y de la plantilla se absorbe allí.
+- **Depende de**: R12b, D4. Si R8 llega antes, la parte de la ficha y de la plantilla se absorbe allí.
+- **Te toca**: D4 (validador); D3 ya está decidida; pulsar «See Issues» una vez en un dispositivo y decir qué lista (el agente no ve el popup sin dispositivo).
 - **Skills**: `mobiai-mobile-tdd`, `compose-ui-feel`, `mobiai-mobile-verification`.
 
 ### - [ ] R12d · Migración al SDK GMA Next-Gen — `chore/anuncios-next-gen`
@@ -284,12 +286,15 @@ Veredicto de la revisión: lo que hay en Android es **incompleto, no mal plantea
 - **Qué**: vincular la app a su ficha de Play en AdMob; publicar el mensaje «European regulations» con la URL de R12a (diseño de tres botones con «No consentir») y probarlo en el EEE con un dispositivo de prueba; IDs reales en `admob.properties`; registrar el dispositivo de desarrollo como de prueba (nunca pulsar anuncios reales propios); ficha de seguridad de datos de Play (ID de publicidad, IP/ubicación aproximada, interacciones y diagnósticos de AdMob, coordenadas de ruta a Photon/OSRM y zona de mapa al IGN); declaración del ID de publicidad; público objetivo 18+ (D9); comprobar el manifiesto fusionado; `app-ads.txt` con la línea de AdMob.
 - **Hecho cuando**: una release firmada con IDs reales muestra anuncios en un dispositivo de prueba, el formulario europeo se ve y se puede revocar, y AdMob no marca la app como «no preparada».
 - **Depende de**: R12a, R12b, R12c y que exista la ficha de Play. Si no llega a tiempo: lanzar con anuncios apagados (D1-B).
-- **Te toca**: todo lo anterior (son consolas de Google; el agente no puede hacerlo).
+- **Te toca**: todo lo anterior. **Bloque del usuario, no lo coge ninguna sesión de agente** (son consolas de Google y tiendas); el agente solo puede preparar las cadenas de la ficha de datos y revisar el `admob.properties` en local. Sin Skills.
 
 ### - [ ] R12f · Publicidad web (AdSense) — `spike/anuncios-web` *(condicional; no se hace en R7)*
 
 - **Qué**: decidir si la web lleva anuncios. Recomendado: **no** en la primera versión (`actual` de `wasmJs` como no-op). Reabrir solo si se cumplen todas: R7 y R8 hechos, dominio propio y tráfico medido, HTML indexable fuera del canvas, decidido dónde va el anuncio y qué pasa con hojas y diálogos, política web redactada y comprobado con la cuenta real que AdSense aprueba el sitio.
+- **Hecho cuando**: hay un documento con la decisión (sí o no) y, si es sí, una prueba de aprobación de AdSense con el sitio real y el diseño de colocación y consentimiento web.
 - **Depende de**: R7, R8, D8.
+- **Te toca**: D8; dominio propio (D2-B) y la cuenta de AdSense.
+- **Skills**: `mobiai-mobile-brainstorming`, `mobiai-kmp`.
 
 ---
 
