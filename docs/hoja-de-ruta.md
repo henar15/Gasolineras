@@ -25,13 +25,14 @@ Orden acordado el 2026-10-22 para lo pendiente después del refactor de arquitec
 - **Skills**: `mobiai-android-device`, `mobiai-mobile-verification`.
 - **Resultado (2026-10-22)**: Android (móvil y tableta) funciona: alerta y `AlertsWorker`, widget, banner de anuncios, hoja del mapa y «atrás» (`docs/verificacion/2026-10-22-android.md`; sus fallos pasan a R1b y R8, y la observación 5 a R4). iOS (`docs/verificacion/2026-10-22-ios.md`): **tres fallos**, que pasan a R1c, R1d y R1e. **Salvedad**: la cascada de «atrás» de Navigation 3 (CMP-9338), Room y las transiciones **no se pudieron probar en iOS** porque sin listado no hay fichas ni favoritas; se prueban al final de R1d. Si el atrás falla entonces, plan B `fix/navegacion-ios`.
 
-### - [ ] R1b · Selección y «atrás» en tableta — `fix/seleccion-tableta`
+### - [x] R1b · Selección y «atrás» en tableta — `fix/seleccion-tableta`
 
 Sale de R1 (observaciones 2 y 8 de `docs/verificacion/2026-10-22-android.md`).
 
 - **Qué**: (a) la estación elegida no se traslada al rotar o cambiar de tamaño de ventana: hay una selección en vertical y otra en horizontal, y al volver aparece la anterior; (b) en horizontal con la ficha abierta, «atrás» no la cierra: la tercera pulsación sale de la app con la ficha aún abierta. Probable causa común: el estado de selección vive por escena en `ExploreHost` / `TwoPanes` y no en el estado de la pantalla. Las decisiones por tamaño de ventana siguen solo en la capa de navegación/escenas (`AGENTS.md` §6).
 - **Hecho cuando**: una sola selección que sobrevive a la rotación, «atrás» cierra primero la ficha y después la hoja, con tests de caracterización antes del arreglo y un test por comportamiento; tests ×3 con `--rerun-tasks`, detekt y puerta de iOS en verde.
 - **Depende de**: nada. Mejor antes de R8, que rediseña esa misma zona.
+- **Resultado (2026-10-22)**: una sola selección (`StationSelection`) en `ExploreViewModel`; vertical y dos paneles solo la proyectan, así que sobrevive a la rotación, y «atrás» cierra primero la ficha (también la del panel derecho) y después la hoja. Comprobado en el AVD `Tablet_Test` (`docs/plans/2026-10-22-seleccion-tableta.md`); en horizontal un toque en un pin abre además su ficha en el panel (decisión 2A del plan, revertible). No se ha probado en iOS.
 - **Te toca**: decidir qué cierra «atrás» en dos paneles (la ficha antes que la hoja de la lista, o salir) si no es obvio al reproducirlo.
 - **Skills**: `mobiai-mobile-debugging`, `mobiai-mobile-tdd`, `navigation-3`, `adaptive`.
 

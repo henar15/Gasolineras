@@ -19,3 +19,13 @@ Include the problem, the pattern that solved it and a minimal example.
 
 ### Files
 - composeApp/src/commonTest
+
+## Nombres de test en commonTest: sin comas (Kotlin/Native)
+
+- id: nombres-de-test-en-commontest-sin-comas-kotlin-native-20261022-142447
+- type: testing_pattern
+- status: active
+- platform: kmp
+- date: 2026-10-22
+
+Un nombre de test con coma (en los nombres entre acentos graves) compila en JVM pero rompe compileTestKotlinIosSimulatorArm64 con 'Name contains illegal characters'. Hay que pasar la puerta de iOS tras escribir tests nuevos, y evitar comas en los nombres.

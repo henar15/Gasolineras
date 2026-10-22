@@ -155,7 +155,7 @@ class ExploreSelectionViewTest {
     // ------------------------------------------------------------ back
 
     @Test
-    fun `given two panes with a detail when back is pressed then the detail closes first, then the sheet`() =
+    fun `given two panes with a detail when back is pressed then the detail closes before the sheet`() =
         runTest(main.testDispatcher) {
             // GIVEN
             val vm = createViewModel()

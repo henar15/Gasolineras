@@ -28,14 +28,14 @@ La «estación elegida» vive en **tres sitios** que no se hablan:
 ## Tareas (un commit por tarea)
 
 - [x] 1. Reproducir en la tableta (APK de `master`) las observaciones 2 y 8 y guardar la evidencia (capturas JPEG en `docs/verificacion/capturas/`).
-- [ ] 2. Tests de caracterización antes de tocar nada: transiciones de `ExploreScreenState` (`openDetailOf`, `closeDetail`, `reset`) y extracción mecánica de `backStep` con los tests del orden actual en móvil (panel → menú → ficha → hoja → marcador).
-- [ ] 3. TDD: `StationSelection` (modelo puro) y sus tests, incluidos los viajes de ida y vuelta entre disposiciones (tarjeta vertical → horizontal, ficha vertical → horizontal, ficha horizontal → vertical).
-- [ ] 4. TDD: `ExploreViewModel` guarda la selección (eventos, vaciado al aplicar un perfil), un test por comportamiento.
-- [ ] 5. TDD: `backStep` y la proyección: en dos paneles «atrás» cierra la ficha del panel derecho antes de la hoja (observación 8).
-- [ ] 6. Conectar la UI (`ExploreScreenState`, `ExploreActions`, `ExploreScreenContent`, `ExploreHost`, `AppNavigation`) a la selección única; quitar el estado duplicado.
-- [ ] 7. Verificación: tests ×3 con `--rerun-tasks`, detekt, puerta de iOS, APK debug.
-- [ ] 8. Comprobar en el emulador de tableta (rotación con selección y «atrás» en horizontal), capturas; apagar el emulador.
-- [ ] 9. Cierre: casilla R1b en `docs/hoja-de-ruta.md`, traspaso en `docs/handoff/2026-10-22-r1b-seleccion-tableta.md`.
+- [x] 2. Tests de caracterización antes de tocar nada: transiciones de `ExploreScreenState` (`openDetailOf`, `closeDetail`, `reset`) y extracción mecánica de `backStep` con los tests del orden actual en móvil (panel → menú → ficha → hoja → marcador).
+- [x] 3. TDD: `StationSelection` (modelo puro) y sus tests, incluidos los viajes de ida y vuelta entre disposiciones (tarjeta vertical → horizontal, ficha vertical → horizontal, ficha horizontal → vertical).
+- [x] 4. TDD: `ExploreViewModel` guarda la selección (eventos, vaciado al aplicar un perfil), un test por comportamiento.
+- [x] 5. TDD: `backStep` y la proyección: en dos paneles «atrás» cierra la ficha del panel derecho antes de la hoja (observación 8).
+- [x] 6. Conectar la UI (`ExploreScreenState`, `ExploreActions`, `ExploreScreenContent`, `ExploreHost`, `AppNavigation`) a la selección única; quitar el estado duplicado.
+- [x] 7. Verificación: tests ×3 con `--rerun-tasks`, detekt, puerta de iOS, APK debug.
+- [x] 8. Comprobar en el emulador de tableta (rotación con selección y «atrás» en horizontal), capturas; apagar el emulador.
+- [x] 9. Cierre: casilla R1b en `docs/hoja-de-ruta.md`, traspaso en `docs/handoff/2026-10-22-r1b-seleccion-tableta.md`.
 
 ## Evidencia de la causa (tarea 1, AVD `Tablet_Test`, APK debug de `master`)
 
@@ -48,6 +48,16 @@ Giro con `adb shell settings put system user_rotation 0|1` (la actividad se recr
 5. Atrás con la ficha abierta en horizontal: 1.ª pulsación, la hoja izquierda baja a «peek» ([05](../verificacion/capturas/r1b-05-base-atras-1.jpg)); 2.ª pulsación, la app sale al lanzador con la ficha aún abierta ([06](../verificacion/capturas/r1b-06-base-atras-2.jpg)). Observación 8 confirmada: ningún paso de «atrás» cierra la ficha del panel.
 
 De paso, la captura 03 reproduce la observación 5 (R4): «BALLENOIL a 6,6 km cuesta 0,000 €/L menos (0,00 € en 50 L)» en la ficha de PLENERGY (mismo precio, 1,619).
+
+## Evidencia del arreglo (tarea 8, mismo AVD, APK debug de la rama)
+
+1. Horizontal: fila BALLENOIL → ficha en el panel y pin marcado ([11](../verificacion/capturas/r1b-11-fix-horizontal-ballenoil.jpg)).
+2. Giro a vertical: la ficha de BALLENOIL pasa a la hoja ([12](../verificacion/capturas/r1b-12-fix-vertical-tras-girar.jpg)). «Atrás» la pliega a la tarjeta ([13](../verificacion/capturas/r1b-13-fix-vertical-atras-tarjeta.jpg), mismo orden que en móvil).
+3. Giro a horizontal con solo la tarjeta: el panel derecho muestra esa estación, no «Elige una gasolinera» ([14](../verificacion/capturas/r1b-14-fix-horizontal-tarjeta-a-panel.jpg)).
+4. «Atrás» en horizontal: la 1.ª pulsación cierra la ficha y la tarjeta (el panel vuelve a «Elige…», [15](../verificacion/capturas/r1b-15-fix-horizontal-atras-1.jpg)); la 2.ª baja la hoja a «peek» ([16](../verificacion/capturas/r1b-16-fix-horizontal-atras-2.jpg)).
+5. Horizontal: fila PLENERGY → giro a vertical: la hoja muestra **PLENERGY** ([17](../verificacion/capturas/r1b-17-fix-vertical-plenergy-desde-horizontal.jpg)); vuelta a horizontal: el panel muestra PLENERGY ([18](../verificacion/capturas/r1b-18-fix-horizontal-plenergy-tras-girar.jpg)). Con la ficha abierta: 1.ª atrás cierra la ficha ([19](../verificacion/capturas/r1b-19-fix-horizontal-ficha-atras-1.jpg)), 2.ª baja la hoja, 3.ª sale de la app (comprobado con `dumpsys`).
+6. Horizontal: un toque en un pin marca la estación, pone su tarjeta en la hoja y su ficha en el panel ([20](../verificacion/capturas/r1b-20-fix-horizontal-pin.jpg)).
+Sin `FATAL EXCEPTION` en `logcat` durante la sesión.
 
 ## Decisiones tomadas sin el usuario (fáciles de revertir)
 
