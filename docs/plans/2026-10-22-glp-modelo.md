@@ -9,12 +9,12 @@
 ## Tareas
 
 - [x] 1. Investigación con fuentes → `docs/designs/2026-10-22-glp-modelo-design.md` (tabla «verificado / supuesto», decisiones con opciones).
-- [ ] 2. **Consumo real de un bifuel de gasolina** (`lpgConsumptions`): TDD. Hoy el consumo medido de la gasolina se usa como «consumo solo con gasolina», pero en un bifuel que va casi siempre con GLP esa gasolina es la del arranque en frío y sale ridículamente bajo; falsea el veredicto. Se unifica con el diésel dual-fuel: lo medido es el consumo del modo GLP y el consumo «solo gasolina» sale del coche.
-- [ ] 3. **Autonomía total** (`Vehicle.primaryRangeKm`, `Vehicle.totalRangeKm`): TDD. Suma de lo que da el GLP y lo que queda en el depósito base cuando se acaba (bifuel de gasolina: suma de depósitos; dual-fuel: el diésel se gasta también en modo mixto). Contraste con el dato homologado del Dacia Hybrid-G 150 (1.500 km).
-- [ ] 4. **Trayecto que sigue con el combustible base cuando se acaba el GLP** (`LpgAnalysis.Ready.tripCostFallingBack`…): TDD. Hoy el coste del trayecto supone todo el viaje en modo GLP aunque el depósito no llegue; un bifuel vuelve solo a gasolina.
-- [ ] 5. **Constantes y KDoc con fuente**: factor GLP/gasolina (1,2) con el rango 10–29 % que sí está en fuentes, relleno al 80 % (UNECE R67, tolerancia +0/−5 %), equivalencia diésel/GLP. Sin cambio de comportamiento salvo tests de caracterización.
-- [ ] 6. **Fixture del Ministerio** (3–4 estaciones reales de Madrid, GLP / GNC / GNL / ninguno) y test de lectura por el repositorio real: comprueba que GLP, GNC y GNL llegan al dominio.
-- [ ] 7. Verificación (tests ×3, detekt, iOS, `assembleDebug`), casilla R6 y traspaso `docs/handoff/2026-10-22-r6-glp.md`.
+- [x] 2. **Consumo real de un bifuel de gasolina** (`lpgConsumptions`): TDD. Hoy el consumo medido de la gasolina se usa como «consumo solo con gasolina», pero en un bifuel que va casi siempre con GLP esa gasolina es la del arranque en frío y sale ridículamente bajo; falsea el veredicto. Se unifica con el diésel dual-fuel: lo medido es el consumo del modo GLP y el consumo «solo gasolina» sale del coche.
+- [x] 3. **Autonomía total** (`Vehicle.primaryRangeKm`, `Vehicle.totalRangeKm`): TDD. Suma de lo que da el GLP y lo que queda en el depósito base cuando se acaba (bifuel de gasolina: suma de depósitos; dual-fuel: el diésel se gasta también en modo mixto). Contraste con el dato homologado del Dacia Hybrid-G 150 (1.500 km).
+- [x] 4. **Trayecto que sigue con el combustible base cuando se acaba el GLP** (`LpgAnalysis.Ready.tripCostFallingBack`…): TDD. Hoy el coste del trayecto supone todo el viaje en modo GLP aunque el depósito no llegue; un bifuel vuelve solo a gasolina.
+- [x] 5. **Constantes y KDoc con fuente**: factor GLP/gasolina (1,2) con el rango 10–29 % que sí está en fuentes, relleno al 80 % (UNECE R67, tolerancia +0/−5 %), equivalencia diésel/GLP. Sin cambio de comportamiento salvo tests de caracterización.
+- [x] 6. **Fixture del Ministerio** (3–4 estaciones reales de Madrid, GLP / GNC / GNL / ninguno) y test de lectura por el repositorio real: comprueba que GLP, GNC y GNL llegan al dominio.
+- [x] 7. Verificación (tests ×3, detekt, iOS, `assembleDebug`), casilla R6 y traspaso `docs/handoff/2026-10-22-r6-glp.md`.
 
 ## Restricciones
 

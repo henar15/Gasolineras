@@ -103,13 +103,13 @@ Peticiones de solo lectura a `https://sedeaplicaciones.minetur.gob.es/ServiciosR
 - `Listados/ProductosPetroliferos/` confirma los identificadores que usa `FuelType.productId`: GLP 17, GNC 18, GNL 19, biogás comprimido 31, biogás licuado 32, hidrógeno 22, etc.
 - `EstacionesTerrestres/FiltroProvincia/28` (Madrid, 893 estaciones): las claves de precio coinciden con el DTO (`Precio Gases licuados del petróleo`, `Precio Gas Natural Comprimido`, `Precio Gas Natural Licuado`…). En Madrid: **135** estaciones con GLP, **33** con GNC, **5** con GNL.
 - Hay estaciones **solo de gas natural** (sin gasolina ni gasóleo): el mapeo ya admite estaciones sin esos precios.
-- **Unidades**: la página `help` del servicio **no documenta unidades**. Los precios de GNC/GNL (1,8–2,2) son compatibles con €/kg, que es como se vende el gas natural en estaciones; **supuesto, sin fuente oficial**. Si es así, cualquier texto de la UI que muestre «€/L» para GNC/GNL es incorrecto: no se corrige aquí (R8), pero queda anotado en el traspaso.
+- **Unidades**: la página `help` del servicio **no documenta unidades**. Los precios de GNC/GNL (1,8–2,2) son compatibles con €/kg, que es como se vende el gas natural en estaciones; **supuesto, sin fuente oficial**. Si es así, el «€/L» que la UI muestra para todo combustible (`formatPrice`, `Price.kt`, `StationDetailContent.kt` y los textos de comparación de la ficha) es incorrecto para GNC/GNL. No se corrige aquí: queda como bloque nuevo **R6b** en `docs/hoja-de-ruta.md`.
 - Fixture y test: `shared/src/commonTest/.../testing/MinistryFixtures.kt` (4 estaciones reales de Madrid recortadas: con GLP, solo GNC, GNC+GNL y sin ninguno) y `StationGasPricesTest`.
 
 ## 7. Qué cambia para R8
 
 - `Vehicle.primaryRangeKm`, `Vehicle.totalRangeKm`: mostrar la autonomía total del bifuel (hoy la UI solo da la del GLP).
-- `LpgConsumptions.primaryInLpgMode` ya es relevante para todos los tipos; hoy la UI solo lo muestra en dual-fuel.
+- `LpgConsumptions.primaryInLpgMode` ya es relevante para todos los tipos; hoy la UI solo lo muestra en dual-fuel. Con un bifuel de gasolina que solo tiene repostajes de gasolina, la nota de consumos dice «de tus repostajes» (`fromRefuels = true`), pero los dos números que enseña salen del coche; lo único medido (`primaryInLpgMode`) queda oculto. Corregir el rótulo de origen junto con mostrar ese valor.
 - `LpgAnalysis.Ready.tripCostFallingBack` y `tripSavingsFallingBack`: ofrecer «terminar con gasolina» frente a «repostar GLP por el camino». El texto actual de `lpg_trip_stops_*` dice que hay que repostar; no es obligatorio.
 - `RangeReport` (ruta) trata un tramo largo sin GLP como peligroso con la autonomía del GLP: en un bifuel el límite real de quedarse tirado es `totalRangeKm`; el GLP solo marca el coste. **No se ha tocado `RangeReport`** (no está en el alcance de R6); conviene revisarlo en R8.
 - `GarageSummary` calcula el consumo real con los repostajes de gasolina de un bifuel: es el consumo del modo mixto, no «solo gasolina». Revisar el rótulo.

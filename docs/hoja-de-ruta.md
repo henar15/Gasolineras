@@ -101,12 +101,23 @@ Tres arreglos pequeños e independientes, un commit con test cada uno:
 - **Te toca**: aprobar cada biblioteca que se proponga.
 - **Skills**: `mobiai-kmp`, `mobiai-brain`.
 
-### - [ ] R6 · GLP: investigación y modelo — `feat/glp-modelo`
+### - [x] R6 · GLP: investigación y modelo — `feat/glp-modelo`
 
 - **Qué**: documentarse en fuentes fiables sobre bifuel GLP y GLP híbrido (cuándo gasta cada combustible, consumo real, depósito y autonomía) y corregir el modelo: `core/domain/Vehicle.kt`, `Consumption.kt`, `features/lpg/domain/Bifuel.kt`, `LpgAnalysis.kt`. La pantalla «¿Me conviene el GLP?» (`features/lpg/ui/`) se rehace en R8.
 - **Hecho cuando**: investigación con fuentes en `docs/designs/`, modelo y motores con tests.
 - **Depende de**: nada.
 - **Skills**: `mobiai-mobile-brainstorming`, `mobiai-mobile-tdd`.
+- **Resultado (2026-10-22)**: investigación y decisiones en `docs/designs/2026-10-22-glp-modelo-design.md`; se corrigió el consumo real de un bifuel de gasolina (veredictos falsos), y se añadieron `Vehicle.totalRangeKm` y `LpgAnalysis.Ready.tripCostFallingBack` con tests (353 en verde). «GLP híbrido» no necesita tipo propio. **Para R8**: mostrar la autonomía total y el combustible base gastado en modo GLP, ofrecer «terminar con gasolina» (repostar GLP no es obligatorio), revisar `RangeReport`, y decidir si se retira el dual-fuel diésel (sin fuente actual de que exista en España); detalle en §7 del diseño y en `docs/handoff/2026-10-22-r6-glp.md`.
+
+### - [ ] R6b · Unidad del gas natural (GNC/GNL) — `fix/unidad-gas-natural`
+
+Sale de R6 (diseño `docs/designs/2026-10-22-glp-modelo-design.md`, §6).
+
+- **Qué**: los precios de GNC y GNL del Ministerio (1,8–2,2 en Madrid) parecen €/kg, pero el servicio no documenta unidades y la app los muestra como «€/L» (`Formats.kt` `formatPrice`, `core/ui/components/Price.kt`, `StationDetailContent.kt`, y los textos «cuesta X €/L menos (… € en 50 L)» de la ficha). Confirmar la unidad con una fuente oficial (Ministerio para la Transición Ecológica o una estación) y mostrar «€/kg» para GNC/GNL; decidir qué hace la comparación de la ficha con litros en estos combustibles.
+- **Hecho cuando**: unidad confirmada con fuente, un test por combustible (la unidad sale del tipo de combustible, no de la UI), tests ×3, detekt y puerta de iOS en verde.
+- **Depende de**: nada. Mejor antes de R8 y R9 (los textos pasan a recursos).
+- **Te toca**: confirmar la unidad si no hay fuente oficial.
+- **Skills**: `mobiai-mobile-tdd`.
 
 ### - [ ] R7 · Primera versión web — `feat/web` (varios PRs)
 
