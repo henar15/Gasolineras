@@ -142,7 +142,11 @@ internal fun ExploreScreenContent(
                 val a = sheetState.anchors
                 val destination =
                     if (sheetState.targetValue == SheetAnchor.EXPANDED) SheetAnchor.HALF else sheetState.targetValue
-                if (a.size == 0) peekHeight else with(density) { (totalHeightPx - a.positionOf(destination)).toDp() }
+                if (a.size == 0) {
+                    peekHeight
+                } else {
+                    with(density) { coveredHeightPx(totalHeightPx, a.positionOf(destination)).toDp() }
+                }
             }
         }
         val layout = ExploreLayout(maxHeight, totalHeightPx, navInset, headerBorder, peekHeight, mapLower)

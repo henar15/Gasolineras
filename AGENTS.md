@@ -184,9 +184,9 @@ El orden, la división en ramas y PRs y el detalle de cada tarea están en **`do
 |---|---|---|
 | R1 Verificación en emulador e iOS (`.ipa`) | `test/verificacion-dispositivos` | — |
 | R1b Selección y «atrás» en tableta | `fix/seleccion-tableta` | — |
-| R1c Crash al girar en iOS | `fix/ios-giro` | — |
-| R1d Sin listado en iOS (ATS) | `fix/ios-red-ats` | — |
-| R1e Workflow de iOS con Debug o Release | `chore/ios-release-workflow` | — |
+| R1c Crash al girar en iOS | `fix/ios-giro-red-release` (un PR con R1d y R1e) | — |
+| R1d Sin listado en iOS (ATS) | `fix/ios-giro-red-release` | — |
+| R1e Workflow de iOS con Debug o Release | `fix/ios-giro-red-release` | — |
 | R2 Revisar dependencias nuevas (y su soporte web) | `chore/revisar-dependencias` | — |
 | R3 Spike web (`wasmJs`) | `spike/web` | R2 |
 | R4 Flecos: lecturas de Room, borrador del editor, comparación de la ficha | `fix/flecos-refactor` | — |
