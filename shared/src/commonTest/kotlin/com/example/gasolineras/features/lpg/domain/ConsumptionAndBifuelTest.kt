@@ -144,6 +144,38 @@ class ConsumptionAndBifuelTest {
     }
 
     @Test
+    fun `given a gasoline bifuel when computing the total range then the two tanks add up`() {
+        // GIVEN: Dacia Hybrid-G 150 data: 50 L of gasoline at 5,5 and 50 L of LPG (40 L usable) at 7,1; Dacia declares
+        // 1.500 km WLTP for the Duster
+        val v = Vehicle(tankLiters = 50, consumptionL100 = 5.5, bifuelLpg = true, lpgTankLiters = 50, lpgConsumptionL100 = 7.1)
+
+        // THEN: 909 km on gasoline + 563 km on LPG
+        assertEquals(909.09, v.primaryRangeKm, 0.01)
+        assertEquals(563.38, v.lpgRangeKm, 0.01)
+        assertEquals(1472.47, v.totalRangeKm, 0.01)
+    }
+
+    @Test
+    fun `given a dual fuel whose diesel lasts longer than the LPG when computing the total range then it ends on diesel`() {
+        // GIVEN: 20 L of LPG (16 usable) at 2,73 L/100 km lasts 586 km, burning 4,55 L/100 km of diesel meanwhile
+        val v = Vehicle(
+            tankLiters = 50, consumptionL100 = 6.5, bifuelLpg = true, baseFuel = FuelType.DIESEL_A, lpgTankLiters = 20
+        )
+
+        // THEN: the 23,3 L of diesel left (50 - 26,7) give 359 km more
+        assertEquals(945.05, v.totalRangeKm, 0.01)
+    }
+
+    @Test
+    fun `given a dual fuel whose diesel runs out before the LPG when computing the total range then diesel is the limit`() {
+        // GIVEN: 40 L of LPG (32 usable) would last 1.172 km, but the diesel burned along with it lasts 50 / 4,55 L
+        val v = Vehicle(tankLiters = 50, consumptionL100 = 6.5, bifuelLpg = true, baseFuel = FuelType.DIESEL_A)
+
+        // THEN
+        assertEquals(1098.90, v.totalRangeKm, 0.01)
+    }
+
+    @Test
     fun `given a gasoline bifuel in LPG mode when computing then no gasoline is spent`() {
         val v = Vehicle(consumptionL100 = 6.5, bifuelLpg = true, lpgConsumptionL100 = 9.0)
         assertEquals(0.0, v.baseInLpgModeL100)
