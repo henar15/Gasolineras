@@ -72,18 +72,51 @@ class LpgAnalysisTest {
     }
 
     @Test
-    fun `given real refuels of the base fuel when choosing the consumptions then the real one is used`() {
-        // GIVEN: 35 L in 500 km
-        val refuels = listOf(refuel(2, 1500, 35.0, FuelType.GASOLINE_95_E5), refuel(1, 1000, 40.0, FuelType.GASOLINE_95_E5))
+    fun `given sparse gasoline refuels of a bifuel when choosing the consumptions then they measure the gasoline burned in LPG mode`() {
+        // GIVEN: a car that runs on LPG almost always only burns gasoline to warm up: 12 L in 2000 km
+        val refuels = listOf(refuel(2, 3000, 12.0, FuelType.GASOLINE_95_E5), refuel(1, 1000, 40.0, FuelType.GASOLINE_95_E5))
+
+        // WHEN
+        val result = lpgConsumptions(gasolineBifuel, refuels, useReal = true)
+
+        // THEN: the 0,6 L/100 km is not what the car burns on gasoline alone: that stays the car data
+        assertEquals(gasolineBifuel.consumptionL100, result.primary)
+        assertEquals(0.6, result.primaryInLpgMode, 1e-9)
+        assertEquals(gasolineBifuel.lpgL100, result.lpg)
+        assertTrue(result.fromRefuels)
+        assertTrue(result.realAvailable)
+    }
+
+    @Test
+    fun `given sparse gasoline refuels of a bifuel when analysing then LPG is not penalized with a fake gasoline consumption`() {
+        // GIVEN: the same refuels; gasoline 1,60 and LPG 0,85, 6 and 7,5 L/100 km
+        val refuels = listOf(refuel(2, 3000, 12.0, FuelType.GASOLINE_95_E5), refuel(1, 1000, 40.0, FuelType.GASOLINE_95_E5))
+        val consumptions = lpgConsumptions(gasolineBifuel, refuels, useReal = true)
+
+        // WHEN
+        val result = assertIs<LpgAnalysis.Ready>(
+            lpgAnalysis(gasolineBifuel, consumptions, LpgOptions(listOf(option(1.6)), listOf(option(0.85))), tripKm = 100)
+        )
+
+        // THEN: gasoline 6 x 1,60 = 9,60 against LPG 7,5 x 0,85 + 0,6 x 1,60 = 7,335 (and not 0,6 x 1,60 = 0,96)
+        assertEquals(9.6, result.comparison.primaryCost100, 1e-9)
+        assertEquals(7.335, result.comparison.lpgCost100, 1e-9)
+        assertTrue(result.lpgWins)
+    }
+
+    @Test
+    fun `given LPG refuels of a bifuel without gasoline ones when choosing the consumptions then only the LPG one is real`() {
+        // GIVEN: 30 L of LPG in 400 km
+        val refuels = listOf(refuel(2, 1400, 30.0, FuelType.LPG), refuel(1, 1000, 35.0, FuelType.LPG))
 
         // WHEN
         val result = lpgConsumptions(gasolineBifuel, refuels, useReal = true)
 
         // THEN
-        assertEquals(7.0, result.primary, 1e-9)
-        assertEquals(gasolineBifuel.lpgL100, result.lpg)
+        assertEquals(7.5, result.lpg, 1e-9)
+        assertEquals(gasolineBifuel.consumptionL100, result.primary)
+        assertEquals(0.0, result.primaryInLpgMode)
         assertTrue(result.fromRefuels)
-        assertTrue(result.realAvailable)
     }
 
     @Test
@@ -178,6 +211,31 @@ class LpgAnalysisTest {
 
         // THEN
         assertEquals(2, result.extraLpgStops)
+    }
+
+    @Test
+    fun `given a trip longer than the LPG range when analysing then the rest of it is driven on the base fuel`() {
+        // GIVEN: usable LPG range 40 L * 80 % / 7,5 * 100 = 426,7 km, of which 90 % = 384 km; gasoline 1,60, LPG 0,80
+        // WHEN
+        val result = assertIs<LpgAnalysis.Ready>(
+            analyse(LpgOptions(listOf(option(1.6)), listOf(option(0.8))), tripKm = 1000)
+        )
+
+        // THEN: 384 km at 6,00 EUR/100 km on LPG and the other 616 km at 9,60 EUR/100 km on gasoline
+        assertEquals(384 * 0.06 + 616 * 0.096, result.tripCostFallingBack, 1e-9)
+        assertEquals(96.0 - (384 * 0.06 + 616 * 0.096), result.tripSavingsFallingBack, 1e-9)
+        // and it is cheaper than gasoline all the way, but dearer than LPG all the way (which needs the stops)
+        assertTrue(result.tripCostFallingBack < result.comparison.primaryTripCost)
+        assertTrue(result.tripCostFallingBack > result.comparison.lpgTripCost)
+    }
+
+    @Test
+    fun `given a trip within the LPG range when analysing then falling back costs the same as LPG all the way`() {
+        val result = assertIs<LpgAnalysis.Ready>(
+            analyse(LpgOptions(listOf(option(1.6)), listOf(option(0.8))), tripKm = 100)
+        )
+
+        assertEquals(result.comparison.lpgTripCost, result.tripCostFallingBack, 1e-9)
     }
 
     @Test

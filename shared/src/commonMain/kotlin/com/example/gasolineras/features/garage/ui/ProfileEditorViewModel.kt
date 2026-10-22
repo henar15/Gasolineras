@@ -1,5 +1,6 @@
 package com.example.gasolineras.features.garage.ui
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gasolineras.core.domain.FuelType
@@ -92,7 +93,8 @@ data class ProfileEditorUiState(
 class ProfileEditorViewModel(
     private val profiles: ProfilesRepository,
     private val profileId: String?,
-    private val startBifuel: Boolean
+    private val startBifuel: Boolean,
+    private val savedState: SavedStateHandle
 ) : ViewModel() {
 
     private data class Local(
@@ -109,6 +111,7 @@ class ProfileEditorViewModel(
     private var original: VehicleProfile? = null
     private var baseline: VehicleProfile = BLANK
     private var started = false
+    private val drafts = EditorDraftStore(savedState)
     private val local = MutableStateFlow(Local())
 
     val uiState: StateFlow<ProfileEditorUiState> = combine(profiles.profiles, local) { current, edited ->
@@ -127,16 +130,22 @@ class ProfileEditorViewModel(
             event == ProfileEditorEvent.ErrorDismissed -> local.update { it.copy(error = null) }
             // Before the car is read, or while a save is in flight, nothing else does anything.
             !current.loaded || current.saving -> Unit
-            else -> edit(event)
+            else -> dispatch(event)
         }
     }
 
-    private fun edit(event: ProfileEditorEvent) {
+    private fun dispatch(event: ProfileEditorEvent) {
         when (event) {
-            is ProfileEditorEvent.Edit -> local.update { it.copy(draft = it.draft.edited(event)) }
+            is ProfileEditorEvent.Edit -> {
+                local.update { it.copy(draft = it.draft.edited(event)) }
+                drafts.save(local.value.draft)
+            }
             ProfileEditorEvent.SaveClicked -> save()
             ProfileEditorEvent.BackClicked -> back()
-            ProfileEditorEvent.DiscardConfirmed -> local.update { it.copy(confirmDiscard = false, finished = true) }
+            ProfileEditorEvent.DiscardConfirmed -> {
+                drafts.clear()
+                local.update { it.copy(confirmDiscard = false, finished = true) }
+            }
             ProfileEditorEvent.DiscardDismissed -> local.update { it.copy(confirmDiscard = false) }
             ProfileEditorEvent.DeleteClicked -> requestDelete()
             ProfileEditorEvent.DeleteConfirmed -> delete()
@@ -152,12 +161,11 @@ class ProfileEditorViewModel(
             val stored = profileId?.let { id -> profiles.profiles.first().items.firstOrNull { it.id == id } }
             original = stored
             baseline = stored ?: BLANK
-            local.value = Local(
-                loaded = true,
-                draft = if (startBifuel) baseline.copy(vehicle = baseline.vehicle.copy(bifuelLpg = true)) else baseline,
-                // An id that no longer exists leaves at once.
-                finished = profileId != null && stored == null
-            )
+            val missing = profileId != null && stored == null
+            val starting =
+                if (startBifuel) baseline.copy(vehicle = baseline.vehicle.copy(bifuelLpg = true)) else baseline
+            // An id that no longer exists leaves at once.
+            local.value = Local(loaded = true, draft = drafts.restore(baseline.id) ?: starting, finished = missing)
         }
     }
 
@@ -192,8 +200,13 @@ class ProfileEditorViewModel(
         }
     }
 
-    private fun back() = local.update {
-        if (it.draft != baseline) it.copy(confirmDiscard = true) else it.copy(finished = true)
+    private fun back() {
+        if (local.value.draft != baseline) {
+            local.update { it.copy(confirmDiscard = true) }
+        } else {
+            drafts.clear()
+            local.update { it.copy(finished = true) }
+        }
     }
 
     private fun delete() {
@@ -210,7 +223,10 @@ class ProfileEditorViewModel(
         local.update { it.copy(saving = true, error = null) }
         viewModelScope.launch {
             runSuspendCatching { change() }
-                .onSuccess { done -> local.update { it.copy(saving = false, finished = done) } }
+                .onSuccess { done ->
+                    if (done) drafts.clear()
+                    local.update { it.copy(saving = false, finished = done) }
+                }
                 .onFailure { e -> local.update { it.copy(saving = false, error = e.toAppError()) } }
         }
     }

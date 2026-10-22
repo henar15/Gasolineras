@@ -10,7 +10,10 @@ import kotlinx.coroutines.flow.Flow
  * two writes in a row would show an in-between state (the new car not active yet) to whoever follows the active car.
  */
 interface ProfilesRepository {
-    /** In the order the cars were created; the first value arrives once the default car exists. */
+    /**
+     * In the order the cars were created; the first value arrives once the default car exists. Reads never throw: if
+     * the database cannot be read, the flow offers one default car (not stored) or keeps the last value, and ends.
+     */
     val profiles: Flow<Profiles>
 
     suspend fun activate(id: String)
