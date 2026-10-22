@@ -1,5 +1,6 @@
 package com.example.gasolineras.core.di
 
+import androidx.lifecycle.SavedStateHandle
 import androidx.room3.RoomDatabase
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.platform.AppDirectories
@@ -24,6 +25,7 @@ class AppModuleGraphTest {
                 AppDirectories::class,
                 FuelType::class,
                 Boolean::class,
+                SavedStateHandle::class,
                 HttpClientEngine::class,
                 Storage::class,
                 RoomDatabase.Builder::class
