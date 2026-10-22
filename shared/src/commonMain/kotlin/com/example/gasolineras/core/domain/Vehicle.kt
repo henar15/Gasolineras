@@ -51,10 +51,11 @@ data class Vehicle(
      * Km with both tanks: LPG mode until the LPG runs out (burning meanwhile the share of base fuel that mode still
      * burns, which is all of it for a diesel dual-fuel and none for a gasoline bifuel by default) and then the base
      * fuel that is left. A bifuel falls back to gasoline on its own when the LPG runs out; a dual-fuel cannot run on
-     * LPG without diesel, so if the diesel runs out first, that is the limit.
+     * LPG without diesel, so if the diesel runs out first, that is the limit. A car without LPG has its one tank.
      */
     val totalRangeKm: Double
         get() {
+            if (!bifuelLpg) return primaryRangeKm
             val lpgKm = lpgRangeKm
             val baseUsed = lpgKm * baseInLpgModeL100 / 100.0
             return when {

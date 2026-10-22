@@ -176,6 +176,17 @@ class ConsumptionAndBifuelTest {
     }
 
     @Test
+    fun `given a car without LPG when computing the total range then it is the range of its only tank`() {
+        // GIVEN: the LPG data keep their defaults but the car has no LPG
+        val gasoline = Vehicle(tankLiters = 50, consumptionL100 = 6.0)
+        val diesel = Vehicle(tankLiters = 50, consumptionL100 = 5.0, baseFuel = FuelType.DIESEL_A)
+
+        // THEN
+        assertEquals(833.33, gasoline.totalRangeKm, 0.01)
+        assertEquals(1000.0, diesel.totalRangeKm, 0.01)
+    }
+
+    @Test
     fun `given a gasoline bifuel in LPG mode when computing then no gasoline is spent`() {
         val v = Vehicle(consumptionL100 = 6.5, bifuelLpg = true, lpgConsumptionL100 = 9.0)
         assertEquals(0.0, v.baseInLpgModeL100)
