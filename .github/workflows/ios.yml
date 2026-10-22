@@ -1,7 +1,16 @@
 name: iOS build
 
 # Manual only: macOS minutes cost about ten times more than Linux ones on private repositories.
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: "Xcode configuration (Release has optimised Kotlin code; Debug gives readable crash reports)"
+        type: choice
+        options:
+          - Release
+          - Debug
+        default: Release
 
 permissions:
   contents: read
@@ -18,23 +27,35 @@ jobs:
           java-version: 17
       - uses: gradle/actions/setup-gradle@3f5f9adaf7d9fecd50b5935e54106014257a94e6 # v6.4.0
 
+      # The Release link (LTO devirtualization) of the Kotlin/Native compiler ran out of heap with the 2 GB of
+      # gradle.properties (run 39791924693). The user-level file wins over the project one, so local builds keep 2 GB.
+      - name: Give the Kotlin build more memory
+        run: |
+          mkdir -p "${GRADLE_USER_HOME:-$HOME/.gradle}"
+          printf 'org.gradle.jvmargs=-Xmx4g -Dfile.encoding=UTF-8\nkotlin.daemon.jvmargs=-Xmx4g\n' >> "${GRADLE_USER_HOME:-$HOME/.gradle}/gradle.properties"
+
       # Unsigned device build; Sideloadly signs it with a personal Apple ID on install.
       # No debug dylib or previews stub: a single plain executable, as an installed app needs.
       # The "Compile Kotlin Framework" build phase runs ./gradlew :shared:embedAndSignAppleFrameworkForXcode.
+      # The Kotlin framework follows the Xcode configuration (Debug or Release), read from CONFIGURATION.
       - name: Build iOS app
+        env:
+          XCODE_CONFIG: ${{ inputs.configuration }}
         run: |
           chmod +x gradlew
           xcodebuild -version
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \
-            -configuration Debug -sdk iphoneos \
+            -configuration "$XCODE_CONFIG" -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/xcode \
             CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO ENABLE_PREVIEWS=NO build
 
       - name: Package IPA
+        env:
+          XCODE_CONFIG: ${{ inputs.configuration }}
         run: |
           mkdir -p build/ipa/Payload
-          cp -R build/xcode/Build/Products/Debug-iphoneos/*.app build/ipa/Payload/
+          cp -R "build/xcode/Build/Products/${XCODE_CONFIG}-iphoneos/"*.app build/ipa/Payload/
           cd build/ipa && zip -qry ../Gasolineras.ipa Payload
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
