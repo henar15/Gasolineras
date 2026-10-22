@@ -12,7 +12,7 @@ Orden acordado el 2026-10-22 para lo pendiente después del refactor de arquitec
 
 **Bloques pequeños agrupados** (acordado el 2026-10-22): R1c, R1d y R1e van en **una sola rama y un solo PR**, `fix/ios-giro-red-release`, con un commit por bloque y cada casilla marcada en ese mismo PR. Los tres se prueban con el mismo `.ipa` (un solo push y un solo run de macOS). Sigue siendo un bloque por commit: si uno crece, se separa a su propia rama.
 
-**En paralelo** (no tocan los mismos ficheros): R1b, el grupo iOS (R1c, R1d y R1e), R2, R2b y R4 pueden ir a la vez (R1b y R1c, mejor antes de R8); R6 en cualquier momento. Los bloques del GLP (R6b–R6f) dependen de que R6 esté en `master` y tienen solapes entre sí: orden y solapes en `docs/designs/2026-10-22-glp-evaluacion.md` §7 (R6b antes que R6c; R6f antes que R6d; R6e el último).
+**En paralelo** (no tocan los mismos ficheros): R1b, el grupo iOS (R1c, R1d y R1e), R2, R2b y R4 pueden ir a la vez (R1b y R1c, mejor antes de R8); R6 en cualquier momento. **Publicidad (R12)**: R12a (sitio y política, sin código de lógica) puede ir en paralelo con casi todo; R12b–R12c tocan `core/platform/Ads*`, `androidApp/build.gradle.kts` y, R12c, `StationDetailContent.kt`/`PagedList.kt` (solapan con R8; ver sus entradas). Los bloques del GLP (R6b–R6f) dependen de que R6 esté en `master` y tienen solapes entre sí: orden y solapes en `docs/designs/2026-10-22-glp-evaluacion.md` §7 (R6b antes que R6c; R6f antes que R6d; R6e el último).
 
 ---
 
@@ -199,7 +199,7 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
 
 ### - [ ] R7 · Primera versión web — `feat/web` (varios PRs)
 
-- **Qué**: lista, ficha, favoritas, coches, repostajes y ruta en el navegador; sin alertas, widget ni anuncios. Mapa según R5. Al empezar se quita la prohibición 14 de `AGENTS.md`.
+- **Qué**: lista, ficha, favoritas, coches, repostajes y ruta en el navegador; sin alertas, widget ni anuncios (el `actual` de `wasmJs` de los cuatro `expect` de `core/platform/Ads.kt` es un no-op; la publicidad web es R12f, condicional). Mapa según R5. Al empezar se quita la prohibición 14 de `AGENTS.md`.
 - **Hecho cuando**: lo define su plan en `docs/plans/`.
 - **Depende de**: R3 y R5.
 - **Skills**: `mobiai-mobile-planning`, `mobiai-mobile-executing-plans-with-subagents`, `mobiai-kmp`.
@@ -211,6 +211,7 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
 - **Depende de**: R6 y R7; los bloques del GLP R6b–R6f (recomendado: antes, para que el rediseño parta sin cifras erróneas y **sin el diésel dual-fuel**: «desde R8 en adelante» no existe en el modelo ni en la UI, bloque R6f).
 - **Te toca**: las apps o interfaces de referencia (bloquea el inicio).
 - **Skills**: `mobiai-mobile-brainstorming`, `compose-ui-feel`, `adaptive`, `navigation-3`.
+- **Entradas de la revisión de la publicidad (`docs/designs/2026-10-23-anuncios-revision.md`)**: reglas de colocación de la política de AdMob para la ficha y la lista (no junto a controles ni «emparedado» entre elementos; el nativo se distingue del contenido; reservar espacio fijo), decidir si vuelve un banner a la ficha (D3) y la paridad de la plantilla nativa con el nuevo tema. Si R12c no se ha hecho antes, se absorbe aquí.
 - **Entradas de la evaluación del GLP (R6a, `docs/designs/2026-10-22-glp-evaluacion.md`)**:
   - **Estructura de la sección de GLP** (E1): recomendada integrarla en el coche, Explorar, ficha y ruta (opción B) en vez de una pantalla de comparativa; alternativas: mantenerla (A) o reconvertirla en un panel (C). La decisión se toma aquí con las referencias; los bloques R6c–R6f valen con cualquiera.
   - **Explorar**: conmutador rápido GLP / combustible base para un perfil bifuel; que un bifuel pueda abrir Explorar en GLP, como ajuste explícito y no forzado (E5).
@@ -227,14 +228,68 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
 
 ### - [ ] R10 · Piezas de plataforma — una rama por pieza según R5
 
-- **Qué**: mapa multiplataforma (osmdroid / MapKit básico detrás de `StationMap`) y mapa web; alertas y anuncios en iOS.
+- **Qué**: mapa multiplataforma (osmdroid / MapKit básico detrás de `StationMap`) y mapa web; alertas en iOS. **Los anuncios en iOS salen a su propio bloque R10-ios-anuncios** (abajo), a partir de la revisión `docs/designs/2026-10-23-anuncios-revision.md`.
 - **Depende de**: R5, R1d (iOS ya descarga datos) y R7.
 - **Te toca**: aprobar las bibliotecas.
+
+### - [ ] R10-ios-anuncios · Anuncios en iOS — `feat/anuncios-ios` (3 PRs)
+
+- **Qué**: puente Swift propio (D7-A): (1) contrato Kotlin `AdsBridge`/`AdsBridgeHolder`/`NoopAdsBridge` enlazado en `platformModule` y los `actual` de iOS (`BannerAd`/`NativeAdSlot` con `UIKitView`, `adsAvailable`, `rememberAdsPrivacy`) sobre un fake, verificable en Windows con la puerta de compilación de iOS; (2) adaptador Swift con SPM (Google Mobile Ads 13.x y UMP 3.x), `Info.plist` (`GADApplicationIdentifier`, `SKAdNetworkItems`, ATS fusionado con la excepción de minetur, ATT si se decide), UMP y el banner; (3) nativo y pruebas en dispositivo con el `.ipa` de CI. Reservar altura sin animarla (CMP-10437) y vigilar el toque tras un fling (CMP-9250); no poner anuncios en diálogos.
+- **Hecho cuando**: banner (si D3 lo conserva), nativo y formulario europeo funcionan en un iPhone con IDs de prueba; la política y la ficha de privacidad de App Store cubren iOS.
+- **Depende de**: R12b, R12e, D7, R1d y de la decisión de publicar en App Store (una app iOS sin publicar recibe servicio limitado de AdMob).
+- **Te toca**: confirmar los dos paquetes SPM de Google; crear la app iOS en AdMob con su App ID y sus unidades; publicar su mensaje de consentimiento (y el IDFA si se decide).
+- **Skills**: `mobiai-kmp`, `mobiai-mobile-tdd`, `mobiai-ios-build`, `mobiai-ios-device`.
 
 ### - [ ] R11 · Tests de UI y capturas — `test/ui-capturas`
 
 - **Depende de**: R8 (si no, se rehacen).
 - **Skills**: `testing-setup`, `mobiai-write-tests`.
+
+### Publicidad (R12) — sale de la revisión `docs/designs/2026-10-23-anuncios-revision.md`
+
+Veredicto de la revisión: lo que hay en Android es **incompleto, no mal planteado**; no se puede publicar tal cual (sin política de privacidad pública, consentimiento sin probar en el EEE, release que sale con IDs de prueba sin avisar, banner mal colocado). Las decisiones D1–D9 (alcance, alojamiento, banner, validador, capas, SDK, iOS, web, público objetivo) están en el §7 del documento y **se preguntan de una en una antes de empezar cada bloque**; D1 primero. Orden: R12a → R12b → R12c → R12d; R12e cuando exista la ficha de Play. Sin dependencias nuevas salvo R12d (confirmación expresa, `AGENTS.md` §2).
+
+### - [ ] R12a · Sitio público y política de privacidad — `docs/privacidad-publica`
+
+- **Qué**: una URL pública estable (raíz de un hostname) con la política corregida y un `app-ads.txt`; enlace a la política desde Ajustes. Corrige las carencias del documento §4.2 punto 1: responsable identificado, IP de los servicios de terceros (Photon, OSRM, IGN, Ministerio), base jurídica, conservación y derechos, umbral de menores (14 en España), consentimiento descrito según el mensaje real de AdMob, almacenamiento de UMP/AdMob, `AD_ID` y Topics. Una sola copia de la política (hoy hay dos idénticas: `docs/politica-privacidad.html` y `docs/web-privacidad/index.html`).
+- **Hecho cuando**: la URL abre sin iniciar sesión; el enlace está en la app y en el `README`; el repositorio principal puede seguir privado.
+- **Depende de**: D2 (dónde se aloja). Sin código de lógica; el enlace en Ajustes toca `SettingsSheet.kt` (UI mínima).
+- **Te toca**: D2; decidir quién figura como responsable (nombre, correo, dirección) y revisar el texto (no es asesoramiento jurídico); crear el sitio o dominio.
+- **Skills**: `mobiai-mobile-planning`, `engineering:documentation`.
+
+### - [ ] R12b · Contrato de anuncios, consentimiento y configuración de release, con tests — `refactor/anuncios-contrato`
+
+- **Qué**: una interfaz de consentimiento y configuración enlazada en `platformModule` (con fake en `commonTest`) en lugar del `object Ads` global y de `AndroidAppConfig` (D5); `Ads.start` una sola vez por proceso y sin capturar la Activity; `canRequestAds()` pasa a ser estado y gobierna `BannerAd` y `NativeAdSlot`; `appScope` en vez de `CoroutineScope(Dispatchers.IO)` suelto; `ConsentDebugSettings` + dispositivo de prueba + `reset()` **solo en debug**; el release **falla** si falta `admob.properties` o alguna de las tres claves (`appId`, `banner`, `nativo`), y el App ID real solo se aplica en release; corregir el comentario de `Ads.android.kt:95-96`; documentar en `AGENTS.md` §6 el mapa de anuncios.
+- **Hecho cuando**: tests con fakes en verde (`./gradlew :shared:testAndroidHostTest`), `:shared:detekt` sin hallazgos nuevos, `./gradlew :androidApp:assembleDebug`, puerta de compilación de iOS, y una prueba en el emulador con un dispositivo de prueba que muestre el formulario de UMP y el botón «Privacidad de anuncios».
+- **Depende de**: R2b (para no pisar el catálogo de versiones), D5.
+- **Skills**: `mobiai-mobile-tdd`, `mobiai-kmp`, `mobiai-write-tests`, `mobiai-mobile-verification`.
+
+### - [ ] R12c · Banner y nativo conformes con la política — `fix/anuncios-formatos`
+
+- **Qué**: según D3, quitar el banner de la ficha (recomendado) o pasarlo a inline adaptive cargado sin adjuntar, con `pause`/`resume` y más separación de la barra de botones; nativos con caducidad de 1 hora (`Clock` inyectado), `applicationContext` en el `AdLoader`, marca de generación frente a `release()`, `onReset`/`onRelease` en el `AndroidView`; diferenciar visualmente el nativo de las fichas; diagnóstico del «native ad validator» (D4): pulsar «See Issues», corregir lo que marque y apagarlo solo en debug con un `manifestPlaceholder` (`NATIVE_AD_DEBUGGER_ENABLED`); averiguar por qué el popup aparece sobre el editor de coche.
+- **Hecho cuando**: en móvil y tableta con anuncios de prueba, sin popup del validador en debug; sin avisos de «Not enough space» en logcat; LeakCanary sin fugas del `NativeAd`; el nativo no tapa la lista (observación 6 de `docs/verificacion/2026-10-22-android.md`).
+- **Depende de**: R12b, D3, D4. Si R8 llega antes, la parte de la ficha y de la plantilla se absorbe allí.
+- **Skills**: `mobiai-mobile-tdd`, `compose-ui-feel`, `mobiai-mobile-verification`.
+
+### - [ ] R12d · Migración al SDK GMA Next-Gen — `chore/anuncios-next-gen`
+
+- **Qué**: sustituir `play-services-ads` (en mantenimiento: **deprecado el 2027-06-30, retirado el 2028-06-30**) por `com.google.android.libraries.ads.mobile.sdk:ads-mobile-sdk`; el App ID pasa a configurarse por código, la inicialización es siempre en segundo plano y desaparece la recogida de consentimiento de respaldo de AdMob (UMP sigue valiendo). Solo cambia la implementación de Android si R12b dejó la capa aislada.
+- **Hecho cuando**: mismos criterios que R12c con el SDK nuevo; **antes del 2027-06-30**.
+- **Depende de**: R12b y R12c.
+- **Te toca**: confirmar la dependencia nueva (`AGENTS.md` §2) y aceptar su versión.
+- **Skills**: `mobiai-kmp`, `mobiai-android-build`.
+
+### - [ ] R12e · Salida a producción de los anuncios en Android — sin rama de código (consolas)
+
+- **Qué**: vincular la app a su ficha de Play en AdMob; publicar el mensaje «European regulations» con la URL de R12a (diseño de tres botones con «No consentir») y probarlo en el EEE con un dispositivo de prueba; IDs reales en `admob.properties`; registrar el dispositivo de desarrollo como de prueba (nunca pulsar anuncios reales propios); ficha de seguridad de datos de Play (ID de publicidad, IP/ubicación aproximada, interacciones y diagnósticos de AdMob, coordenadas de ruta a Photon/OSRM y zona de mapa al IGN); declaración del ID de publicidad; público objetivo 18+ (D9); comprobar el manifiesto fusionado; `app-ads.txt` con la línea de AdMob.
+- **Hecho cuando**: una release firmada con IDs reales muestra anuncios en un dispositivo de prueba, el formulario europeo se ve y se puede revocar, y AdMob no marca la app como «no preparada».
+- **Depende de**: R12a, R12b, R12c y que exista la ficha de Play. Si no llega a tiempo: lanzar con anuncios apagados (D1-B).
+- **Te toca**: todo lo anterior (son consolas de Google; el agente no puede hacerlo).
+
+### - [ ] R12f · Publicidad web (AdSense) — `spike/anuncios-web` *(condicional; no se hace en R7)*
+
+- **Qué**: decidir si la web lleva anuncios. Recomendado: **no** en la primera versión (`actual` de `wasmJs` como no-op). Reabrir solo si se cumplen todas: R7 y R8 hechos, dominio propio y tráfico medido, HTML indexable fuera del canvas, decidido dónde va el anuncio y qué pasa con hojas y diálogos, política web redactada y comprobado con la cuenta real que AdSense aprueba el sitio.
+- **Depende de**: R7, R8, D8.
 
 ---
 
