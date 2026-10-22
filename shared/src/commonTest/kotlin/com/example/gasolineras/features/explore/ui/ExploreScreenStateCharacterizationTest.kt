@@ -1,5 +1,6 @@
 package com.example.gasolineras.features.explore.ui
 
+import com.example.gasolineras.core.utils.GeoCoordinate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -7,76 +8,44 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /**
- * Pins how the screen state holds the selection today (R1b, before the selection moves to the ViewModel). The selection
- * lives here, per layout, which is what R1b fixes; these tests are replaced by the `StationSelection` ones.
+ * What the screen state still holds after the selection moved to the ViewModel (R1b). The selection transitions these
+ * tests pinned before the change (`openDetailOf`, `closeDetail`, `reset` clearing the selection) are now
+ * `StationSelectionTest` and `ExploreViewModelSelectionTest`.
  */
 class ExploreScreenStateCharacterizationTest {
 
     private fun screen(saved: ExploreScreenState.Saved = ExploreScreenState.Saved()) = ExploreScreenState(saved)
 
     @Test
-    fun `given a fresh screen when it is read then nothing is selected and no detail is open`() {
+    fun `given a pending area and an area search when the profile resets then both close`() {
         // GIVEN
         val screen = screen()
-
-        // THEN
-        assertNull(screen.mapSelection)
-        assertFalse(screen.viewFullDetail)
-    }
-
-    @Test
-    fun `given a selected station when its detail is opened then the selection stays and the detail opens`() {
-        // GIVEN
-        val screen = screen()
-
-        // WHEN
-        screen.openDetailOf("a")
-
-        // THEN
-        assertEquals("a", screen.mapSelection)
-        assertTrue(screen.viewFullDetail)
-    }
-
-    @Test
-    fun `given an open detail when it is closed then the selection stays as a card`() {
-        // GIVEN
-        val screen = screen()
-        screen.openDetailOf("a")
-
-        // WHEN
-        screen.closeDetail()
-
-        // THEN
-        assertEquals("a", screen.mapSelection)
-        assertFalse(screen.viewFullDetail)
-    }
-
-    @Test
-    fun `given an open detail and a pending area when the profile resets then everything closes`() {
-        // GIVEN
-        val screen = screen()
-        screen.openDetailOf("a")
+        screen.pendingArea = GeoCoordinate(40.0, -3.0)
         screen.searchingArea = true
 
         // WHEN
         screen.reset()
 
         // THEN
-        assertNull(screen.mapSelection)
-        assertFalse(screen.viewFullDetail)
+        assertNull(screen.pendingArea)
         assertFalse(screen.searchingArea)
     }
 
     @Test
-    fun `given a saved selection when the screen is restored then the selection and the open detail come back`() {
+    fun `given open panels when the screen is restored then the panels and the handled reset come back`() {
         // GIVEN
-        val saved = screen().also { it.openDetailOf("a") }.toSaved()
+        val saved = ExploreScreenState.Saved(
+            showFilters = true,
+            showProfileSelector = true,
+            initialFramingDone = true,
+            resetHandled = 3
+        )
 
         // WHEN
-        val restored = screen(saved)
+        val restored = screen(saved).toSaved()
 
         // THEN
-        assertEquals("a", restored.mapSelection)
-        assertTrue(restored.viewFullDetail)
+        assertEquals(saved, restored)
+        assertTrue(restored.showFilters)
     }
 }

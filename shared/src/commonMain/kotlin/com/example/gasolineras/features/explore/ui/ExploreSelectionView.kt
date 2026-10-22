@@ -9,7 +9,8 @@ import com.example.gasolineras.features.explore.domain.StationSelection
  */
 
 /** The station whose detail is in the sheet: only on a phone, and only when its detail is open. */
-internal fun StationSelection.sheetDetailId(detailInSheet: Boolean): String? = if (detailInSheet && detailOpen) id else null
+internal fun StationSelection.sheetDetailId(detailInSheet: Boolean): String? =
+    if (detailInSheet && detailOpen) id else null
 
 /** The station whose detail is in the right pane: with two panes, the selected one, marked by a pin or opened from a row. */
 internal fun StationSelection.paneDetailId(detailInSheet: Boolean): String? = if (detailInSheet) null else id
