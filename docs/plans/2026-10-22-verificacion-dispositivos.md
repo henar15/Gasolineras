@@ -162,14 +162,14 @@ Esperado: sin salida.
 
 **Files:** Create `docs/verificacion/2026-10-22-ios.md`
 
-- [ ] **Step 1: Instalar el `.ipa` con Sideloadly** (Apple ID personal).
-- [ ] **Step 2: Checklist** que me devuelves con capturas o con una línea por punto:
+- [x] **Step 1: Instalar el `.ipa` con Sideloadly** (Apple ID personal).
+- [x] **Step 2: Checklist** que me devuelves con capturas o con una línea por punto:
   1. Arranca y se ve la lista y el mapa (MapKit).
   2. Favorita → reabrir la app: sigue ahí (Room).
   3. **Atrás de Navigation 3 (CMP-9338)**: Favoritas → atrás con el gesto del borde, y desde la ficha → atrás; no debe cerrar la app ni dejar la pantalla en blanco.
   4. Transiciones entre pantallas sin parpadeos.
   5. Alertas y anuncios: no existen en iOS todavía (R10); solo confirmar que no fallan.
-- [ ] **Step 3: Volcar el resultado en el informe.** Si el atrás falla, abrir el bloque `fix/navegacion-ios` (plan B: `navigation-compose` solo en iOS) en `docs/hoja-de-ruta.md` justo después de R1.
+- [x] **Step 3: Volcar el resultado en el informe.** Si el atrás falla, abrir el bloque `fix/navegacion-ios` (plan B: `navigation-compose` solo en iOS) en `docs/hoja-de-ruta.md` justo después de R1.
 
 ---
 
@@ -183,8 +183,8 @@ Esperado: sin salida.
 
 ### Task 7: Cierre
 
-- [ ] **Step 1: Marcar R1** en `docs/hoja-de-ruta.md` (`### - [x] R1 ...`) y anotar una línea con el resultado y lo que cambia para los siguientes (R5 usa el resultado de iOS; R10 depende de iOS en marcha).
-- [ ] **Step 2: Verificación** (`mobiai-mobile-verification`; solo si T6 tocó código)
+- [x] **Step 1: Marcar R1** en `docs/hoja-de-ruta.md` (`### - [x] R1 ...`) y anotar una línea con el resultado y lo que cambia para los siguientes (R5 usa el resultado de iOS; R10 depende de iOS en marcha).
+- [x] **Step 2: Verificación**: no aplica, T6 no tocó código (solo documentos)
 
 ```bash
 ./gradlew :shared:testAndroidHostTest --console=plain -q 2>&1 | tail -30
@@ -194,15 +194,15 @@ Esperado: sin salida.
 
 Esperado: 341 tests en verde (línea base), sin hallazgos nuevos y la puerta de iOS en verde. Con corrutinas, tres veces con `--rerun-tasks`.
 
-- [ ] **Step 3: Commit propuesto**
+- [x] **Step 3: Commit**
 
 ```bash
 git add docs/plans/2026-10-22-verificacion-dispositivos.md docs/verificacion docs/hoja-de-ruta.md
 git commit -m "docs: verificación en dispositivos (R1)" -m "Co-Authored-By: Claude Sonnet 5.5 <noreply@anthropic.com>"
 ```
 
-- [ ] **Step 4: Traspaso** (`AGENTS.md` §1): `docs/handoff/2026-10-22-verificacion-dispositivos-r1.md` con el formato de `/handoff` (estado, problemas abiertos, siguiente paso exacto, skills sugeridas). Cita el plan, los informes de `docs/verificacion/` y los commits por ruta o hash, sin copiarlos. Las decisiones duraderas van a `mobiai brain save`, no al traspaso. La skill `handoff` solo la puedes invocar tú con `/handoff` (guarda en la carpeta temporal por defecto: aquí va en `docs/handoff/`); si prefieres, lo escribo yo a mano con ese formato.
-- [ ] **Step 5: Proponer** seguir en una sesión nueva con el siguiente bloque (R2, R4 o R6). El PR (`mobiai-create-pr`) solo cuando lo pidas.
+- [x] **Step 4: Traspaso** (`AGENTS.md` §1): `docs/handoff/2026-10-22-verificacion-dispositivos-r1.md` con el formato de `/handoff` (estado, problemas abiertos, siguiente paso exacto, skills sugeridas). Cita el plan, los informes de `docs/verificacion/` y los commits por ruta o hash, sin copiarlos. Las decisiones duraderas van a `mobiai brain save`, no al traspaso. La skill `handoff` solo la puedes invocar tú con `/handoff` (guarda en la carpeta temporal por defecto: aquí va en `docs/handoff/`); si prefieres, lo escribo yo a mano con ese formato.
+- [x] **Step 5: Proponer** seguir en una sesión nueva con el siguiente bloque (R2, R4 o R6). El PR (`mobiai-create-pr`) solo cuando lo pidas.
 
 ---
 
