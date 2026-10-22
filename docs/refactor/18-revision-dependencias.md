@@ -195,3 +195,22 @@ Respuestas a las decisiones del §6. Las versiones se han vuelto a comprobar el 
 - **D4**: aprobada. Sin URLs en el spike; decidir antes de R7.
 - **D5**: aprobada. Aceptar la zona `SYSTEM` por ahora.
 - **Artefactos nuevos para R3** (`androidx.sqlite:sqlite-web`, paquete npm del worker, `ktor-client-js`, y `androidx.sqlite:sqlite-async` si hace falta): **autorizados**. Al final de R3/R5 se repasarán todos para ver si son las mejores alternativas posibles.
+
+## Subidas aplicadas (R2b, 2026-10-22)
+
+Rama `chore/subir-estables`, sin `push`. En `gradle/libs.versions.toml` cambian **solo** `datastore` (`1.3.0-rc01` → `1.3.0`) y `kotlinx-serialization` (`1.12.0-RC` → `1.12.0`); el código de producción no se toca.
+
+**Existencia (verificado en los índices el 2026-10-22):** `1.3.0` en Google Maven (`datastore-core`, `-preferences-core`, `-core-okio`) y `1.12.0` en Maven Central (`kotlinx-serialization-json`, `-protobuf`).
+
+**Qué cambia entre la RC y la estable**
+- *Verificado en las notas oficiales:* DataStore 1.3.0 es un resumen acumulado desde la 1.2.0 (web, `datastore-tink`, `DataStore.Builder`, perfiles base) y **no lista deprecaciones ni cambios de comportamiento**. `DataStore.Builder`, que ya usamos, pasa a API pública. kotlinx-serialization 1.12.0 «contiene todo lo de la RC»; lo propio de la estable es un arreglo de espacios en reglas ProGuard y la estabilización de los serializadores de `Instant` y `Uuid` (no los usamos). El envoltorio `JsonException` ya estaba en la RC y es subclase de `SerializationException`, así que `toNetworkError()` sigue cubriéndolo (test «malformed body → InvalidResponse»).
+- *Supuesto (las notas no lo detallan):* qué commits hay entre `1.3.0-rc01` y `1.3.0`, y que la codificación ProtoBuf no varía entre la RC y la estable. Lo segundo se cubre con `CacheCodecTest`.
+- Context7 solo confirmó la API que usamos (`@ProtoNumber`, `@ProtoPacked`, `DataStore.Builder`, `setCorruptionHandler`); no trae la diferencia RC → estable.
+
+**Red de seguridad añadida:** `CacheCodecTest` (commonTest) fija los bytes que produce `toCacheBytes()` para un listado de dos estaciones y comprueba que `toListing()` los restaura. Se escribió con la RC en uso (verde) y sigue verde con la estable.
+
+**Versiones resueltas por Gradle** (`androidHostTestRuntimeClasspath` y `metadataIosMainCompileClasspath`): antes, `kotlinx-serialization-{core,json,protobuf}` en `1.12.0-RC` y `datastore-{core,preferences-core,core-okio}` en `1.3.0-rc01` (ninguna dependencia transitiva pedía la estable). Después, `1.12.0` y `1.3.0`, sin ninguna RC restante, también en las transitivas del mismo grupo.
+
+**Verificación (todo con el candado de Gradle):** línea base de `master` antes de tocar nada, 414 tests en verde; tras la subida, `:shared:testAndroidHostTest --rerun-tasks` tres veces con 416 tests (414 + 2 de `CacheCodecTest`), 0 fallos, errores ni omitidos; `:shared:detekt` sin hallazgos nuevos; puerta de iOS (`compileKotlinIosSimulatorArm64`, `compileKotlinIosArm64`, `compileIosMainKotlinMetadata`, `compileTestKotlinIosSimulatorArm64`) en verde; `:androidApp:assembleDebug` en verde. Sin avisos nuevos con `allWarningsAsErrors`.
+
+**No cubierto:** nada se ha ejecutado en un dispositivo ni en un `.ipa`. `CacheCodecTest` corre solo en JVM; el NaN canónico (`7ff8…`) que fija es el de JVM y no se ha comprobado en iOS.
