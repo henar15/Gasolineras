@@ -14,6 +14,14 @@
 - **Proyecto de referencia**: `IoTInventoryApp` (mismo propietario) es la plantilla de estructura, versiones, CI, tests y reglas. No modificarlo desde aquí.
 - Las instrucciones específicas de una herramienta van en su propia configuración, no aquí.
 
+### Planes y traspaso entre sesiones
+
+- **Ejecutar planes con subagentes**: un plan de `docs/plans/` se ejecuta siempre con `mobiai-mobile-executing-plans-with-subagents` (un subagente por tarea; la sesión principal coordina y revisa), aunque la cabecera del plan diga otra cosa. En la sesión principal solo una tarea suelta pequeña o los ajustes visuales de UI con capturas. Al terminar cada tarea se marca su casilla `- [x]` en el plan.
+- **Al empezar** sobre un plan: leer el plan y el traspaso más reciente de `docs/handoff/` antes de nada.
+- **Al cerrar una fase** del plan, o cuando la conversación se alargue mucho o cambie de tema, sin esperar a que se pida: casillas al día y commit propuesto; traspaso en `docs/handoff/YYYY-MM-DD-<tema>-fase<N>.md` con el formato de `/handoff` (estado, problemas abiertos, siguiente paso exacto, skills sugeridas), citando plan, commits y `.mobiai/brain/` por ruta o hash en vez de copiarlos; y proponer seguir en una sesión nueva. Las decisiones duraderas van a `mobiai brain save`; el traspaso solo lleva el estado de la tarea.
+- `/handoff` guarda en `docs/handoff/`, no en la carpeta temporal.
+- Salida de Gradle filtrada (`--console=plain -q 2>&1 | tail -30`): no volcar logs enteros en la conversación.
+
 ---
 
 ## 2. Datos del proyecto
