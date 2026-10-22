@@ -1,0 +1,39 @@
+package com.example.gasolineras.features.explore.ui
+
+import com.example.gasolineras.core.theme.components.SheetAnchor
+
+/** What the system "back" does next on the Explore screen. */
+internal enum class BackStep {
+    CLOSE_SEARCH_PANEL,
+    CLOSE_MENU,
+    CLOSE_DETAIL,
+    SHEET_TO_HALF,
+    SHEET_TO_PEEK,
+    CLEAR_SELECTION,
+
+    /** Nothing left to close: back leaves Explore. */
+    NONE
+}
+
+/**
+ * Back is handled Google Maps style, one step at a time: the search panel, the tools menu, the detail, the sheet (down to
+ * HALF, then to PEEK) and finally the selected station. The first step that applies wins.
+ *
+ * @param detailShown whether a station detail is on screen (in the sheet or in the right pane).
+ * @param hasSelection whether a station is selected (pin or card).
+ */
+internal fun backStep(
+    searchPanelOpen: Boolean,
+    menuOpen: Boolean,
+    detailShown: Boolean,
+    sheet: SheetAnchor,
+    hasSelection: Boolean
+): BackStep = when {
+    searchPanelOpen -> BackStep.CLOSE_SEARCH_PANEL
+    menuOpen -> BackStep.CLOSE_MENU
+    detailShown -> BackStep.CLOSE_DETAIL
+    sheet == SheetAnchor.EXPANDED -> BackStep.SHEET_TO_HALF
+    sheet == SheetAnchor.HALF -> BackStep.SHEET_TO_PEEK
+    hasSelection -> BackStep.CLEAR_SELECTION
+    else -> BackStep.NONE
+}

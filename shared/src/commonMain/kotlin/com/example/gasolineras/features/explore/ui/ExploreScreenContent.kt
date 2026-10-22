@@ -128,10 +128,7 @@ internal fun ExploreScreenContent(
     val peekHeight = HANDLE_HEIGHT + navInset +
         if (showingCard && screen.selectionCardHeight > 0.dp) screen.selectionCardHeight else screen.summaryHeight
 
-    HandleBack(
-        active = panelOpen || screen.fabMenuExpanded || screen.viewFullDetail ||
-            sheetState.currentValue != SheetAnchor.PEEK || screen.mapSelection != null
-    ) { actions.stepBack() }
+    HandleBack(active = actions.nextBackStep() != BackStep.NONE) { actions.stepBack() }
 
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         val totalHeightPx = with(density) { maxHeight.toPx() }

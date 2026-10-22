@@ -157,17 +157,25 @@ internal class ExploreActions(
 
     /** Stepped back handling Google Maps style: panel, menu, detail, then the sheet and the selection. */
     fun stepBack() {
-        when {
-            screen.panelOpen(state.search) -> focusManager.clearFocus()
-            screen.fabMenuExpanded -> screen.fabMenuExpanded = false
-            screen.viewFullDetail -> screen.viewFullDetail = false
-            sheetState.currentValue == SheetAnchor.EXPANDED ->
-                scope.launch { sheetState.animateTo(SheetAnchor.HALF, sheetSpec) }
-            sheetState.currentValue == SheetAnchor.HALF ->
-                scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }
-            screen.mapSelection != null -> screen.mapSelection = null
+        when (nextBackStep()) {
+            BackStep.CLOSE_SEARCH_PANEL -> focusManager.clearFocus()
+            BackStep.CLOSE_MENU -> screen.fabMenuExpanded = false
+            BackStep.CLOSE_DETAIL -> screen.viewFullDetail = false
+            BackStep.SHEET_TO_HALF -> scope.launch { sheetState.animateTo(SheetAnchor.HALF, sheetSpec) }
+            BackStep.SHEET_TO_PEEK -> scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }
+            BackStep.CLEAR_SELECTION -> screen.mapSelection = null
+            BackStep.NONE -> Unit
         }
     }
+
+    /** What back would do now; [BackStep.NONE] lets the system handle it (leave Explore). */
+    fun nextBackStep(): BackStep = backStep(
+        searchPanelOpen = screen.panelOpen(state.search),
+        menuOpen = screen.fabMenuExpanded,
+        detailShown = screen.viewFullDetail,
+        sheet = sheetState.currentValue,
+        hasSelection = screen.mapSelection != null
+    )
 }
 
 /** Replaces the chips while typing; closes with empty text or without focus. */
