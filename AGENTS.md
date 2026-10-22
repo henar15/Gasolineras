@@ -2,7 +2,7 @@
 
 **Resumen.** App Kotlin Multiplatform (Android + iOS, Compose Multiplatform) que lista las gasolineras de España con los datos del Ministerio, con mapa, ruta, favoritas con alertas, perfiles de coche y registro de repostajes. La web no se toca todavía, pero el código debe quedar preparado para ella. Código en inglés; textos de usuario, commits y documentación en español. **Sin usuarios ni release: no se conservan datos ni se escribe código de transición.**
 
-> **Estado: refactor de arquitectura terminado en la rama `refactor/arquitectura-kmp`** (fases 1–10; plan en `docs/plans/2026-10-19-refactor-arquitectura.md`, verificación de cada fase en `docs/refactor/`, decisiones en `.mobiai/brain/`). Pendiente de integrar en `master` (requiere orden expresa, §9). Las reglas de este documento se hacen cumplir por `ArchitectureTest`, `detekt`, `allWarningsAsErrors` y los tests; lo que aún queda abierto está en §11.
+> **Estado: refactor de arquitectura terminado e integrado en `master`** (PR #3, fases 1–10; plan en `docs/plans/2026-10-19-refactor-arquitectura.md`, verificación de cada fase en `docs/refactor/`, decisiones en `.mobiai/brain/`). Las reglas de este documento se hacen cumplir por `ArchitectureTest`, `detekt`, `allWarningsAsErrors` y los tests. **Lo pendiente está en §11**: antes de empezar a corregir o implementar, se ordena por prioridad y comodidad y cada tarea va en su propia rama desde `origin/master`.
 
 ---
 
@@ -148,7 +148,7 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 
 ## 9. Git
 
-- Rama de trabajo del refactor: `refactor/arquitectura-kmp`, creada desde `origin/master`. `monolith-cottontail` ya está integrada y no se toca.
+- Cada tarea nueva va en su propia rama creada desde `origin/master`. `monolith-cottontail` y `refactor/arquitectura-kmp` ya están integradas y no se tocan.
 - **El agente puede** hacer `git add` de ficheros concretos y `git commit` local en la rama de trabajo, un commit por paso del plan.
 - **Sin orden expresa del usuario, nunca**: `push`, merge, PR, `rebase`, `reset`, `stash`, push forzado ni cambios en ramas remotas. Antes de integrar: skills `mobiai-create-pr` y `mobiai-mobile-finishing-branch`.
 - Nunca commitear secretos: `keystore.properties`, `admob.properties`, `local.properties`, claves.
@@ -176,11 +176,21 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 
 ---
 
-## 11. Abierto tras el refactor
+## 11. Pendiente
 
-Lo que el refactor deja sin hacer, para no darlo por hecho:
+Lista sin priorizar. Al empezar se hace un ranking por prioridad y comodidad, se decide el orden y cada punto va en su rama.
+
+### Revisiones de producto
+
+- **GLP y GLP híbrido**: no conocemos con exactitud cómo funcionan estos vehículos (cuándo gastan GLP y cuándo gasolina, consumo real de cada combustible, depósito y autonomía, cómo encaja un híbrido con GLP). Hay que documentarse en fuentes fiables, revisar el modelo (`core/domain/Vehicle.kt`, `Consumption.kt`, `features/lpg/domain/Bifuel.kt`, `LpgAnalysis.kt`) y darle una vuelta a la pantalla «¿Me conviene el GLP?» (`features/lpg/ui/`).
+- **Rediseño de la UI**: reunir ejemplos de apps o interfaces a las que queremos parecernos, listar las partes de la UI que hay que mejorar y, con eso, decidir el rediseño (criterio de movimiento y hápticos: skill `compose-ui-feel`).
+- **`expect/actual` frente a biblioteca multiplataforma**: para cada pieza de plataforma (mapa, notificaciones y alertas, anuncios, widget, ubicación, compartir/abrir enlaces, ficheros…) evaluar si conviene una interfaz con implementación por plataforma (§3, regla 5) o una biblioteca multiplataforma, con pros y contras de cada caso. Añadir una biblioteca sigue requiriendo confirmación (§2).
+
+### Abierto tras el refactor
 
 - **iOS en ejecución**: solo compila (Android e iOS, incluido KSP de Room). La cascada de «atrás» de Navigation 3 (CMP-9338), Room y las transiciones se prueban con el `.ipa` (workflow manual `.github/workflows/ios.yml`, sin ejecutar). Plan B si falla la navegación en iOS: mantener `navigation-compose` solo allí.
+- **Revisar las dependencias nuevas** del refactor (casilla pendiente del PR, `docs/refactor/17-descripcion-pr.md`).
+- **Diferencias de comportamiento conocidas**: la comparación de la ficha usa las estaciones del mismo combustible (no la lista filtrada); el borrador del editor de coche no sobrevive a que el sistema mate el proceso; la hoja del mapa falta por revisar en tableta.
 - **Adaptive de Navigation 3** (`ListDetailSceneStrategy`): no adoptado; el modo de dos paneles es `TwoPanes` dentro de `ExploreHost`.
 - **Antes de una release**: quitar `fallbackToDestructiveMigration` y escribir las migraciones de Room (`core/database/AppDatabase.kt`), cambiar `applicationId`, tests de UI y capturas.
 - **Traducción al inglés** y las ayudas de presentación de `core/utils/Formats.kt` (§6).
