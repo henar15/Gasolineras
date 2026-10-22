@@ -79,7 +79,7 @@ Sale de R1 (hallazgo 3 de `docs/verificacion/2026-10-22-ios.md`).
 - **Te toca**: aprobar cada cambio de versión mayor.
 - **Skills**: `mobiai-kmp`, `mobiai-android-build`.
 
-### - [ ] R2b · Aplicar las subidas aprobadas — `chore/subir-estables`
+### - [ ] R2b · Aplicar las subidas aprobadas (D1 aprobada el 2026-10-22) — `chore/subir-estables`
 
 - **Qué**: con el visto bueno del usuario (decisión D1 del informe de R2), en `gradle/libs.versions.toml`: DataStore `1.3.0-rc01` → `1.3.0` y kotlinx-serialization `1.12.0-RC` → `1.12.0`. El resto se queda (Navigation 3 de JetBrains y detekt no tienen estable; ver el informe).
 - **Hecho cuando**: tests ×3 con `--rerun-tasks`, detekt, `assembleDebug` y puerta de iOS en verde; casilla pendiente «Revisión de las dependencias nuevas» de `docs/refactor/17-descripcion-pr.md` marcada.

@@ -184,3 +184,14 @@ Lo que **sí** está limpio: ningún DAO tiene funciones bloqueantes (todas `sus
 - Notas de versión de AndroidX: Room 3, SQLite, DataStore y Navigation 3 (`developer.android.com/jetpack/androidx/releases/...`); entrada de blog de Room 3.0.
 - Documentación de Kotlin: plataformas admitidas (estado Beta de web), Kotlin/Wasm, navegadores mínimos, compatibilidad de Compose Multiplatform, Navigation 3 en CMP, KSP multiplataforma.
 - API y repositorios: kotlinx.coroutines (`Dispatchers.IO`, `runBlocking`), kotlinx-io (`SystemFileSystem`), README de kotlinx-datetime y del plugin de compilador de Koin, Ktor (tiempos de espera por motor, motor Js), README de Haze, notas de kotlinx-serialization 1.12.0, notas de CMP.
+
+## Decisiones del usuario (2026-10-22)
+
+Respuestas a las decisiones del §6. Las versiones se han vuelto a comprobar el mismo día en los índices Maven: DataStore `1.3.0` (Google Maven) y kotlinx-serialization `1.12.0` (Maven Central) son **estables**; el proyecto tiene hoy `1.3.0-rc01` y `1.12.0-RC`.
+
+- **D1**: aprobada. Subir DataStore a 1.3.0 y kotlinx-serialization a 1.12.0 en R2b.
+- **D2**: aprobada (recomendada A): valores por defecto en el primer fotograma y lectura asíncrona solo en web. Toca `AGENTS.md` §5 y la decisión D17 del brain: se actualizan al aplicarla en R3.
+- **D3**: aprobada con condición: Room con `sqlite-web` y worker propio **si sigue siendo la práctica recomendada para Room 3 en web** al llegar a R3 (Room 3 tiene soporte web oficial desde la 3.0.0, informe §3); sin caché propia en la primera versión.
+- **D4**: aprobada. Sin URLs en el spike; decidir antes de R7.
+- **D5**: aprobada. Aceptar la zona `SYSTEM` por ahora.
+- **Artefactos nuevos para R3** (`androidx.sqlite:sqlite-web`, paquete npm del worker, `ktor-client-js`, y `androidx.sqlite:sqlite-async` si hace falta): **autorizados**. Al final de R3/R5 se repasarán todos para ver si son las mejores alternativas posibles.
