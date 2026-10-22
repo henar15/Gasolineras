@@ -189,7 +189,7 @@ git commit -m "fix: excepción ATS para el Ministerio y causa de red conservada 
 - Create: `shared/src/commonTest/kotlin/com/example/gasolineras/features/explore/ui/ExploreLayoutTest.kt`
 - Modify: `docs/hoja-de-ruta.md`, `docs/verificacion/2026-10-22-ios.md`
 
-- [ ] **Step 1: Esqueleto con el comportamiento actual** en `ExploreLayout.kt` y `ExploreScreenContent.kt:145` llamándolo ya (refactor puro, el test pasa por el mismo código que producción; así se ve el fallo por aserción y no por compilación):
+- [x] **Step 1: Esqueleto con el comportamiento actual** en `ExploreLayout.kt` y `ExploreScreenContent.kt:145` llamándolo ya (refactor puro, el test pasa por el mismo código que producción; así se ve el fallo por aserción y no por compilación):
 
 ```kotlin
 /**
@@ -201,7 +201,7 @@ internal fun coveredHeightPx(totalHeightPx: Float, anchorPositionPx: Float): Flo
     totalHeightPx - anchorPositionPx
 ```
 
-- [ ] **Step 2: Test** (`ExploreLayoutTest.kt`; `computeSheetAnchors` es público en `core.theme.components`):
+- [x] **Step 2: Test** (`ExploreLayoutTest.kt`; `computeSheetAnchors` es público en `core.theme.components`):
 
 ```kotlin
 package com.example.gasolineras.features.explore.ui
@@ -241,8 +241,8 @@ class ExploreLayoutTest {
 }
 ```
 
-- [ ] **Step 3: Verlo fallar.** `./gradlew :shared:testAndroidHostTest --tests "*ExploreLayoutTest*" --console=plain -q 2>&1 | tail -30`. Expected: FAIL el primero (`expected 0.0 but was -1100.0`) y el tercero (NaN). El segundo pasa.
-- [ ] **Step 4: Arreglo mínimo.**
+- [x] **Step 3: Verlo fallar.** `./gradlew :shared:testAndroidHostTest --tests "*ExploreLayoutTest*" --console=plain -q 2>&1 | tail -30`. Expected: FAIL el primero (`expected 0.0 but was -1100.0`) y el tercero (NaN). El segundo pasa.
+- [x] **Step 4: Arreglo mínimo.**
 
 ```kotlin
 internal fun coveredHeightPx(totalHeightPx: Float, anchorPositionPx: Float): Float =
@@ -250,9 +250,9 @@ internal fun coveredHeightPx(totalHeightPx: Float, anchorPositionPx: Float): Flo
 ```
 
   (`ExploreScreenContent.kt` ya lo llama desde el Step 1: `with(density) { coveredHeightPx(totalHeightPx, a.positionOf(destination)).toDp() }`).
-- [ ] **Step 5: Verde ×3.** `./gradlew :shared:testAndroidHostTest --rerun-tasks --console=plain -q 2>&1 | tail -30` tres veces seguidas.
-- [ ] **Step 6: Vista dividida al volver a vertical (investigación, sin ampliar el alcance).** Leer `App.kt:66-76`, `AppNavigation` / `ExploreHost` / `TwoPanes` y cómo Compose iOS entrega `maxWidth`/`maxHeight` al girar. Antes de crear un bloque nuevo, comparar con R1b (selección y escena por panel en `ExploreHost`/`TwoPanes`): si la causa cae ahí, se añade la observación de iOS a R1b en lugar de un `R1f` duplicado. Hipótesis a descartar con evidencia de código: (a) `maxWidth`/`maxHeight` de `BoxWithConstraints` no se actualizan tras la rotación; (b) el estado de escena (`TwoPanes`) se conserva y no se recompone; (c) el crash previo deja la app en un estado raro. Resultado en `docs/verificacion/2026-10-22-ios.md`: «explicado y arreglado aquí» (solo si el arreglo cabe en la capa de navegación y es trivial) o, lo esperable sin dispositivo, **bloque nuevo `R1f` en `docs/hoja-de-ruta.md`** con la hipótesis y qué medir en el iPhone. Las decisiones por tamaño de ventana siguen solo en navegación/escenas (`AGENTS.md` §6).
-- [ ] **Step 7:** Marcar `- [x]` en R1c con el resultado y commit.
+- [x] **Step 5: Verde ×3.** `./gradlew :shared:testAndroidHostTest --rerun-tasks --console=plain -q 2>&1 | tail -30` tres veces seguidas.
+- [x] **Step 6: Vista dividida al volver a vertical (investigación, sin ampliar el alcance).** Leer `App.kt:66-76`, `AppNavigation` / `ExploreHost` / `TwoPanes` y cómo Compose iOS entrega `maxWidth`/`maxHeight` al girar. Antes de crear un bloque nuevo, comparar con R1b (selección y escena por panel en `ExploreHost`/`TwoPanes`): si la causa cae ahí, se añade la observación de iOS a R1b en lugar de un `R1f` duplicado. Hipótesis a descartar con evidencia de código: (a) `maxWidth`/`maxHeight` de `BoxWithConstraints` no se actualizan tras la rotación; (b) el estado de escena (`TwoPanes`) se conserva y no se recompone; (c) el crash previo deja la app en un estado raro. Resultado en `docs/verificacion/2026-10-22-ios.md`: «explicado y arreglado aquí» (solo si el arreglo cabe en la capa de navegación y es trivial) o, lo esperable sin dispositivo, **bloque nuevo `R1f` en `docs/hoja-de-ruta.md`** con la hipótesis y qué medir en el iPhone. Las decisiones por tamaño de ventana siguen solo en navegación/escenas (`AGENTS.md` §6).
+- [x] **Step 7:** Marcar `- [x]` en R1c con el resultado y commit.
 
 ```bash
 git add shared/src/commonMain/kotlin/com/example/gasolineras/features/explore/ui/ExploreLayout.kt shared/src/commonMain/kotlin/com/example/gasolineras/features/explore/ui/ExploreScreenContent.kt shared/src/commonTest/kotlin/com/example/gasolineras/features/explore/ui/ExploreLayoutTest.kt docs/hoja-de-ruta.md docs/verificacion/2026-10-22-ios.md

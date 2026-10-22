@@ -37,7 +37,7 @@ Sale de R1 (observaciones 2 y 8 de `docs/verificacion/2026-10-22-android.md`).
 - **Te toca**: decidir qué cierra «atrás» en dos paneles (la ficha antes que la hoja de la lista, o salir) si no es obvio al reproducirlo.
 - **Skills**: `mobiai-mobile-debugging`, `mobiai-mobile-tdd`, `navigation-3`, `adaptive`.
 
-### - [ ] R1c · Crash al girar en iOS — `fix/ios-giro-red-release` (con R1d y R1e)
+### - [x] R1c · Crash al girar en iOS — `fix/ios-giro-red-release` (con R1d y R1e)
 
 Sale de R1 (hallazgo 1 de `docs/verificacion/2026-10-22-ios.md`, verificado con 5 informes de fallo).
 
@@ -46,6 +46,7 @@ Sale de R1 (hallazgo 1 de `docs/verificacion/2026-10-22-ios.md`, verificado con 
 - **Depende de**: nada. Mejor antes de R8, que rediseña esa zona.
 - **Te toca**: probar el `.ipa` en el iPhone y confirmar si la vista dividida en vertical persiste.
 - **Skills**: `mobiai-mobile-debugging`, `mobiai-mobile-tdd`, `adaptive`.
+- **Resultado (2026-10-22)**: el cálculo de `mapLower` está ahora en la función pura `coveredHeightPx` (recorta a 0 y trata `NaN` como 0), con `ExploreLayoutTest`, que reproduce el −1100 y falló antes del arreglo; sin probar en el iPhone. Sobre la vista dividida en vertical, el código no muestra ningún estado que la retenga (`twoPanes` sale solo de las restricciones de `App.kt:68-70`): no se abre `R1f` hasta confirmar en el iPhone, con el build de esta rama, si de verdad hay dos paneles en vertical (ver «Aparte» en el hallazgo 1 de `docs/verificacion/2026-10-22-ios.md`).
 
 ### - [x] R1d · Sin listado en iOS (ATS) — `fix/ios-giro-red-release` (con R1c y R1e)
 
