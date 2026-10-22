@@ -57,7 +57,7 @@ Sale de R1 (hallazgo 2 de `docs/verificacion/2026-10-22-ios.md`).
 - **Te toca**: lanzar el workflow (necesita `push` de la rama y tu orden; gasta minutos de macOS) e instalar el `.ipa`. Si el error real fuera otro, se descarta esta causa.
 - **Skills**: `mobiai-mobile-debugging`, `mobiai-ios-build`, `mobiai-mobile-verification`.
 
-### - [ ] R1e · Workflow de iOS con Debug o Release — `fix/ios-giro-red-release` (con R1c y R1d)
+### - [x] R1e · Workflow de iOS con Debug o Release — `fix/ios-giro-red-release` (con R1c y R1d)
 
 Sale de R1 (hallazgo 3 de `docs/verificacion/2026-10-22-ios.md`).
 
@@ -66,6 +66,7 @@ Sale de R1 (hallazgo 3 de `docs/verificacion/2026-10-22-ios.md`).
 - **Depende de**: nada.
 - **Te toca**: lanzar el workflow (necesita `push` de la rama y tu orden) y probar el `.ipa`.
 - **Skills**: `mobiai-ios-build`.
+- **Resultado (2026-10-22)**: `ios.yml` ya acepta la entrada `configuration` (Release por defecto, Debug para informes de fallo legibles) y la usa en `-configuration` y en la ruta del `.app`; Kotlin elige el tipo de build a partir de `CONFIGURATION`, así que basta; YAML validado con parseo, sin ejecutar: falta el run en macOS y probar el `.ipa`.
 
 ### - [ ] R2 · Revisar las dependencias nuevas — `chore/revisar-dependencias`
 

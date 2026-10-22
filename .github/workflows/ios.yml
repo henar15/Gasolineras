@@ -1,7 +1,16 @@
 name: iOS build
 
 # Manual only: macOS minutes cost about ten times more than Linux ones on private repositories.
-on: workflow_dispatch
+on:
+  workflow_dispatch:
+    inputs:
+      configuration:
+        description: "Xcode configuration (Release has optimised Kotlin code; Debug gives readable crash reports)"
+        type: choice
+        options:
+          - Release
+          - Debug
+        default: Release
 
 permissions:
   contents: read
@@ -21,20 +30,25 @@ jobs:
       # Unsigned device build; Sideloadly signs it with a personal Apple ID on install.
       # No debug dylib or previews stub: a single plain executable, as an installed app needs.
       # The "Compile Kotlin Framework" build phase runs ./gradlew :shared:embedAndSignAppleFrameworkForXcode.
+      # The Kotlin framework follows the Xcode configuration (Debug or Release), read from CONFIGURATION.
       - name: Build iOS app
+        env:
+          XCODE_CONFIG: ${{ inputs.configuration }}
         run: |
           chmod +x gradlew
           xcodebuild -version
           xcodebuild -project iosApp/iosApp.xcodeproj -scheme iosApp \
-            -configuration Debug -sdk iphoneos \
+            -configuration "$XCODE_CONFIG" -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build/xcode \
             CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO ENABLE_PREVIEWS=NO build
 
       - name: Package IPA
+        env:
+          XCODE_CONFIG: ${{ inputs.configuration }}
         run: |
           mkdir -p build/ipa/Payload
-          cp -R build/xcode/Build/Products/Debug-iphoneos/*.app build/ipa/Payload/
+          cp -R "build/xcode/Build/Products/${XCODE_CONFIG}-iphoneos/"*.app build/ipa/Payload/
           cd build/ipa && zip -qry ../Gasolineras.ipa Payload
 
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1

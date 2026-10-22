@@ -60,8 +60,8 @@ git commit -m "docs: R1c, R1d y R1e en una sola rama (fix/ios-giro-red-release)"
 - Modify: `.github/workflows/ios.yml` (`on:` en la línea 4; `xcodebuild` en 28-32; ruta del `.app` en 37)
 - Modify: `docs/hoja-de-ruta.md` (casilla R1e), `docs/verificacion/2026-10-22-ios.md` (hallazgo 3)
 
-- [ ] **Step 1: Comprobar en fuentes oficiales cómo elige Kotlin/Native el tipo de build.** Context7 / documentación de JetBrains sobre `embedAndSignAppleFrameworkForXcode`: confirmar que lee la variable `CONFIGURATION` que exporta Xcode (Debug → DEBUG, otro → RELEASE) y que `-configuration Release` basta; revisar si Release cambia algo más (optimizaciones, `ENABLE_DEBUG_DYLIB`, `dSYM`). Anotar el hallazgo en `docs/verificacion/2026-10-22-ios.md`. Si hay una sorpresa (p. ej. hace falta `KOTLIN_FRAMEWORK_BUILD_TYPE`), parar y avisar. Comprobar también que `org.gradle.jvmargs=-Xmx2048M` y `kotlin.daemon.jvmargs=-Xmx2048M` (`gradle.properties`) bastan para enlazar Release (más lento y con más memoria que Debug) dentro de `timeout-minutes: 60`; si hay duda, avisar al usuario antes del run (un run fallido gasta minutos de macOS).
-- [ ] **Step 2: Entrada `configuration`.** Sustituir la línea 4 por:
+- [x] **Step 1: Comprobar en fuentes oficiales cómo elige Kotlin/Native el tipo de build.** Context7 / documentación de JetBrains sobre `embedAndSignAppleFrameworkForXcode`: confirmar que lee la variable `CONFIGURATION` que exporta Xcode (Debug → DEBUG, otro → RELEASE) y que `-configuration Release` basta; revisar si Release cambia algo más (optimizaciones, `ENABLE_DEBUG_DYLIB`, `dSYM`). Anotar el hallazgo en `docs/verificacion/2026-10-22-ios.md`. Si hay una sorpresa (p. ej. hace falta `KOTLIN_FRAMEWORK_BUILD_TYPE`), parar y avisar. Comprobar también que `org.gradle.jvmargs=-Xmx2048M` y `kotlin.daemon.jvmargs=-Xmx2048M` (`gradle.properties`) bastan para enlazar Release (más lento y con más memoria que Debug) dentro de `timeout-minutes: 60`; si hay duda, avisar al usuario antes del run (un run fallido gasta minutos de macOS).
+- [x] **Step 2: Entrada `configuration`.** Sustituir la línea 4 por:
 
 ```yaml
 on:
@@ -76,9 +76,9 @@ on:
         default: Release
 ```
 
-- [ ] **Step 3: Usarla.** Pasarla por una variable de entorno del paso (`env: XCODE_CONFIG: ${{ inputs.configuration }}`, en los pasos «Build iOS app» y «Package IPA») y usar `-configuration "$XCODE_CONFIG"` y `Products/${XCODE_CONFIG}-iphoneos` en el `cp`, en vez de interpolar dentro de `run:`. Se mantiene `CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO ENABLE_PREVIEWS=NO`.
-- [ ] **Step 4: Validar.** `python -I -c "import yaml,sys;d=yaml.safe_load(open('.github/workflows/ios.yml'));print(d[True]['workflow_dispatch'])"` (en YAML 1.1 `on` se parsea como `True`) y `grep -n "configuration" .github/workflows/ios.yml` (deben salir exactamente: la entrada, el `XCODE_CONFIG` de cada paso, el `-configuration` y la ruta). Si hay `actionlint` o `gh`, usarlo; si no, queda dicho que no se ha ejecutado. Expected: YAML válido, tres referencias coherentes, ningún `Debug` suelto.
-- [ ] **Step 5:** Marcar `- [x]` en R1e con el resultado en una línea («`ios.yml` con entrada `configuration` (Release por defecto); sin ejecutar: falta el run en macOS») y commit.
+- [x] **Step 3: Usarla.** Pasarla por una variable de entorno del paso (`env: XCODE_CONFIG: ${{ inputs.configuration }}`, en los pasos «Build iOS app» y «Package IPA») y usar `-configuration "$XCODE_CONFIG"` y `Products/${XCODE_CONFIG}-iphoneos` en el `cp`, en vez de interpolar dentro de `run:`. Se mantiene `CODE_SIGNING_ALLOWED=NO ENABLE_DEBUG_DYLIB=NO ENABLE_PREVIEWS=NO`.
+- [x] **Step 4: Validar.** `python -I -c "import yaml,sys;d=yaml.safe_load(open('.github/workflows/ios.yml'));print(d[True]['workflow_dispatch'])"` (en YAML 1.1 `on` se parsea como `True`) y `grep -n "configuration" .github/workflows/ios.yml` (deben salir exactamente: la entrada, el `XCODE_CONFIG` de cada paso, el `-configuration` y la ruta). Si hay `actionlint` o `gh`, usarlo; si no, queda dicho que no se ha ejecutado. Expected: YAML válido, tres referencias coherentes, ningún `Debug` suelto.
+- [x] **Step 5:** Marcar `- [x]` en R1e con el resultado en una línea («`ios.yml` con entrada `configuration` (Release por defecto); sin ejecutar: falta el run en macOS») y commit.
 
 ```bash
 git add .github/workflows/ios.yml docs/hoja-de-ruta.md docs/verificacion/2026-10-22-ios.md
