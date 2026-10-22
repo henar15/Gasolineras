@@ -10,7 +10,7 @@ Orden acordado el 2026-10-22 para lo pendiente después del refactor de arquitec
 4. **Al terminar**: en la misma rama, marcar la casilla del bloque (`- [x]`) y anotar en una línea el resultado o lo que cambia para los siguientes. Verificación según `AGENTS.md` §7, PR con `mobiai-create-pr` cuando el usuario lo pida, y proponer seguir en una sesión nueva.
 5. Los bloques grandes (R7, R8, R10) empiezan con un plan en `docs/plans/` que los divide en varios PRs; ese plan se ejecuta con subagentes (`AGENTS.md` §1).
 
-**En paralelo** (no tocan los mismos ficheros): R1b, R1c, R1d, R1e, R2 y R4 pueden ir a la vez (R1b y R1c, mejor antes de R8); R6 en cualquier momento.
+**En paralelo** (no tocan los mismos ficheros): R1b, R1c, R1d, R1e, R2, R2b y R4 pueden ir a la vez (R1b y R1c, mejor antes de R8); R6 en cualquier momento.
 
 ---
 
@@ -65,20 +65,28 @@ Sale de R1 (hallazgo 3 de `docs/verificacion/2026-10-22-ios.md`).
 - **Te toca**: lanzar el workflow (necesita `push` de la rama y tu orden) y probar el `.ipa`.
 - **Skills**: `mobiai-ios-build`.
 
-### - [ ] R2 · Revisar las dependencias nuevas — `chore/revisar-dependencias`
+### - [x] R2 · Revisar las dependencias nuevas — `chore/revisar-dependencias`
 
+- **Resultado**: revisión hecha, informe en `docs/refactor/18-revision-dependencias.md` (versiones, tabla de soporte por plataforma, bloqueos de web en nuestro código y decisiones D1–D5). Todo lo multiplataforma ya publica `wasm-js`, incluidas Room 3.0.3 y DataStore 1.3.0-rc01; Navigation 3 de JetBrains (rc01) y detekt (alfa.6) no tienen estable; solo hay dos estables nuevas que recomendar: DataStore 1.3.0 y kotlinx-serialization 1.12.0. **Para R3**: puede empezar ya; Room y DataStore **sí** tienen web oficial; lo que rompe web es nuestro código (`sqlite-bundled` en `commonMain`, `Dispatchers.IO`, `runBlockingAtStartup`, `SystemFileSystem`, `OkioStorage`). **Para R5**: lista de 15 `expect` a evaluar y ninguna biblioteca Android (osmdroid, Play Services, WorkManager, Glance) tiene web. **No se subió ninguna versión** (hace falta tu visto bueno): pasa a R2b.
 - **Qué**: las que entraron con el refactor (lista en `docs/refactor/17-descripcion-pr.md`, «Dependencias nuevas»). Navigation 3 y DataStore van en rc y detekt en alfa: comprobar en la fuente oficial si hay estable y subir si procede. Anotar **qué targets publica cada una** (en especial web: `wasmJs`/`js`), que lo necesita R3.
-- **Hecho cuando**: versiones al día en `gradle/libs.versions.toml`, tests, detekt y puerta de iOS en verde, tabla de soporte por plataforma en el PR. Cierra la casilla pendiente del PR #3.
+- **Hecho cuando**: versiones al día en `gradle/libs.versions.toml`, tests, detekt y puerta de iOS en verde, tabla de soporte por plataforma en el PR. Cierra la casilla pendiente del PR #3. *(La parte de las versiones se separó en R2b: subir exige confirmación expresa, `AGENTS.md` §2.)*
 - **Depende de**: nada.
 - **Te toca**: aprobar cada cambio de versión mayor.
 - **Skills**: `mobiai-kmp`, `mobiai-android-build`.
 
+### - [ ] R2b · Aplicar las subidas aprobadas — `chore/subir-estables`
+
+- **Qué**: con el visto bueno del usuario (decisión D1 del informe de R2), en `gradle/libs.versions.toml`: DataStore `1.3.0-rc01` → `1.3.0` y kotlinx-serialization `1.12.0-RC` → `1.12.0`. El resto se queda (Navigation 3 de JetBrains y detekt no tienen estable; ver el informe).
+- **Hecho cuando**: tests ×3 con `--rerun-tasks`, detekt, `assembleDebug` y puerta de iOS en verde; casilla pendiente «Revisión de las dependencias nuevas» de `docs/refactor/17-descripcion-pr.md` marcada.
+- **Depende de**: R2 y la aprobación del usuario. No bloquea a R3.
+- **Skills**: `mobiai-kmp`, `mobiai-android-build`, `mobiai-mobile-verification`.
+
 ### - [ ] R3 · Spike web — `spike/web`
 
-- **Qué**: añadir el target `wasmJs` a `:shared` y ver qué no compila: Room 3 (Google anunció soporte web en 3.0; no confirmado en 3.0.3), DataStore (OPFS en las alfa de 1.3.0), Navigation 3, Koin y su plugin de compilador, el motor de Ktor para web, la caché en ficheros (`AppDirectories`). Las APIs remotas (Ministerio, Photon, OSRM, teselas del IGN) ya responden con `Access-Control-Allow-Origin: *`.
+- **Qué**: añadir el target `wasmJs` a `:shared` y ver qué no compila: Room 3 (web oficial desde la 3.0.0, también en la 3.0.3; pide `sqlite-web` y un worker propio, sin `sqlite-bundled`), DataStore (web estable en 1.3.0: `WebLocalStorage`/`WebOpfsStorage`), Navigation 3 (sin historial del navegador, CMP-8924), Koin y su plugin de compilador, el motor de Ktor para web, la caché en ficheros (`AppDirectories`). Las APIs remotas (Ministerio, Photon, OSRM, teselas del IGN) ya responden con `Access-Control-Allow-Origin: *`.
 - **Hecho cuando**: informe en `docs/refactor/` (o `docs/spikes/`) con qué funciona, qué falta y la propuesta para cada pieza. El target se queda en el PR solo si compila sin ensuciar el resto; si no, el PR es solo el informe.
-- **Depende de**: R2.
-- **Te toca**: aprobar los artefactos nuevos que hagan falta (§2).
+- **Depende de**: R2 (revisión hecha; **no** necesita R2b). Punto de partida: `docs/refactor/18-revision-dependencias.md` §4 y §6.
+- **Te toca**: aprobar los artefactos nuevos que hagan falta (§2) y las decisiones D2–D5 del informe de R2.
 - **Skills**: `mobiai-kmp`.
 
 ### - [ ] R4 · Flecos del refactor — `fix/flecos-refactor`
