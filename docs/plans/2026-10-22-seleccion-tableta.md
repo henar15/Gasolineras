@@ -27,7 +27,7 @@ La «estación elegida» vive en **tres sitios** que no se hablan:
 
 ## Tareas (un commit por tarea)
 
-- [ ] 1. Reproducir en la tableta (APK de `master`) las observaciones 2 y 8 y guardar la evidencia (capturas JPEG en `docs/verificacion/capturas/`).
+- [x] 1. Reproducir en la tableta (APK de `master`) las observaciones 2 y 8 y guardar la evidencia (capturas JPEG en `docs/verificacion/capturas/`).
 - [ ] 2. Tests de caracterización antes de tocar nada: transiciones de `ExploreScreenState` (`openDetailOf`, `closeDetail`, `reset`) y extracción mecánica de `backStep` con los tests del orden actual en móvil (panel → menú → ficha → hoja → marcador).
 - [ ] 3. TDD: `StationSelection` (modelo puro) y sus tests, incluidos los viajes de ida y vuelta entre disposiciones (tarjeta vertical → horizontal, ficha vertical → horizontal, ficha horizontal → vertical).
 - [ ] 4. TDD: `ExploreViewModel` guarda la selección (eventos, vaciado al aplicar un perfil), un test por comportamiento.
@@ -36,6 +36,18 @@ La «estación elegida» vive en **tres sitios** que no se hablan:
 - [ ] 7. Verificación: tests ×3 con `--rerun-tasks`, detekt, puerta de iOS, APK debug.
 - [ ] 8. Comprobar en el emulador de tableta (rotación con selección y «atrás» en horizontal), capturas; apagar el emulador.
 - [ ] 9. Cierre: casilla R1b en `docs/hoja-de-ruta.md`, traspaso en `docs/handoff/2026-10-22-r1b-seleccion-tableta.md`.
+
+## Evidencia de la causa (tarea 1, AVD `Tablet_Test`, APK debug de `master`)
+
+Giro con `adb shell settings put system user_rotation 0|1` (la actividad se recrea); Madrid elegido en el buscador.
+
+1. Horizontal: fila BALLENOIL → ficha de BALLENOIL en el panel derecho ([01](../verificacion/capturas/r1b-01-base-horizontal-ballenoil.jpg)).
+2. Giro a vertical: ni tarjeta ni ficha de BALLENOIL, la lista sin selección ([02](../verificacion/capturas/r1b-02-base-vertical-tras-girar.jpg)).
+3. Vertical: fila PLENERGY → ficha en la hoja ([03](../verificacion/capturas/r1b-03-base-vertical-plenergy.jpg)).
+4. Giro a horizontal: el panel derecho vuelve a mostrar **BALLENOIL**, no PLENERGY ([04](../verificacion/capturas/r1b-04-base-horizontal-tras-girar.jpg)). Son dos selecciones independientes (observación 2 confirmada).
+5. Atrás con la ficha abierta en horizontal: 1.ª pulsación, la hoja izquierda baja a «peek» ([05](../verificacion/capturas/r1b-05-base-atras-1.jpg)); 2.ª pulsación, la app sale al lanzador con la ficha aún abierta ([06](../verificacion/capturas/r1b-06-base-atras-2.jpg)). Observación 8 confirmada: ningún paso de «atrás» cierra la ficha del panel.
+
+De paso, la captura 03 reproduce la observación 5 (R4): «BALLENOIL a 6,6 km cuesta 0,000 €/L menos (0,00 € en 50 L)» en la ficha de PLENERGY (mismo precio, 1,619).
 
 ## Decisiones tomadas sin el usuario (fáciles de revertir)
 
