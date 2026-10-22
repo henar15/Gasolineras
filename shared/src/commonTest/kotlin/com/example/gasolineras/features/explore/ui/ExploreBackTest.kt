@@ -59,4 +59,32 @@ class ExploreBackTest {
     fun `given a sheet at peek and nothing selected when back is pressed then Explore has nothing to close`() {
         assertEquals(BackStep.NONE, step())
     }
+
+    @Test
+    fun `given the detail in the sheet when back closes it then the station stays marked`() {
+        assertEquals(ExploreEvent.DetailClosed, backSelectionEvent(BackStep.CLOSE_DETAIL, detailInSheet = true))
+    }
+
+    @Test
+    fun `given the detail in the right pane when back closes it then the selection is cleared`() {
+        assertEquals(ExploreEvent.SelectionCleared, backSelectionEvent(BackStep.CLOSE_DETAIL, detailInSheet = false))
+    }
+
+    @Test
+    fun `given a marked station when back clears it then the selection is cleared in both layouts`() {
+        assertEquals(ExploreEvent.SelectionCleared, backSelectionEvent(BackStep.CLEAR_SELECTION, detailInSheet = true))
+        assertEquals(ExploreEvent.SelectionCleared, backSelectionEvent(BackStep.CLEAR_SELECTION, detailInSheet = false))
+    }
+
+    @Test
+    fun `given a step that only moves a panel or the sheet when back is pressed then the selection is untouched`() {
+        val others = listOf(
+            BackStep.CLOSE_SEARCH_PANEL,
+            BackStep.CLOSE_MENU,
+            BackStep.SHEET_TO_HALF,
+            BackStep.SHEET_TO_PEEK,
+            BackStep.NONE
+        )
+        others.forEach { assertEquals(null, backSelectionEvent(it, detailInSheet = true), it.name) }
+    }
 }

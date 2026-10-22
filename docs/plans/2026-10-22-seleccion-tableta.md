@@ -1,6 +1,6 @@
 # Plan: selección y «atrás» en tableta (R1b)
 
-Rama: `fix/seleccion-tableta` (desde `origin/master`, sin upstream). Origen: observaciones 2 y 8 de `docs/verificacion/2026-10-22-android.md`. Se ejecuta con los subagentes disponibles; si la sesión no los tiene, la sesión principal sigue el mismo reparto de tareas con el mismo rigor (TDD, un commit por tarea).
+Rama: `fix/seleccion-tableta` (desde `origin/master`, sin upstream). Origen: observaciones 2 y 8 de `docs/verificacion/2026-10-22-android.md`. **Cómo se ejecutó realmente**: en línea, por la sesión principal, sin subagentes y sin las skills `mobiai-*` salvo `mobiai-mobile-verification` al cierre (había `Agent` y `Skill`; no se usaron para no multiplicar contextos fríos sobre cuatro ficheros muy acoplados y un solo Gradle compartido). Mismo reparto de tareas, TDD y un commit por tarea.
 
 ## Causa (verificada en el código; la reproducción en el emulador va en la tarea 1)
 

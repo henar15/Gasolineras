@@ -76,11 +76,7 @@ class ExploreSelectionViewTest {
             sheet = sheet,
             hasSelection = selection.id != null
         )
-        when (step) {
-            BackStep.CLOSE_DETAIL -> vm.onEvent(closeDetailEvent(detailInSheet))
-            BackStep.CLEAR_SELECTION -> vm.onEvent(ExploreEvent.SelectionCleared)
-            else -> Unit
-        }
+        backSelectionEvent(step, detailInSheet)?.let(vm::onEvent)
         return step
     }
 

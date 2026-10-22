@@ -150,14 +150,14 @@ internal class ExploreActions(
 
     /** Stepped back handling Google Maps style: panel, menu, detail, then the sheet and the selection. */
     fun stepBack() {
-        when (nextBackStep()) {
+        val step = nextBackStep()
+        backSelectionEvent(step, detailInSheet)?.let(onEvent)
+        when (step) {
             BackStep.CLOSE_SEARCH_PANEL -> focusManager.clearFocus()
             BackStep.CLOSE_MENU -> screen.fabMenuExpanded = false
-            BackStep.CLOSE_DETAIL -> onEvent(closeDetailEvent(detailInSheet))
             BackStep.SHEET_TO_HALF -> scope.launch { sheetState.animateTo(SheetAnchor.HALF, sheetSpec) }
             BackStep.SHEET_TO_PEEK -> scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }
-            BackStep.CLEAR_SELECTION -> onEvent(ExploreEvent.SelectionCleared)
-            BackStep.NONE -> Unit
+            BackStep.CLOSE_DETAIL, BackStep.CLEAR_SELECTION, BackStep.NONE -> Unit
         }
     }
 

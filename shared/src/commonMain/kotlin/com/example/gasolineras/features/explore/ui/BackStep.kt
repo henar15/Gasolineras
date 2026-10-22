@@ -15,6 +15,13 @@ internal enum class BackStep {
     NONE
 }
 
+/** The selection event a back [step] sends, if it changes the selection (the other steps move panels or the sheet). */
+internal fun backSelectionEvent(step: BackStep, detailInSheet: Boolean): ExploreEvent.Selection? = when (step) {
+    BackStep.CLOSE_DETAIL -> closeDetailEvent(detailInSheet)
+    BackStep.CLEAR_SELECTION -> ExploreEvent.SelectionCleared
+    else -> null
+}
+
 /**
  * Back is handled Google Maps style, one step at a time: the search panel, the tools menu, the detail, the sheet (down to
  * HALF, then to PEEK) and finally the selected station. The first step that applies wins.
