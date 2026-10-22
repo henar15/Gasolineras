@@ -35,6 +35,7 @@ import com.example.gasolineras.features.explore.domain.MIN_PLACE_CHARS
 import com.example.gasolineras.features.explore.domain.MIN_SUGGESTION_CHARS
 import com.example.gasolineras.features.explore.domain.PendingSave
 import com.example.gasolineras.features.explore.domain.ProfileChange
+import com.example.gasolineras.features.explore.domain.StationSelection
 import com.example.gasolineras.features.explore.domain.Suggestions
 import com.example.gasolineras.features.explore.domain.computeBrands
 import com.example.gasolineras.features.explore.domain.computeDistances
@@ -131,6 +132,23 @@ sealed interface ExploreEvent {
 
     /** The app came back: after a while away Explore goes back to the active profile. */
     data object AppStarted : Profile
+
+    /**
+     * The station the user has chosen. The events say what happened, not where it is painted: the window size decides
+     * that (detail in the sheet or in the right pane), so a rotation keeps the same selection.
+     */
+    sealed interface Selection : ExploreEvent
+
+    /** A pin on the map: marks the station (its card goes in the sheet) and closes any open detail. */
+    data class StationSelected(val id: String) : Selection
+
+    /** A list row or a link from another detail: marks the station and opens its detail. */
+    data class DetailOpened(val id: String) : Selection
+
+    /** The detail closes; the station stays marked. */
+    data object DetailClosed : Selection
+
+    data object SelectionCleared : Selection
 }
 
 internal data class Data(
@@ -266,8 +284,11 @@ class ExploreViewModel(
     private var forceNext = false
     private var started = false
 
-    /** Goes up on each profile applied; the screen observes it to close the detail, selection and pending area. */
+    /** Goes up on each profile applied; the screen observes it to close the pending area. */
     private val resetCount = MutableStateFlow(0)
+
+    /** The chosen station: one for every layout, it survives rotation and a change of window size. */
+    private val selection = MutableStateFlow(StationSelection())
 
     /** Last applied profile: lives here so rotating does not re-apply the profile and wipe what was explored. */
     private var appliedProfile: VehicleProfile? = null
@@ -279,12 +300,13 @@ class ExploreViewModel(
     private var exitMs: Long? = null
 
     val uiState: StateFlow<ExploreUiState> = combine(
-        results, suggestions, search, resetCount, profiles.profiles
-    ) { s, sg, text, resets, all ->
+        results, suggestions, search, combine(resetCount, selection, ::Pair), profiles.profiles
+    ) { s, sg, text, (resets, chosen), all ->
         s.copy(
             search = text,
             suggestions = sg,
             resetCount = resets,
+            selection = chosen,
             profiles = all,
             profileModified = isModified(all.active, s.filters)
         )
@@ -303,6 +325,18 @@ class ExploreViewModel(
             ExploreEvent.BackToMyLocation -> area.value = null
             is ExploreEvent.Filter -> onFilter(event)
             is ExploreEvent.Profile -> onProfile(event)
+            is ExploreEvent.Selection -> onSelection(event)
+        }
+    }
+
+    private fun onSelection(event: ExploreEvent.Selection) {
+        selection.update { current ->
+            when (event) {
+                is ExploreEvent.StationSelected -> current.selected(event.id)
+                is ExploreEvent.DetailOpened -> current.detailOpened(event.id)
+                ExploreEvent.DetailClosed -> current.detailClosed()
+                ExploreEvent.SelectionCleared -> current.cleared()
+            }
         }
     }
 
@@ -341,7 +375,7 @@ class ExploreViewModel(
         viewModelScope.launch {
             profiles.profiles.map { it.active }.distinctUntilChanged().collect { syncProfile(it) }
         }
-        // The detail compares a station with the list the user is looking at.
+        // The detail reads the loaded stations, the fuel, the tank and the location of what the user is exploring.
         viewModelScope.launch { results.collect { exploration.publish(snapshotOf(it)) } }
         viewModelScope.launch {
             combine(loadArea.filterNotNull(), reloads) { a, _ -> a }.collectLatest { a ->
@@ -416,6 +450,7 @@ class ExploreViewModel(
         appliedProfile = profile
         pendingSave = null
         resetCount.update { it + 1 }
+        selection.value = StationSelection()
         search.value = ""
         area.value = null
         filters.value = Filters(

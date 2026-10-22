@@ -10,7 +10,9 @@ Orden acordado el 2026-10-22 para lo pendiente después del refactor de arquitec
 4. **Al terminar**: en la misma rama, marcar la casilla del bloque (`- [x]`) y anotar en una línea el resultado o lo que cambia para los siguientes. Verificación según `AGENTS.md` §7, PR con `mobiai-create-pr` cuando el usuario lo pida, y proponer seguir en una sesión nueva.
 5. Los bloques grandes (R7, R8, R10) empiezan con un plan en `docs/plans/` que los divide en varios PRs; ese plan se ejecuta con subagentes (`AGENTS.md` §1).
 
-**En paralelo** (no tocan los mismos ficheros): R1b, R1c, R1d, R1e, R2 y R4 pueden ir a la vez (R1b y R1c, mejor antes de R8); R6 en cualquier momento. Los bloques del GLP (R6b–R6f) dependen de que R6 esté en `master` y tienen solapes entre sí: orden y solapes en `docs/designs/2026-10-22-glp-evaluacion.md` §7 (R6b antes que R6c; R6f antes que R6d; R6e el último).
+**Bloques pequeños agrupados** (acordado el 2026-10-22): R1c, R1d y R1e van en **una sola rama y un solo PR**, `fix/ios-giro-red-release`, con un commit por bloque y cada casilla marcada en ese mismo PR. Los tres se prueban con el mismo `.ipa` (un solo push y un solo run de macOS). Sigue siendo un bloque por commit: si uno crece, se separa a su propia rama.
+
+**En paralelo** (no tocan los mismos ficheros): R1b, el grupo iOS (R1c, R1d y R1e), R2, R2b y R4 pueden ir a la vez (R1b y R1c, mejor antes de R8); R6 en cualquier momento. Los bloques del GLP (R6b–R6f) dependen de que R6 esté en `master` y tienen solapes entre sí: orden y solapes en `docs/designs/2026-10-22-glp-evaluacion.md` §7 (R6b antes que R6c; R6f antes que R6d; R6e el último).
 
 ---
 
@@ -25,17 +27,18 @@ Orden acordado el 2026-10-22 para lo pendiente después del refactor de arquitec
 - **Skills**: `mobiai-android-device`, `mobiai-mobile-verification`.
 - **Resultado (2026-10-22)**: Android (móvil y tableta) funciona: alerta y `AlertsWorker`, widget, banner de anuncios, hoja del mapa y «atrás» (`docs/verificacion/2026-10-22-android.md`; sus fallos pasan a R1b y R8, y la observación 5 a R4). iOS (`docs/verificacion/2026-10-22-ios.md`): **tres fallos**, que pasan a R1c, R1d y R1e. **Salvedad**: la cascada de «atrás» de Navigation 3 (CMP-9338), Room y las transiciones **no se pudieron probar en iOS** porque sin listado no hay fichas ni favoritas; se prueban al final de R1d. Si el atrás falla entonces, plan B `fix/navegacion-ios`.
 
-### - [ ] R1b · Selección y «atrás» en tableta — `fix/seleccion-tableta`
+### - [x] R1b · Selección y «atrás» en tableta — `fix/seleccion-tableta`
 
 Sale de R1 (observaciones 2 y 8 de `docs/verificacion/2026-10-22-android.md`).
 
 - **Qué**: (a) la estación elegida no se traslada al rotar o cambiar de tamaño de ventana: hay una selección en vertical y otra en horizontal, y al volver aparece la anterior; (b) en horizontal con la ficha abierta, «atrás» no la cierra: la tercera pulsación sale de la app con la ficha aún abierta. Probable causa común: el estado de selección vive por escena en `ExploreHost` / `TwoPanes` y no en el estado de la pantalla. Las decisiones por tamaño de ventana siguen solo en la capa de navegación/escenas (`AGENTS.md` §6).
 - **Hecho cuando**: una sola selección que sobrevive a la rotación, «atrás» cierra primero la ficha y después la hoja, con tests de caracterización antes del arreglo y un test por comportamiento; tests ×3 con `--rerun-tasks`, detekt y puerta de iOS en verde.
 - **Depende de**: nada. Mejor antes de R8, que rediseña esa misma zona.
+- **Resultado (2026-10-22)**: una sola selección (`StationSelection`) en `ExploreViewModel`; vertical y dos paneles solo la proyectan, así que sobrevive a la rotación, y «atrás» cierra primero la ficha (también la del panel derecho) y después la hoja. Comprobado en el AVD `Tablet_Test` (`docs/plans/2026-10-22-seleccion-tableta.md`); en horizontal un toque en un pin abre además su ficha en el panel (decisión 2A del plan, revertible). No se ha probado en iOS.
 - **Te toca**: decidir qué cierra «atrás» en dos paneles (la ficha antes que la hoja de la lista, o salir) si no es obvio al reproducirlo.
 - **Skills**: `mobiai-mobile-debugging`, `mobiai-mobile-tdd`, `navigation-3`, `adaptive`.
 
-### - [ ] R1c · Crash al girar en iOS — `fix/ios-giro`
+### - [x] R1c · Crash al girar en iOS — `fix/ios-giro-red-release` (con R1d y R1e)
 
 Sale de R1 (hallazgo 1 de `docs/verificacion/2026-10-22-ios.md`, verificado con 5 informes de fallo).
 
@@ -44,18 +47,20 @@ Sale de R1 (hallazgo 1 de `docs/verificacion/2026-10-22-ios.md`, verificado con 
 - **Depende de**: nada. Mejor antes de R8, que rediseña esa zona.
 - **Te toca**: probar el `.ipa` en el iPhone y confirmar si la vista dividida en vertical persiste.
 - **Skills**: `mobiai-mobile-debugging`, `mobiai-mobile-tdd`, `adaptive`.
+- **Resultado (2026-10-22)**: el cálculo de `mapLower` está ahora en la función pura `coveredHeightPx` (recorta a 0 y trata `NaN` como 0), con `ExploreLayoutTest`, que reproduce el −1100 y falló antes del arreglo; sin probar en el iPhone. Sobre la vista dividida en vertical, el código no muestra ningún estado que la retenga (`twoPanes` sale solo de las restricciones de `App.kt:68-70`): no se abre `R1f` hasta confirmar en el iPhone, con el build de esta rama, si de verdad hay dos paneles en vertical (ver «Aparte» en el hallazgo 1 de `docs/verificacion/2026-10-22-ios.md`).
 
-### - [ ] R1d · Sin listado en iOS (ATS) — `fix/ios-red-ats`
+### - [x] R1d · Sin listado en iOS (ATS) — `fix/ios-giro-red-release` (con R1c y R1e)
 
 Sale de R1 (hallazgo 2 de `docs/verificacion/2026-10-22-ios.md`).
 
 - **Qué**: el servidor del Ministerio (`sedeaplicaciones.minetur.gob.es`) solo habla TLS 1.2 y no acepta ninguna suite ECDHE (comprobado con `openssl`), así que App Transport Security de iOS lo bloquea y la app muestra «Sin conexión». Arreglo recomendado (A): excepción por dominio en `iosApp/iosApp/Info.plist` (`NSAppTransportSecurity` → `NSExceptionDomains` → ese host, `NSExceptionRequiresForwardSecrecy = false`). Además, conservar la causa original en el log cuando se traduce a `AppError.NetworkUnavailable` (`NetworkErrors.kt`), comprobando antes que no choque con `ArchitectureTest`.
 - **Hecho cuando**: el listado y el histórico cargan en el iPhone y, si falla, el log muestra el `NSError`. Con datos se prueba por fin lo que R1 no pudo: cascada de «atrás» de Navigation 3 (CMP-9338), favoritas (Room) y transiciones. Si el atrás falla, plan B: bloque `fix/navegacion-ios`.
-- **Depende de**: nada (el `.ipa` se genera con el workflow de iOS; mejor con R1e).
+- **Depende de**: nada (el `.ipa` se genera con el workflow de iOS; en esta rama, R1e va antes para que el run salga en Release).
 - **Te toca**: lanzar el workflow (necesita `push` de la rama y tu orden; gasta minutos de macOS) e instalar el `.ipa`. Si el error real fuera otro, se descarta esta causa.
 - **Skills**: `mobiai-mobile-debugging`, `mobiai-ios-build`, `mobiai-mobile-verification`.
+- **Resultado (2026-10-22)**: excepción ATS solo para `sedeaplicaciones.minetur.gob.es` en `Info.plist` y causa original conservada en `AppError.NetworkUnavailable.cause` y en el log (etiqueta `Network`), con test; sin probar en el iPhone: queda por verificar con el `.ipa`, y con datos la cascada de «atrás», favoritas y transiciones.
 
-### - [ ] R1e · Workflow de iOS con Debug o Release — `chore/ios-release-workflow`
+### - [x] R1e · Workflow de iOS con Debug o Release — `fix/ios-giro-red-release` (con R1c y R1d)
 
 Sale de R1 (hallazgo 3 de `docs/verificacion/2026-10-22-ios.md`).
 
@@ -64,24 +69,33 @@ Sale de R1 (hallazgo 3 de `docs/verificacion/2026-10-22-ios.md`).
 - **Depende de**: nada.
 - **Te toca**: lanzar el workflow (necesita `push` de la rama y tu orden) y probar el `.ipa`.
 - **Skills**: `mobiai-ios-build`.
+- **Resultado (2026-10-22)**: `ios.yml` ya acepta la entrada `configuration` (Release por defecto, Debug para informes de fallo legibles) y la usa en `-configuration` y en la ruta del `.app`; Kotlin elige el tipo de build a partir de `CONFIGURATION`, así que basta; YAML validado con parseo, sin ejecutar: falta el run en macOS y probar el `.ipa`.
 
-### - [ ] R2 · Revisar las dependencias nuevas — `chore/revisar-dependencias`
+### - [x] R2 · Revisar las dependencias nuevas — `chore/revisar-dependencias`
 
+- **Resultado**: informe en `docs/refactor/18-revision-dependencias.md`: las dependencias directas publican `wasm-js` salvo `sqlite-bundled`; solo hay dos estables nuevas que subir (DataStore 1.3.0, kotlinx-serialization 1.12.0), que pasan a R2b porque hace falta tu visto bueno. **R3** puede empezar ya (Room y DataStore tienen web oficial; lo que rompe web es nuestro código, informe §4). **R5** parte de 15 `expect` y ninguna biblioteca Android tiene web.
 - **Qué**: las que entraron con el refactor (lista en `docs/refactor/17-descripcion-pr.md`, «Dependencias nuevas»). Navigation 3 y DataStore van en rc y detekt en alfa: comprobar en la fuente oficial si hay estable y subir si procede. Anotar **qué targets publica cada una** (en especial web: `wasmJs`/`js`), que lo necesita R3.
-- **Hecho cuando**: versiones al día en `gradle/libs.versions.toml`, tests, detekt y puerta de iOS en verde, tabla de soporte por plataforma en el PR. Cierra la casilla pendiente del PR #3.
+- **Hecho cuando**: versiones al día en `gradle/libs.versions.toml`, tests, detekt y puerta de iOS en verde, tabla de soporte por plataforma en el PR. Cierra la casilla pendiente del PR #3. *(La parte de las versiones se separó en R2b: subir exige confirmación expresa, `AGENTS.md` §2.)*
 - **Depende de**: nada.
 - **Te toca**: aprobar cada cambio de versión mayor.
 - **Skills**: `mobiai-kmp`, `mobiai-android-build`.
 
+### - [ ] R2b · Aplicar las subidas aprobadas (D1 aprobada el 2026-10-22) — `chore/subir-estables`
+
+- **Qué**: con el visto bueno del usuario (decisión D1 del informe de R2), en `gradle/libs.versions.toml`: DataStore `1.3.0-rc01` → `1.3.0` y kotlinx-serialization `1.12.0-RC` → `1.12.0`. El resto se queda (Navigation 3 de JetBrains y detekt no tienen estable; ver el informe).
+- **Hecho cuando**: tests ×3 con `--rerun-tasks`, detekt, `assembleDebug` y puerta de iOS en verde; casilla pendiente «Revisión de las dependencias nuevas» de `docs/refactor/17-descripcion-pr.md` marcada.
+- **Depende de**: R2 y la aprobación del usuario. No bloquea a R3.
+- **Skills**: `mobiai-kmp`, `mobiai-android-build`, `mobiai-mobile-verification`.
+
 ### - [ ] R3 · Spike web — `spike/web`
 
-- **Qué**: añadir el target `wasmJs` a `:shared` y ver qué no compila: Room 3 (Google anunció soporte web en 3.0; no confirmado en 3.0.3), DataStore (OPFS en las alfa de 1.3.0), Navigation 3, Koin y su plugin de compilador, el motor de Ktor para web, la caché en ficheros (`AppDirectories`). Las APIs remotas (Ministerio, Photon, OSRM, teselas del IGN) ya responden con `Access-Control-Allow-Origin: *`.
+- **Qué**: añadir el target `wasmJs` a `:shared` y ver qué no compila: Room 3 (web oficial desde la 3.0.0, también en la 3.0.3; pide `sqlite-web` y un worker propio, sin `sqlite-bundled`), DataStore (web estable en 1.3.0: `WebLocalStorage`/`WebOpfsStorage`), Navigation 3 (sin historial del navegador, CMP-8924), Koin y su plugin de compilador, el motor de Ktor para web, la caché en ficheros (`AppDirectories`). Las APIs remotas (Ministerio, Photon, OSRM, teselas del IGN) ya responden con `Access-Control-Allow-Origin: *`.
 - **Hecho cuando**: informe en `docs/refactor/` (o `docs/spikes/`) con qué funciona, qué falta y la propuesta para cada pieza. El target se queda en el PR solo si compila sin ensuciar el resto; si no, el PR es solo el informe.
-- **Depende de**: R2.
-- **Te toca**: aprobar los artefactos nuevos que hagan falta (§2).
+- **Depende de**: R2 (revisión hecha; **no** necesita R2b). Punto de partida: `docs/refactor/18-revision-dependencias.md` §4 y §6.
+- **Te toca**: aprobar los artefactos nuevos que hagan falta (§2) y las decisiones D2–D5 del informe de R2.
 - **Skills**: `mobiai-kmp`.
 
-### - [ ] R4 · Flecos del refactor — `fix/flecos-refactor`
+### - [x] R4 · Flecos del refactor — `fix/flecos-refactor`
 
 Tres arreglos pequeños e independientes, un commit con test cada uno:
 
@@ -91,6 +105,17 @@ Tres arreglos pequeños e independientes, un commit con test cada uno:
 - **Hecho cuando**: los tres con su test, tests ×3 con `--rerun-tasks` y puerta de iOS en verde.
 - **Depende de**: nada.
 - **Te toca**: decidir qué se muestra si falla una lectura (estado de error o seguir con lo último) y qué conjunto compara la ficha.
+- **Skills**: `mobiai-mobile-tdd`.
+- **Resultado (2026-10-22)**: los tres hechos con tests (un commit por fleco; el del borrador del editor son dos, `6073a46` y `0e9527a`, porque detekt pidió sacar la persistencia a `EditorDraftStore`) (plan `docs/plans/2026-10-22-flecos-refactor.md`, traspaso `docs/handoff/2026-10-22-r4-flecos.md`). (1) La ficha compara con las estaciones cargadas de **su provincia** que venden el combustible (no la lista filtrada; el texto «0,000 € menos» salía de un **empate** al precio mínimo y ya no puede salir); decisión D1 de ese plan. (2) `reading()` en la frontera de datos: una lectura fallida de Room no cierra la app (valor de reserva si no había ninguno, último valor si lo había); decisión D2, sin aviso visible: ver R4b. (3) El borrador del editor va en `SavedStateHandle`; **falta comprobar en dispositivo** que sobrevive a `adb shell am kill`. Sin captura del texto «0,000»: los AVD existen (`Pixel_9a`, `Tablet_Test`) pero no se arrancaron, porque el PC estaba compartido y ya se había bloqueado por carga; se reproduce con test.
+
+### - [ ] R4b · Aviso visible cuando falla una lectura de Room — `fix/aviso-lectura-room` *(opción A aprobada el 2026-10-22: banner discreto con «Reintentar»)*
+
+Sale de R4 (decisión D2 del plan `2026-10-22-flecos-refactor.md`): hoy una lectura fallida degrada en silencio (log + lista vacía o coche por defecto sin guardar).
+
+- **Qué**: que el usuario lo sepa. Opciones: (A) un `AppError.StorageFailure` en el `UiState` de cada pantalla que lee (Explorar, Garage, Editor, Repostajes, GLP, Ruta, Favoritas, Ficha) con el snackbar que ya existe; (B) un aviso único en la raíz de navegación alimentado por el repositorio (menos código, pero un estado global nuevo).
+- **Hecho cuando**: con la base ilegible, la app arranca y muestra un aviso una sola vez; test por pantalla (A) o por la raíz (B).
+- **Depende de**: nada. Mejor antes de R8.
+- **Te toca**: elegir A o B (recomendada A si R8 rehace las pantallas igualmente; B si se quiere cerrar ya).
 - **Skills**: `mobiai-mobile-tdd`.
 
 ### - [ ] R5 · Evaluación `expect/actual` frente a biblioteca — `docs/evaluacion-plataforma`

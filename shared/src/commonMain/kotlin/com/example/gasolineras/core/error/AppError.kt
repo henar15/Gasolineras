@@ -6,9 +6,12 @@ package com.example.gasolineras.core.error
  *
  * Each error is a final class without intermediate hierarchies. Errors of the same kind are equal.
  */
-sealed class AppError(message: String? = null) : Exception(message) {
-    /** No connection, DNS failure or timeout. */
-    class NetworkUnavailable : AppError()
+sealed class AppError(message: String? = null, cause: Throwable? = null) : Exception(message, cause) {
+    /**
+     * No connection, DNS failure, TLS/ATS rejection or timeout. The low-level exception is kept as [cause] for the log
+     * and for diagnosis; it is never shown to the user.
+     */
+    class NetworkUnavailable(cause: Throwable? = null) : AppError(cause = cause)
 
     /** The server answered with an error status. */
     data class ServerError(val statusCode: Int) : AppError("HTTP $statusCode")

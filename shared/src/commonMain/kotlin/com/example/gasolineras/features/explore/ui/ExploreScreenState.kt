@@ -36,25 +36,22 @@ internal sealed interface SheetView {
 }
 
 /**
- * Everything the Explore screen remembers about itself: what is selected, which panels are open and the measured sizes
- * that keep the map, the header and the sheet aligned. The part that must survive recreation is saved; the rest
- * (menu, measures, camera) starts clean.
+ * Everything the Explore screen remembers about itself: which panels are open and the measured sizes that keep the map,
+ * the header and the sheet aligned. The selected station is not here: it lives in the ViewModel, so that every layout
+ * and every recreation sees the same one. The part that must survive recreation is saved; the rest (menu, measures,
+ * camera) starts clean.
  */
 @Stable
 internal class ExploreScreenState(saved: Saved) {
 
     /** The saveable part. [resetHandled] is the last profile reset this screen reacted to. */
     data class Saved(
-        val mapSelection: String? = null,
-        val viewFullDetail: Boolean = false,
         val showFilters: Boolean = false,
         val showProfileSelector: Boolean = false,
         val initialFramingDone: Boolean = false,
         val resetHandled: Int = 0
     )
 
-    var mapSelection by mutableStateOf(saved.mapSelection)
-    var viewFullDetail by mutableStateOf(saved.viewFullDetail)
     var showFilters by mutableStateOf(saved.showFilters)
     var showProfileSelector by mutableStateOf(saved.showProfileSelector)
 
@@ -106,45 +103,27 @@ internal class ExploreScreenState(saved: Saved) {
         cameraRequest = CameraRequest((cameraRequest?.id ?: 0) + 1, point, framePoints)
     }
 
-    /** Every profile really applied closes the detail, the selection, the pending area and the area search. */
+    /** Every profile really applied closes the pending area and the area search (the ViewModel clears the selection). */
     fun reset() {
-        viewFullDetail = false
-        mapSelection = null
         pendingArea = null
         searchingArea = false
     }
 
-    fun closeDetail() {
-        viewFullDetail = false
-    }
-
-    /** Opens the detail of [id] in the sheet (from another detail or from a list row). */
-    fun openDetailOf(id: String) {
-        mapSelection = id
-        viewFullDetail = true
-    }
-
-    fun toSaved() = Saved(
-        mapSelection, viewFullDetail, showFilters, showProfileSelector, initialFramingDone, resetHandled
-    )
+    fun toSaved() = Saved(showFilters, showProfileSelector, initialFramingDone, resetHandled)
 }
 
 private val ExploreScreenStateSaver: Saver<ExploreScreenState, Any> = listSaver(
     save = {
         val s = it.toSaved()
-        listOf(
-            s.mapSelection, s.viewFullDetail, s.showFilters, s.showProfileSelector, s.initialFramingDone, s.resetHandled
-        )
+        listOf(s.showFilters, s.showProfileSelector, s.initialFramingDone, s.resetHandled)
     },
     restore = {
         ExploreScreenState(
             ExploreScreenState.Saved(
-                mapSelection = it[0] as String?,
-                viewFullDetail = it[1] as Boolean,
-                showFilters = it[2] as Boolean,
-                showProfileSelector = it[3] as Boolean,
-                initialFramingDone = it[4] as Boolean,
-                resetHandled = it[5] as Int
+                showFilters = it[0] as Boolean,
+                showProfileSelector = it[1] as Boolean,
+                initialFramingDone = it[2] as Boolean,
+                resetHandled = it[3] as Int
             )
         )
     }

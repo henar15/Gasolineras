@@ -17,6 +17,7 @@
 ### Planes y traspaso entre sesiones
 
 - **Ejecutar planes con subagentes**: un plan de `docs/plans/` se ejecuta siempre con `mobiai-mobile-executing-plans-with-subagents` (un subagente por tarea; la sesión principal coordina y revisa), aunque la cabecera del plan diga otra cosa. En la sesión principal solo una tarea suelta pequeña o los ajustes visuales de UI con capturas. Al terminar cada tarea se marca su casilla `- [x]` en el plan.
+- **Agentes en segundo plano**: cuando no se pueda abrir una sesión nueva (por ejemplo por Remote Control), se usa el agente de proyecto `gasolineras-worker` (`.claude/agents/`) con `isolation: worktree`. Trae las skills de MobiAI precargadas, un hook (`.claude/hooks/guard_bash.py`) que bloquea push, merge, PR y Gradle sin candado, y un informe final obligatorio que lista skills y subagentes usados. El hook de frontmatter está sin verificar en una ejecución real: comprobar en el primer uso que bloquea.
 - **Al empezar** sobre un plan: leer el plan y el traspaso más reciente de `docs/handoff/` antes de nada.
 - **Al cerrar una fase** del plan, o cuando la conversación se alargue mucho o cambie de tema, sin esperar a que se pida: casillas al día y commit propuesto; traspaso en `docs/handoff/YYYY-MM-DD-<tema>-fase<N>.md` con el formato de `/handoff` (estado, problemas abiertos, siguiente paso exacto, skills sugeridas), citando plan, commits y `.mobiai/brain/` por ruta o hash en vez de copiarlos; y proponer seguir en una sesión nueva. Las decisiones duraderas van a `mobiai brain save`; el traspaso solo lleva el estado de la tarea.
 - `/handoff` guarda en `docs/handoff/`, no en la carpeta temporal.
@@ -100,7 +101,7 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 ## 5. Persistencia e inyección de dependencias
 
 - **Contrato primero**: la UI y el dominio solo conocen interfaces de repositorio (devuelven `Flow` y lanzan `AppError`). Eso es lo que deja la web preparada.
-- **Datos de usuario** (perfiles de coche, favoritas con umbral de alerta, repostajes): Room 3 con `BundledSQLiteDriver` (`core/database/AppDatabase`, fichero `gasolineras.db` en `AppDirectories.settings`; entidades, DAO y repositorios en `features/<f>/data/`). Lecturas con `Flow`, escrituras `suspend` que lanzan `AppError.StorageFailure`. Las operaciones que antes eran dos escrituras (crear + activar, guardar + activar) son **una sola transacción en el contrato**: Room emite en cada transacción confirmada y un estado intermedio rompería a quien sigue el perfil activo. Esquemas exportados en `shared/schemas/`; pruebas de Room en `androidHostTest` (base en memoria).
+- **Datos de usuario** (perfiles de coche, favoritas con umbral de alerta, repostajes): Room 3 con `BundledSQLiteDriver` (`core/database/AppDatabase`, fichero `gasolineras.db` en `AppDirectories.settings`; entidades, DAO y repositorios en `features/<f>/data/`). Lecturas con `Flow` que no lanzan (el operador `reading()` registra el fallo, ofrece un valor de reserva si aún no había ninguno y termina; la app no se cae), escrituras `suspend` que lanzan `AppError.StorageFailure`. Las operaciones que antes eran dos escrituras (crear + activar, guardar + activar) son **una sola transacción en el contrato**: Room emite en cada transacción confirmada y un estado intermedio rompería a quien sigue el perfil activo. Esquemas exportados en `shared/schemas/`; pruebas de Room en `androidHostTest` (base en memoria).
 - **Ajustes** (tema, alto contraste): DataStore Preferences detrás de `UserPreferencesRepository`. Una única lectura bloqueante al arrancar, en el punto de entrada de cada plataforma, para que el primer fotograma salga con el tema correcto.
 - **Caché de precios**: ficheros descartables (ProtoBuf), con TTL y versión en el nombre; se puede borrar sin consecuencias.
 - **Sin usuarios, sin migraciones**: se puede cambiar cualquier formato de datos sin compatibilidad hacia atrás; se desinstala y reinstala la app. Con Room, un cambio de esquema sin subir la versión falla al abrir la base: **solo en desarrollo** se usa `fallbackToDestructiveMigration(dropAllTables = true)` (firma de la referencia de `androidx.room3`; confirmar al integrarlo) y se exportan los esquemas. **Antes de una release se quita ese fallback, se introducen versionado y migraciones de esquema y se avisa al usuario** (en `IoTInventoryApp` está prohibido porque ya publicó).
@@ -184,12 +185,12 @@ El orden, la división en ramas y PRs y el detalle de cada tarea están en **`do
 |---|---|---|
 | R1 Verificación en emulador e iOS (`.ipa`) | `test/verificacion-dispositivos` | — |
 | R1b Selección y «atrás» en tableta | `fix/seleccion-tableta` | — |
-| R1c Crash al girar en iOS | `fix/ios-giro` | — |
-| R1d Sin listado en iOS (ATS) | `fix/ios-red-ats` | — |
-| R1e Workflow de iOS con Debug o Release | `chore/ios-release-workflow` | — |
+| R1c Crash al girar en iOS | `fix/ios-giro-red-release` (un PR con R1d y R1e) | — |
+| R1d Sin listado en iOS (ATS) | `fix/ios-giro-red-release` | — |
+| R1e Workflow de iOS con Debug o Release | `fix/ios-giro-red-release` | — |
 | R2 Revisar dependencias nuevas (y su soporte web) | `chore/revisar-dependencias` | — |
 | R3 Spike web (`wasmJs`) | `spike/web` | R2 |
-| R4 Flecos: lecturas de Room, borrador del editor, comparación de la ficha | `fix/flecos-refactor` | — |
+| R4b Aviso visible cuando falla una lectura de Room (R4 ya hecho) | `fix/aviso-lectura-room` | — |
 | R5 Evaluación `expect/actual` frente a biblioteca (3 plataformas) | `docs/evaluacion-plataforma` | R3, R1 |
 | R6 GLP: investigación y modelo | `feat/glp-modelo` | — |
 | R7 Primera versión web | `feat/web` (varios PRs) | R3, R5 |
