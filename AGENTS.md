@@ -1,8 +1,8 @@
 # AGENTS.md
 
-**Resumen.** App Kotlin Multiplatform (Android + iOS, Compose Multiplatform) que lista las gasolineras de España con los datos del Ministerio, con mapa, ruta, favoritas con alertas, perfiles de coche y registro de repostajes. La web no se toca todavía, pero el código debe quedar preparado para ella. Código en inglés; textos de usuario, commits y documentación en español. **Sin usuarios ni release: no se conservan datos ni se escribe código de transición.**
+**Resumen.** App Kotlin Multiplatform (Android + iOS, Compose Multiplatform) que lista las gasolineras de España con los datos del Ministerio, con mapa, ruta, favoritas con alertas, perfiles de coche y registro de repostajes. La web llega después (bloques R3 y R7 de `docs/hoja-de-ruta.md`); hasta entonces el código se mantiene preparado para ella. Código en inglés; textos de usuario, commits y documentación en español. **Sin usuarios ni release: no se conservan datos ni se escribe código de transición.**
 
-> **Estado: refactor de arquitectura terminado e integrado en `master`** (PR #3, fases 1–10; plan en `docs/plans/2026-10-19-refactor-arquitectura.md`, verificación de cada fase en `docs/refactor/`, decisiones en `.mobiai/brain/`). Las reglas de este documento se hacen cumplir por `ArchitectureTest`, `detekt`, `allWarningsAsErrors` y los tests. **Lo pendiente está en §11**: antes de empezar a corregir o implementar, se ordena por prioridad y comodidad y cada tarea va en su propia rama desde `origin/master`.
+> **Estado: refactor de arquitectura terminado e integrado en `master`** (PR #3, fases 1–10; plan en `docs/plans/2026-10-19-refactor-arquitectura.md`, verificación de cada fase en `docs/refactor/`, decisiones en `.mobiai/brain/`). Las reglas de este documento se hacen cumplir por `ArchitectureTest`, `detekt`, `allWarningsAsErrors` y los tests. **Lo pendiente está en §11**, ordenado por bloques en `docs/hoja-de-ruta.md`: cada sesión coge el siguiente bloque y lo lleva en su propia rama desde `origin/master`.
 
 ---
 
@@ -170,7 +170,7 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 11. **Sin trabajo asíncrono en `init`** de un ViewModel.
 12. **Sin ViewModel ni repositorio como parámetro de un componente**.
 13. **Sin código de migración ni compatibilidad de datos** hasta que el usuario avise o haya release.
-14. **Sin tocar la web** en este refactor: solo dejar contratos y puntos de extensión.
+14. **Sin tocar la web** fuera de sus bloques (R3 spike y R7 primera versión, `docs/hoja-de-ruta.md`); en el resto, solo contratos y puntos de extensión.
 15. **Sin tocar `IoTInventoryApp`** desde este proyecto.
 16. **Sin secretos en claro**: claves, contraseñas o tokens nunca en texto plano ni en logs.
 
@@ -178,22 +178,20 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 
 ## 11. Pendiente
 
-Lista sin priorizar. Al empezar se hace un ranking por prioridad y comodidad, se decide el orden y cada punto va en su rama.
+El orden, la división en ramas y PRs y el detalle de cada tarea están en **`docs/hoja-de-ruta.md`** (acordado el 2026-10-22). Cada sesión coge el primer bloque sin marcar cuyas dependencias ya estén en `master`, lo lleva en su rama y marca su casilla en ese mismo PR. Resumen:
 
-### Revisiones de producto
+| Bloque | Rama | Depende de |
+|---|---|---|
+| R1 Verificación en emulador e iOS (`.ipa`) | `test/verificacion-dispositivos` | — |
+| R2 Revisar dependencias nuevas (y su soporte web) | `chore/revisar-dependencias` | — |
+| R3 Spike web (`wasmJs`) | `spike/web` | R2 |
+| R4 Flecos: lecturas de Room, borrador del editor, comparación de la ficha | `fix/flecos-refactor` | — |
+| R5 Evaluación `expect/actual` frente a biblioteca (3 plataformas) | `docs/evaluacion-plataforma` | R3, R1 |
+| R6 GLP: investigación y modelo | `feat/glp-modelo` | — |
+| R7 Primera versión web | `feat/web` (varios PRs) | R3, R5 |
+| R8 Rediseño de la UI | según su plan | R6, R7 |
+| R9 Traducción al inglés | `feat/ingles` | R8 |
+| R10 Mapa multiplataforma, alertas y anuncios en iOS | una rama por pieza | R5, R1, R7 |
+| R11 Tests de UI y capturas | `test/ui-capturas` | R8 |
 
-- **GLP y GLP híbrido**: no conocemos con exactitud cómo funcionan estos vehículos (cuándo gastan GLP y cuándo gasolina, consumo real de cada combustible, depósito y autonomía, cómo encaja un híbrido con GLP). Hay que documentarse en fuentes fiables, revisar el modelo (`core/domain/Vehicle.kt`, `Consumption.kt`, `features/lpg/domain/Bifuel.kt`, `LpgAnalysis.kt`) y darle una vuelta a la pantalla «¿Me conviene el GLP?» (`features/lpg/ui/`).
-- **Rediseño de la UI**: reunir ejemplos de apps o interfaces a las que queremos parecernos, listar las partes de la UI que hay que mejorar y, con eso, decidir el rediseño (criterio de movimiento y hápticos: skill `compose-ui-feel`).
-- **`expect/actual` frente a biblioteca multiplataforma**: para cada pieza de plataforma (mapa, notificaciones y alertas, anuncios, widget, ubicación, compartir/abrir enlaces, ficheros…) evaluar si conviene una interfaz con implementación por plataforma (§3, regla 5) o una biblioteca multiplataforma, con pros y contras de cada caso. Añadir una biblioteca sigue requiriendo confirmación (§2).
-
-### Abierto tras el refactor
-
-- **iOS en ejecución**: solo compila (Android e iOS, incluido KSP de Room). La cascada de «atrás» de Navigation 3 (CMP-9338), Room y las transiciones se prueban con el `.ipa` (workflow manual `.github/workflows/ios.yml`, sin ejecutar). Plan B si falla la navegación en iOS: mantener `navigation-compose` solo allí.
-- **Revisar las dependencias nuevas** del refactor (casilla pendiente del PR, `docs/refactor/17-descripcion-pr.md`).
-- **Diferencias de comportamiento conocidas**: la comparación de la ficha usa las estaciones del mismo combustible (no la lista filtrada); el borrador del editor de coche no sobrevive a que el sistema mate el proceso; la hoja del mapa falta por revisar en tableta.
-- **Adaptive de Navigation 3** (`ListDetailSceneStrategy`): no adoptado; el modo de dos paneles es `TwoPanes` dentro de `ExploreHost`.
-- **Antes de una release**: quitar `fallbackToDestructiveMigration` y escribir las migraciones de Room (`core/database/AppDatabase.kt`), cambiar `applicationId`, tests de UI y capturas.
-- **Traducción al inglés** y las ayudas de presentación de `core/utils/Formats.kt` (§6).
-- **Mapa** multiplataforma (osmdroid / MapKit básico detrás de `StationMap`), alertas y anuncios en iOS, web.
-- **Sin ejecutar en emulador tras el refactor**: la notificación de bajada de precio y `AlertsWorker`, el widget y el banner de anuncios (compilan; su lógica no se tocó salvo `reload()` y los textos).
-- Las lecturas de Room que fallen (base corrupta, disco lleno) no se capturan: la app falla en lugar de seguir con datos falsos.
+Aparcado hasta una release: quitar `fallbackToDestructiveMigration` y escribir las migraciones de Room, cambiar paquete raíz y `applicationId`.
