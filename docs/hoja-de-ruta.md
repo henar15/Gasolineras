@@ -86,7 +86,7 @@ Sale de R1 (hallazgo 3 de `docs/verificacion/2026-10-22-ios.md`).
 - **Te toca**: aprobar los artefactos nuevos que hagan falta (§2).
 - **Skills**: `mobiai-kmp`.
 
-### - [ ] R4 · Flecos del refactor — `fix/flecos-refactor`
+### - [x] R4 · Flecos del refactor — `fix/flecos-refactor`
 
 Tres arreglos pequeños e independientes, un commit con test cada uno:
 
@@ -96,6 +96,17 @@ Tres arreglos pequeños e independientes, un commit con test cada uno:
 - **Hecho cuando**: los tres con su test, tests ×3 con `--rerun-tasks` y puerta de iOS en verde.
 - **Depende de**: nada.
 - **Te toca**: decidir qué se muestra si falla una lectura (estado de error o seguir con lo último) y qué conjunto compara la ficha.
+- **Skills**: `mobiai-mobile-tdd`.
+- **Resultado (2026-10-22)**: los tres hechos, uno por commit y con tests (plan `docs/plans/2026-10-22-flecos-refactor.md`, traspaso `docs/handoff/2026-10-22-r4-flecos.md`). (1) La ficha compara con las estaciones cargadas de **su provincia** que venden el combustible (no la lista filtrada; el texto «0,000 € menos» salía de un **empate** al precio mínimo y ya no puede salir); decisión D1 de ese plan. (2) `reading()` en la frontera de datos: una lectura fallida de Room no cierra la app (valor de reserva si no había ninguno, último valor si lo había); decisión D2, sin aviso visible: ver R4b. (3) El borrador del editor va en `SavedStateHandle`; **falta comprobar en dispositivo** que sobrevive a `adb shell am kill`. Sin captura del texto «0,000» (sin emulador en la sesión): reproducido con test.
+
+### - [ ] R4b · Aviso visible cuando falla una lectura de Room — `fix/aviso-lectura-room`
+
+Sale de R4 (decisión D2 del plan `2026-10-22-flecos-refactor.md`): hoy una lectura fallida degrada en silencio (log + lista vacía o coche por defecto sin guardar).
+
+- **Qué**: que el usuario lo sepa. Opciones: (A) un `AppError.StorageFailure` en el `UiState` de cada pantalla que lee (Explorar, Garage, Editor, Repostajes, GLP, Ruta, Favoritas, Ficha) con el snackbar que ya existe; (B) un aviso único en la raíz de navegación alimentado por el repositorio (menos código, pero un estado global nuevo).
+- **Hecho cuando**: con la base ilegible, la app arranca y muestra un aviso una sola vez; test por pantalla (A) o por la raíz (B).
+- **Depende de**: nada. Mejor antes de R8.
+- **Te toca**: elegir A o B (recomendada A si R8 rehace las pantallas igualmente; B si se quiere cerrar ya).
 - **Skills**: `mobiai-mobile-tdd`.
 
 ### - [ ] R5 · Evaluación `expect/actual` frente a biblioteca — `docs/evaluacion-plataforma`

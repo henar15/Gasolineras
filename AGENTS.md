@@ -189,7 +189,7 @@ El orden, la división en ramas y PRs y el detalle de cada tarea están en **`do
 | R1e Workflow de iOS con Debug o Release | `fix/ios-giro-red-release` | — |
 | R2 Revisar dependencias nuevas (y su soporte web) | `chore/revisar-dependencias` | — |
 | R3 Spike web (`wasmJs`) | `spike/web` | R2 |
-| R4 Flecos: lecturas de Room, borrador del editor, comparación de la ficha | `fix/flecos-refactor` | — |
+| R4b Aviso visible cuando falla una lectura de Room (R4 ya hecho) | `fix/aviso-lectura-room` | — |
 | R5 Evaluación `expect/actual` frente a biblioteca (3 plataformas) | `docs/evaluacion-plataforma` | R3, R1 |
 | R6 GLP: investigación y modelo | `feat/glp-modelo` | — |
 | R7 Primera versión web | `feat/web` (varios PRs) | R3, R5 |

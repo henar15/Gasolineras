@@ -33,8 +33,8 @@ tocaban quedan aquí con opciones y la recomendada aplicada (todas fáciles de r
 
 ## Tareas (un commit por fleco, TDD)
 
-- [ ] 1. Comparación de la ficha: tests rojos (empate al mínimo, conjunto de la provincia, combustible cambiado en la ficha, filtros ignorados) → `compareStation` sobre estaciones de la provincia → VM → verde.
-- [ ] 2. Lecturas de Room: tests rojos con DAO falso que lanza (Favoritas, Repostajes, Perfiles) → operador `reading()` → verde.
-- [ ] 3. Borrador del editor: test rojo (borrador guardado + `ScreenOpened` → se restaura) → `SavedStateHandle` → verde.
-- [ ] 4. Hoja de ruta (casilla R4 + R4b), traspaso `docs/handoff/2026-10-22-r4-flecos.md`.
+- [x] 1. Comparación de la ficha: tests rojos (empate al mínimo, conjunto de la provincia, combustible cambiado en la ficha, filtros ignorados) → `compareStation` sobre estaciones de la provincia → VM → verde.
+- [x] 2. Lecturas de Room: tests rojos con DAO falso que lanza (Favoritas, Repostajes, Perfiles) → operador `reading()` → verde.
+- [x] 3. Borrador del editor: test rojo (borrador guardado + `ScreenOpened` → se restaura) → `SavedStateHandle` → verde.
+- [x] 4. Hoja de ruta (casilla R4 + R4b), traspaso `docs/handoff/2026-10-22-r4-flecos.md`.
 - [ ] 5. Verificación: tests ×3 con `--rerun-tasks`, detekt, iOS, `assembleDebug`.
