@@ -24,10 +24,16 @@ import kotlinx.io.IOException
 private val THEME_MODE = stringPreferencesKey("theme_mode")
 private val HIGH_CONTRAST = booleanPreferencesKey("high_contrast")
 
-/** DataStore-backed settings. The stored value is read once, blocking, when it is created (before the first frame). */
+/**
+ * DataStore-backed settings. The stored value is read once when it is created, blocking where the platform allows it
+ * (Android, iOS: before the first frame). [startupRead] decides how: it gets the defaults and the real read, and
+ * returns the first value; where it cannot block (web) it returns the defaults and the stored value arrives later.
+ */
 class UserPreferencesRepositoryImpl(
     private val dataStore: DataStore<Preferences>,
-    scope: CoroutineScope
+    scope: CoroutineScope,
+    startupRead: (default: UserPreferences, read: suspend () -> UserPreferences) -> UserPreferences =
+        { default, read -> runBlockingAtStartup(default, read) }
 ) : UserPreferencesRepository {
 
     private val stored: Flow<UserPreferences> = dataStore.data
@@ -40,7 +46,7 @@ class UserPreferencesRepositoryImpl(
         .map { it.toUserPreferences() }
 
     override val preferences: StateFlow<UserPreferences> =
-        stored.stateIn(scope, SharingStarted.Eagerly, runBlockingAtStartup { stored.first() })
+        stored.stateIn(scope, SharingStarted.Eagerly, startupRead(UserPreferences()) { stored.first() })
 
     override suspend fun setThemeMode(mode: ThemeMode) {
         dataStore.edit { it[THEME_MODE] = mode.name }
