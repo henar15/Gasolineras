@@ -38,9 +38,9 @@
   <tbody>
     <tr>
       <td>Ubicación aproximada o precisa del dispositivo, si concedes el permiso</td>
-      <td>Mostrar gasolineras cercanas, calcular distancias y proponer rutas. Se procesa en tu dispositivo y nunca se envía a un servidor propio.</td>
+      <td>Mostrar gasolineras cercanas, calcular distancias y proponer rutas. Se procesa en tu dispositivo y nunca se envía a un servidor propio (salvo las coordenadas de origen y destino cuando usas «Gasolineras en mi ruta»: ver el apartado 4).</td>
       <td>Consentimiento mediante el permiso del sistema (art. 6.1.a RGPD) <mark>[[REVISAR]]</mark></td>
-      <td>No se almacena; puedes retirar el permiso en los ajustes del sistema.</td>
+      <td>No se almacena fuera de tu dispositivo; puedes retirar el permiso en los ajustes del sistema.</td>
     </tr>
     <tr>
       <td>Datos locales: ajustes, favoritas con avisos de precio, perfiles de coche, repostajes y copia de precios descargados</td>
@@ -65,7 +65,7 @@
 
 <h2>4. Servicios de terceros</h2>
 <ul>
-  <li><strong>Precios de carburantes:</strong> se descargan del servicio público del Ministerio para la Transición Ecológica y el Reto Demográfico (sedeaplicaciones.minetur.gob.es), que recibe tu IP. Solo se pide la provincia necesaria, nunca tu posición exacta. Política: <mark>[[ENLACE]]</mark></li>
+  <li><strong>Precios de carburantes:</strong> se descargan del servicio público del Ministerio para la Transición Ecológica y el Reto Demográfico (sedeaplicaciones.minetur.gob.es), que recibe tu IP. Solo se pide la provincia necesaria, nunca tu posición exacta <mark>[[VERIFICAR contra el cliente del Ministerio]]</mark>. Política: <mark>[[ENLACE]]</mark></li>
   <li><strong>Mapas:</strong> las imágenes del mapa se descargan del Instituto Geográfico Nacional (ign.es), que recibe tu IP y la zona del mapa que estás viendo. Política: <mark>[[ENLACE]]</mark></li>
   <li><strong>Búsqueda de destinos:</strong> al usar «Gasolineras en mi ruta», el texto que buscas se envía a Photon (photon.komoot.io). Política: <mark>[[ENLACE]]</mark></li>
   <li><strong>Rutas:</strong> las coordenadas de origen y destino se envían a OSRM (router.project-osrm.org), servicio basado en OpenStreetMap, solo al usar «Gasolineras en mi ruta». No se envía ningún dato que te identifique. Política: <mark>[[ENLACE]]</mark></li>
@@ -75,8 +75,8 @@
 </ul>
 
 <h2>5. Publicidad y consentimiento</h2>
-<p>La app usa Google AdMob. En el Espacio Económico Europeo, el Reino Unido y Suiza, al abrir la app se te muestra un mensaje de consentimiento de Google (plataforma de gestión del consentimiento, UMP) y se consulta tu estado en cada arranque. Puedes cambiar o retirar tu elección en cualquier momento en <em>Ajustes → Privacidad de anuncios</em>; ese botón aparece solo cuando el formulario lo exige. Tu decisión se guarda en el almacenamiento local de la app. Sin consentimiento, solo se muestran anuncios limitados. <mark>[[REVISAR en R12e: ajustar al diseño de tres botones del mensaje publicado]]</mark></p>
-<p>El SDK de anuncios de Google puede recoger la dirección IP (ubicación aproximada), interacciones con los anuncios, diagnósticos e identificadores como el ID de publicidad y el ID de conjunto de apps, para publicidad, analítica y prevención del fraude. Los datos se transmiten cifrados. Puedes restablecer o borrar el ID de publicidad en Android (<em>Ajustes → Privacidad → Anuncios</em>).</p>
+<p>La app usa Google AdMob. En el Espacio Económico Europeo, el Reino Unido y Suiza, al abrir la app se te muestra un mensaje de consentimiento de Google (plataforma de gestión del consentimiento, UMP) y se consulta tu estado en cada arranque. Puedes cambiar o retirar tu elección en cualquier momento en <em>Ajustes → Privacidad de anuncios</em>; ese botón aparece solo cuando el formulario lo exige. Tu decisión se guarda en el almacenamiento local de la app. Sin consentimiento, solo se muestran anuncios limitados <mark>[[VERIFICAR]]</mark>. <mark>[[REVISAR en R12e: ajustar al diseño de tres botones del mensaje publicado]]</mark></p>
+<p>El SDK de anuncios de Google puede recoger la dirección IP (ubicación aproximada), interacciones con los anuncios, diagnósticos e identificadores como el ID de publicidad y el ID de conjunto de apps, para publicidad, analítica y prevención del fraude. Los datos se transmiten cifrados. Puedes restablecer o borrar el ID de publicidad en Android (<em>Ajustes → la sección de privacidad o anuncios (la ruta exacta depende del dispositivo)</em>).</p>
 <p>Según la versión del SDK, la app puede declarar el permiso de ID de publicidad (<code>AD_ID</code>) y usar las API de anuncios de Android (por ejemplo, Topics). <mark>[[VERIFICAR contra el manifiesto fusionado en R12e]]</mark></p>
 <p>Base jurídica: consentimiento (art. 6.1.a RGPD y art. 22.2 LSSI-CE). <mark>[[REVISAR]]</mark></p>
 

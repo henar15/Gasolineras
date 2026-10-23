@@ -147,10 +147,10 @@ fun privacyPolicyLink(url: String = PRIVACY_POLICY_URL): String? =
 
 ### Tarea 4: README, hoja de ruta y cierre
 
-- [ ] **Paso 1:** `README.md:136` → `**Privacidad:** [docs/sitio-publico/privacidad](docs/sitio-publico/privacidad/index.html) (plantilla; la URL pública llegará con el dominio, R12a).` Buscar y corregir otras referencias a las rutas antiguas (`grep -rn "politica-privacidad\|web-privacidad" --include=*.md .`, excluyendo los documentos históricos de la revisión).
-- [ ] **Paso 2:** `docs/hoja-de-ruta.md` bloque R12a: dividir «Hecho cuando» en sub-casillas: `[x]` política única corregida y plantilla del sitio en el repositorio; `[x]` enlace en Ajustes (oculto hasta tener URL); `[ ]` **del usuario**: responsable, dominio, repositorio público, Pages, revisión jurídica, URL en `LegalLinks.kt`. La casilla principal de R12a **queda sin marcar** hasta que la URL abra sin iniciar sesión (eso no lo puede comprobar ninguna sesión sin el dominio); se anota así en el traspaso. Cambiar la rama del bloque si procede (ya es `docs/privacidad-publica`).
-- [ ] **Paso 3 (revisión, `sonnet`):** que revise el diff completo contra este plan y contra la lista «comprobado/supuesto» (que nada supuesto se afirme sin el hueco). Corregir lo que marque.
-- [ ] **Paso 4:** commit `docs: README y hoja de ruta de R12a`.
+- [x] **Paso 1:** `README.md:136` → `**Privacidad:** [docs/sitio-publico/privacidad](docs/sitio-publico/privacidad/index.html) (plantilla; la URL pública llegará con el dominio, R12a).` Buscar y corregir otras referencias a las rutas antiguas (`grep -rn "politica-privacidad\|web-privacidad" --include=*.md .`, excluyendo los documentos históricos de la revisión).
+- [x] **Paso 2:** `docs/hoja-de-ruta.md` bloque R12a: dividir «Hecho cuando» en sub-casillas: `[x]` política única corregida y plantilla del sitio en el repositorio; `[x]` enlace en Ajustes (oculto hasta tener URL); `[ ]` **del usuario**: responsable, dominio, repositorio público, Pages, revisión jurídica, URL en `LegalLinks.kt`. La casilla principal de R12a **queda sin marcar** hasta que la URL abra sin iniciar sesión (eso no lo puede comprobar ninguna sesión sin el dominio); se anota así en el traspaso. Cambiar la rama del bloque si procede (ya es `docs/privacidad-publica`).
+- [x] **Paso 3 (revisión, `sonnet`):** que revise el diff completo contra este plan y contra la lista «comprobado/supuesto» (que nada supuesto se afirme sin el hueco). Corregir lo que marque.
+- [x] **Paso 4:** commit `docs: README y hoja de ruta de R12a`.
 
 ## Verificación de R12a (basta lo que toca)
 

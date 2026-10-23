@@ -17,3 +17,5 @@ Esta carpeta es la **fuente** del futuro repositorio público del sitio (dominio
 4. Comprobar, sin iniciar sesión, que abren `https://<dominio>/privacidad/` y `https://<dominio>/app-ads.txt`.
 5. Rellenar todos los huecos. Antes de publicar, `grep -r --exclude=LEEME.md '\[\[' .` debe salir vacío.
 6. Poner la URL en `LegalLinks.kt` (`PRIVACY_POLICY_URL`) y en el mensaje de AdMob (R12e).
+
+> Nota: `app-ads.txt` lleva un hueco `[[…]]` hasta R12e (línea de AdMob); el `grep` de arriba lo marcará hasta entonces.
