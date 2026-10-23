@@ -4,16 +4,11 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.LoadArea
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.network.StationApi
-import com.example.gasolineras.testing.FakeClock
+import com.example.gasolineras.testing.FakePriceCache
 import com.example.gasolineras.testing.MinistryFixtures
 import com.example.gasolineras.testing.network.testHttpClient
 import io.ktor.client.engine.mock.respond
 import kotlinx.coroutines.test.runTest
-import kotlinx.io.files.Path
-import kotlinx.io.files.SystemFileSystem
-import kotlinx.io.files.SystemTemporaryDirectory
-import kotlin.random.Random
-import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
@@ -22,16 +17,7 @@ import kotlin.test.assertNull
 /** The gas fuels (LPG, CNG, LNG) of a real Ministry response reach the domain through the real repository. */
 class StationGasPricesTest {
 
-    private val dir = Path(SystemTemporaryDirectory, "gas-prices-test-${Random.nextLong()}").also {
-        SystemFileSystem.createDirectories(it)
-    }
-    private val cache = StationCache(dir.toString(), FakeClock(1_000_000L))
-
-    @AfterTest
-    fun cleanUp() {
-        SystemFileSystem.list(dir).forEach { SystemFileSystem.delete(it) }
-        SystemFileSystem.delete(dir)
-    }
+    private val cache = FakePriceCache()
 
     private suspend fun load(): Map<String, Station> {
         val repository = StationRepositoryImpl(
