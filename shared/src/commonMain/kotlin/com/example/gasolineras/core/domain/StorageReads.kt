@@ -8,7 +8,10 @@ import kotlinx.coroutines.flow.StateFlow
  * [failure]; the repositories keep it up to date and listen to [retry].
  */
 interface StorageReads {
-    /** Non-null while at least one read of the user's data is failing; null once every read works again. */
+    /**
+     * Non-null while at least one read that is being collected is failing; null when none is (also when the failing
+     * collections were cancelled, e.g. nobody is watching that data any more).
+     */
     val failure: StateFlow<AppError.StorageReadFailure?>
 
     /** Asks every failing read to try again. A read that still fails keeps [failure] active. */

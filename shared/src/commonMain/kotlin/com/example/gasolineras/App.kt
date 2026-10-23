@@ -19,7 +19,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -108,16 +107,14 @@ private fun AppContent(cheapestRequest: Int, favoritesRequest: Int, onResults: (
 
 /**
  * Floating card at the bottom centre while the user's saved data cannot be read. It slides and fades in and out with
- * the theme's motion scheme; on the way out it keeps showing the last error so the text does not vanish mid-animation.
+ * the theme's motion scheme; on the way out the text does not vanish mid-animation because the banner falls back to the
+ * only possible error.
  */
 @Composable
 private fun BoxScope.StorageBannerOverlay() {
     val viewModel = koinViewModel<StorageBannerViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val error = state.error
-    var lastError by remember { mutableStateOf<AppError?>(null) }
-    LaunchedEffect(error) { if (error != null) lastError = error }
-    val shown = error ?: lastError
     val motion = MaterialTheme.motionScheme
     AnimatedVisibility(
         visible = error != null,
@@ -128,12 +125,11 @@ private fun BoxScope.StorageBannerOverlay() {
         enter = slideInVertically(motion.fastSpatialSpec()) { it } + fadeIn(motion.fastEffectsSpec()),
         exit = slideOutVertically(motion.fastSpatialSpec()) { it } + fadeOut(motion.fastEffectsSpec())
     ) {
-        if (shown != null) {
-            StorageReadBanner(
-                error = shown,
-                onRetry = { viewModel.onEvent(StorageBannerEvent.RetryClicked) }
-            )
-        }
+        // StorageReadFailure is the only error here, so the exit frame can fall back to it and never lose its text.
+        StorageReadBanner(
+            error = error ?: AppError.StorageReadFailure(),
+            onRetry = { viewModel.onEvent(StorageBannerEvent.RetryClicked) }
+        )
     }
 }
 

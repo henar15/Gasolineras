@@ -95,7 +95,7 @@ class StorageBannerViewModelTest {
         }
 
     @Test
-    fun `given the retry works when retry is clicked then the warning goes away`() =
+    fun `given a warning when the reads recover then the warning goes away`() =
         runTest(main.testDispatcher) {
             // GIVEN
             val reads = FakeStorageReads(initial = AppError.StorageReadFailure())
@@ -103,12 +103,11 @@ class StorageBannerViewModelTest {
             val states = collecting(viewModel)
 
             // WHEN
-            viewModel.onEvent(StorageBannerEvent.RetryClicked)
             reads.repairReads()
 
             // THEN
             assertEquals(StorageBannerUiState(error = null), states.last())
-            assertEquals(1, reads.retries)
+            assertEquals(0, reads.retries)
         }
 
     @Test

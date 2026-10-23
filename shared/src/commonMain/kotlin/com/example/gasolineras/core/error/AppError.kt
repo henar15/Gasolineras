@@ -30,7 +30,7 @@ sealed class AppError(message: String? = null, cause: Throwable? = null) : Excep
     /** The routing service found no road between the two points. */
     class RouteNotFound : AppError()
 
-    /** The user's data could not be written or read from the local database. */
+    /** The user's data could not be written to the local database (reads no longer throw: see [StorageReadFailure]). */
     class StorageFailure : AppError()
 
     /** The user's saved data could not be read from the local database (corrupt file, full disk). */

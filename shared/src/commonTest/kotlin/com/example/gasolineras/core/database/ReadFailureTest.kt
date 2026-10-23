@@ -261,7 +261,8 @@ class ReadFailureTest {
                 override suspend fun setActive(id: String) = Unit
             }
             var counter = 0
-            val repository = ProfilesRepositoryImpl(dao, IdGenerator { "id-${counter++}" }, ReadFailureMonitor())
+            val monitor = ReadFailureMonitor()
+            val repository = ProfilesRepositoryImpl(dao, IdGenerator { "id-${counter++}" }, monitor)
 
             // WHEN: two screens collect the cars
             val first = repository.profiles.first()
@@ -269,6 +270,8 @@ class ReadFailureTest {
 
             // THEN: one car, the active one, with the same id for both (ids must match across screens)
             assertEquals(first, second)
+            // AND: cancelling each collector during the fallback emission withdrew its failure token
+            assertNull(monitor.failure.value)
             assertEquals(first.active.id, first.activeId)
             assertEquals(INITIAL_PROFILE_NAME, first.active.name)
             assertEquals(1, first.items.size)
