@@ -14,7 +14,7 @@ import kotlin.test.assertTrue
  */
 class ArchitectureTest {
 
-    private val sources: List<SourceFile> = listOf("commonMain", "androidMain", "iosMain")
+    private val sources: List<SourceFile> = listOf("commonMain", "androidMain", "iosMain", "wasmJsMain")
         .map { it to File("src/$it/kotlin") }
         .filter { (_, dir) -> dir.isDirectory }
         .flatMap { (sourceSet, dir) ->
@@ -95,7 +95,7 @@ class ArchitectureTest {
     }
 
     @Test
-    fun `given commonMain when its imports are read then it reaches no Android or Apple platform API`() {
+    fun `given commonMain when its imports are read then it reaches no Android, Apple or browser API`() {
         val violations = sources.filter { it.sourceSet == "commonMain" }.violations("common") { import ->
             COMMON_FORBIDDEN.any(import::startsWith)
         }
@@ -184,16 +184,22 @@ class ArchitectureTest {
         val UI_FORBIDDEN = listOf("io.ktor.", "androidx.room", "androidx.datastore", "kotlinx.io.")
         val COMMON_FORBIDDEN = listOf(
             "android.", "androidx.activity.", "androidx.work.", "androidx.glance.",
-            "com.google.android.", "org.osmdroid.", "platform."
+            "com.google.android.", "org.osmdroid.", "platform.",
+            // Web (wasmJs): the browser DOM, WebGL types and their interop.
+            "kotlinx.browser.", "org.w3c.", "org.khronos."
         )
 
         val STRING_LITERAL = Regex("\"((?:[^\"\\\\]|\\\\.)*)\"")
         val TEMPLATE = Regex("\\$\\{[^}]*}|\\$\\w+")
         val LETTERS = Regex("[A-Za-z\u00c0-\u00ff]{3,}")
 
-        /** Lines whose strings are not user text: logs, preconditions, constants and resource lookups. */
+        /**
+         * Lines whose strings are not user text: logs, preconditions, constants, resource lookups and inline JavaScript
+         * (`js("...")` on web).
+         */
         val TEXT_EXEMPT_LINES = listOf(
-            "import ", "const val", "Logger", "log.", "@Suppress", "Res.string", "Res.array", "error(", "require(", "check("
+            "import ", "const val", "Logger", "log.", "@Suppress", "Res.string", "Res.array", "error(", "require(", "check(",
+            "js("
         )
 
         /** Files made of identifiers (icon and brand names), not of text. */
