@@ -57,8 +57,8 @@
 
 **Files:** mover `docs/web-privacidad/index.html` → `docs/sitio-publico/privacidad/index.html`; borrar `docs/politica-privacidad.html`.
 
-- [ ] **Paso 1:** `git mv docs/web-privacidad/index.html docs/sitio-publico/privacidad/index.html` (crear el directorio antes) y `git rm docs/politica-privacidad.html` (comprobar antes con `diff` que eran idénticas: lo eran).
-- [ ] **Paso 2:** reescribir el HTML conservando el estilo (CSS en línea, tema claro/oscuro, `lang="es"`) con estas secciones y contenido; **todo hueco entre `[[` y `]]` y resaltado** (`<mark>`), para que no pase desapercibido:
+- [x] **Paso 1:** `git mv docs/web-privacidad/index.html docs/sitio-publico/privacidad/index.html` (crear el directorio antes) y `git rm docs/politica-privacidad.html` (comprobar antes con `diff` que eran idénticas: lo eran).
+- [x] **Paso 2:** reescribir el HTML conservando el estilo (CSS en línea, tema claro/oscuro, `lang="es"`) con estas secciones y contenido; **todo hueco entre `[[` y `]]` y resaltado** (`<mark>`), para que no pase desapercibido:
   1. *Quién es el responsable*: `[[RESPONSABLE_NOMBRE]]`, `[[RESPONSABLE_NIF]]`, `[[RESPONSABLE_DIRECCION]]`, `[[RESPONSABLE_CORREO]]`. Fecha de la última actualización: `[[FECHA]]`.
   2. *Resumen*: sin cuentas ni servidores propios; ajustes, favoritas, coches y repostajes solo en el dispositivo; la app muestra anuncios de Google AdMob.
   3. *Qué datos se tratan, para qué, base jurídica y conservación* (tabla): ubicación aproximada/precisa (en el dispositivo, nunca a un servidor propio; base: consentimiento del permiso, art. 6.1.a/6.1.b `[[REVISAR]]`); datos locales (hasta desinstalar o borrar datos); **IP y metadatos de conexión** que reciben, al conectarse, el Ministerio (sedeaplicaciones.minetur.gob.es), el IGN (zona del mapa visible), Photon (photon.komoot.io) y OSRM (router.project-osrm.org) (texto de búsqueda y coordenadas de origen/destino solo al usar «Gasolineras en mi ruta»), y Google (publicidad); datos de publicidad (ver 5).
@@ -68,23 +68,23 @@
   7. *Menores*: no dirigida a menores de `[[14 / 18 — D9]]`; no recopila conscientemente datos de menores.
   8. *Tus derechos*: acceso, rectificación, supresión, oposición, limitación, portabilidad y retirada del consentimiento; cómo ejercerlos (correo del responsable) y reclamación ante la AEPD (aepd.es); aclarar que, al no haber servidores propios, el responsable no tiene datos del usuario, y que para Google se ejerce ante Google.
   9. *Cambios* en la política.
-- [ ] **Paso 3 (comprobación):** `grep -c '\[\[' docs/sitio-publico/privacidad/index.html` ≥ 8 y `grep -n 'henarhh14\|Henar' -r docs/sitio-publico` sin resultados. Abrir el HTML en el navegador integrado y comprobar que los huecos se ven resaltados y que el tema oscuro funciona.
-- [ ] **Paso 4:** commit `docs: política de privacidad única y corregida (plantilla con huecos del responsable)`; `git add` solo de los tres ficheros.
+- [x] **Paso 3 (comprobación):** `grep -c '\[\[' docs/sitio-publico/privacidad/index.html` ≥ 8 y `grep -n 'henarhh14\|Henar' -r docs/sitio-publico` sin resultados. Abrir el HTML en el navegador integrado y comprobar que los huecos se ven resaltados y que el tema oscuro funciona.
+- [x] **Paso 4:** commit `docs: política de privacidad única y corregida (plantilla con huecos del responsable)`; `git add` solo de los tres ficheros.
 
 ### Tarea 2: Portada, `app-ads.txt` y guía del sitio
 
 **Files:** crear `docs/sitio-publico/index.html`, `app-ads.txt`, `LEEME.md`.
 
-- [ ] **Paso 1:** `index.html`: título «Gasolineras», una frase de descripción y enlace a `privacidad/`; mismo CSS y tema; sin huecos personales.
-- [ ] **Paso 2:** `app-ads.txt` con solo comentarios: `# Plantilla (R12e): sustituir por la línea de AdMob "google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0" cuando exista la cuenta.` Aviso: el `pub-…` es un ID real del usuario, **no se commitea hasta que él lo decida**; hoy el fichero no declara ningún vendedor. (El formato de la línea y la ubicación en la raíz son de https://support.google.com/admob/answer/9363762, VERIFICADA en la revisión; el valor `f08c47fec0942fa0` es el identificador de certificación de Google que figura en esa misma ayuda — **comprobarlo en la ayuda antes de dejar el comentario**).
-- [ ] **Paso 3:** `LEEME.md` (qué es la carpeta, qué aportar: lista de arriba; pasos: comprar dominio → crear repo público nuevo con solo el contenido de esta carpeta → Settings → Pages → dominio propio + HTTPS → comprobar `https://<dominio>/privacidad/` y `/app-ads.txt` sin iniciar sesión → rellenar huecos → `grep '\[\[' -r .` debe salir vacío antes de publicar → poner la URL en `LegalLinks.kt` y en el mensaje de AdMob en R12e).
-- [ ] **Paso 4:** commit `docs: portada, app-ads.txt y guía de publicación del sitio`.
+- [x] **Paso 1:** `index.html`: título «Gasolineras», una frase de descripción y enlace a `privacidad/`; mismo CSS y tema; sin huecos personales.
+- [x] **Paso 2:** `app-ads.txt` con solo comentarios: `# Plantilla (R12e): sustituir por la línea de AdMob "google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0" cuando exista la cuenta.` Aviso: el `pub-…` es un ID real del usuario, **no se commitea hasta que él lo decida**; hoy el fichero no declara ningún vendedor. (El formato de la línea y la ubicación en la raíz son de https://support.google.com/admob/answer/9363762, VERIFICADA en la revisión; el valor `f08c47fec0942fa0` es el identificador de certificación de Google que figura en esa misma ayuda — **comprobarlo en la ayuda antes de dejar el comentario**).
+- [x] **Paso 3:** `LEEME.md` (qué es la carpeta, qué aportar: lista de arriba; pasos: comprar dominio → crear repo público nuevo con solo el contenido de esta carpeta → Settings → Pages → dominio propio + HTTPS → comprobar `https://<dominio>/privacidad/` y `/app-ads.txt` sin iniciar sesión → rellenar huecos → `grep '\[\[' -r .` debe salir vacío antes de publicar → poner la URL en `LegalLinks.kt` y en el mensaje de AdMob en R12e).
+- [x] **Paso 4:** commit `docs: portada, app-ads.txt y guía de publicación del sitio`.
 
 ### Tarea 3: Enlace a la política en Ajustes (TDD, UI mínima)
 
 **Files:** `core/utils/LegalLinks.kt` (nuevo), `LegalLinksTest.kt` (nuevo), `strings.xml`, `SettingsSheet.kt`, `App.kt`.
 
-- [ ] **Paso 1: test que falla**
+- [x] **Paso 1: test que falla**
 
 ```kotlin
 package com.example.gasolineras.core.utils
@@ -124,8 +124,8 @@ class LegalLinksTest {
 }
 ```
 
-- [ ] **Paso 2:** ejecutar `:shared:testAndroidHostTest --tests "*LegalLinksTest"`; antes, crear `LegalLinks.kt` con un esqueleto que solo compile (`const val PRIVACY_POLICY_URL = ""` y `fun privacyPolicyLink(url: String = PRIVACY_POLICY_URL): String? = null`). Debe **fallar por aserción** el test del https (`expected <https://example.org/privacidad/> but was <null>`); los otros dos pasan por casualidad.
-- [ ] **Paso 3: implementación mínima**
+- [x] **Paso 2:** ejecutar `:shared:testAndroidHostTest --tests "*LegalLinksTest"`; antes, crear `LegalLinks.kt` con un esqueleto que solo compile (`const val PRIVACY_POLICY_URL = ""` y `fun privacyPolicyLink(url: String = PRIVACY_POLICY_URL): String? = null`). Debe **fallar por aserción** el test del https (`expected <https://example.org/privacidad/> but was <null>`); los otros dos pasan por casualidad.
+- [x] **Paso 3: implementación mínima**
 
 ```kotlin
 package com.example.gasolineras.core.utils
@@ -141,9 +141,9 @@ fun privacyPolicyLink(url: String = PRIVACY_POLICY_URL): String? =
     url.trim().takeIf { it.startsWith("https://") }
 ```
 
-- [ ] **Paso 4:** recurso `settings_privacy_policy` = «Política de privacidad» en `strings.xml` (junto a `settings_ads_privacy`); en `SettingsSheet`/`SettingsSheetContent` nuevo parámetro `onPrivacyPolicy: (() -> Unit)? = null` y, **antes** del botón de anuncios, un `OutlinedButton` análogo que se pinta solo si no es null (mismo estilo, `stringResource(Res.string.settings_privacy_policy)`). En `App.kt`: `val uriHandler = LocalUriHandler.current`, `val policy = privacyPolicyLink()` y `onPrivacyPolicy = policy?.let { url -> { uriHandler.openUri(url) } }`.
-- [ ] **Paso 5:** tests en verde + `:shared:detekt` (sin hallazgos nuevos) + `:shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinWasmJs`. Si `allWarningsAsErrors` marca algo, se corrige, no se silencia.
-- [ ] **Paso 6:** commit `feat: enlace a la política de privacidad en Ajustes (oculto hasta que haya URL)`.
+- [x] **Paso 4:** recurso `settings_privacy_policy` = «Política de privacidad» en `strings.xml` (junto a `settings_ads_privacy`); en `SettingsSheet`/`SettingsSheetContent` nuevo parámetro `onPrivacyPolicy: (() -> Unit)? = null` y, **antes** del botón de anuncios, un `OutlinedButton` análogo que se pinta solo si no es null (mismo estilo, `stringResource(Res.string.settings_privacy_policy)`). En `App.kt`: `val uriHandler = LocalUriHandler.current`, `val policy = privacyPolicyLink()` y `onPrivacyPolicy = policy?.let { url -> { uriHandler.openUri(url) } }`.
+- [x] **Paso 5:** tests en verde + `:shared:detekt` (sin hallazgos nuevos) + `:shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinWasmJs`. Si `allWarningsAsErrors` marca algo, se corrige, no se silencia.
+- [x] **Paso 6:** commit `feat: enlace a la política de privacidad en Ajustes (oculto hasta que haya URL)`.
 
 ### Tarea 4: README, hoja de ruta y cierre
 
