@@ -1,6 +1,7 @@
 package com.example.gasolineras.features.garage.data
 
 import com.example.gasolineras.core.database.AppDatabase
+import com.example.gasolineras.core.database.ReadFailureMonitor
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.MAX_PROFILE_NAME_LENGTH
 import com.example.gasolineras.core.domain.Profiles
@@ -38,7 +39,7 @@ class ProfilesRepositoryTest {
         var next = 0
         val created = createInMemoryDatabase(UnconfinedTestDispatcher(testScheduler))
         database = created
-        return ProfilesRepositoryImpl(created.profileDao(), IdGenerator { "$prefix${next++}" })
+        return ProfilesRepositoryImpl(created.profileDao(), IdGenerator { "$prefix${next++}" }, ReadFailureMonitor())
     }
 
     private suspend fun ProfilesRepositoryImpl.current(): Profiles = profiles.first()

@@ -12,7 +12,8 @@ import kotlinx.coroutines.flow.Flow
 interface ProfilesRepository {
     /**
      * In the order the cars were created; the first value arrives once the default car exists. Reads never throw: if
-     * the database cannot be read, the flow offers one default car (not stored) or keeps the last value, and ends.
+     * the database cannot be read, the flow offers one default car (not stored) or keeps the last value, reports it in
+     * [StorageReads] and, when a retry is requested there, creates the default car again if needed and reads again.
      */
     val profiles: Flow<Profiles>
 

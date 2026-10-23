@@ -1,7 +1,17 @@
 package com.example.gasolineras
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -12,16 +22,21 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.domain.SortOrder
+import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.navigation.AppNavigation
 import com.example.gasolineras.core.platform.rememberAdsPrivacy
 import com.example.gasolineras.core.theme.GasolinerasTheme
+import com.example.gasolineras.core.ui.StorageBannerEvent
+import com.example.gasolineras.core.ui.StorageBannerViewModel
 import com.example.gasolineras.core.ui.components.LocalClock
+import com.example.gasolineras.core.ui.components.StorageReadBanner
 import com.example.gasolineras.features.explore.ui.ExploreEvent
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
@@ -34,6 +49,7 @@ import kotlin.time.Clock
 /** From this width the list and the detail fit at the same time (tablet, unfolded foldable, landscape). */
 private val TWO_PANE_WIDTH = 840.dp
 private val TWO_PANE_WIDTH_LANDSCAPE = 600.dp
+private val BANNER_MARGIN = 16.dp
 
 /**
  * The app root. Provides the injected clock to every composable below.
@@ -74,6 +90,8 @@ private fun AppContent(cheapestRequest: Int, favoritesRequest: Int, onResults: (
                     onOpenSettings = { showSettings = true },
                     modifier = Modifier.fillMaxSize()
                 )
+                // Floats over the content (never pushes it, so twoPanes and the screens' own insets stay as they are).
+                StorageBannerOverlay()
             }
         }
 
@@ -84,6 +102,34 @@ private fun AppContent(cheapestRequest: Int, favoritesRequest: Int, onResults: (
                 onAdsPrivacy = rememberAdsPrivacy()
             )
         }
+    }
+}
+
+/**
+ * Floating card at the bottom centre while the user's saved data cannot be read. It slides and fades in and out with
+ * the theme's motion scheme; on the way out the text does not vanish mid-animation because the banner falls back to the
+ * only possible error.
+ */
+@Composable
+private fun BoxScope.StorageBannerOverlay() {
+    val viewModel = koinViewModel<StorageBannerViewModel>()
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val error = state.error
+    val motion = MaterialTheme.motionScheme
+    AnimatedVisibility(
+        visible = error != null,
+        modifier = Modifier
+            .align(Alignment.BottomCenter)
+            .windowInsetsPadding(WindowInsets.safeDrawing)
+            .padding(BANNER_MARGIN),
+        enter = slideInVertically(motion.fastSpatialSpec()) { it } + fadeIn(motion.fastEffectsSpec()),
+        exit = slideOutVertically(motion.fastSpatialSpec()) { it } + fadeOut(motion.fastEffectsSpec())
+    ) {
+        // StorageReadFailure is the only error here, so the exit frame can fall back to it and never lose its text.
+        StorageReadBanner(
+            error = error ?: AppError.StorageReadFailure(),
+            onRetry = { viewModel.onEvent(StorageBannerEvent.RetryClicked) }
+        )
     }
 }
 
