@@ -9,6 +9,7 @@ import com.example.gasolineras.core.di.modules.lpgModule
 import com.example.gasolineras.core.di.modules.routeModule
 import com.example.gasolineras.core.di.modules.settingsModule
 import com.example.gasolineras.core.di.modules.stationDetailModule
+import com.example.gasolineras.core.di.modules.storageReadsModule
 import org.koin.core.module.Module
 import org.koin.dsl.module
 
@@ -19,6 +20,7 @@ val appModule = module {
     includes(
         coreModule,
         databaseModule,
+        storageReadsModule,
         settingsModule,
         exploreModule,
         stationDetailModule,

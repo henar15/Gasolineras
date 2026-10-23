@@ -222,7 +222,7 @@ class ReadFailureTest {
             }
 
             // WHEN
-            val list: List<Favorite> = FavoritesRepositoryImpl(dao).items.first()
+            val list: List<Favorite> = FavoritesRepositoryImpl(dao, ReadFailureMonitor()).items.first()
 
             // THEN
             assertEquals(emptyList(), list)
@@ -239,7 +239,7 @@ class ReadFailureTest {
             }
 
             // WHEN
-            val list = RefuelsRepositoryImpl(dao).items.first()
+            val list = RefuelsRepositoryImpl(dao, ReadFailureMonitor()).items.first()
 
             // THEN
             assertEquals(emptyList(), list)
@@ -261,7 +261,7 @@ class ReadFailureTest {
                 override suspend fun setActive(id: String) = Unit
             }
             var counter = 0
-            val repository = ProfilesRepositoryImpl(dao, IdGenerator { "id-${counter++}" })
+            val repository = ProfilesRepositoryImpl(dao, IdGenerator { "id-${counter++}" }, ReadFailureMonitor())
 
             // WHEN: two screens collect the cars
             val first = repository.profiles.first()

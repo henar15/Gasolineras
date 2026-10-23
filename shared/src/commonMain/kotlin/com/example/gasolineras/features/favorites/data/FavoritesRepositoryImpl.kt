@@ -12,7 +12,7 @@ import kotlinx.coroutines.flow.map
 
 class FavoritesRepositoryImpl(
     private val dao: FavoriteDao,
-    monitor: ReadFailureMonitor = ReadFailureMonitor()
+    monitor: ReadFailureMonitor
 ) : FavoritesRepository {
 
     override val items: Flow<List<Favorite>> = dao.observeAll()

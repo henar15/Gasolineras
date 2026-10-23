@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.map
 
 class RefuelsRepositoryImpl(
     private val dao: RefuelDao,
-    monitor: ReadFailureMonitor = ReadFailureMonitor()
+    monitor: ReadFailureMonitor
 ) : RefuelsRepository {
 
     override val items: Flow<List<Refuel>> = dao.observeAll()

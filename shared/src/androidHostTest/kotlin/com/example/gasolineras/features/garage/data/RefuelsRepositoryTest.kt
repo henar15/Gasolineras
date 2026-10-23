@@ -1,6 +1,7 @@
 package com.example.gasolineras.features.garage.data
 
 import com.example.gasolineras.core.database.AppDatabase
+import com.example.gasolineras.core.database.ReadFailureMonitor
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.core.error.AppError
@@ -25,7 +26,7 @@ class RefuelsRepositoryTest {
     private fun TestScope.createRepository(): RefuelsRepositoryImpl {
         val created = createInMemoryDatabase(UnconfinedTestDispatcher(testScheduler))
         database = created
-        return RefuelsRepositoryImpl(created.refuelDao())
+        return RefuelsRepositoryImpl(created.refuelDao(), ReadFailureMonitor())
     }
 
     private fun refuel(id: String, dateMs: Long) =

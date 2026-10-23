@@ -25,7 +25,7 @@ import kotlinx.coroutines.flow.onStart
 class ProfilesRepositoryImpl(
     private val dao: ProfileDao,
     private val ids: IdGenerator,
-    monitor: ReadFailureMonitor = ReadFailureMonitor()
+    monitor: ReadFailureMonitor
 ) : ProfilesRepository {
 
     override val profiles: Flow<Profiles> = dao.observeAll()
