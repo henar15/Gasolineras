@@ -19,8 +19,11 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.theme.LocalPriceColors
-import com.example.gasolineras.core.utils.formatDecimal
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.PriceLevel
+import com.example.gasolineras.core.domain.priceUnit
+import com.example.gasolineras.core.utils.formatDecimal
+import com.example.gasolineras.core.utils.symbol
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.price_level_cheap
 import com.example.gasolineras.resources.price_level_expensive
@@ -53,13 +56,15 @@ fun levelColors(level: PriceLevel): Pair<Color, Color> {
 @Composable
 fun PricePill(
     price: Double,
+    fuel: FuelType,
     level: PriceLevel,
     modifier: Modifier = Modifier,
     style: TextStyle = MaterialTheme.typography.titleMedium,
-    // Inline: "1,659 €/L" in a single row (list card); otherwise €/L below the price.
+    // Inline: "1,659 €/L" in a single row (list card); otherwise the unit below the price.
     online: Boolean = false
 ) {
     val (background, text) = levelColors(level)
+    val unit = fuel.priceUnit.symbol
     Surface(color = background, contentColor = text, shape = MaterialTheme.shapes.small, modifier = modifier) {
         if (online) {
             Row(
@@ -69,7 +74,7 @@ fun PricePill(
                 LevelArrow(level)
                 Text(formatDecimal(price, 3), style = style, fontWeight = FontWeight.Black)
                 Text(
-                    "€/L",
+                    unit,
                     style = MaterialTheme.typography.labelSmall,
                     modifier = Modifier.padding(start = 2.dp, top = 2.dp)
                 )
@@ -83,7 +88,7 @@ fun PricePill(
                     LevelArrow(level)
                     Text(formatDecimal(price, 3), style = style, fontWeight = FontWeight.Black)
                 }
-                Text("€/L", style = MaterialTheme.typography.labelSmall)
+                Text(unit, style = MaterialTheme.typography.labelSmall)
             }
         }
     }

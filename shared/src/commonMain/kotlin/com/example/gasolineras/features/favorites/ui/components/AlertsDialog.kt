@@ -25,6 +25,8 @@ import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.utils.toDecimalText
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatPrice
+import com.example.gasolineras.core.utils.symbol
+import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.domain.Favorite
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.action_cancel
@@ -119,14 +121,14 @@ private fun ThresholdFields(
         }
         today?.let {
             Text(
-                stringResource(Res.string.favorites_dialog_today, formatPrice(it)),
+                stringResource(Res.string.favorites_dialog_today, formatPrice(it, fuel)),
                 style = MaterialTheme.typography.bodyMedium
             )
         }
         OutlinedTextField(
             value = text,
             onValueChange = onText,
-            label = { Text(stringResource(Res.string.favorites_dialog_threshold)) },
+            label = { Text(stringResource(Res.string.favorites_dialog_threshold, fuel.priceUnit.symbol)) },
             isError = invalid,
             singleLine = true,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

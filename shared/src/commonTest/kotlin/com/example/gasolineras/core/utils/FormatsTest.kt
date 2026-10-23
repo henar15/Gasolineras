@@ -1,6 +1,8 @@
 package com.example.gasolineras.core.utils
 
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
+import com.example.gasolineras.core.domain.PriceUnit
 import com.example.gasolineras.core.domain.brandMonogram
 import kotlinx.datetime.DayOfWeek
 import kotlin.test.Test
@@ -77,5 +79,53 @@ class FormatsTest {
     fun `given more than ten euros when formatting then decimals are dropped`() {
         assertEquals("83 €", formatEuros(82.95))
         assertEquals("9,50 €", formatEuros(9.5))
+    }
+
+    @Test
+    fun `given natural gas fuels when formatting a price then the unit is euros per kilogram`() {
+        // GIVEN
+        val price = 1.892
+
+        // WHEN
+        val cng = formatPrice(price, FuelType.CNG)
+        val lng = formatPrice(price, FuelType.LNG)
+        val biogas = formatPrice(price, FuelType.BIOGAS_CNG)
+
+        // THEN
+        assertEquals("1,892 €/kg", cng)
+        assertEquals("1,892 €/kg", lng)
+        assertEquals("1,892 €/kg", biogas)
+    }
+
+    @Test
+    fun `given hydrogen when formatting a price then the unit is euros per kilogram`() {
+        // GIVEN
+        val price = 9.9
+
+        // WHEN
+        val formatted = formatPrice(price, FuelType.HYDROGEN)
+
+        // THEN
+        assertEquals("9,900 €/kg", formatted)
+    }
+
+    @Test
+    fun `given liquid fuels when formatting a price then the unit is euros per liter`() {
+        // GIVEN / WHEN
+        val lpg = formatPrice(1.1, FuelType.LPG)
+        val gasoline = formatPrice(1.659, FuelType.GASOLINE_95_E5)
+
+        // THEN
+        assertEquals("1,100 €/L", lpg)
+        assertEquals("1,659 €/L", gasoline)
+    }
+
+    @Test
+    fun `given a price unit when reading its symbol and measure then they match the unit`() {
+        // GIVEN / WHEN / THEN
+        assertEquals("€/L", PriceUnit.PER_LITER.symbol)
+        assertEquals("L", PriceUnit.PER_LITER.measure)
+        assertEquals("€/kg", PriceUnit.PER_KILOGRAM.symbol)
+        assertEquals("kg", PriceUnit.PER_KILOGRAM.measure)
     }
 }

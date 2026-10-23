@@ -11,6 +11,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.ui.components.SwitchRow
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatPrice
@@ -35,6 +36,7 @@ import org.jetbrains.compose.resources.stringResource
 fun LpgConsumptionsCard(
     analysis: LpgAnalysis.Ready,
     primaryName: String,
+    primaryFuel: FuelType,
     dual: Boolean,
     useReal: Boolean,
     onUseRealChange: (Boolean) -> Unit,
@@ -48,7 +50,7 @@ fun LpgConsumptionsCard(
         shape = MaterialTheme.shapes.large
     ) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(text = priceLimit(analysis, primaryName), style = MaterialTheme.typography.bodyMedium)
+            Text(text = priceLimit(analysis, primaryName, primaryFuel), style = MaterialTheme.typography.bodyMedium)
             Text(
                 text = consumptionsNote(consumptions, primaryName, dual),
                 style = MaterialTheme.typography.bodySmall,
@@ -73,14 +75,14 @@ fun LpgConsumptionsCard(
 }
 
 @Composable
-private fun priceLimit(analysis: LpgAnalysis.Ready, primaryName: String): String {
+private fun priceLimit(analysis: LpgAnalysis.Ready, primaryName: String, primaryFuel: FuelType): String {
     val limit = analysis.comparison.lpgPriceLimit
     return if (limit > 0) {
         stringResource(
             Res.string.lpg_limit_ok,
-            formatPrice(limit),
+            formatPrice(limit, FuelType.LPG),
             primaryName,
-            formatPrice(analysis.bestPrimary.price)
+            formatPrice(analysis.bestPrimary.price, primaryFuel)
         )
     } else {
         stringResource(Res.string.lpg_limit_bad)

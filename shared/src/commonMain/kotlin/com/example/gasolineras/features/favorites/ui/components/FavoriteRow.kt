@@ -26,6 +26,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.openingStatus
@@ -89,13 +90,14 @@ internal fun FavoriteRow(
                         modifier = Modifier.padding(top = 4.dp)
                     ) {
                         if (dotColor != null && openingLabel != null) OpeningBadge(openingLabel, dotColor)
-                        if (alertThreshold != null) AlertBadge(alertThreshold)
+                        if (alertThreshold != null) AlertBadge(alertThreshold, f.fuel)
                     }
                 }
             }
             station?.prices?.get(f.fuel)?.let { price ->
                 val reachedAlert = f.threshold != null && price <= f.threshold
-                PricePill(price = price, level = if (reachedAlert) PriceLevel.CHEAP else PriceLevel.NORMAL)
+                val level = if (reachedAlert) PriceLevel.CHEAP else PriceLevel.NORMAL
+                PricePill(price = price, fuel = f.fuel, level = level)
             }
             RowActions(f, alertsAvailable, onAlert, onDelete)
         }
@@ -157,7 +159,7 @@ private fun OpeningBadge(label: String, dotColor: Color) {
 }
 
 @Composable
-private fun AlertBadge(threshold: Double) {
+private fun AlertBadge(threshold: Double, fuel: FuelType) {
     Surface(
         shape = CircleShape,
         color = MaterialTheme.colorScheme.primaryContainer,
@@ -170,7 +172,7 @@ private fun AlertBadge(threshold: Double) {
         ) {
             Icon(Icons.Filled.Notifications, contentDescription = null, modifier = Modifier.size(12.dp))
             Text(
-                text = "< ${formatPrice(threshold)}",
+                text = "< ${formatPrice(threshold, fuel)}",
                 style = MaterialTheme.typography.labelSmallEmphasized
             )
         }

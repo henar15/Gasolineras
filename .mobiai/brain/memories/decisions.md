@@ -656,3 +656,17 @@ Una sola selección (StationSelection: id + detailOpen) en ExploreViewModel; ver
 - shared/src/commonMain/kotlin/com/example/gasolineras/core/database/StorageErrors.kt
 - shared/src/commonMain/kotlin/com/example/gasolineras/core/database/ReadFailureMonitor.kt
 - shared/src/commonMain/kotlin/com/example/gasolineras/core/ui/StorageBannerViewModel.kt
+## Unidad del precio por combustible (R6b)
+
+- id: unidad-del-precio-por-combustible-r6b-20261023-082358
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: core/domain
+- date: 2026-10-23
+
+La unidad del precio sale de FuelType.priceUnit, nunca de la UI. Fuente oficial: anexo I de la Orden ITC/2308/2007 (MITECO): todos los precios en euros por litro salvo PVPGNC, PVPGNL y PVPH2 (GNC, GNL, hidrogeno), en euros por kg. Biogas comprimido/licuado en euros/kg es suposicion (el anexo no los nombra); metanol y amoniaco en euros/L, suposicion. Con combustibles de kilo: sin coste real ni 'Ahorras', 'Mejor' ordena por precio, sin 'Llenar X euros' ni tramo en litros en la ficha (fillLiters = 0). ArchitectureTest prohibe los literales de unidad fuera de Formats.kt. Revertir una suposicion = cambiar una linea del when de priceUnit. Plan: docs/plans/2026-10-23-glp-unidad-gas.md.
+
+### Files
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/domain/PriceUnit.kt
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/utils/Formats.kt

@@ -28,6 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.ui.components.BrandLogo
@@ -43,6 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun SuggestionsPanel(
     suggestions: Suggestions,
+    fuel: FuelType,
     active: Boolean,
     onBrand: (String) -> Unit,
     onStation: (String) -> Unit,
@@ -116,7 +118,7 @@ internal fun SuggestionsPanel(
                     start = { BrandLogo(g.brandLabel, size = 28.dp) },
                     end = {
                         Text(
-                            formatPrice(item.price),
+                            formatPrice(item.price, fuel),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.SemiBold
                         )

@@ -34,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.RADII_KM
+import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.utils.formatDecimal
+import com.example.gasolineras.core.utils.symbol
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.filters_all
 import com.example.gasolineras.resources.filters_brand
@@ -119,7 +121,11 @@ fun FiltersSheet(
             Section(
                 title = stringResource(Res.string.filters_max_price),
                 help = filters.maxPrice
-                    ?.let { stringResource(Res.string.filters_max_price_value, formatDecimal(it, 2)) }
+                    ?.let { stringResource(
+                            Res.string.filters_max_price_value,
+                            formatDecimal(it, 2),
+                            filters.fuel.priceUnit.symbol
+                        ) }
                     ?: stringResource(Res.string.filters_no_limit)
             ) {
                 Slider(

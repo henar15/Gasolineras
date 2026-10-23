@@ -149,13 +149,13 @@ class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker
             }
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(AndroidAppConfig.notifications.smallIconRes)
-            .setContentTitle("${f.name}: ${formatPrice(price)}")
+            .setContentTitle("${f.name}: ${formatPrice(price, f.fuel)}")
             .setContentText(
                 getString(
                     Res.string.alerts_notification_text,
                     f.fuel.label,
                     f.locality.titleFormat(),
-                    formatPrice(f.threshold!!)
+                    formatPrice(f.threshold!!, f.fuel)
                 )
             )
             .setContentIntent(open)

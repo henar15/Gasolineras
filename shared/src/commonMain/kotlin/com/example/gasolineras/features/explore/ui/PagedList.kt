@@ -30,6 +30,7 @@ import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
 import kotlin.time.Clock
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.features.explore.ui.components.StationCard
 
@@ -53,6 +54,7 @@ private const val LOAD_THRESHOLD = 3
 @Composable
 fun PagedList(
     results: List<StationItem>,
+    fuel: FuelType,
     resetKey: Any,
     cheapPrice: Double?,
     expensivePrice: Double?,
@@ -94,6 +96,7 @@ fun PagedList(
                 items(shown.subList(from, until), key = { it.station.id }) { item ->
                     StationCard(
                         item = item,
+                        fuel = fuel,
                         level = priceLevel(item.price, cheapPrice, expensivePrice),
                         currentMinute = currentMinute,
                         tankLiters = tankLiters,
@@ -113,12 +116,7 @@ fun PagedList(
             }
             if (hasMore) {
                 item(key = "cargando-mas") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
                         LoadingIndicator()
                     }
                 }

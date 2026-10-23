@@ -48,6 +48,7 @@ import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.theme.AppIcons
@@ -89,6 +90,7 @@ internal fun SearchWithPanel(
     modifiedProfile: Boolean,
     onProfile: () -> Unit,
     suggestions: Suggestions,
+    fuel: FuelType,
     onBrand: (String) -> Unit,
     onStation: (String) -> Unit,
     onPlace: (Place) -> Unit
@@ -188,6 +190,7 @@ internal fun SearchWithPanel(
             if (composedPanel) {
                 SuggestionsPanel(
                     suggestions = suggestions,
+                    fuel = fuel,
                     // While it fades out on closing it can no longer be chosen again.
                     active = panelOpen,
                     onBrand = onBrand,

@@ -56,7 +56,7 @@ Nunca importar paquetes de plataforma (`android.*`, `platform.*`) en `commonMain
 
 | Qué | Comando |
 |---|---|
-| Tests (línea base: 442 en verde) | `./gradlew :shared:testAndroidHostTest` |
+| Tests (línea base: 464 en verde) | `./gradlew :shared:testAndroidHostTest` |
 | Análisis estático (solo hallazgos nuevos) | `./gradlew :shared:detekt` |
 | APK debug | `./gradlew :androidApp:assembleDebug` |
 | iOS (puerta en Windows) | `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 :shared:compileIosMainKotlinMetadata :shared:compileTestKotlinIosSimulatorArm64` (en verde desde la Fase 2) |
