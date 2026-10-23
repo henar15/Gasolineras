@@ -7,8 +7,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class RealCostTest {
-    private fun rep(liters: Double) = Refuel(
-        id = liters.toString(), dateMs = 0, fuel = FuelType.GASOLINE_95_E5, liters = liters, pricePerLiter = 1.7
+    private fun rep(liters: Double, fuel: FuelType = FuelType.GASOLINE_95_E5) = Refuel(
+        id = "$fuel-$liters", dateMs = 0, fuel = fuel, liters = liters, pricePerLiter = 1.7
     )
 
     @Test
@@ -20,6 +20,22 @@ class RealCostTest {
     @Test
     fun `given two or more refuels when computing typical liters then it is their average`() {
         assertEquals(30.0, typicalLiters(listOf(rep(20.0), rep(40.0)), tank = 50), 1e-9)
+    }
+
+    @Test
+    fun `given refuels of several fuels when computing typical liters then it averages all of them`() {
+        // GIVEN
+        val refuels = listOf(
+            rep(30.0, FuelType.LPG),
+            rep(34.0, FuelType.LPG),
+            rep(45.0, FuelType.GASOLINE_95_E5)
+        )
+
+        // WHEN
+        val liters = typicalLiters(refuels, tank = 50)
+
+        // THEN
+        assertEquals(36.333333333, liters, 1e-6)
     }
 
     @Test
