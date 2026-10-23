@@ -2,6 +2,8 @@ package com.example.gasolineras.core.di.modules
 
 import com.example.gasolineras.core.database.ReadFailureMonitor
 import com.example.gasolineras.core.domain.StorageReads
+import com.example.gasolineras.core.ui.StorageBannerViewModel
+import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 /**
@@ -11,4 +13,5 @@ import org.koin.dsl.module
 val storageReadsModule = module {
     single { ReadFailureMonitor() }
     single<StorageReads> { get<ReadFailureMonitor>() }
+    viewModelOf(::StorageBannerViewModel)
 }
