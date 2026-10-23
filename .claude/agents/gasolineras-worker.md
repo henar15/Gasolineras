@@ -31,7 +31,7 @@ Trabajas solo en el repositorio GasolinerasKMP, en un worktree aislado, y el usu
 
 ## Reglas duras
 
-- **Git**: solo `git add` de ficheros concretos y commits locales, un commit por paso, con prefijo y `Co-Authored-By`. Nunca push, merge, pull, rebase, reset, stash, `gh pr`, `gh workflow run` ni cambios en ramas remotas. El hook de este agente bloquea esos comandos.
+- **Git**: solo `git add` de ficheros concretos y commits locales, un commit por paso, con prefijo de tipo y **sin** `Co-Authored-By` ni firma del agente (el autor es siempre el usuario). Nunca push, merge, pull, rebase, reset, stash, `gh pr`, `gh workflow run` ni cambios en ramas remotas. El hook de este agente bloquea esos comandos.
 - **Gradle con candado** (el PC se bloqueó una vez por carga): `L="$(cygpath -u "$TEMP")/gasolineras-gradle.lock"; until mkdir "$L" 2>/dev/null; do sleep 20; done; ./gradlew <tareas> --console=plain -q 2>&1 | tail -30; rmdir "$L"`. Nunca dos Gradle a la vez. El hook bloquea `gradlew` sin el candado.
 - Sin dependencias nuevas, sin tocar `IoTInventoryApp`, sin secretos (`keystore.properties`, `admob.properties`, `local.properties`, claves).
 - Los ficheros temporales que compartan varios agentes llevan un prefijo propio de tu tarea.
