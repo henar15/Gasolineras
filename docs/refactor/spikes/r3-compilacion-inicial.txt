@@ -1,0 +1,64 @@
+Calculating task graph as no cached configuration is available for tasks: :shared:compileKotlinWasmJs
+Type-safe project accessors is an incubating feature.
+> Task :shared:kmpPartiallyResolvedDependenciesChecker
+> Task :shared:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :shared:copyNonXmlValueResourcesForWasmJsMain NO-SOURCE
+> Task :shared:convertXmlValueResourcesForWebMain NO-SOURCE
+> Task :shared:convertXmlValueResourcesForWasmJsMain NO-SOURCE
+> Task :shared:copyNonXmlValueResourcesForWebMain NO-SOURCE
+> Task :shared:checkWasmJsMainComposeLibrariesCompatibility
+> Task :shared:prepareComposeResourcesTaskForWasmJsMain NO-SOURCE
+> Task :shared:prepareComposeResourcesTaskForWebMain NO-SOURCE
+> Task :shared:generateResourceAccessorsForWasmJsMain NO-SOURCE
+> Task :shared:generateResourceAccessorsForWebMain NO-SOURCE
+> Task :shared:convertXmlValueResourcesForCommonMain
+> Task :shared:generateExpectResourceCollectorsForCommonMain
+> Task :shared:generateComposeResClass
+> Task :shared:copyNonXmlValueResourcesForCommonMain
+> Task :shared:prepareComposeResourcesTaskForCommonMain
+> Task :shared:generateResourceAccessorsForCommonMain
+> Task :shared:generateActualResourceCollectorsForWasmJsMain
+> Task :shared:kspKotlinWasmJs
+> Task :shared:copyRoomSchemas NO-SOURCE
+
+> Task :shared:compileKotlinWasmJs FAILED
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/di/Modules.kt:16:1 The 'expect' declaration 'platformModule' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/network/HttpClientFactory.kt:8:1 The 'expect' declaration 'platformEngine' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/platform/Ads.kt:13:1 The 'expect' declaration 'adsAvailable' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/platform/Ads.kt:17:1 The 'expect' declaration 'BannerAd' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/platform/Ads.kt:24:1 The 'expect' declaration 'NativeAdSlot' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/platform/Ads.kt:30:1 The 'expect' declaration 'rememberAdsPrivacy' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/platform/Alerts.kt:22:1 The 'expect' declaration 'rememberAlertsControl' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/platform/Platform.kt:23:1 The 'expect' declaration 'rememberLocationService' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/platform/Platform.kt:31:1 The 'expect' declaration 'SingleStationMap' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/platform/Platform.kt:71:1 The 'expect' declaration 'StationsMap' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/platform/Platform.kt:90:1 The 'expect' declaration 'rememberBrowser' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/platform/Platform.kt:97:1 The 'expect' declaration 'ApplySystemBars' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/platform/Platform.kt:105:1 The 'expect' declaration 'HandleBack' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/platform/Platform.kt:112:1 The 'expect' declaration 'rememberShare' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+e: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/shared/src/commonMain/kotlin/com/example/gasolineras/core/utils/Blocking.kt:7:1 The 'expect' declaration 'runBlockingAtStartup' has no 'actual' declaration in module '<commonMain> for wasm-js'.
+
+[Incubating] Problems report is available at: file:///C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/spike-web/build/reports/problems/problems-report.html
+
+FAILURE: Build failed with an exception.
+
+* What went wrong:
+Execution failed for task ':shared:compileKotlinWasmJs' (registered in build file 'shared\build.gradle.kts').
+> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
+   > Compilation error. See log for more details
+
+* Try:
+> Run with --stacktrace option to get the stack trace.
+> Run with --info or --debug option to get more log output.
+> Run with --scan to get full insights from a Build Scan (powered by Develocity).
+> Get more help at https://help.gradle.org.
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 10.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/9.8.1/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD FAILED in 1m 6s
+11 actionable tasks: 11 executed
+Configuration cache entry stored.

@@ -1,4 +1,5 @@
 import javax.inject.Inject
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -39,6 +40,12 @@ kotlin {
             baseName = "Shared"
             isStatic = true
         }
+    }
+
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        browser()
+        binaries.executable()
     }
 
     compilerOptions {
@@ -106,6 +113,10 @@ kotlin {
             implementation(libs.ktor.client.darwin)
             implementation(libs.sqlite.bundled)
         }
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.js)
+            implementation(libs.sqlite.web)
+        }
     }
 }
 
@@ -124,7 +135,7 @@ detekt {
     buildUponDefaultConfig = true
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
     baseline = rootProject.file("config/detekt/baseline.xml")
-    source.setFrom("src/commonMain/kotlin", "src/androidMain/kotlin", "src/iosMain/kotlin")
+    source.setFrom("src/commonMain/kotlin", "src/androidMain/kotlin", "src/iosMain/kotlin", "src/wasmJsMain/kotlin")
 }
 
 dependencies {
@@ -135,6 +146,7 @@ dependencies {
     add("kspAndroid", libs.room.compiler)
     add("kspIosArm64", libs.room.compiler)
     add("kspIosSimulatorArm64", libs.room.compiler)
+    add("kspWasmJs", libs.room.compiler)
 }
 
 room3 {
