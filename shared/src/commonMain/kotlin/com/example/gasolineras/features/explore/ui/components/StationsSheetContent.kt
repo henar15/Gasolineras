@@ -32,6 +32,7 @@ import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.theme.components.ConnectedButtons
+import com.example.gasolineras.core.domain.fillLitersFor
 import com.example.gasolineras.core.domain.priceLevel
 import com.example.gasolineras.core.utils.SummaryScope
 import com.example.gasolineras.core.utils.formatPrice
@@ -87,7 +88,7 @@ internal fun StationsSheetContent(
                 item = selectedItem,
                 level = priceLevel(selectedItem.price, state.cheapPrice, state.expensivePrice),
                 currentMinute = currentMinute,
-                tankLiters = state.filters.vehicle.tankLiters,
+                tankLiters = state.filters.vehicle.fillLitersFor(state.filters.fuel),
                 onClick = { onViewDetail(selectedItem.station.id) }
             )
 
@@ -188,7 +189,7 @@ internal fun StationsSheetContent(
                     cheapPrice = state.cheapPrice,
                     expensivePrice = state.expensivePrice,
                     currentMinute = currentMinute,
-                    tankLiters = state.filters.vehicle.tankLiters,
+                    tankLiters = state.filters.vehicle.fillLitersFor(state.filters.fuel),
                     onStationClick = onStationClick,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + navInset),
                     modifier = Modifier.fillMaxSize()
