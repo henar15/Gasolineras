@@ -33,6 +33,9 @@ sealed class AppError(message: String? = null, cause: Throwable? = null) : Excep
     /** The user's data could not be written or read from the local database. */
     class StorageFailure : AppError()
 
+    /** The user's saved data could not be read from the local database (corrupt file, full disk). */
+    class StorageReadFailure : AppError()
+
     data class Unknown(override val message: String? = null) : AppError(message)
 
     override fun equals(other: Any?): Boolean =

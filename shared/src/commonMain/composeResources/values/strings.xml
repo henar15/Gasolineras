@@ -8,6 +8,7 @@
     <string name="error_origin_unknown">Sin ubicación: elige un origen o activa el GPS.</string>
     <string name="error_route_not_found">No hay ruta por carretera entre esos puntos.</string>
     <string name="error_storage">No se pudieron guardar los cambios en el dispositivo.</string>
+    <string name="error_storage_read">No se pudieron leer tus datos guardados.</string>
     <string name="error_unknown">Algo ha fallado.</string>
     <string name="settings_title">Ajustes</string>
     <string name="settings_theme">Tema</string>

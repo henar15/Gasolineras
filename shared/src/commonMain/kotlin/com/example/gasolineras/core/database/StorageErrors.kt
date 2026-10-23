@@ -25,19 +25,45 @@ suspend inline fun <T> writing(block: () -> T): T =
     }
 
 /**
- * Keeps a database read from taking the app down. If the read fails (corrupt file, full disk) the failure goes to the
- * log and the flow ends: whoever collects it keeps the last value it received. If nothing had arrived yet, [fallback]
- * (an empty list, the default car) is emitted first, so screens leave their loading state; that value is not stored
- * anywhere, so the next write still fails with [AppError.StorageFailure] and reaches the UI as usual.
+ * Keeps a database read from taking the app down and lets the user try again. If the read fails (corrupt file, full
+ * disk) the failure goes to the log and to [monitor], which shows a warning with a retry button. If nothing had
+ * arrived yet, [fallback] (an empty list, the default car) is emitted once, so screens leave their loading state; that
+ * value is not stored anywhere, so the next write still fails with [AppError.StorageFailure] and reaches the UI as
+ * usual. Whoever collects the flow keeps the last value it received while the read is down.
+ *
+ * After a failure the flow does not end: it waits for [ReadFailureMonitor.retry] and collects the source again, so a
+ * repaired read delivers the real data to the same collector. A failed retry keeps the warning and does not repeat
+ * the fallback. The collection withdraws its failure from the monitor as soon as a value arrives or it is cancelled.
+ * A source that completes without failing completes the flow.
  *
  * [fallback] is read at the moment of the failure; return the same instance every time when screens must agree on it.
  */
-fun <T> Flow<T>.reading(what: String, fallback: () -> T): Flow<T> = flow {
+fun <T> Flow<T>.reading(what: String, monitor: ReadFailureMonitor, fallback: () -> T): Flow<T> = flow {
+    val token = Any()
     var received = false
-    emitAll(
-        onEach { received = true }.catch { e ->
-            Logger.withTag("Database").e(e) { "Reading $what from the local database failed" }
-            if (!received) emit(fallback())
+    var fallbackOffered = false
+    try {
+        var retrying = true
+        while (retrying) {
+            val retriesAtStart = monitor.retryCount()
+            var failed = false
+            emitAll(
+                onEach {
+                    received = true
+                    monitor.clear(token)
+                }.catch { e ->
+                    failed = true
+                    Logger.withTag("Database").e(e) { "Reading $what from the local database failed" }
+                    monitor.markFailing(token)
+                    if (!received && !fallbackOffered) {
+                        fallbackOffered = true
+                        emit(fallback())
+                    }
+                }
+            )
+            if (failed) monitor.awaitRetry(retriesAtStart) else retrying = false
         }
-    )
+    } finally {
+        monitor.clear(token)
+    }
 }

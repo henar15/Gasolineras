@@ -10,6 +10,7 @@ import com.example.gasolineras.resources.error_origin_unknown
 import com.example.gasolineras.resources.error_route_not_found
 import com.example.gasolineras.resources.error_server
 import com.example.gasolineras.resources.error_storage
+import com.example.gasolineras.resources.error_storage_read
 import com.example.gasolineras.resources.error_unknown
 import org.jetbrains.compose.resources.stringResource
 
@@ -24,5 +25,6 @@ fun AppError.asString(): String = when (this) {
     is AppError.OriginUnknown -> stringResource(Res.string.error_origin_unknown)
     is AppError.RouteNotFound -> stringResource(Res.string.error_route_not_found)
     is AppError.StorageFailure -> stringResource(Res.string.error_storage)
+    is AppError.StorageReadFailure -> stringResource(Res.string.error_storage_read)
     is AppError.Unknown -> stringResource(Res.string.error_unknown)
 }

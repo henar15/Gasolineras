@@ -1,5 +1,6 @@
 package com.example.gasolineras.features.garage.data
 
+import com.example.gasolineras.core.database.ReadFailureMonitor
 import com.example.gasolineras.core.database.reading
 import com.example.gasolineras.core.database.writing
 import com.example.gasolineras.core.domain.INITIAL_PROFILE_NAME
@@ -23,13 +24,14 @@ import kotlinx.coroutines.flow.onStart
  */
 class ProfilesRepositoryImpl(
     private val dao: ProfileDao,
-    private val ids: IdGenerator
+    private val ids: IdGenerator,
+    monitor: ReadFailureMonitor = ReadFailureMonitor()
 ) : ProfilesRepository {
 
     override val profiles: Flow<Profiles> = dao.observeAll()
         .onStart { writing { dao.seedIfEmpty(defaultProfile()) } }
         .mapNotNull { rows -> rows.toProfiles() }
-        .reading("cars") { unreadable }
+        .reading("cars", monitor) { unreadable }
         .distinctUntilChanged()
 
     /**

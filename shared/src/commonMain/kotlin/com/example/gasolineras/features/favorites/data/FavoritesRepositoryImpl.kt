@@ -1,5 +1,6 @@
 package com.example.gasolineras.features.favorites.data
 
+import com.example.gasolineras.core.database.ReadFailureMonitor
 import com.example.gasolineras.core.database.reading
 import com.example.gasolineras.core.database.writing
 import com.example.gasolineras.core.domain.Favorite
@@ -9,11 +10,14 @@ import com.example.gasolineras.core.domain.Station
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-class FavoritesRepositoryImpl(private val dao: FavoriteDao) : FavoritesRepository {
+class FavoritesRepositoryImpl(
+    private val dao: FavoriteDao,
+    monitor: ReadFailureMonitor = ReadFailureMonitor()
+) : FavoritesRepository {
 
     override val items: Flow<List<Favorite>> = dao.observeAll()
         .map { rows -> rows.map { it.toDomain() } }
-        .reading("favorites") { emptyList() }
+        .reading("favorites", monitor) { emptyList() }
 
     override suspend fun toggle(station: Station, fuel: FuelType) = writing {
         val favorite = Favorite(
