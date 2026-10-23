@@ -135,7 +135,7 @@ class ExplorationFuelUnitTest {
     }
 
     @Test
-    fun `given LPG and a bifuel profile when exploring then the real cost still uses the base consumption`() {
+    fun `given LPG and a bifuel profile when exploring then the real cost uses the LPG consumption`() {
         // GIVEN
         val bifuel = Vehicle(consumptionL100 = 6.0, bifuelLpg = true, lpgConsumptionL100 = 7.5)
         val stations = threeStations(FuelType.LPG)
@@ -152,7 +152,7 @@ class ExplorationFuelUnitTest {
         // THEN
         exploration.results.forEach { item ->
             val distance = assertNotNull(item.distanceKm)
-            assertEquals(realCost(item.price, distance, LITERS, 6.0), item.realCost)
+            assertEquals(realCost(item.price, distance, LITERS, 7.5), item.realCost)
         }
     }
 

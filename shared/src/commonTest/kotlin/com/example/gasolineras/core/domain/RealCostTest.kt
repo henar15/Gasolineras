@@ -11,19 +11,31 @@ class RealCostTest {
         id = "$fuel-$liters", dateMs = 0, fuel = fuel, liters = liters, pricePerLiter = 1.7
     )
 
+    private val gasolineCar = Vehicle(tankLiters = 50)
+    private val bifuelCar = Vehicle(tankLiters = 50, bifuelLpg = true, lpgTankLiters = 40)
+
     @Test
-    fun `given too few refuels when computing typical liters then it uses seventy percent of the tank`() {
-        assertEquals(35.0, typicalLiters(emptyList(), tank = 50), 1e-9)
-        assertEquals(35.0, typicalLiters(listOf(rep(20.0)), tank = 50), 1e-9)
+    fun `given too few refuels when computing typical liters then it uses seventy percent of the fill`() {
+        // WHEN
+        val none = typicalLiters(emptyList(), FuelType.GASOLINE_95_E5, gasolineCar)
+        val one = typicalLiters(listOf(rep(20.0)), FuelType.GASOLINE_95_E5, gasolineCar)
+
+        // THEN
+        assertEquals(35.0, none, 1e-9)
+        assertEquals(35.0, one, 1e-9)
     }
 
     @Test
     fun `given two or more refuels when computing typical liters then it is their average`() {
-        assertEquals(30.0, typicalLiters(listOf(rep(20.0), rep(40.0)), tank = 50), 1e-9)
+        // WHEN
+        val liters = typicalLiters(listOf(rep(20.0), rep(40.0)), FuelType.GASOLINE_95_E5, gasolineCar)
+
+        // THEN
+        assertEquals(30.0, liters, 1e-9)
     }
 
     @Test
-    fun `given refuels of several fuels when computing typical liters then it averages all of them`() {
+    fun `given LPG refuels of a bifuel when computing typical liters for LPG then gasoline ones are ignored`() {
         // GIVEN
         val refuels = listOf(
             rep(30.0, FuelType.LPG),
@@ -32,10 +44,63 @@ class RealCostTest {
         )
 
         // WHEN
-        val liters = typicalLiters(refuels, tank = 50)
+        val liters = typicalLiters(refuels, FuelType.LPG, bifuelCar)
 
         // THEN
-        assertEquals(36.333333333, liters, 1e-6)
+        assertEquals(32.0, liters, 1e-9)
+    }
+
+    @Test
+    fun `given a single LPG refuel of a bifuel when computing typical liters for LPG then it uses seventy percent of the usable tank`() {
+        // GIVEN
+        val refuels = listOf(rep(30.0, FuelType.LPG), rep(45.0, FuelType.GASOLINE_95_E5), rep(44.0))
+
+        // WHEN
+        val liters = typicalLiters(refuels, FuelType.LPG, bifuelCar)
+
+        // THEN
+        assertEquals(22.4, liters, 1e-9)
+    }
+
+    @Test
+    fun `given refuels of another gasoline when computing typical liters then the history is kept`() {
+        // GIVEN
+        val refuels = listOf(rep(40.0, FuelType.GASOLINE_95_E5), rep(44.0, FuelType.GASOLINE_95_E5))
+
+        // WHEN
+        val liters = typicalLiters(refuels, FuelType.GASOLINE_95_E10, gasolineCar)
+
+        // THEN
+        assertEquals(42.0, liters, 1e-9)
+    }
+
+    @Test
+    fun `given LPG and gasoline refuels of a bifuel when computing typical liters for gasoline then LPG ones are ignored`() {
+        // GIVEN
+        val refuels = listOf(
+            rep(30.0, FuelType.LPG),
+            rep(34.0, FuelType.LPG),
+            rep(40.0, FuelType.GASOLINE_95_E5),
+            rep(44.0, FuelType.GASOLINE_95_E5)
+        )
+
+        // WHEN
+        val liters = typicalLiters(refuels, FuelType.GASOLINE_95_E5, bifuelCar)
+
+        // THEN
+        assertEquals(42.0, liters, 1e-9)
+    }
+
+    @Test
+    fun `given a car without LPG when computing typical liters then LPG refuels count like any other`() {
+        // GIVEN
+        val refuels = listOf(rep(20.0, FuelType.LPG), rep(40.0, FuelType.LPG))
+
+        // WHEN
+        val liters = typicalLiters(refuels, FuelType.LPG, gasolineCar)
+
+        // THEN
+        assertEquals(30.0, liters, 1e-9)
     }
 
     @Test
