@@ -30,6 +30,9 @@ actual val platformModule = module {
     }
 }
 
-/** The SQLite worker. Its npm package (and so this path at runtime) arrives with the next step of the web spike. */
+/**
+ * The SQLite worker: the local npm package `shared/sqlite-web-worker` (SQLite WASM on OPFS through `opfs-sahpool`, so
+ * no COOP/COEP headers). Webpack resolves this specifier and bundles the worker; the name must match its package.json.
+ */
 @OptIn(ExperimentalWasmJsInterop::class)
 private fun createWorker(): Worker = js("""new Worker(new URL("sqlite-web-worker/worker.js", import.meta.url))""")

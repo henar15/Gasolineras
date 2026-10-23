@@ -116,6 +116,9 @@ kotlin {
         wasmJsMain.dependencies {
             implementation(libs.ktor.client.js)
             implementation(libs.sqlite.web)
+            // Local npm package with the SQLite worker that WebWorkerSQLiteDriver talks to (createWorker() in
+            // Modules.wasmJs.kt points at "sqlite-web-worker/worker.js": the name must match package.json).
+            implementation(npm("sqlite-web-worker", layout.projectDirectory.dir("sqlite-web-worker").asFile))
         }
     }
 }
