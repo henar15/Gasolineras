@@ -13,9 +13,9 @@ import org.koin.core.module.Module
 import org.koin.dsl.module
 
 /**
- * What each platform contributes: [com.example.gasolineras.core.platform.AppDirectories], the preferences storage, the
- * price cache ([com.example.gasolineras.core.data.PriceCache]: files on Android and iOS, none on web) and the database
- * builder.
+ * What each platform contributes: the preferences storage, the price cache
+ * ([com.example.gasolineras.core.data.PriceCache]: files on Android and iOS, none on web) and the database builder.
+ * Android and iOS also bind their [com.example.gasolineras.core.platform.AppDirectories]; web has no directories.
  */
 expect val platformModule: Module
 

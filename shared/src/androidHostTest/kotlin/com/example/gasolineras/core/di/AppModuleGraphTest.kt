@@ -4,7 +4,6 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.room3.RoomDatabase
 import com.example.gasolineras.core.data.PriceCache
 import com.example.gasolineras.core.domain.FuelType
-import com.example.gasolineras.core.platform.AppDirectories
 import androidx.datastore.core.Storage
 import io.ktor.client.engine.HttpClientEngine
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -23,7 +22,6 @@ class AppModuleGraphTest {
         // WHEN & THEN: verify() throws on the first definition nobody provides
         appModule.verify(
             extraTypes = listOf(
-                AppDirectories::class,
                 FuelType::class,
                 Boolean::class,
                 SavedStateHandle::class,
