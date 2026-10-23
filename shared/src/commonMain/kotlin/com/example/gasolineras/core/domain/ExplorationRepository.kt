@@ -8,7 +8,7 @@ import kotlinx.coroutines.flow.StateFlow
  */
 data class ExplorationSnapshot(
     val fuel: FuelType = FuelType.GASOLINE_95_E5,
-    val tankLiters: Int = Vehicle().tankLiters,
+    val vehicle: Vehicle = Vehicle(),
     val location: LocationState = LocationState.Unknown,
     val date: String = "",
     /** The list as filtered and sorted for [fuel]. The detail does not read it: it compares with [stations]. */

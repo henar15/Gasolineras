@@ -72,10 +72,10 @@
 - [ ] Verde en `*LpgAnalysisTest` y `*LpgViewModelTest`; commit `refactor: un único cálculo del desvío en Explorar y en la pantalla del GLP`.
 
 ### Task 5: La ficha con el combustible y el vehículo (TDD)
-- [ ] Tests en `StationDetailViewModelTest`: snapshot con vehículo bifuel (depósito 50, GLP 40) y `fuel = LPG` → `state.fillLiters == 32`; tras elegir el chip GASOLINA en la ficha → 50; con `initialFuel = LPG` y snapshot en gasolina, la ficha arranca en GLP si la estación lo vende; si no lo vende, cae en el combustible del snapshot (comportamiento de `startingFuel`).
-- [ ] Sustituir `tankLiters` por `vehicle` en `ExplorationSnapshot` (y todos sus usos y tests), añadir `fillLiters` al estado, `initialFuel` al VM, `Route.Detail.fuel`, DI y navegación (la pantalla del GLP pasa `FuelType.LPG`; el resto, `null`). El estado vacío mantiene `fillLiters = 0`.
-- [ ] `StationDetailContent` usa `state.fillLiters` en lugar de `state.tankLiters`.
-- [ ] Verde en `*StationDetailViewModelTest`, `*ExploreViewModelTest`; compilar iOS (`compileTestKotlinIosSimulatorArm64`) porque cambia `Route`; commit `fix: la ficha usa el depósito y el combustible del GLP`.
+- [x] Tests en `StationDetailViewModelTest`: snapshot con vehículo bifuel (depósito 50, GLP 40) y `fuel = LPG` → `state.fillLiters == 32`; tras elegir el chip GASOLINA en la ficha → 50; con `initialFuel = LPG` y snapshot en gasolina, la ficha arranca en GLP si la estación lo vende; si no lo vende, cae en el combustible del snapshot (comportamiento de `startingFuel`).
+- [x] Sustituir `tankLiters` por `vehicle` en `ExplorationSnapshot` (y todos sus usos y tests), añadir `fillLiters` al estado, `initialFuel` al VM, `Route.Detail.fuel`, DI y navegación (la pantalla del GLP pasa `FuelType.LPG`; el resto, `null`). El estado vacío mantiene `fillLiters = 0`.
+- [x] `StationDetailContent` usa `state.fillLiters` en lugar de `state.tankLiters`.
+- [x] Verde en `*StationDetailViewModelTest`, `*ExploreViewModelTest`; compilar iOS (`compileTestKotlinIosSimulatorArm64`) porque cambia `Route`; commit `fix: la ficha usa el depósito y el combustible del GLP`.
 
 ### Task 6: Verificación completa del bloque y cierre
 - [ ] Tests ×3: `:shared:testAndroidHostTest --rerun-tasks` (tres veces); `:shared:detekt`; puerta iOS de `AGENTS.md` §2; `:androidApp:assembleDebug`. Todo con el candado.

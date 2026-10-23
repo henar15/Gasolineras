@@ -387,7 +387,7 @@ class ExploreViewModel(
 
     private fun snapshotOf(s: ExploreUiState) = ExplorationSnapshot(
         fuel = s.filters.fuel,
-        tankLiters = s.filters.vehicle.tankLiters,
+        vehicle = s.filters.vehicle,
         location = s.location,
         date = s.date,
         results = s.results,

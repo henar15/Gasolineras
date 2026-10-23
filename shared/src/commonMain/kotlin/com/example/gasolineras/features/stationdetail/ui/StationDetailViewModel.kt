@@ -11,6 +11,7 @@ import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.differenceByWeekday
+import com.example.gasolineras.core.domain.fillLitersFor
 import com.example.gasolineras.core.domain.provinceAverage
 import com.example.gasolineras.core.utils.distanceKm
 import com.example.gasolineras.core.utils.localNow
@@ -79,7 +80,8 @@ data class StationDetailUiState(
     /** Province average of each fuel the station sells; null where there are too few stations. */
     val averages: Map<FuelType, ProvincialAverage?> = emptyMap(),
     val comparison: StationComparison = StationComparison(null, PriceLevel.NORMAL, null, 0, null),
-    val tankLiters: Int = 0,
+    /** Liters of a fill-up of [fuel] for the active car (0 for a fuel sold by the kilo, or no car). */
+    val fillLiters: Int = 0,
     val position: LocationState.Available? = null,
     val distanceKm: Double? = null,
     val date: String = "",
@@ -94,6 +96,8 @@ private const val STOP_TIMEOUT_MS = 5_000L
 
 class StationDetailViewModel(
     private val stationId: String,
+    /** The fuel the user was looking at when opening the detail (e.g. from the LPG screen); null to use the explored one. */
+    private val initialFuel: FuelType?,
     private val repository: StationRepository,
     private val exploration: ExplorationRepository,
     private val history: HistoryRepository,
@@ -192,7 +196,7 @@ class StationDetailViewModel(
         snapshot: ExplorationSnapshot,
         favorite: Boolean
     ): StationDetailUiState {
-        if (station == null) return StationDetailUiState(date = snapshot.date, tankLiters = snapshot.tankLiters)
+        if (station == null) return StationDetailUiState(date = snapshot.date)
         val fuel = edited.fuel ?: startingFuel(station, snapshot.fuel)
         val averages = station.prices.keys.associateWith { averageOf(station, it, snapshot) }
         val position = snapshot.location as? LocationState.Available
@@ -203,7 +207,7 @@ class StationDetailViewModel(
             comparison = compareStation(station, fuel, averages[fuel], snapshot.stations) { other ->
                 distanceFrom(position, other)
             },
-            tankLiters = snapshot.tankLiters,
+            fillLiters = snapshot.vehicle.fillLitersFor(fuel),
             position = position,
             distanceKm = distanceFrom(position, station),
             date = snapshot.date,
@@ -224,9 +228,12 @@ class StationDetailViewModel(
         }
     }
 
-    /** The fuel the user was exploring, if the station sells it; otherwise the first one it sells. */
+    /** The fuel the detail was opened with or the user was exploring, if the station sells it; otherwise the first one it sells. */
     private fun startingFuel(station: Station, explored: FuelType): FuelType =
-        explored.takeIf { it in station.prices } ?: station.prices.keys.minByOrNull { it.ordinal } ?: explored
+        initialFuel?.takeIf { it in station.prices }
+            ?: explored.takeIf { it in station.prices }
+            ?: station.prices.keys.minByOrNull { it.ordinal }
+            ?: explored
 
     private fun averageOf(station: Station, fuel: FuelType, snapshot: ExplorationSnapshot): ProvincialAverage? =
         provinceAverage(snapshot.stations, station.province, fuel)

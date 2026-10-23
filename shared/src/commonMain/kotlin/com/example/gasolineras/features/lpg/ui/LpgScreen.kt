@@ -64,7 +64,7 @@ fun LpgScreen(
     onEditCar: () -> Unit,
     onActivateBifuel: () -> Unit,
     onPlanRoute: () -> Unit,
-    onStationClick: (String) -> Unit,
+    onStationClick: (String, FuelType) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -91,7 +91,7 @@ internal fun LpgScreenContent(
     onEditCar: () -> Unit,
     onActivateBifuel: () -> Unit,
     onPlanRoute: () -> Unit,
-    onStationClick: (String) -> Unit,
+    onStationClick: (String, FuelType) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -147,7 +147,7 @@ private fun ColumnScope.Comparison(
     onEvent: (LpgEvent) -> Unit,
     onEditCar: () -> Unit,
     onPlanRoute: () -> Unit,
-    onStationClick: (String) -> Unit
+    onStationClick: (String, FuelType) -> Unit
 ) {
     val error = state.error
     val analysis = state.analysis
@@ -184,7 +184,7 @@ private fun ColumnScope.ReadyComparison(
     onEvent: (LpgEvent) -> Unit,
     onEditCar: () -> Unit,
     onPlanRoute: () -> Unit,
-    onStationClick: (String) -> Unit
+    onStationClick: (String, FuelType) -> Unit
 ) {
     val vehicle = state.vehicle
     val dual = vehicle.isDualFuelDiesel
