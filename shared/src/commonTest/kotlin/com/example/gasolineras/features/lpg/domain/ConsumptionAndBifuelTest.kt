@@ -192,4 +192,42 @@ class ConsumptionAndBifuelTest {
         assertEquals(0.0, v.baseInLpgModeL100)
         assertEquals(9.0, v.lpgL100)
     }
+
+    @Test
+    fun `given a bifuel when asking the consumption for each fuel then LPG uses its own and the rest the base one`() {
+        // GIVEN
+        val v = Vehicle(consumptionL100 = 6.0, bifuelLpg = true, lpgConsumptionL100 = 7.5)
+
+        // WHEN
+        val onLpg = v.consumptionFor(FuelType.LPG)
+        val onGasoline = v.consumptionFor(FuelType.GASOLINE_95_E5)
+
+        // THEN
+        assertEquals(7.5, onLpg)
+        assertEquals(6.0, onGasoline)
+    }
+
+    @Test
+    fun `given a car without LPG when asking the consumption for LPG then it is the base one`() {
+        // GIVEN
+        val v = Vehicle(consumptionL100 = 6.0, bifuelLpg = false, lpgConsumptionL100 = 7.5)
+
+        // WHEN
+        val onLpg = v.consumptionFor(FuelType.LPG)
+
+        // THEN
+        assertEquals(6.0, onLpg)
+    }
+
+    @Test
+    fun `given an LPG tank when asking the usable liters then it is the share that can be filled`() {
+        // GIVEN
+        val v = Vehicle(bifuelLpg = true, lpgTankLiters = 43)
+
+        // WHEN
+        val usable = v.usableLpgLiters
+
+        // THEN
+        assertEquals(34.4, usable, 1e-9)
+    }
 }
