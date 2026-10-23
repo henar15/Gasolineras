@@ -13,8 +13,12 @@ class GasolinerasApplication : Application() {
         super.onCreate()
         initKoin { androidContext(this@GasolinerasApplication) }
         AndroidAppConfig.ads = AdsConfig(
+            enabled = true,
             bannerUnitId = BuildConfig.ADMOB_BANNER,
-            nativeUnitId = BuildConfig.ADMOB_NATIVO
+            nativeUnitId = BuildConfig.ADMOB_NATIVO,
+            debug = false,
+            testDeviceId = null,
+            forceEea = false,
         )
         AndroidAppConfig.notifications = NotificationConfig(smallIconRes = R.drawable.ic_launcher_monochrome)
     }
