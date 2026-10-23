@@ -146,7 +146,7 @@ Sale de R6: la primera lectura de «modelo» fue el modelo de dominio; lo que se
 - **Te toca**: confirmar o cambiar E1–E7 (sobre todo E2, el dual-fuel, y E1, la estructura).
 - **Skills**: `mobiai-mobile-planning`, `mobiai-brain`.
 
-### - [ ] R6b · Unidad del gas natural (GNC/GNL) — `fix/unidad-gas-natural`
+### - [x] R6b · Unidad del gas natural (GNC/GNL) — `fix/unidad-gas-natural`
 
 Sale de R6 (diseño `docs/designs/2026-10-22-glp-modelo-design.md`, §6).
 
@@ -155,6 +155,8 @@ Sale de R6 (diseño `docs/designs/2026-10-22-glp-modelo-design.md`, §6).
 - **Depende de**: R6 en `master`. Mejor antes de R8 y R9 (los textos pasan a recursos), y **antes de R6c** (los dos tocan `StationDetailContent.kt`).
 - **Te toca**: confirmar la unidad si no hay fuente oficial.
 - **Skills**: `mobiai-mobile-tdd`.
+- **Resultado (2026-10-23)**: **unidad confirmada con fuente oficial**: el anexo I de la Orden ITC/2308/2007 dice «todos los precios se darán en euros por litro, salvo PVPGNC, PVPGNL y PVPH2, que se darán en €/kg» (GNC, GNL e hidrógeno, **[VERIFICADA]**; biogás comprimido y licuado en €/kg es **[SUPUESTA]**, metanol y amoníaco en €/L también). La unidad sale de `FuelType.priceUnit` (`core/domain/PriceUnit.kt`); `formatPrice(price, fuel)` y todos los textos la usan (lista, ficha, favoritas, alertas, filtros, TalkBack, widget, notificación). Con combustibles de kilo no hay «Llenar X €», ni «(Y € en N L)» en la ficha, ni coste real ni «Ahorras», y «Mejor» ordena por precio. `Vehicle`, `Consumption` y `LpgAnalysis` no cambian (no hay coche ni repostajes de gas natural). `ArchitectureTest` impide escribir «€/L» o «€/kg» fuera de `Formats.kt` y de los textos de repostajes. Plan: `docs/plans/2026-10-23-glp-unidad-gas.md`; decisiones D1–D3 en él, **aplicadas y pendientes de confirmar**.
+- **Para R6c–R6f (anotado por la revisión de R6b)**: R6e: el deslizador de precio máximo (1,0–2,5) no sirve para el hidrógeno (9,90–25 €/kg) ni para el GNC; `detail_average_*` («X € menos que la media») no lleva unidad; `ExploreViewModel` calcula `typicalLiters` aunque el combustible sea de kilo (inocuo); `fillLitersFor(fuel)` ya existe en `PriceUnit.kt` y R6c le añade el depósito útil del GLP. El widget no tiene test (`:androidApp` no tiene tests de unidad).
 - **Añadido por R6a**: (1) la unidad del Ministerio sigue sin documentar (revisados `help`, las páginas de operaciones y el listado de productos); la prensa da €/kg para el GNC (Motor.es: 1,892 €/kg el 2026-09-29, frente a 1,954 de la media del servicio), así que la unidad es un supuesto bien apoyado. (2) Los sitios con «€/L» fijo son más que los citados: `Formats.kt:21,26`, `Price.kt:72,86`, `StationDetailContent.kt:364`, widget (`GasolinerasWidget.kt:80`), notificación de alertas, `filters_max_price_value` y `detail_cheaper_*`; el hidrógeno (2 estaciones, 9,90 y 25,00) también iría en €/kg **[SUPUESTA]**, apoyada solo en esos dos precios. (3) La unidad sale del `FuelType`, no de la UI. (4) Qué hacen con GNC/GNL «Llenar X €» (`StationCard.kt:89`) y la comparación de la ficha, que multiplican un precio por kg por los litros del depósito de la gasolina: recomendado **ocultarlos** para los combustibles que no se miden en litros.
 
 ### - [ ] R6c · El coche con GLP en Explorar, «Llenar» y la ficha — `fix/glp-coche-en-listas`

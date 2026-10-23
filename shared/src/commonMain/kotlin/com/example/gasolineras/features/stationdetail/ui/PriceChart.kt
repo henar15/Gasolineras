@@ -27,6 +27,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.ui.components.spokenPrice
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.stationdetail.domain.PricePoint
 import com.example.gasolineras.resources.Res
@@ -47,7 +48,7 @@ import org.jetbrains.compose.resources.stringResource
  * dragging shows a vertical guide with the date and price of that point.
  */
 @Composable
-fun PriceChart(points: List<PricePoint>, modifier: Modifier = Modifier) {
+fun PriceChart(points: List<PricePoint>, fuel: FuelType, modifier: Modifier = Modifier) {
     if (points.size < 2) return
     val colors = MaterialTheme.colorScheme
     val line = colors.primary
@@ -62,7 +63,7 @@ fun PriceChart(points: List<PricePoint>, modifier: Modifier = Modifier) {
     // Y range rounded to cents, with a margin so the line does not touch the edges.
     val minimum = floor(points.minOf { it.price } * 100 - 1) / 100
     val maximum = ceil(points.maxOf { it.price } * 100 + 1) / 100
-    val summary = accessibleSummary(points)
+    val summary = accessibleSummary(points, fuel)
 
     Column(modifier) {
         Box(
@@ -132,7 +133,7 @@ private fun shortDate(p: PricePoint) =
 
 /** What TalkBack says about the chart: trend, extremes and current price. */
 @Composable
-private fun accessibleSummary(points: List<PricePoint>): String {
+private fun accessibleSummary(points: List<PricePoint>, fuel: FuelType): String {
     val firstItem = points.first()
     val diff = points.last().price - firstItem.price
     val trend = when {
@@ -146,9 +147,9 @@ private fun accessibleSummary(points: List<PricePoint>): String {
         Res.string.chart_summary,
         shortDate(firstItem),
         trend,
-        spokenPrice(min.price),
+        spokenPrice(min.price, fuel),
         shortDate(min),
-        spokenPrice(max.price),
+        spokenPrice(max.price, fuel),
         shortDate(max)
     )
 }

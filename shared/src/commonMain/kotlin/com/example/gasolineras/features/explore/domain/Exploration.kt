@@ -3,12 +3,14 @@ package com.example.gasolineras.features.explore.domain
 import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.DEFAULT_RADIUS_KM
 import com.example.gasolineras.core.domain.Filters
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationItem
+import com.example.gasolineras.core.domain.isSoldByLiter
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.domain.priceBands
 import com.example.gasolineras.core.domain.realCost
@@ -73,7 +75,7 @@ fun explore(
     val km = distances.km.takeIf { distances.position == position && it.size == stations.size }
     val results = matchingStations(stations, filters, position, km, typicalLiters, now)
     markSavings(results)
-    sortResults(results, if (position == null) SortOrder.PRICE else filters.sortOrder)
+    sortResults(results, if (position == null) SortOrder.PRICE else filters.sortOrder, filters.fuel)
     val bands = priceBands(results.map { it.price })
     return Exploration(
         results = results,
@@ -110,7 +112,12 @@ private fun matchingStations(
         val closed = closedBySchedule.getOrPut(station.schedule) {
             openingStatus(station.schedule, now) is OpeningStatus.Closed
         }
-        val cost = distance?.let { realCost(price, it, typicalLiters, f.vehicle.consumptionL100) }
+        // The real cost multiplies liters and L/100 km by the price: it only makes sense for fuels priced per liter.
+        val cost = if (f.fuel.isSoldByLiter) {
+            distance?.let { realCost(price, it, typicalLiters, f.vehicle.consumptionL100) }
+        } else {
+            null
+        }
         results.add(StationItem(station, price, distance, closed = closed, realCost = cost))
     }
     return results
@@ -148,9 +155,13 @@ private fun markSavings(results: MutableList<StationItem>) {
     }
 }
 
-/** Without location it cannot be sorted by distance: the caller falls back to price. Closed ones always go last. */
-private fun sortResults(results: MutableList<StationItem>, order: SortOrder) {
-    when (order) {
+/**
+ * Without location it cannot be sorted by distance: the caller falls back to price. Closed ones always go last.
+ * Fuels sold by the kilo have no real cost, so [SortOrder.BEST] sorts them like [SortOrder.PRICE] (price, then distance).
+ */
+private fun sortResults(results: MutableList<StationItem>, order: SortOrder, fuel: FuelType) {
+    val effectiveOrder = if (order == SortOrder.BEST && !fuel.isSoldByLiter) SortOrder.PRICE else order
+    when (effectiveOrder) {
         SortOrder.PRICE ->
             results.sortWith(compareBy<StationItem>({ it.price }, { it.distanceKm ?: Double.MAX_VALUE }))
         SortOrder.DISTANCE ->

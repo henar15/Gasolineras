@@ -62,7 +62,7 @@ fun RouteSummary(
                     Res.string.route_summary_cheapest,
                     station.station.brandLabel.ifBlank { stringResource(Res.string.route_gas_station) },
                     station.routeKm.roundToInt(),
-                    formatPrice(station.price)
+                    formatPrice(station.price, fuel)
                 ),
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.primary,

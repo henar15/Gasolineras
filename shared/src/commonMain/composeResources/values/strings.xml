@@ -32,7 +32,7 @@
     <string name="favorites_remove_description">Quitar %1$s de favoritas</string>
     <string name="favorites_dialog_title">Aviso de bajada</string>
     <string name="favorites_dialog_today">Hoy: %1$s</string>
-    <string name="favorites_dialog_threshold">Avísame si baja de (€/L)</string>
+    <string name="favorites_dialog_threshold">Avísame si baja de (%1$s)</string>
     <string name="favorites_dialog_note">Se comprueba unas 4 veces al día y avisa una vez por cada bajada.</string>
     <string name="favorites_dialog_remove">Quitar aviso</string>
     <string name="garage_title">Mi Coche</string>
@@ -241,8 +241,10 @@
     <string name="detail_price_unavailable">No disponible</string>
     <string name="detail_rank_cheapest">La más barata de %1$d</string>
     <string name="detail_rank_position">%1$dª de %2$d en tu zona</string>
-    <string name="detail_cheaper_with_distance">%1$s a %2$s cuesta %3$s €/L menos (%4$s € en %5$d L)</string>
-    <string name="detail_cheaper_no_distance">%1$s cuesta %2$s €/L menos (%3$s € en %4$d L)</string>
+    <string name="detail_cheaper_with_distance">%1$s a %2$s cuesta %3$s %4$s menos (%5$s € en %6$d L)</string>
+    <string name="detail_cheaper_no_distance">%1$s cuesta %2$s %3$s menos (%4$s € en %5$d L)</string>
+    <string name="detail_cheaper_unit_with_distance">%1$s a %2$s cuesta %3$s %4$s menos</string>
+    <string name="detail_cheaper_unit_no_distance">%1$s cuesta %2$s %3$s menos</string>
     <string name="detail_see">Ver</string>
     <string name="detail_average_same">En la media de %1$s</string>
     <string name="detail_average_below">%1$s € menos que la media de %2$s</string>
@@ -272,7 +274,7 @@
     <string name="bestday_loading">Calculando el día más barato</string>
     <string name="bestday_no_data">No hay datos suficientes de las últimas semanas.</string>
     <string name="bestday_flat">Aquí el precio apenas cambia según el día: reposta cuando te venga bien.</string>
-    <string name="bestday_summary">Suele estar más barata el %1$s: %2$s cént./L por debajo de la media de su semana. El más caro, el %3$s.</string>
+    <string name="bestday_summary">Suele estar más barata el %1$s: %2$s cént./%4$s por debajo de la media de su semana. El más caro, el %3$s.</string>
     <string name="bestday_day_below">%1$s menos %2$s céntimos</string>
     <string name="bestday_day_above">%1$s más %2$s céntimos</string>
     <string name="chart_trend_stable">estable</string>
@@ -280,6 +282,7 @@
     <string name="chart_trend_up">ha subido %1$s euros</string>
     <string name="chart_summary">Evolución del precio desde el %1$s: %2$s. Mínimo %3$s el %4$s, máximo %5$s el %6$s.</string>
     <string name="price_spoken">%1$s euros por litro</string>
+    <string name="price_spoken_kg">%1$s euros por kilo</string>
     <string-array name="weekday_names">
         <item>lunes</item>
         <item>martes</item>
@@ -318,7 +321,7 @@
     <string name="filters_radius_help">Necesita tu ubicación.</string>
     <string name="filters_all">Todas</string>
     <string name="filters_max_price">Precio máximo</string>
-    <string name="filters_max_price_value">%1$s €/L</string>
+    <string name="filters_max_price_value">%1$s %2$s</string>
     <string name="filters_no_limit">Sin límite</string>
     <string name="filters_only_24h">Solo abiertas 24 horas</string>
     <string name="filters_brand">Marca</string>

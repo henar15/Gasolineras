@@ -90,6 +90,7 @@ fun RouteResultSection(
                 items(state.stations, key = { it.station.id }) { item ->
                     RouteRow(
                         item = item,
+                        fuel = state.fuel,
                         level = priceLevel(item.price, bands.cheap, bands.expensive),
                         selected = item.station.id == selection,
                         onClick = { onStationClick(item.station.id) }

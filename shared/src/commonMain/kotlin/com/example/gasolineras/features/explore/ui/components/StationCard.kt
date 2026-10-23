@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.core.domain.openingStatus
@@ -67,6 +68,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun StationCard(
     item: StationItem,
+    fuel: FuelType,
     level: PriceLevel,
     currentMinute: LocalDateTime = LocalClock.current.localNow(),
     tankLiters: Int = 0,
@@ -99,7 +101,7 @@ internal fun StationCard(
 
     val description = buildList {
         add(name)
-        add(spokenPrice(item.price))
+        add(spokenPrice(item.price, fuel))
         level.spoken?.let(::add)
         item.distanceKm?.let { add(stringResource(Res.string.card_spoken_distance, spokenDistance(it))) }
         if (locality.isNotBlank()) add(locality)
@@ -196,6 +198,7 @@ internal fun StationCard(
             Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 PricePill(
                     price = item.price,
+                    fuel = fuel,
                     level = level,
                     online = true,
                     modifier = Modifier.sharedLimits("precio-${g.id}", sheetScope, MaterialTheme.shapes.small)
