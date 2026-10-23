@@ -8,7 +8,7 @@
 
 **Sí: `:shared` compila para `wasmJs` y la app arranca y funciona en el navegador con el mismo `App()` y el mismo grafo de Koin que Android e iOS** (VERIFICADO, Chromium 155, `17c6f10`, `r3-mediciones.md` §2 y §4–§5). Android e iOS no se han roto: 424 tests de host ×3 con `--rerun-tasks`, detekt, puerta de iOS y `assembleDebug` en verde (verificación de la Tarea 8, en el traspaso). **Pero `./gradlew check` y `build` fallan ahora en esta rama**: incluyen `wasmJsBrowserTest`, que ejecuta `commonTest` en Chrome sin cabeza y da **382 tests, 29 fallos**, todos porque cuatro clases de test usan el sistema de ficheros real de kotlinx-io (§1). El CI no lanza esas tareas.
 
-- **Funciona** (VERIFICADO): Explorar con el listado del Ministerio (≈12 MB por CORS), ficha, favoritas, coches, repostajes, GLP, ruta (sin mapa), tema claro/oscuro con Expressive y MaterialKolor, dos paneles a partir de 1280 px, y persistencia tras recargar: Room 3 sobre OPFS (perfil activo, favorita) y DataStore sobre `localStorage` (tema).
+- **Funciona** (VERIFICADO): Explorar con el listado del Ministerio (≈12 MB por CORS), ficha, favoritas, coches, repostajes, GLP, la pantalla de ruta abre (sin mapa; la búsqueda y el cálculo de una ruta no se probaron), tema claro/oscuro con Expressive y MaterialKolor, dos paneles a 1440 px (un panel con hoja a 820 px), y persistencia tras recargar: Room 3 sobre OPFS (perfil activo, favorita) y DataStore sobre `localStorage` (tema).
 - **Hizo falta tocar código común** solo donde web lo obliga: `sqlite-bundled` y `Dispatchers.IO` fuera de `commonMain`, D2 (lectura inicial de ajustes inyectable), D3 (caché de precios detrás de `PriceCache`) y un fallo **nuestro** que solo salía en web (`stringArrayResource` vacío en la primera composición). Detalle en §3.
 - **Reservas**:
   1. Kotlin/Wasm y Compose para web son **Beta** (DOCUMENTADO).
@@ -94,7 +94,7 @@ Todos en `shared/src/wasmJsMain/kotlin/com/example/gasolineras/` (`0192b00`, `ef
 
 ### 4.3 Ktor (`ktor-client-js`)
 
-Motor Fetch (VERIFICADO): descarga el listado completo del Ministerio (12 105 351 B en ~2,0 s) y Photon/OSRM responden por CORS (la ruta abre; `r3-mediciones.md` §5). DOCUMENTADO (informe 18): el motor Js solo respeta el tiempo **total** de `HttpTimeout`; `createHttpClient` fija también los de conexión y socket, que en web no tienen efecto y no dieron error. El vencimiento a los 90 s **no se ha provocado**. Ktor aporta además el aviso 3 de webpack (importación dinámica, §11.2).
+Motor Fetch (VERIFICADO): descarga el listado completo del Ministerio (12 105 351 B en ~2,0 s) Photon y OSRM **no se han llamado desde la app** (la pantalla de ruta abre, `r3-mediciones.md` §5; su CORS se comprobó en R2 por cabeceras). DOCUMENTADO (informe 18): el motor Js solo respeta el tiempo **total** de `HttpTimeout`; `createHttpClient` fija también los de conexión y socket, que en web no tienen efecto y no dieron error. El vencimiento a los 90 s **no se ha provocado**. Ktor aporta además el aviso 3 de webpack (importación dinámica, §11.2).
 
 ### 4.4 Koin y su plugin de compilador
 
@@ -180,6 +180,7 @@ VERIFICADO con Playwright (`r3-mediciones.md` §6); **ningún lector de pantalla
 - **Servidor con compresión** y proveedores de alojamiento concretos; servir el wasm con un tipo MIME incorrecto.
 - **Migración destructiva** en web con un cambio real de versión de esquema.
 - **El vencimiento de `HttpTimeout`** (90 s) con el motor Js.
+- **Buscar un destino (Photon) y calcular una ruta (OSRM)** desde la app en el navegador; tampoco las teselas del IGN (no hay mapa).
 - Cuántas conexiones abre Room en web (aplicabilidad del fallo de SQLite anterior a 3.54).
 - El cambio de tema visible con D2 cuando el tema guardado difiere del del sistema.
 - `rememberShare` y `rememberBrowser` pulsados en el navegador; `ProfileEditor(startBifuel = true)`.
@@ -227,7 +228,7 @@ VERIFICADO con Playwright (`r3-mediciones.md` §6); **ningún lector de pantalla
 
 ## 12. Decisiones para el usuario
 
-Numeración a continuación de D1–D5 del informe 18. En cada una, la recomendada va al final con su razón. **Ninguna se ha aplicado**: el spike deja el código tal como está descrito arriba.
+Numeración a continuación de D1–D5 del informe 18. En cada una, la recomendada va al final con su razón. **Ninguna se ha aplicado en el código**: el spike deja el código tal como está descrito arriba. En la documentación sí: `AGENTS.md` ya lista los comandos de web (lo pedía el plan) y su §7 añade la regla de que `commonTest` no use ficheros reales, que da por hecha la opción A de D6 (con B o C, basta con borrar esa frase).
 
 **D6. ¿El target `wasmJs` entra en `master` tal cual?**
 - A) **Sí, tal cual.** A favor: R7 parte de algo que funciona; `compileKotlinWasmJs` y `ArchitectureTest` detectan pronto un `expect` nuevo sin `actual` web o un import de navegador en común; los cambios comunes (D2, D3, `sqlite-bundled`) ya están probados en Android e iOS. En contra: **`check` y `build` fallan hoy** por los 29 tests de `commonTest` que usan ficheros reales (§1) y, aun arreglados, necesitan un navegador para Karma; la primera compilación descarga Node, Yarn y Binaryen; cada `expect` nuevo pide también un `actual` de web; el CI no se ve afectado porque lanza tareas concretas.
