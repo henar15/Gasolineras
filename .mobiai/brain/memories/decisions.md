@@ -431,7 +431,7 @@ Estado al 2026-10-19: org.jetbrains.androidx.navigation:navigation-compose 2.9.2
 - area: persistence
 - date: 2026-10-19
 
-2026-10-19, decision del usuario (opcion B). Ajustes (modo de tema, alto contraste y similares) en DataStore Preferences (1.2.1 estable; 1.3.0-rc01 anade web) detras de una interfaz propia (UserPreferencesRepository). Al arrancar se hace una unica lectura bloqueante del fichero de ajustes antes de dibujar el primer fotograma, en el punto de entrada de cada plataforma (MainActivity / MainViewController), para que el tema salga correcto sin parpadeo; el resto de lecturas son Flow. Descartados: multiplatform-settings 1.3.0 (ultima version 2024-11-29, sin release en ~23 meses; funciona con Kotlin 2.4.20 en IoTInventoryApp) y ajustes dentro de Room. Diferencia asumida con IoTInventoryApp. La interfaz hace trivial un cambio posterior de implementacion. Nota: D3 queda como el usuario lo formulo (Koin con modulo por feature y test de verificacion del grafo, verify() en host test, como IoTInventoryApp); el plugin de compilador de Koin es un spike opcional posterior, no una decision pendiente; con Kotlin 2.4.20 (version de la plantilla) desaparece la duda de la lista de versiones verificadas.
+2026-10-19, decision del usuario (opcion B). Ajustes (modo de tema, alto contraste y similares) en DataStore Preferences (1.2.1 estable; 1.3.0-rc01 anade web) detras de una interfaz propia (UserPreferencesRepository). Al arrancar se hace una unica lectura bloqueante del fichero de ajustes antes de dibujar el primer fotograma, en el punto de entrada de cada plataforma (MainActivity / MainViewController), para que el tema salga correcto sin parpadeo; el resto de lecturas son Flow. Descartados: multiplatform-settings 1.3.0 (ultima version 2024-11-29, sin release en ~23 meses; funciona con Kotlin 2.4.20 en IoTInventoryApp) y ajustes dentro de Room. Diferencia asumida con IoTInventoryApp. La interfaz hace trivial un cambio posterior de implementacion. Nota: D3 queda como el usuario lo formulo (Koin con modulo por feature y test de verificacion del grafo, verify() en host test, como IoTInventoryApp); el plugin de compilador de Koin es un spike opcional posterior, no una decision pendiente; con Kotlin 2.4.20 (version de la plantilla) desaparece la duda de la lista de versiones verificadas. Nota 2026-10-23 (R3): en web no se puede bloquear; el primer fotograma usa los valores por defecto y la lectura llega asincrona (D2 del informe 18, aplicada en spike/web con runBlockingAtStartup(default, block) y startupRead). Android e iOS siguen con la lectura bloqueante.
 
 ### Files
 - docs/refactor/01-investigacion-persistencia.md
@@ -640,6 +640,24 @@ Una sola selección (StationSelection: id + detailOpen) en ExploreViewModel; ver
 - shared/src/commonMain/kotlin/com/example/gasolineras/features/explore/domain/StationSelection.kt
 - shared/src/commonMain/kotlin/com/example/gasolineras/features/explore/ui/ExploreSelectionView.kt
 - shared/src/commonMain/kotlin/com/example/gasolineras/core/navigation/ExploreHost.kt
+
+## Web (wasmJs, R3): D2 aplicada; Room con WebWorkerSQLiteDriver y worker propio opfs-sahpool; DataStore en localStorage; caché detrás de PriceCache
+
+- id: web-wasmjs-r3-d2-aplicada-room-con-webworkersqlitedriver-y-w-20261023-130533
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: persistence
+- date: 2026-10-23
+
+2026-10-23, spike R3 (rama spike/web). Aplica D2 del informe 18: runBlockingAtStartup(default, block) y UserPreferencesRepositoryImpl(startupRead); Android e iOS siguen bloqueando antes del primer fotograma (D17), web arranca con los valores por defecto y la lectura llega asíncrona (index.html pinta el fondo del tema del sistema). Cada plataforma fija el controlador de Room en platformModule: BundledSQLiteDriver + Dispatchers.IO en Android/iOS, WebWorkerSQLiteDriver en web con el paquete npm local shared/sqlite-web-worker (worker de pruebas de AndroidX adaptado, Apache-2.0; @sqlite.org/sqlite-wasm fijado). VFS opfs-sahpool: sin COOP/COEP, pero una sola pestaña abre la base (la segunda recibe StorageFailure y la app no se cae) y exige HTTPS (OPFS). DataStore en web con WebLocalStorage. La caché de precios está detrás de PriceCache (StationCache en ficheros en Android/iOS, NoPriceCache en web; kotlinx-io SystemFileSystem no existe en el navegador). Decisiones abiertas D6-D12 en docs/refactor/19-spike-web.md §12 (target en master, js, pestañas, caché web, historial del navegador, alojamiento, artefactos).
+
+### Files
+- docs/refactor/19-spike-web.md
+- shared/src/wasmJsMain/kotlin/com/example/gasolineras/core/di/Modules.wasmJs.kt
+- shared/sqlite-web-worker/worker.js
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/utils/Blocking.kt
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/data/PriceCache.kt
 
 ## R4b: aviso de lectura de Room compartido en la raíz, con reintento en reading()
 

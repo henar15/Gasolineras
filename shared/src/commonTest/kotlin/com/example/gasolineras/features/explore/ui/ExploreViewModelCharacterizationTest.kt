@@ -48,7 +48,6 @@ import com.example.gasolineras.features.explore.domain.AreaDescription
 class ExploreViewModelCharacterizationTest {
 
     private val main = MainDispatcherHelper()
-    private var seeded: SeededRepository? = null
     private val created = mutableListOf<ExploreViewModel>()
 
     @BeforeTest
@@ -56,10 +55,9 @@ class ExploreViewModelCharacterizationTest {
 
     @AfterTest
     fun tearDown() {
-        // Nothing clears a ViewModel in a test: cancel its scope so it cannot touch the deleted cache afterwards.
+        // Nothing clears a ViewModel in a test: cancel its scope so it cannot keep running after the test.
         created.forEach { it.viewModelScope.cancel() }
         main.tearDown()
-        seeded?.close()
     }
 
     // Madrid centre. B, C and F are 3, 8 and 2 km north; D is 40 km away (outside the default 10 km radius).
@@ -94,7 +92,7 @@ class ExploreViewModelCharacterizationTest {
     private val profileRepository = FakeProfilesRepository(Profiles(listOf(initialProfile(Vehicle(), "p0")), "p0"))
 
     private fun TestScope.viewModel(data: List<Station> = stations): ExploreViewModel {
-        val repo = SeededRepository(data).also { seeded = it }
+        val repo = SeededRepository(data)
         return ExploreViewModel(
             repository = repo.repository,
             planner = FakeRoutePlanner(),

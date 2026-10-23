@@ -29,3 +29,22 @@ Include the problem, the pattern that solved it and a minimal example.
 - date: 2026-10-22
 
 Un nombre de test con coma (en los nombres entre acentos graves) compila en JVM pero rompe compileTestKotlinIosSimulatorArm64 con 'Name contains illegal characters'. Hay que pasar la puerta de iOS tras escribir tests nuevos, y evitar comas en los nombres.
+
+## commonTest también se ejecuta en el navegador: sin ficheros reales
+
+- id: commontest-tambi-n-se-ejecuta-en-el-navegador-sin-ficheros-r-20261023-130533
+- type: testing_pattern
+- status: active
+- platform: kmp
+- area: wasm
+- date: 2026-10-23
+
+### Problem
+Con el target wasmJs, check/build/allTests ejecutan commonTest en Chrome sin cabeza (wasmJsBrowserTest). Los tests que crean un directorio temporal con kotlinx-io (SystemFileSystem, SystemTemporaryDirectory) fallan con «Module os cannot be imported in this environment»: el 2026-10-23, 29 de 382 (StationCacheTest, StationGasPricesTest, StationRepositoryTest, ExploreViewModelCharacterizationTest). testAndroidHostTest no lo detecta.
+
+### Solution
+En commonTest, la caché de precios con FakePriceCache; lo que pruebe ficheros reales (StationCache) va a androidHostTest. Comprobarlo con :shared:wasmJsBrowserTest.
+
+### Files
+- shared/src/commonTest/kotlin/com/example/gasolineras/core/data/StationCacheTest.kt
+- shared/src/commonTest/kotlin/com/example/gasolineras/testing/FakePriceCache.kt

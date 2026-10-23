@@ -1,4 +1,5 @@
 import javax.inject.Inject
+import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 
 plugins {
@@ -41,6 +42,12 @@ kotlin {
         }
     }
 
+    @OptIn(ExperimentalWasmDsl::class)
+    wasmJs {
+        browser()
+        binaries.executable()
+    }
+
     compilerOptions {
         // The build emits no warnings: a new one (a deprecated API, an unused value...) fails it.
         allWarningsAsErrors.set(true)
@@ -61,6 +68,7 @@ kotlin {
             implementation(libs.osmdroid.android)
             implementation(libs.play.services.ads)
             implementation(libs.user.messaging.platform)
+            implementation(libs.sqlite.bundled)
             implementation(libs.androidx.work.runtime)
             implementation(libs.koin.android)
         }
@@ -88,7 +96,6 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(libs.koin.core)
             implementation(libs.room.runtime)
-            implementation(libs.sqlite.bundled)
             implementation(libs.datastore.core)
             implementation(libs.datastore.preferences.core)
             implementation(libs.kermit)
@@ -104,6 +111,14 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+            implementation(libs.sqlite.bundled)
+        }
+        wasmJsMain.dependencies {
+            implementation(libs.ktor.client.js)
+            implementation(libs.sqlite.web)
+            // Local npm package with the SQLite worker that WebWorkerSQLiteDriver talks to (createWorker() in
+            // Modules.wasmJs.kt points at "sqlite-web-worker/worker.js": the name must match package.json).
+            implementation(npm("sqlite-web-worker", layout.projectDirectory.dir("sqlite-web-worker").asFile))
         }
     }
 }
@@ -123,7 +138,7 @@ detekt {
     buildUponDefaultConfig = true
     config.setFrom(rootProject.file("config/detekt/detekt.yml"))
     baseline = rootProject.file("config/detekt/baseline.xml")
-    source.setFrom("src/commonMain/kotlin", "src/androidMain/kotlin", "src/iosMain/kotlin")
+    source.setFrom("src/commonMain/kotlin", "src/androidMain/kotlin", "src/iosMain/kotlin", "src/wasmJsMain/kotlin")
 }
 
 dependencies {
@@ -134,6 +149,7 @@ dependencies {
     add("kspAndroid", libs.room.compiler)
     add("kspIosArm64", libs.room.compiler)
     add("kspIosSimulatorArm64", libs.room.compiler)
+    add("kspWasmJs", libs.room.compiler)
 }
 
 room3 {

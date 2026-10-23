@@ -1,0 +1,10 @@
+{
+  "name": "sqlite-web-worker",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Web worker that runs SQLite WASM on OPFS (opfs-sahpool) for the androidx WebWorkerSQLiteDriver used by Room.",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@sqlite.org/sqlite-wasm": "3.53.4-build2"
+  }
+}

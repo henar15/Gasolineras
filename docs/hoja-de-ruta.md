@@ -88,8 +88,9 @@ Sale de R1 (hallazgo 3 de `docs/verificacion/2026-10-22-ios.md`).
 - **Depende de**: R2 y la aprobación del usuario. No bloquea a R3.
 - **Skills**: `mobiai-kmp`, `mobiai-android-build`, `mobiai-mobile-verification`.
 
-### - [ ] R3 · Spike web — `spike/web`
+### - [x] R3 · Spike web — `spike/web`
 
+- **Resultado (2026-10-23)**: informe en `docs/refactor/19-spike-web.md` (datos en `docs/refactor/spikes/r3-*`): `:shared` compila para `wasmJs` y la app arranca en Chromium con el mismo `App()` y la misma persistencia (Room sobre OPFS con un worker propio `opfs-sahpool`, DataStore sobre `localStorage`); D2 y D3 aplicadas; Android e iOS intactos (424 tests). Reservas: una sola pestaña con datos, 17,9 MB sin comprimir en la primera carga (6,1 MB gzip), lista a ~6 s en un PC potente, «atrás» del navegador fuera de la app (CMP-8924 se cerró sin arreglo: la vía es `navigationevent` ≥ 1.2.0), HTTPS obligatorio, solo Chromium probado, y `check`/`build` quedan en verde (los 29 tests de `commonTest` que usaban ficheros reales ya se arreglaron: 378 tests de `wasmJsBrowserTest`, 0 fallos; hace falta Chrome sin cabeza). **Te toca**: D6–D12 del §12 del informe (la primera, si el target entra en `master` y cómo).
 - **Qué**: añadir el target `wasmJs` a `:shared` y ver qué no compila: Room 3 (web oficial desde la 3.0.0, también en la 3.0.3; pide `sqlite-web` y un worker propio, sin `sqlite-bundled`), DataStore (web estable en 1.3.0: `WebLocalStorage`/`WebOpfsStorage`), Navigation 3 (sin historial del navegador, CMP-8924), Koin y su plugin de compilador, el motor de Ktor para web, la caché en ficheros (`AppDirectories`). Las APIs remotas (Ministerio, Photon, OSRM, teselas del IGN) ya responden con `Access-Control-Allow-Origin: *`.
 - **Hecho cuando**: informe en `docs/refactor/` (o `docs/spikes/`) con qué funciona, qué falta y la propuesta para cada pieza. El target se queda en el PR solo si compila sin ensuciar el resto; si no, el PR es solo el informe.
 - **Depende de**: R2 (revisión hecha; **no** necesita R2b). Punto de partida: `docs/refactor/18-revision-dependencias.md` §4 y §6.
@@ -125,6 +126,7 @@ Sale de R4 (decisión D2 del plan `2026-10-22-flecos-refactor.md`): hoy una lect
 - **Qué**: para cada pieza de plataforma (mapa, notificaciones y alertas, anuncios, widget, ubicación, compartir/abrir enlaces, ficheros), interfaz con implementación por plataforma (`AGENTS.md` §3, regla 5) o biblioteca multiplataforma, **en Android, iOS y web**, con pros y contras y recomendación.
 - **Hecho cuando**: documento en `docs/designs/` con la decisión de cada pieza; las decisiones duraderas, a `mobiai brain save`. Solo documento, sin código.
 - **Depende de**: R3 (y el resultado de iOS de R1).
+- **Añadido por R3**: punto de partida en `docs/refactor/19-spike-web.md` §2 (cada `actual` de web y qué le falta) y §11.3 (qué se resuelve con biblioteca y qué es propio de web); en web lo urgente es el mapa y la ubicación (`navigator.geolocation`).
 - **Te toca**: aprobar cada biblioteca que se proponga.
 - **Skills**: `mobiai-kmp`, `mobiai-brain`.
 
@@ -206,6 +208,7 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
 - **Qué**: lista, ficha, favoritas, coches, repostajes y ruta en el navegador; sin alertas, widget ni anuncios (el `actual` de `wasmJs` de los cuatro `expect` de `core/platform/Ads.kt` es un no-op; la publicidad web es R12f, condicional). Mapa según R5. Al empezar se quita la prohibición 14 de `AGENTS.md`.
 - **Hecho cuando**: lo define su plan en `docs/plans/`.
 - **Depende de**: R3 y R5.
+- **Añadido por R3**: orden de trabajo propuesto y arreglos detectados (aviso de segunda pestaña, «atrás» del navegador, nombre accesible del buscador, caché de precios en OPFS, alojamiento con HTTPS y compresión, subir `@sqlite.org/sqlite-wasm` a 3.54.1) en `docs/refactor/19-spike-web.md` §11–§12; mejor después de R4b.
 - **Skills**: `mobiai-mobile-planning`, `mobiai-mobile-executing-plans-with-subagents`, `mobiai-kmp`.
 
 ### - [ ] R8 · Rediseño de la UI — varias ramas según su plan

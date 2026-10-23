@@ -29,7 +29,7 @@
 
 ### Pila (versiones solo en `gradle/libs.versions.toml`)
 
-Objetivo, alineado con `IoTInventoryApp`: Kotlin 2.4.x, AGP 9.x con `com.android.kotlin.multiplatform.library` en el módulo compartido, Compose Multiplatform 1.12.x con Material 3 Expressive, Koin, Ktor (OkHttp / Darwin), **Room 3 KMP** (`androidx.room3`, SQLite incluido, KSP) para datos de usuario, **DataStore Preferences** para ajustes, **Navigation 3**, kotlinx-serialization / coroutines / datetime / io, Turbine para tests de `Flow`. Detalle y fuentes: `docs/refactor/`.
+Objetivo, alineado con `IoTInventoryApp`: Kotlin 2.4.x, AGP 9.x con `com.android.kotlin.multiplatform.library` en el módulo compartido, Compose Multiplatform 1.12.x con Material 3 Expressive, Koin, Ktor (OkHttp / Darwin / Js), **Room 3 KMP** (`androidx.room3`, KSP; SQLite incluido en Android/iOS y `sqlite-web` con un worker propio en web) para datos de usuario, **DataStore Preferences** para ajustes, **Navigation 3**, kotlinx-serialization / coroutines / datetime / io, Turbine para tests de `Flow`. Detalle y fuentes: `docs/refactor/`.
 
 - **Añadir una dependencia requiere confirmación expresa del usuario.**
 - **detekt 2.0 alpha + compose-rules**: el spike salió bien (`docs/refactor/09-spikes-fase3.md`); activo desde la Fase 5 (`./gradlew :shared:detekt`); `config/detekt/detekt.yml` y la línea base `config/detekt/baseline.xml` (196 hallazgos heredados) hacen que solo fallen los hallazgos nuevos. Regenerar la línea base solo al limpiar hallazgos: `./gradlew :shared:detektBaseline`.
@@ -42,24 +42,29 @@ shared/src/
     App.kt, ...                          # raíz de composición
     core/{data,database,di,domain,error,navigation,network,platform,settings,theme,ui,utils}/
     features/<feature>/{data,domain,ui}/ # vertical slices
-  androidMain/   iosMain/                # implementaciones de plataforma
+  androidMain/   iosMain/   wasmJsMain/  # implementaciones de plataforma (web: R3, informe 19)
   commonTest/                            # tests de todas las plataformas; ayudas en testing/
   androidHostTest/                       # solo JVM: Room, ArchitectureTest, grafo de Koin
+shared/sqlite-web-worker/                # paquete npm local: worker de SQLite (OPFS) para Room en web
 androidApp/                              # entrada Android: MainActivity, manifiesto, widget, worker
 iosApp/                                  # entrada iOS: SwiftUI, iosApp.xcodeproj
 docs/                                    # designs/, plans/, refactor/
 ```
 
-Nunca importar paquetes de plataforma (`android.*`, `platform.*`) en `commonMain`. Paquete raíz y `applicationId`: `com.example.gasolineras` **de momento**; hay que cambiarlo antes de subir nada a Google Play.
+Nunca importar paquetes de plataforma (`android.*`, `platform.*`, y de navegador: `kotlinx.browser.*`, `org.w3c.*`, `org.khronos.*`) en `commonMain`. Paquete raíz y `applicationId`: `com.example.gasolineras` **de momento**; hay que cambiarlo antes de subir nada a Google Play.
 
 ### Compilar y verificar
 
 | Qué | Comando |
 |---|---|
-| Tests (línea base: 464 en verde) | `./gradlew :shared:testAndroidHostTest` |
+| Tests (línea base: 472 en verde) | `./gradlew :shared:testAndroidHostTest` |
 | Análisis estático (solo hallazgos nuevos) | `./gradlew :shared:detekt` |
 | APK debug | `./gradlew :androidApp:assembleDebug` |
 | iOS (puerta en Windows) | `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 :shared:compileIosMainKotlinMetadata :shared:compileTestKotlinIosSimulatorArm64` (en verde desde la Fase 2) |
+| Web (compilación) | `./gradlew :shared:compileKotlinWasmJs` |
+| Web (distribución para servir) | `./gradlew :shared:wasmJsBrowserDistribution` (producción, en `shared/build/dist/wasmJs/productionExecutable`) o `:shared:wasmJsBrowserDevelopmentExecutableDistribution`; se sirve con un servidor estático por HTTPS o `localhost` (OPFS exige contexto seguro) y `.wasm` como `application/wasm` |
+
+Con el target `wasmJs`, `check`, `build` y `allTests` incluyen `wasmJsBrowserTest` (los tests de `commonTest` en un navegador con Karma); por eso la verificación usa las tareas concretas de esta tabla. A 2026-10-23 `wasmJsBrowserTest` pasa (424 tests) y `check`/`build` quedan en verde, pero necesitan Chrome sin cabeza (`docs/refactor/19-spike-web.md` §1).
 
 Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS, `.ipa` sin firmar, instalación con Sideloadly), como en `IoTInventoryApp`. Los workflows son locales hasta que el usuario pida el `push`.
 
@@ -81,7 +86,7 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 3. **UI** (`features/<f>/ui/`): `XScreen` (con ViewModel) + `XScreenContent` sin estado. Ni composables ni ViewModels tocan DAO, fuentes de datos, Ktor ni DataStore.
 4. **`core/`** solo importa de las funcionalidades en sus raíces de composición (`core/di`, `core/navigation`, `core/database`). Las funcionalidades pueden depender de `core/`.
 5. **Plataforma**: preferir una interfaz enlazada en `platformModule`, o `expect fun rememberX()` que devuelva una interfaz para lanzadores componibles, antes que clases `expect/actual`.
-6. **Se hace cumplir por test**: `ArchitectureTest` (`androidHostTest`) lee los `import` de `commonMain`, `androidMain` e `iosMain` y falla si se rompen las reglas 1, 3 o 4 (y las de §4). Se corrige el import, no el test.
+6. **Se hace cumplir por test**: `ArchitectureTest` (`androidHostTest`) lee los `import` de `commonMain`, `androidMain`, `iosMain` y `wasmJsMain` y falla si se rompen las reglas 1, 3 o 4 (y las de §4). Se corrige el import, no el test.
 
 ---
 
@@ -101,9 +106,9 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 ## 5. Persistencia e inyección de dependencias
 
 - **Contrato primero**: la UI y el dominio solo conocen interfaces de repositorio (devuelven `Flow` y lanzan `AppError`). Eso es lo que deja la web preparada.
-- **Datos de usuario** (perfiles de coche, favoritas con umbral de alerta, repostajes): Room 3 con `BundledSQLiteDriver` (`core/database/AppDatabase`, fichero `gasolineras.db` en `AppDirectories.settings`; entidades, DAO y repositorios en `features/<f>/data/`). Lecturas con `Flow` que no lanzan (el operador `reading()` registra el fallo, ofrece un valor de reserva si aún no había ninguno y **espera un reintento** en vez de terminar; la app no se cae). Cada recogida que falla se anota en `ReadFailureMonitor` (puerto de dominio `StorageReads`) y un único banner de la raíz (`StorageBannerViewModel`, `StorageReadBanner` en `App.kt`) avisa con «Reintentar», que vuelve a leer en todos los consumidores a la vez; los repositorios reciben el monitor por constructor (R4b). Las escrituras `suspend` lanzan `AppError.StorageFailure`. Las operaciones que antes eran dos escrituras (crear + activar, guardar + activar) son **una sola transacción en el contrato**: Room emite en cada transacción confirmada y un estado intermedio rompería a quien sigue el perfil activo. Esquemas exportados en `shared/schemas/`; pruebas de Room en `androidHostTest` (base en memoria).
-- **Ajustes** (tema, alto contraste): DataStore Preferences detrás de `UserPreferencesRepository`. Una única lectura bloqueante al arrancar, en el punto de entrada de cada plataforma, para que el primer fotograma salga con el tema correcto.
-- **Caché de precios**: ficheros descartables (ProtoBuf), con TTL y versión en el nombre; se puede borrar sin consecuencias.
+- **Datos de usuario** (perfiles de coche, favoritas con umbral de alerta, repostajes): Room 3 (`core/database/AppDatabase`; entidades, DAO y repositorios en `features/<f>/data/`). Cada plataforma fija su controlador en `platformModule`: `BundledSQLiteDriver` con `Dispatchers.IO` en Android e iOS (fichero `gasolineras.db` en `AppDirectories.settings`) y `WebWorkerSQLiteDriver` en web (fichero `gasolineras.db` en OPFS a través del worker `shared/sqlite-web-worker`, VFS `opfs-sahpool`: sin COOP/COEP, **una sola pestaña** puede abrir la base y exige HTTPS); `commonMain` no conoce ni el controlador ni el dispatcher. Lecturas con `Flow` que no lanzan (el operador `reading()` registra el fallo, ofrece un valor de reserva si aún no había ninguno y **espera un reintento** en vez de terminar; la app no se cae). Cada recogida que falla se anota en `ReadFailureMonitor` (puerto de dominio `StorageReads`) y un único banner de la raíz (`StorageBannerViewModel`, `StorageReadBanner` en `App.kt`) avisa con «Reintentar», que vuelve a leer en todos los consumidores a la vez; los repositorios reciben el monitor por constructor (R4b). Las escrituras `suspend` lanzan `AppError.StorageFailure`. Las operaciones que antes eran dos escrituras (crear + activar, guardar + activar) son **una sola transacción en el contrato**: Room emite en cada transacción confirmada y un estado intermedio rompería a quien sigue el perfil activo. Esquemas exportados en `shared/schemas/`; pruebas de Room en `androidHostTest` (base en memoria).
+- **Ajustes** (tema, alto contraste): DataStore Preferences detrás de `UserPreferencesRepository` (fichero en Android e iOS, `WebLocalStorage` en web). En Android e iOS, una única lectura bloqueante al arrancar, en el punto de entrada de cada plataforma, para que el primer fotograma salga con el tema correcto. **En web no se puede bloquear** (D2 de R2, aplicada en R3): el primer fotograma usa los valores por defecto y la lectura real llega de forma asíncrona (`runBlockingAtStartup(default, block)` y el parámetro `startupRead` del repositorio); `index.html` pinta el fondo del tema del sistema para que no haya destello blanco.
+- **Caché de precios**: detrás de la interfaz `PriceCache`, enlazada en el `platformModule` de cada plataforma. En Android e iOS, `StationCache`: ficheros descartables (ProtoBuf), con TTL y versión en el nombre; se puede borrar sin consecuencias. En web, `NoPriceCache` (sin caché: D3 de R2; reabrir según D9 del informe 19).
 - **Sin usuarios, sin migraciones**: se puede cambiar cualquier formato de datos sin compatibilidad hacia atrás; se desinstala y reinstala la app. Con Room, un cambio de esquema sin subir la versión falla al abrir la base: **solo en desarrollo** se usa `fallbackToDestructiveMigration(dropAllTables = true)` (firma de la referencia de `androidx.room3`; confirmar al integrarlo) y se exportan los esquemas. **Antes de una release se quita ese fallback, se introducen versionado y migraciones de esquema y se avisa al usuario** (en `IoTInventoryApp` está prohibido porque ya publicó).
 - **Koin**: un módulo por funcionalidad en `core/di/modules` y un `platformModule`; ViewModels con `viewModelOf(::X)`. El **plugin de compilador de Koin 1.2.1** valida el grafo en compilación (también en iOS) **solo si el punto de entrada (`initKoin`, con `startKoin`) está en `commonMain` del mismo módulo `:shared`**; con una dependencia ausente el build falla con `KOIN-D001`. Además, un test de `androidHostTest` ejecuta `verify()` (solo JVM; con `@OptIn(KoinExperimentalAPI::class)`). Adoptado en la Fase 6 (`core/di`).
 
@@ -124,7 +129,7 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 
 ## 7. Tests
 
-- **Disposición**: `commonTest` (todas las plataformas, con ayudas en `testing/`) y `androidHostTest` (solo JVM: Room, `ArchitectureTest`, `verify()` de Koin). Los paquetes de test replican los de producción.
+- **Disposición**: `commonTest` (todas las plataformas, con ayudas en `testing/`) y `androidHostTest` (solo JVM: Room, `ArchitectureTest`, `verify()` de Koin). Los paquetes de test replican los de producción. `commonTest` también se ejecuta en el navegador (`wasmJsBrowserTest`), donde no hay sistema de ficheros real: lo que necesite ficheros (kotlinx-io `SystemFileSystem`) va en `androidHostTest` (p. ej. `StationCacheTest`) o usa un fake (`FakePriceCache`); `ArchitectureTest` no lo vigila, pero `wasmJsBrowserTest` falla si se incumple (`docs/refactor/19-spike-web.md` §1).
 - **TDD**: ninguna línea de producción sin un test fallido antes. Antes de dividir `GasolinerasViewModel`, tests de caracterización de su comportamiento. **Excepción**: los movimientos y renombrados puramente mecánicos (separación de módulos, renombrado a inglés, mover paquetes) no llevan un test fallido nuevo; se verifican con los tests existentes en verde y las puertas de compilación (Android e iOS).
 - **SQLite en tests de host**: el artefacto Android de `sqlite-bundled` solo trae nativos de Android; para los tests de Room en JVM hay que extraer la librería de escritorio de `sqlite-bundled-jvm` (misma versión) y pasársela al driver, como resuelve `IoTInventoryApp` (§8 de su `AGENTS.md`, `shared/build.gradle.kts`).
 - **Advertencias como errores**: `allWarningsAsErrors` está activo en `:shared` y `:androidApp`; un aviso nuevo (API obsoleta, valor sin usar…) rompe el build. Excepciones: la compilación de metadatos (`*KotlinMetadata`), que avisa de bibliotecas duplicadas que vienen de las dependencias, y el aviso de versión del plugin de Koin, bajado a `info` con `koinCompiler { versionCheckSeverity }` porque Kotlin 2.4.21 aún no figura entre las versiones que verificó el plugin (funciona).

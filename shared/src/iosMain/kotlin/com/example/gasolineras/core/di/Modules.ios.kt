@@ -1,10 +1,15 @@
 package com.example.gasolineras.core.di
 
 import androidx.room3.Room
+import androidx.sqlite.driver.bundled.BundledSQLiteDriver
+import com.example.gasolineras.core.data.PriceCache
+import com.example.gasolineras.core.data.StationCache
 import com.example.gasolineras.core.database.AppDatabase
 import com.example.gasolineras.core.database.AppDatabaseConstructor
 import com.example.gasolineras.core.platform.AppDirectories
 import com.example.gasolineras.core.settings.preferencesStorage
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.IO
 import okio.FileSystem
 import org.koin.dsl.module
 import platform.Foundation.NSCachesDirectory
@@ -17,11 +22,14 @@ private const val DATABASE_FILE = "gasolineras.db"
 actual val platformModule = module {
     single { AppDirectories(cache = directoryPath(NSCachesDirectory), settings = directoryPath(NSDocumentDirectory)) }
     single { preferencesStorage(FileSystem.SYSTEM, get<AppDirectories>().settings) }
+    single<PriceCache> { StationCache(get<AppDirectories>().cache, get()) }
     single {
         Room.databaseBuilder<AppDatabase>(
             name = "${get<AppDirectories>().settings}/$DATABASE_FILE",
             factory = { AppDatabaseConstructor.initialize() }
         )
+            .setDriver(BundledSQLiteDriver())
+            .setQueryCoroutineContext(Dispatchers.IO)
     }
 }
 

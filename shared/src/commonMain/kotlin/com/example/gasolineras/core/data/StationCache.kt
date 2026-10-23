@@ -15,7 +15,7 @@ class CacheEntry(val data: ByteArray, val savedAtMs: Long)
  * Stores already processed listings on disk (compact binary, see CacheCodec), one per [key] ("todas", "prov-05"...),
  * to paint the list instantly while it refreshes from the network.
  */
-class StationCache(private val directoryPath: String, private val clock: Clock) {
+class StationCache(private val directoryPath: String, private val clock: Clock) : PriceCache {
 
     private fun nowMs(): Long = clock.now().toEpochMilliseconds()
 
@@ -24,7 +24,7 @@ class StationCache(private val directoryPath: String, private val clock: Clock) 
     private fun brand(key: String) = Path(directoryPath, "$key-v3.ts")
 
     /** null if there is no entry or it cannot be read (the cache is disposable: a damaged file is just a miss). */
-    fun read(key: String): CacheEntry? {
+    override fun read(key: String): CacheEntry? {
         val data = data(key)
         val brand = brand(key)
         if (!SystemFileSystem.exists(data) || !SystemFileSystem.exists(brand)) return null
@@ -39,7 +39,7 @@ class StationCache(private val directoryPath: String, private val clock: Clock) 
         }
     }
 
-    fun save(key: String, bytes: ByteArray) {
+    override fun save(key: String, bytes: ByteArray) {
         val brand = brand(key)
         // The mark is written afterwards: if it is cut halfway, the entry stays incomplete and is ignored.
         SystemFileSystem.delete(brand, mustExist = false)
@@ -47,7 +47,7 @@ class StationCache(private val directoryPath: String, private val clock: Clock) 
         SystemFileSystem.sink(brand).buffered().use { it.writeString(nowMs().toString()) }
     }
 
-    fun expired(entry: CacheEntry): Boolean = nowMs() - entry.savedAtMs > TTL_MS
+    override fun expired(entry: CacheEntry): Boolean = nowMs() - entry.savedAtMs > TTL_MS
 
     companion object {
         /** The Ministry updates prices every ~30 min. */

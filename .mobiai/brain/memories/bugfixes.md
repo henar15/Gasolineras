@@ -94,3 +94,28 @@ Paso del workflow que añade -Xmx4g al gradle.properties del usuario del runner;
 
 ### Files
 - .github/workflows/ios.yml
+
+## En web stringArrayResource devuelve una lista vacía en la primera composición
+
+- id: en-web-stringarrayresource-devuelve-una-lista-vac-a-en-la-pr-20261023-130533
+- type: bug_fix
+- status: active
+- platform: kmp
+- area: compose-resources
+- date: 2026-10-23
+
+### Symptom
+Al abrir la ficha en el navegador (wasmJs), BestDaySkeleton lanzaba IndexOutOfBoundsException («Empty list doesn't contain element at index 0») y la composición quedaba rota. En Android e iOS no pasa.
+
+### Root Cause
+Compose Resources lee las cadenas de forma asíncrona en web (ResourceState.web.kt) y bloqueando en Android/iOS (ResourceState.blocking.kt): en web, stringArrayResource es una lista vacía hasta que llegan.
+
+### Investigation Notes
+Encontrado en la primera ejecución web de R3 (Chromium 155). Commit 1544296.
+
+### Resolution
+List<String>.itemOrBlank(index) en core/ui (etiqueta vacía mientras no llega), con test. Regla: nunca indexar directamente el resultado de stringArrayResource.
+
+### Files
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/ui/StringArrays.kt
+- shared/src/commonMain/kotlin/com/example/gasolineras/features/stationdetail/ui/BestDay.kt

@@ -4,16 +4,12 @@ import androidx.room3.ConstructedBy
 import androidx.room3.Database
 import androidx.room3.RoomDatabase
 import androidx.room3.RoomDatabaseConstructor
-import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.example.gasolineras.features.favorites.data.FavoriteDao
 import com.example.gasolineras.features.favorites.data.FavoriteEntity
 import com.example.gasolineras.features.garage.data.ProfileDao
 import com.example.gasolineras.features.garage.data.ProfileEntity
 import com.example.gasolineras.features.garage.data.RefuelDao
 import com.example.gasolineras.features.garage.data.RefuelEntity
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.IO
-import kotlin.coroutines.CoroutineContext
 
 /**
  * Bump this on every schema change while developing (the dev-only destructive fallback drops the tables when the
@@ -35,12 +31,11 @@ expect object AppDatabaseConstructor : RoomDatabaseConstructor<AppDatabase> {
     override fun initialize(): AppDatabase
 }
 
-fun getRoomDatabase(
-    builder: RoomDatabase.Builder<AppDatabase>,
-    queryContext: CoroutineContext = Dispatchers.IO
-): AppDatabase = builder
-    .setDriver(BundledSQLiteDriver())
-    .setQueryCoroutineContext(queryContext)
+/**
+ * Builds the database from a platform [builder]. The platform source set picks the SQLite driver and the query
+ * context (they are not available in common code), so this only adds the shared rules.
+ */
+fun getRoomDatabase(builder: RoomDatabase.Builder<AppDatabase>): AppDatabase = builder
     // Development only: nobody has data yet. Remove it (and add migrations) before a release.
     .fallbackToDestructiveMigration(dropAllTables = true)
     .build()
