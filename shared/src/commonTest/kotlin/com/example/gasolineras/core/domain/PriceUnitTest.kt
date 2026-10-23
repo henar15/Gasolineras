@@ -3,7 +3,7 @@ package com.example.gasolineras.core.domain
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
-class FuelUnitTest {
+class PriceUnitTest {
 
     private val expectedUnits: Map<FuelType, PriceUnit> = mapOf(
         FuelType.GASOLINE_95_E5 to PriceUnit.PER_LITER,

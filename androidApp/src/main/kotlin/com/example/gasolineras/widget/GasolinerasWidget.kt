@@ -125,7 +125,7 @@ data class WidgetData(
     val distanceKm: Double?
 ) {
     /** Spoken unit of the price, in Spanish: «litro» or «kilo» depending on the fuel. */
-    fun spokenUnit(): String = when (fuel.priceUnit) {
+    private fun spokenUnit(): String = when (fuel.priceUnit) {
         PriceUnit.PER_LITER -> "litro"
         PriceUnit.PER_KILOGRAM -> "kilo"
     }
