@@ -160,3 +160,9 @@ fun privacyPolicyLink(url: String = PRIVACY_POLICY_URL): String? =
 
 - Cobertura: carencias de §4.2 punto 1 → responsable (T1.1), IP de terceros (T1.3), base jurídica y conservación (T1.3), derechos (T1.8), umbral de menores (T1.7), consentimiento según el mensaje real (T1.5, con hueco hasta R12e), UMP/AdMob/`AD_ID`/Topics (T1.5), copia única (T1), enlace en la app (T3) y en el README (T4), `app-ads.txt` (T2).
 - Lo que **no** se hace: publicar nada, comprar dominio, rellenar datos legales, la URL real, el `pub-…` de AdMob.
+
+## Ajustes tras la revisión de Opus (obligatorios; prevalecen sobre lo anterior)
+
+- **Terceros que faltan en la política (T1 paso 2, punto 3):** añadir Apple (MapKit, solo en iOS) y los enlaces externos que abre la app (OpenStreetMap y Google Maps, vía `Browser.*.kt`) con una línea condicional por plataforma y `[[VERIFICAR]]` donde no se haya leído la política del tercero.
+- **TDD de `LegalLinksTest` (T3):** dos de los tres tests pasan con el esqueleto; se declaran **tests de regresión**, no rojos de TDD. El rojo real es el del https.
+- **Solape con GLP:** los cambios en `strings.xml`, `App.kt`, `SettingsSheet.kt`, `README.md` y `docs/hoja-de-ruta.md` son mínimos y localizados (sin reordenar ni reformatear). Antes de integrar hay que rehacer la rama sobre `origin/master` una vez integrado GLP (con el `rebase` que autorice el usuario).
