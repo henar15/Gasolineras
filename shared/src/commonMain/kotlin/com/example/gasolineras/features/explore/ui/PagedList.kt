@@ -116,12 +116,7 @@ fun PagedList(
             }
             if (hasMore) {
                 item(key = "cargando-mas") {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(8.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
+                    Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
                         LoadingIndicator()
                     }
                 }

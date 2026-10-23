@@ -47,7 +47,7 @@ class ExplorationFuelUnitTest {
     )
 
     @Test
-    fun `given a fuel sold by the kilo when exploring then no result has real cost, savings or reference`() {
+    fun `given a fuel sold by the kilo when exploring then no result has real cost nor savings nor reference`() {
         // GIVEN
         val stations = threeStations(FuelType.CNG)
 
