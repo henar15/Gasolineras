@@ -2,6 +2,7 @@ package com.example.gasolineras.core.di
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.room3.RoomDatabase
+import com.example.gasolineras.core.data.PriceCache
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.platform.AppDirectories
 import androidx.datastore.core.Storage
@@ -28,6 +29,7 @@ class AppModuleGraphTest {
                 SavedStateHandle::class,
                 HttpClientEngine::class,
                 Storage::class,
+                PriceCache::class,
                 RoomDatabase.Builder::class
             )
         )
