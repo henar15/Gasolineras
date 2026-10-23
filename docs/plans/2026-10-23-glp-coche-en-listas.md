@@ -53,23 +53,23 @@
 
 ### Task 1: Caracterización de lo que existe (haiku/sonnet)
 **Test:** `ExplorationTest` (casos con GLP y perfil bifuel que **fijen el comportamiento actual** para que los cambios posteriores se vean), `RealCostTest` (`typicalLiters` mezcla litros de todos los combustibles), `StationDetailViewModelTest` (`tankLiters` = depósito base con el chip GLP). Deben pasar en verde ahora.
-- [ ] Escribir los tests, ejecutar `:shared:testAndroidHostTest --tests "*ExplorationTest" --tests "*RealCostTest" --tests "*StationDetailViewModelTest"` (con el candado de Gradle), confirmar verde.
-- [ ] `git add` de los tres ficheros de test; `git commit -m "test: caracterizar Mejor, litros típicos y ficha con combustible GLP"`.
+- [x] Escribir los tests, ejecutar `:shared:testAndroidHostTest --tests "*ExplorationTest" --tests "*RealCostTest" --tests "*StationDetailViewModelTest"` (con el candado de Gradle), confirmar verde.
+- [x] `git add` de los tres ficheros de test; `git commit -m "test: caracterizar Mejor, litros típicos y ficha con combustible GLP"`.
 
 ### Task 2: `consumptionFor` y depósito útil (TDD)
-- [ ] Tests que fallan por aserción: bifuel con `lpgConsumptionL100 = 7.5`, `consumptionL100 = 6.0` → `consumptionFor(LPG) == 7.5`, `consumptionFor(GASOLINE_95_E5) == 6.0`; coche sin bifuel → `consumptionFor(LPG) == 6.0`; `fillLitersFor(LPG)` con `lpgTankLiters = 40` → 32; sin bifuel → `tankLiters`; GNC → 0 (ya existe, se mantiene).
-- [ ] Implementar `consumptionFor` en `Vehicle` y el caso LPG en `fillLitersFor`. KDoc en inglés.
-- [ ] Verde en `*VehicleTest`/`*ConsumptionAndBifuelTest`/`*PriceUnitTest`; commit `feat: consumo y depósito útil del coche según el combustible`.
+- [x] Tests que fallan por aserción: bifuel con `lpgConsumptionL100 = 7.5`, `consumptionL100 = 6.0` → `consumptionFor(LPG) == 7.5`, `consumptionFor(GASOLINE_95_E5) == 6.0`; coche sin bifuel → `consumptionFor(LPG) == 6.0`; `fillLitersFor(LPG)` con `lpgTankLiters = 40` → 32; sin bifuel → `tankLiters`; GNC → 0 (ya existe, se mantiene).
+- [x] Implementar `consumptionFor` en `Vehicle` y el caso LPG en `fillLitersFor`. KDoc en inglés.
+- [x] Verde en `*VehicleTest`/`*ConsumptionAndBifuelTest`/`*PriceUnitTest`; commit `feat: consumo y depósito útil del coche según el combustible`.
 
 ### Task 3: «Mejor» y litros típicos por combustible (TDD)
-- [ ] Tests: `explore(...)` con `filters.fuel = LPG` y bifuel: el coste real usa 7,5 L/100 y no 6,0; `typicalLiters(refuels, LPG, vehicle)` con dos repostajes de GLP (30 y 34 L) y uno de gasolina (45 L) → 32,0; dos repostajes de E5 (40 y 44 L) con el chip E10 → 42,0; con menos de dos repostajes de GLP → `32 × 0,7 = 22,4`; con gasolina ignora los de GLP.
-- [ ] Cambiar `typicalLiters` (nueva firma, y actualizar los 4 usos de `ExploreViewModel`), `Exploration.kt:117`; `ExploreViewModel.liters` recalcula al cambiar combustible o coche. Mantener «sin trabajo asíncrono en `init`».
-- [ ] Verde; commit `fix: Mejor y litros típicos con el consumo y los repostajes del combustible activo`.
+- [x] Tests: `explore(...)` con `filters.fuel = LPG` y bifuel: el coste real usa 7,5 L/100 y no 6,0; `typicalLiters(refuels, LPG, vehicle)` con dos repostajes de GLP (30 y 34 L) y uno de gasolina (45 L) → 32,0; dos repostajes de E5 (40 y 44 L) con el chip E10 → 42,0; con menos de dos repostajes de GLP → `32 × 0,7 = 22,4`; con gasolina ignora los de GLP.
+- [x] Cambiar `typicalLiters` (nueva firma, y actualizar los 4 usos de `ExploreViewModel`), `Exploration.kt:117`; `ExploreViewModel.liters` recalcula al cambiar combustible o coche. Mantener «sin trabajo asíncrono en `init`».
+- [x] Verde; commit `fix: Mejor y litros típicos con el consumo y los repostajes del combustible activo`.
 
 ### Task 4: Desvío único (TDD) — según D1
-- [ ] Test: `fillUpCost(option(price 1,0, 10 km), 40 L, 6 L/100) == realCost(...)` (con A); ajustar los valores esperados de `LpgAnalysisTest` que dependan del desvío, explicando en el commit cuáles y por qué.
-- [ ] `fillUpCost` delega en `realCost`; `lpgAnalysis` usa `vehicle.fillLitersFor(FuelType.LPG).toDouble()` para el GLP (mismo número que hoy: 0,8 × nominal; sin cambio de resultado) y `fillLitersFor(baseFuel)` para el base.
-- [ ] Verde en `*LpgAnalysisTest` y `*LpgViewModelTest`; commit `refactor: un único cálculo del desvío en Explorar y en la pantalla del GLP`.
+- [x] Test: `fillUpCost(option(price 1,0, 10 km), 40 L, 6 L/100) == realCost(...)` (con A); ajustar los valores esperados de `LpgAnalysisTest` que dependan del desvío, explicando en el commit cuáles y por qué.
+- [x] `fillUpCost` delega en `realCost`; `lpgAnalysis` usa `vehicle.fillLitersFor(FuelType.LPG).toDouble()` para el GLP (mismo número que hoy: 0,8 × nominal; sin cambio de resultado) y `fillLitersFor(baseFuel)` para el base.
+- [x] Verde en `*LpgAnalysisTest` y `*LpgViewModelTest`; commit `refactor: un único cálculo del desvío en Explorar y en la pantalla del GLP`.
 
 ### Task 5: La ficha con el combustible y el vehículo (TDD)
 - [x] Tests en `StationDetailViewModelTest`: snapshot con vehículo bifuel (depósito 50, GLP 40) y `fuel = LPG` → `state.fillLiters == 32`; tras elegir el chip GASOLINA en la ficha → 50; con `initialFuel = LPG` y snapshot en gasolina, la ficha arranca en GLP si la estación lo vende; si no lo vende, cae en el combustible del snapshot (comportamiento de `startingFuel`).
@@ -78,9 +78,9 @@
 - [x] Verde en `*StationDetailViewModelTest`, `*ExploreViewModelTest`; compilar iOS (`compileTestKotlinIosSimulatorArm64`) porque cambia `Route`; commit `fix: la ficha usa el depósito y el combustible del GLP`.
 
 ### Task 6: Verificación completa del bloque y cierre
-- [ ] Tests ×3: `:shared:testAndroidHostTest --rerun-tasks` (tres veces); `:shared:detekt`; puerta iOS de `AGENTS.md` §2; `:androidApp:assembleDebug`. Todo con el candado.
-- [ ] Marcar `- [x]` R6c en `docs/hoja-de-ruta.md` con «Resultado» (cifras, E7 y D1 aplicadas y pendientes de confirmar) y `mobiai brain save` de la decisión; commit `docs: R6c hecho`.
-- [ ] **No verificado** (anotarlo): aspecto en el emulador («Llenar X €» con el chip GLP), no hay tests de UI hasta R11.
+- [x] Tests ×3: `:shared:testAndroidHostTest --rerun-tasks` (tres veces); `:shared:detekt`; puerta iOS de `AGENTS.md` §2; `:androidApp:assembleDebug`. Todo con el candado.
+- [x] Marcar `- [x]` R6c en `docs/hoja-de-ruta.md` con «Resultado» (cifras, E7 y D1 aplicadas y pendientes de confirmar) y `mobiai brain save` de la decisión; commit `docs: R6c hecho`.
+- [x] **No verificado** (anotarlo): aspecto en el emulador («Llenar X €» con el chip GLP), no hay tests de UI hasta R11.
 
 ## Autorrevisión
 

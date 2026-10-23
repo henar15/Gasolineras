@@ -162,7 +162,7 @@ Sale de R6 (diseño `docs/designs/2026-10-22-glp-modelo-design.md`, §6).
 - **Para R6c–R6f (anotado por la revisión de R6b)**: R6e: el deslizador de precio máximo (1,0–2,5) no sirve para el hidrógeno (9,90–25 €/kg) ni para el GNC; `detail_average_*` («X € menos que la media») no lleva unidad; `ExploreViewModel` calcula `typicalLiters` aunque el combustible sea de kilo (inocuo); `fillLitersFor(fuel)` ya existe en `PriceUnit.kt` y R6c le añade el depósito útil del GLP. El widget no tiene test (`:androidApp` no tiene tests de unidad).
 - **Añadido por R6a**: (1) la unidad del Ministerio sigue sin documentar (revisados `help`, las páginas de operaciones y el listado de productos); la prensa da €/kg para el GNC (Motor.es: 1,892 €/kg el 2026-09-29, frente a 1,954 de la media del servicio), así que la unidad es un supuesto bien apoyado. (2) Los sitios con «€/L» fijo son más que los citados: `Formats.kt:21,26`, `Price.kt:72,86`, `StationDetailContent.kt:364`, widget (`GasolinerasWidget.kt:80`), notificación de alertas, `filters_max_price_value` y `detail_cheaper_*`; el hidrógeno (2 estaciones, 9,90 y 25,00) también iría en €/kg **[SUPUESTA]**, apoyada solo en esos dos precios. (3) La unidad sale del `FuelType`, no de la UI. (4) Qué hacen con GNC/GNL «Llenar X €» (`StationCard.kt:89`) y la comparación de la ficha, que multiplican un precio por kg por los litros del depósito de la gasolina: recomendado **ocultarlos** para los combustibles que no se miden en litros.
 
-### - [ ] R6c · El coche con GLP en Explorar, «Llenar» y la ficha — `fix/glp-coche-en-listas`
+### - [x] R6c · El coche con GLP en Explorar, «Llenar» y la ficha — `fix/glp-coche-en-listas`
 
 Sale de R6a (`docs/designs/2026-10-22-glp-evaluacion.md`, §4 filas 2–4 y 11).
 
@@ -170,6 +170,7 @@ Sale de R6a (`docs/designs/2026-10-22-glp-evaluacion.md`, §4 filas 2–4 y 11).
 - **Hecho cuando**: **tests de caracterización primero** (hoy no hay ninguno de GLP en «Mejor», ficha ni `typicalLiters`) y un test por comportamiento; tests ×3 con `--rerun-tasks`, detekt y puerta de iOS en verde; en el emulador, con un perfil bifuel, «Llenar X €» con el chip GLP usa el depósito de GLP.
 - **Depende de**: R6 y R6b en `master`. Coordinar con **R4** (comparación de la ficha: qué conjunto compara).
 - **Te toca**: confirmar E7 (recomendada: «Mejor» con GLP cuenta solo el consumo de GLP; la gasolina gastada en el arranque no se suma por no haber cifra fiable, D6 de R6).
+- **Resultado (2026-10-23)**: E7, D1 (un solo desvío con `ROAD_FACTOR`, también en `compareBifuel`) y D2 (litros típicos del mismo depósito: GLP frente a no-GLP) **confirmados por el usuario**. Plan: `docs/plans/2026-10-23-glp-coche-en-listas.md`. `Vehicle.consumptionFor`/`usableLpgLiters`, `fillLitersFor(LPG)` con el depósito útil (redondeado solo al mostrar), `typicalLiters(refuels, fuel, vehicle)`, `ExplorationSnapshot.vehicle`, ficha con `fillLiters` por combustible y `Route.Detail(stationId, fuel)`; cada tarjeta del GLP, la ruta y Favoritas abren la ficha en su combustible. 490 tests en verde ×3, detekt, puerta iOS y `assembleDebug`. No verificado: aspecto en emulador (sin tests de UI hasta R11).
 - **Skills**: `mobiai-mobile-tdd`, `mobiai-kmp`.
 
 ### - [ ] R6d · Autonomía total en la ruta y en Garaje; sin autonomía de gasolina para el gas natural — `fix/glp-autonomia-total`

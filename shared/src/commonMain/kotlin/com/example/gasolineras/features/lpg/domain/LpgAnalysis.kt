@@ -136,7 +136,8 @@ sealed interface LpgAnalysis {
 /** Picks the best station of each fuel counting the detour, and compares running on the base fuel with LPG mode. */
 fun lpgAnalysis(vehicle: Vehicle, consumptions: LpgConsumptions, options: LpgOptions, tripKm: Int): LpgAnalysis {
     val lpgLiters = vehicle.usableLpgLiters
-    val bestPrimary = bestOption(options.primary, vehicle.fillLitersFor(vehicle.baseFuel).toDouble(), consumptions.primary)
+    val primaryLiters = vehicle.fillLitersFor(vehicle.baseFuel).toDouble()
+    val bestPrimary = bestOption(options.primary, primaryLiters, consumptions.primary)
     val bestLpg = bestOption(options.lpg, lpgLiters, consumptions.lpg)
     if (bestPrimary == null || bestLpg == null) return LpgAnalysis.NoStations(lpgMissing = bestLpg == null)
 
