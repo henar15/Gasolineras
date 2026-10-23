@@ -109,7 +109,7 @@ Tres arreglos pequeños e independientes, un commit con test cada uno:
 - **Skills**: `mobiai-mobile-tdd`.
 - **Resultado (2026-10-22)**: los tres hechos con tests (un commit por fleco; el del borrador del editor son dos, `6073a46` y `0e9527a`, porque detekt pidió sacar la persistencia a `EditorDraftStore`) (plan `docs/plans/2026-10-22-flecos-refactor.md`, traspaso `docs/handoff/2026-10-22-r4-flecos.md`). (1) La ficha compara con las estaciones cargadas de **su provincia** que venden el combustible (no la lista filtrada; el texto «0,000 € menos» salía de un **empate** al precio mínimo y ya no puede salir); decisión D1 de ese plan. (2) `reading()` en la frontera de datos: una lectura fallida de Room no cierra la app (valor de reserva si no había ninguno, último valor si lo había); decisión D2, sin aviso visible: ver R4b. (3) El borrador del editor va en `SavedStateHandle`; **falta comprobar en dispositivo** que sobrevive a `adb shell am kill`. Sin captura del texto «0,000»: los AVD existen (`Pixel_9a`, `Tablet_Test`) pero no se arrancaron, porque el PC estaba compartido y ya se había bloqueado por carga; se reproduce con test.
 
-### - [ ] R4b · Aviso visible cuando falla una lectura de Room — `fix/aviso-lectura-room` *(opción A aprobada el 2026-10-22: banner discreto con «Reintentar»)*
+### - [x] R4b · Aviso visible cuando falla una lectura de Room — `fix/aviso-lectura-room` *(opción A aprobada el 2026-10-22: banner discreto con «Reintentar»)*
 
 Sale de R4 (decisión D2 del plan `2026-10-22-flecos-refactor.md`): hoy una lectura fallida degrada en silencio (log + lista vacía o coche por defecto sin guardar).
 
@@ -118,6 +118,7 @@ Sale de R4 (decisión D2 del plan `2026-10-22-flecos-refactor.md`): hoy una lect
 - **Depende de**: nada. Mejor antes de R8.
 - **Te toca**: elegir A o B (recomendada A si R8 rehace las pantallas igualmente; B si se quiere cerrar ya).
 - **Skills**: `mobiai-mobile-tdd`.
+- **Resultado (2026-10-23)**: hecho con la opción aprobada (banner discreto con «Reintentar») y el estado compartido en la raíz, decisión D1 del plan (plan `docs/plans/2026-10-23-aviso-lectura-room.md`, aprobado con D1–D4 recomendadas; traspaso `docs/handoff/2026-10-23-r4b-aviso-lectura.md`). `reading()` ya no termina tras un fallo: avisa a un `ReadFailureMonitor` compartido (puerto `StorageReads`), ofrece el valor de reserva una sola vez y espera el reintento para volver a leer; `StorageBannerViewModel` (solo `onEvent`) expone `AppError.StorageReadFailure?` y `App.kt` dibuja `StorageReadBanner` flotando abajo. Cuatro commits de código (`61345c8`, `5e18d18`, `1e60b6a`, `00bea19`). Verificado tras el último cambio de código: 442 tests ×3 con `--rerun-tasks` (26 nuevos), detekt, puerta de iOS y `assembleDebug` en verde. **Sin verificar en dispositivo**: apariencia, solape con el FAB o la hoja del mapa, y una base corrupta real (los tests la simulan con DAO falsos).
 
 ### - [ ] R5 · Evaluación `expect/actual` frente a biblioteca — `docs/evaluacion-plataforma`
 

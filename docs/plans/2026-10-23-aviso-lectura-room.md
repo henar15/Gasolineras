@@ -108,27 +108,27 @@ ProfilesRepositoryImpl  ┘                                   │ failure: State
 
 Cada tarea: test rojo visto fallar → código → verde. Gradle siempre con el candado del PC.
 
-- [ ] 1. **Monitor y `reading()` con reintento.** Tests en `ReadFailureTest` y nuevo `ReadFailureMonitorTest`
+- [x] 1. **Monitor y `reading()` con reintento.** Tests en `ReadFailureTest` y nuevo `ReadFailureMonitorTest`
   (Turbine, `runTest`, fuentes que se hacen fallar/arreglar con un interruptor): fallo sin valores previos → valor de
   reserva + `failure` activo; **reintento correcto** → nuevo valor y `failure` nulo; **fallo repetido** → sigue activo y
   no se emite otro valor de reserva; fallo tras valores → se conserva el último; dos colectores fallando → se retira
   uno y el aviso sigue; colector cancelado mientras espera → retirado; cancelación no emite reserva. Código:
   `AppError.StorageReadFailure`, `core/domain/StorageReads`, `core/database/ReadFailureMonitor`, `reading()` nuevo.
-- [ ] 2. **Repositorios y DI.** Tests: los tres repositorios, con DAO falso conmutable, avisan al monitor y se
+- [x] 2. **Repositorios y DI.** Tests: los tres repositorios, con DAO falso conmutable, avisan al monitor y se
   recuperan al reintentar (favoritas, repostajes y coches; en coches, tras arreglar el DAO el reintento repite la
   siembra y emite los coches reales, no el de reserva). Código: constructores con el monitor, `databaseModule`,
   tests de `androidHostTest` que construyen los repositorios.
-- [ ] 3. **`StorageBannerViewModel`.** Tests con `FakeStorageReads` (a mano, `MutableStateFlow` + contador de
+- [x] 3. **`StorageBannerViewModel`.** Tests con `FakeStorageReads` (a mano, `MutableStateFlow` + contador de
   reintentos): sin fallo → `error = null`; con fallo → `AppError.StorageReadFailure`; `RetryClicked` llama a
   `retry()`; tras el reintento correcto vuelve a nulo; fallo repetido → sigue. Código: ViewModel, eventos, estado,
   módulo Koin.
-- [ ] 4. **Banner y texto.** `AppError.asString()` (rama nueva), recursos, `StorageReadBanner` sin estado con
+- [x] 4. **Banner y texto.** `AppError.asString()` (rama nueva), recursos, `StorageReadBanner` sin estado con
   `@Preview`, enganche en `App.kt` (overlay inferior con `AnimatedVisibility`). Comprobaciones: `ArchitectureTest`
   (sin literales), `verify()` de Koin, compilación Android e iOS. Sin test de UI (pendiente en §11 de `AGENTS.md`).
-- [ ] 5. **Documentación.** Casilla R4b y resultado en `docs/hoja-de-ruta.md`; `AGENTS.md` §5 (`reading()` ya no
+- [x] 5. **Documentación.** Casilla R4b y resultado en `docs/hoja-de-ruta.md`; `AGENTS.md` §5 (`reading()` ya no
   termina; el aviso) y línea base de tests; traspaso `docs/handoff/2026-10-23-r4b-aviso-lectura.md`;
   `mobiai brain save` de D1–D4 si el usuario las confirma.
-- [ ] 6. **Verificación final** tras el último cambio: `./gradlew :shared:testAndroidHostTest --rerun-tasks` ×3,
+- [x] 6. **Verificación final** tras el último cambio: `./gradlew :shared:testAndroidHostTest --rerun-tasks` ×3,
   `:shared:detekt`, puerta de iOS y `:androidApp:assembleDebug`.
 
 ## Notas de ejecución (para los subagentes, que arrancan en frío)

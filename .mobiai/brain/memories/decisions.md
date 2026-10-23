@@ -640,3 +640,19 @@ Una sola selección (StationSelection: id + detailOpen) en ExploreViewModel; ver
 - shared/src/commonMain/kotlin/com/example/gasolineras/features/explore/domain/StationSelection.kt
 - shared/src/commonMain/kotlin/com/example/gasolineras/features/explore/ui/ExploreSelectionView.kt
 - shared/src/commonMain/kotlin/com/example/gasolineras/core/navigation/ExploreHost.kt
+
+## R4b: aviso de lectura de Room compartido en la raíz, con reintento en reading()
+
+- id: r4b-aviso-de-lectura-de-room-compartido-en-la-ra-z-con-reint-20261023-083207
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: core/database
+- date: 2026-10-23
+
+2026-10-23, plan aprobado por el usuario (docs/plans/2026-10-23-aviso-lectura-room.md). Las lecturas fallidas de Room (favoritas, repostajes, coches) se avisan con UN banner discreto en la raíz (App.kt) con «Reintentar», no por pantalla. El estado es compartido: ReadFailureMonitor (implementa el puerto de dominio StorageReads) guarda un token por recogida que falla, de modo que una recogida cancelada se retira sola. reading(what, monitor, fallback) ya no termina tras un fallo: ofrece el valor de reserva una sola vez (indicador aparte de «ha llegado un valor»), espera monitor.retry() y vuelve a recoger la fuente (en coches repite también la siembra). StorageBannerViewModel (solo onEvent) expone AppError.StorageReadFailure?, nunca texto. Descartados: estado en cada ViewModel (cambia tres contratos y ~8 pantallas, y R8 las rehace) y reintento reiniciando los stateIn de los consumidores. Sin Turbine en el proyecto: los tests recogen con backgroundScope.launch(UnconfinedTestDispatcher). Sin verificar en dispositivo: apariencia, solape con FAB/hoja del mapa, base corrupta real.
+
+### Files
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/database/StorageErrors.kt
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/database/ReadFailureMonitor.kt
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/ui/StorageBannerViewModel.kt
