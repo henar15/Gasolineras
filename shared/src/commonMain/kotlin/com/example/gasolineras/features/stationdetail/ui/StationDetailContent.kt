@@ -190,6 +190,7 @@ fun StationDetailContent(
                 station = station,
                 c = state.comparison,
                 average = state.averages[state.fuel],
+                fuel = state.fuel,
                 tankLiters = state.tankLiters,
                 onStationClick = onStationClick
             )
@@ -383,6 +384,7 @@ private fun ComparisonLine(
     station: Station,
     c: StationComparison,
     average: ProvincialAverage?,
+    fuel: FuelType,
     tankLiters: Int,
     onStationClick: (String) -> Unit
 ) {
@@ -431,7 +433,7 @@ private fun ComparisonLine(
             }
             Text(text, style = MaterialTheme.typography.labelLarge, color = color)
             Text(
-                stringResource(Res.string.detail_average_info, formatPrice(average.average), average.samples),
+                stringResource(Res.string.detail_average_info, formatPrice(average.average, fuel), average.samples),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -557,7 +559,7 @@ private fun PriceTable(
                         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                     }
                     Text(
-                        formatPrice(price),
+                        formatPrice(price, type),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium
                     )
@@ -615,7 +617,7 @@ private fun ActionBar(
     val lat = station.latitude
     val lon = station.longitude
     val sharedPrice = station.prices[fuel]
-        ?.let { stringResource(Res.string.detail_share_price, fuel.label, formatPrice(it)) }.orEmpty()
+        ?.let { stringResource(Res.string.detail_share_price, fuel.label, formatPrice(it, fuel)) }.orEmpty()
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp, modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier

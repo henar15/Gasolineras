@@ -119,7 +119,7 @@ private fun ThresholdFields(
         }
         today?.let {
             Text(
-                stringResource(Res.string.favorites_dialog_today, formatPrice(it)),
+                stringResource(Res.string.favorites_dialog_today, formatPrice(it, fuel)),
                 style = MaterialTheme.typography.bodyMedium
             )
         }

@@ -142,7 +142,7 @@ internal fun StationsSheetContent(
                 }
                 // The real minimum, not cheapPrice (25th percentile, only for coloring).
                 val from = state.minPrice
-                    ?.let { stringResource(Res.string.sheet_from_price, formatPrice(it)) }.orEmpty()
+                    ?.let { stringResource(Res.string.sheet_from_price, formatPrice(it, state.filters.fuel)) }.orEmpty()
                 Text(
                     // During the first load there is no "0 stations": it is not yet known how many there are.
                     if (state.loading) {

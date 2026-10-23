@@ -23,6 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.utils.formatDecimal
@@ -197,6 +198,7 @@ private fun ColumnScope.ReadyComparison(
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         LpgFuelCard(
             title = stringResource(Res.string.lpg_card_only, vehicle.baseFuel.label),
+            fuel = vehicle.baseFuel,
             best = analysis.bestPrimary,
             nearest = state.options.primary.firstOrNull(),
             cost100 = analysis.comparison.primaryCost100,
@@ -210,6 +212,7 @@ private fun ColumnScope.ReadyComparison(
         )
         LpgFuelCard(
             title = stringResource(if (dual) Res.string.lpg_card_mixed else Res.string.lpg_lpg_name),
+            fuel = FuelType.LPG,
             best = analysis.bestLpg,
             nearest = state.options.lpg.firstOrNull(),
             cost100 = analysis.comparison.lpgCost100,
@@ -229,6 +232,7 @@ private fun ColumnScope.ReadyComparison(
     LpgConsumptionsCard(
         analysis = analysis,
         primaryName = primaryName,
+        primaryFuel = vehicle.baseFuel,
         dual = dual,
         useReal = state.useRealConsumption,
         onUseRealChange = { onEvent(LpgEvent.UseRealConsumptionChanged(it)) },

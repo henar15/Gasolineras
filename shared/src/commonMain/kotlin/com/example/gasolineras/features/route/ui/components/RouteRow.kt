@@ -24,6 +24,7 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.openingStatus
@@ -56,6 +57,7 @@ private const val CLOSING_SOON_MINUTES = 60
 @Composable
 fun RouteRow(
     item: RouteStation,
+    fuel: FuelType,
     level: PriceLevel,
     selected: Boolean,
     onClick: () -> Unit,
@@ -74,7 +76,7 @@ fun RouteRow(
         stringResource(Res.string.route_row_description_km, item.routeKm.roundToInt()),
         brandLabel,
         locality.takeIf { it.isNotBlank() },
-        formatPrice(item.price),
+        formatPrice(item.price, fuel),
         stringResource(Res.string.route_row_description_detour, formatDistance(item.detourKm)),
         opening
     ).joinToString(", ")

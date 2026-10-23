@@ -10,6 +10,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
@@ -30,6 +31,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 fun LpgFuelCard(
     title: String,
+    fuel: FuelType,
     best: RefuelOption,
     nearest: RefuelOption?,
     cost100: Double,
@@ -53,7 +55,7 @@ fun LpgFuelCard(
             )
             Text(stringResource(Res.string.lpg_card_per_100), style = MaterialTheme.typography.labelSmall)
             Text(
-                text = stringResource(Res.string.lpg_card_price_line, formatPrice(best.price), consumption),
+                text = stringResource(Res.string.lpg_card_price_line, formatPrice(best.price, fuel), consumption),
                 style = MaterialTheme.typography.bodySmall
             )
             Text(
