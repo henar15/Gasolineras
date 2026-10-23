@@ -110,7 +110,7 @@ Tres arreglos pequeños e independientes, un commit con test cada uno:
 - **Skills**: `mobiai-mobile-tdd`.
 - **Resultado (2026-10-22)**: los tres hechos con tests (un commit por fleco; el del borrador del editor son dos, `6073a46` y `0e9527a`, porque detekt pidió sacar la persistencia a `EditorDraftStore`) (plan `docs/plans/2026-10-22-flecos-refactor.md`, traspaso `docs/handoff/2026-10-22-r4-flecos.md`). (1) La ficha compara con las estaciones cargadas de **su provincia** que venden el combustible (no la lista filtrada; el texto «0,000 € menos» salía de un **empate** al precio mínimo y ya no puede salir); decisión D1 de ese plan. (2) `reading()` en la frontera de datos: una lectura fallida de Room no cierra la app (valor de reserva si no había ninguno, último valor si lo había); decisión D2, sin aviso visible: ver R4b. (3) El borrador del editor va en `SavedStateHandle`; **falta comprobar en dispositivo** que sobrevive a `adb shell am kill`. Sin captura del texto «0,000»: los AVD existen (`Pixel_9a`, `Tablet_Test`) pero no se arrancaron, porque el PC estaba compartido y ya se había bloqueado por carga; se reproduce con test.
 
-### - [ ] R4b · Aviso visible cuando falla una lectura de Room — `fix/aviso-lectura-room` *(opción A aprobada el 2026-10-22: banner discreto con «Reintentar»)*
+### - [x] R4b · Aviso visible cuando falla una lectura de Room — `fix/aviso-lectura-room` *(opción A aprobada el 2026-10-22: banner discreto con «Reintentar»)*
 
 Sale de R4 (decisión D2 del plan `2026-10-22-flecos-refactor.md`): hoy una lectura fallida degrada en silencio (log + lista vacía o coche por defecto sin guardar).
 
@@ -119,6 +119,7 @@ Sale de R4 (decisión D2 del plan `2026-10-22-flecos-refactor.md`): hoy una lect
 - **Depende de**: nada. Mejor antes de R8.
 - **Te toca**: elegir A o B (recomendada A si R8 rehace las pantallas igualmente; B si se quiere cerrar ya).
 - **Skills**: `mobiai-mobile-tdd`.
+- **Resultado (2026-10-23)**: hecho con la opción aprobada (banner discreto con «Reintentar») y el estado compartido en la raíz, decisión D1 del plan (plan `docs/plans/2026-10-23-aviso-lectura-room.md`, aprobado con D1–D4 recomendadas; traspaso `docs/handoff/2026-10-23-r4b-aviso-lectura.md`). `reading()` ya no termina tras un fallo: avisa a un `ReadFailureMonitor` compartido (puerto `StorageReads`), ofrece el valor de reserva una sola vez y espera el reintento para volver a leer; `StorageBannerViewModel` (solo `onEvent`) expone `AppError.StorageReadFailure?` y `App.kt` dibuja `StorageReadBanner` flotando abajo. Cinco commits de código (`61345c8`, `5e18d18`, `1e60b6a`, `00bea19` y los retoques de la revisión final `c1e3b1d`). Revisión final sin críticos; quedan dos decisiones abiertas (I1 y I2 del traspaso). Verificado tras el último cambio de código: 442 tests ×3 con `--rerun-tasks` (26 nuevos), detekt, puerta de iOS y `assembleDebug` en verde. **Sin verificar en dispositivo**: apariencia, solape con el FAB o la hoja del mapa, y una base corrupta real (los tests la simulan con DAO falsos).
 
 ### - [ ] R5 · Evaluación `expect/actual` frente a biblioteca — `docs/evaluacion-plataforma`
 
@@ -148,7 +149,7 @@ Sale de R6: la primera lectura de «modelo» fue el modelo de dominio; lo que se
 - **Te toca**: confirmar o cambiar E1–E7 (sobre todo E2, el dual-fuel, y E1, la estructura).
 - **Skills**: `mobiai-mobile-planning`, `mobiai-brain`.
 
-### - [ ] R6b · Unidad del gas natural (GNC/GNL) — `fix/unidad-gas-natural`
+### - [x] R6b · Unidad del gas natural (GNC/GNL) — `fix/unidad-gas-natural`
 
 Sale de R6 (diseño `docs/designs/2026-10-22-glp-modelo-design.md`, §6).
 
@@ -157,6 +158,8 @@ Sale de R6 (diseño `docs/designs/2026-10-22-glp-modelo-design.md`, §6).
 - **Depende de**: R6 en `master`. Mejor antes de R8 y R9 (los textos pasan a recursos), y **antes de R6c** (los dos tocan `StationDetailContent.kt`).
 - **Te toca**: confirmar la unidad si no hay fuente oficial.
 - **Skills**: `mobiai-mobile-tdd`.
+- **Resultado (2026-10-23)**: **unidad confirmada con fuente oficial**: el anexo I de la Orden ITC/2308/2007 dice «todos los precios se darán en euros por litro, salvo PVPGNC, PVPGNL y PVPH2, que se darán en €/kg» (GNC, GNL e hidrógeno, **[VERIFICADA]**; biogás comprimido y licuado en €/kg es **[SUPUESTA]**, metanol y amoníaco en €/L también). La unidad sale de `FuelType.priceUnit` (`core/domain/PriceUnit.kt`); `formatPrice(price, fuel)` y todos los textos la usan (lista, ficha, favoritas, alertas, filtros, TalkBack, widget, notificación). Con combustibles de kilo no hay «Llenar X €», ni «(Y € en N L)» en la ficha, ni coste real ni «Ahorras», y «Mejor» ordena por precio. `Vehicle`, `Consumption` y `LpgAnalysis` no cambian (no hay coche ni repostajes de gas natural). `ArchitectureTest` impide escribir «€/L» o «€/kg» fuera de `Formats.kt` y de los textos de repostajes. Plan: `docs/plans/2026-10-23-glp-unidad-gas.md`; decisiones D1–D3 en él, **aplicadas y pendientes de confirmar**.
+- **Para R6c–R6f (anotado por la revisión de R6b)**: R6e: el deslizador de precio máximo (1,0–2,5) no sirve para el hidrógeno (9,90–25 €/kg) ni para el GNC; `detail_average_*` («X € menos que la media») no lleva unidad; `ExploreViewModel` calcula `typicalLiters` aunque el combustible sea de kilo (inocuo); `fillLitersFor(fuel)` ya existe en `PriceUnit.kt` y R6c le añade el depósito útil del GLP. El widget no tiene test (`:androidApp` no tiene tests de unidad).
 - **Añadido por R6a**: (1) la unidad del Ministerio sigue sin documentar (revisados `help`, las páginas de operaciones y el listado de productos); la prensa da €/kg para el GNC (Motor.es: 1,892 €/kg el 2026-09-29, frente a 1,954 de la media del servicio), así que la unidad es un supuesto bien apoyado. (2) Los sitios con «€/L» fijo son más que los citados: `Formats.kt:21,26`, `Price.kt:72,86`, `StationDetailContent.kt:364`, widget (`GasolinerasWidget.kt:80`), notificación de alertas, `filters_max_price_value` y `detail_cheaper_*`; el hidrógeno (2 estaciones, 9,90 y 25,00) también iría en €/kg **[SUPUESTA]**, apoyada solo en esos dos precios. (3) La unidad sale del `FuelType`, no de la UI. (4) Qué hacen con GNC/GNL «Llenar X €» (`StationCard.kt:89`) y la comparación de la ficha, que multiplican un precio por kg por los litros del depósito de la gasolina: recomendado **ocultarlos** para los combustibles que no se miden en litros.
 
 ### - [ ] R6c · El coche con GLP en Explorar, «Llenar» y la ficha — `fix/glp-coche-en-listas`
@@ -216,6 +219,7 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
 - **Te toca**: las apps o interfaces de referencia (bloquea el inicio).
 - **Skills**: `mobiai-mobile-brainstorming`, `compose-ui-feel`, `adaptive`, `navigation-3`.
 - **Entradas de la revisión de la publicidad (`docs/designs/2026-10-23-anuncios-revision.md`)**: reglas de colocación de la política de AdMob para la ficha y la lista (no junto a controles ni «emparedado» entre elementos; el nativo se distingue del contenido; reservar espacio fijo), decidir si vuelve un banner a la ficha (D3) y la paridad de la plantilla nativa con el nuevo tema. Si R12c no se ha hecho antes, se absorbe aquí.
+- **Entrada de R4b (decisión del usuario, 2026-10-23)**: el banner de lectura de Room (`StorageReadBanner`, abajo, flotante) tapa los snackbars de error de escritura cuando coinciden (base rota). Se resuelve aquí, al rehacer las pantallas: publicar la altura del banner y sumarla al padding de los `SnackbarHost`, o integrarlo en el sistema de avisos del rediseño. Ver I1 en `docs/handoff/2026-10-23-r4b-aviso-lectura.md`.
 - **Entradas de la evaluación del GLP (R6a, `docs/designs/2026-10-22-glp-evaluacion.md`)**:
   - **Estructura de la sección de GLP** (E1): recomendada integrarla en el coche, Explorar, ficha y ruta (opción B) en vez de una pantalla de comparativa; alternativas: mantenerla (A) o reconvertirla en un panel (C). La decisión se toma aquí con las referencias; los bloques R6c–R6f valen con cualquiera.
   - **Explorar**: conmutador rápido GLP / combustible base para un perfil bifuel; que un bifuel pueda abrir Explorar en GLP, como ajuste explícito y no forzado (E5).

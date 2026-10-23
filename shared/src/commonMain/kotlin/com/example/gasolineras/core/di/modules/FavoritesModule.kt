@@ -7,6 +7,6 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val favoritesModule = module {
-    single<FavoritesRepository> { FavoritesRepositoryImpl(get()) }
+    single<FavoritesRepository> { FavoritesRepositoryImpl(get(), get()) }
     viewModelOf(::FavoritesViewModel)
 }

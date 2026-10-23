@@ -45,8 +45,10 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.differenceByWeekday
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.ui.components.LocalClock
+import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.ui.itemOrBlank
 import com.example.gasolineras.core.utils.formatDecimal
+import com.example.gasolineras.core.utils.measure
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
@@ -70,7 +72,7 @@ import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
-/** Below this (0.3 cent/L) the day of the week does not matter. */
+/** Below this (0.3 cent per unit) the day of the week does not matter. */
 private const val RELEVANT_DIFFERENCE = 0.003
 
 /**
@@ -78,7 +80,7 @@ private const val RELEVANT_DIFFERENCE = 0.003
  * scrolling Column, so composing it is not enough to know it will be seen.
  */
 @Composable
-internal fun BestDay(state: BestDayState, onShow: () -> Unit, onRetry: () -> Unit) {
+internal fun BestDay(state: BestDayState, fuel: FuelType, onShow: () -> Unit, onRetry: () -> Unit) {
     val motion = MaterialTheme.motionScheme
     val currentOnShown by rememberUpdatedState(onShow)
     Surface(
@@ -115,7 +117,7 @@ internal fun BestDay(state: BestDayState, onShow: () -> Unit, onRetry: () -> Uni
                             )
                             TextButton(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
                         }
-                        is BestDayState.Data -> BestDayResult(e.byDay)
+                        is BestDayState.Data -> BestDayResult(e.byDay, fuel)
                     }
                 }
             }
@@ -157,7 +159,7 @@ private fun BestDaySkeleton() {
 }
 
 @Composable
-private fun BestDayResult(byDay: Map<DayOfWeek, Double>) {
+private fun BestDayResult(byDay: Map<DayOfWeek, Double>, fuel: FuelType) {
     val names = stringArrayResource(Res.array.weekday_names)
     val initials = stringArrayResource(Res.array.weekday_initials)
     val best = byDay.minByOrNull { it.value }
@@ -182,7 +184,8 @@ private fun BestDayResult(byDay: Map<DayOfWeek, Double>) {
             Res.string.bestday_summary,
             names.itemOrBlank(best.key.ordinal),
             formatDecimal(-best.value * 100, 1),
-            names.itemOrBlank(worst.key.ordinal)
+            names.itemOrBlank(worst.key.ordinal),
+            fuel.priceUnit.measure
         ),
         style = MaterialTheme.typography.bodyMedium
     )

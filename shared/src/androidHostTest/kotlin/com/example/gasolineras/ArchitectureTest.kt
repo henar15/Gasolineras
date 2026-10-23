@@ -117,6 +117,25 @@ class ArchitectureTest {
         assertEquals(KNOWN_LITERALS.sorted(), found.sorted())
     }
 
+    @Test
+    fun `given the production code when it is read then the price unit comes only from the fuel type`() {
+        // GIVEN the unit symbol is written once, in Formats.kt, and the texts take it as a parameter
+        val inCode = sources.filter { it.path != PRICE_UNIT_SYMBOL_FILE }.flatMap { file ->
+            file.codeLines
+                .filter { line ->
+                    STRING_LITERAL.findAll(line).any { literal -> PRICE_UNIT_LITERALS.any { it in literal.value } }
+                }
+                .map { "${file.path}: ${it.trim()}" }
+        }
+        val inTexts = File("src/commonMain/composeResources/values/strings.xml").readLines()
+            .mapNotNull { line -> STRING_RESOURCE.find(line)?.destructured }
+            .filter { (name, text) -> name !in LITER_ONLY_TEXTS && PRICE_UNIT_LITERALS.any { it in text } }
+            .map { (name, _) -> "strings.xml: $name" }
+
+        // THEN no code or text hard-wires "€/L" or "€/kg" except the refuel texts, which are always in liters
+        assertEquals(emptyList(), inCode + inTexts)
+    }
+
     private fun assertKnown(rule: String, violations: List<String>) {
         assertEquals(KNOWN_VIOLATIONS.filter { it.startsWith("$rule:") }.sorted(), violations.sorted())
     }
@@ -201,6 +220,14 @@ class ArchitectureTest {
             "import ", "const val", "Logger", "log.", "@Suppress", "Res.string", "Res.array", "error(", "require(", "check(",
             "js("
         )
+
+        /** The only file that writes the price unit symbol (`PriceUnit.symbol`). */
+        const val PRICE_UNIT_SYMBOL_FILE = "core/utils/Formats.kt"
+        val PRICE_UNIT_LITERALS = listOf("€/L", "€/kg")
+        val STRING_RESOURCE = Regex("""<string name="(\w+)">(.*)</string>""")
+
+        /** Texts about refuels, which are always entered and shown in liters. */
+        val LITER_ONLY_TEXTS = setOf("refuels_row_price", "refuels_price_field")
 
         /** Files made of identifiers (icon and brand names), not of text. */
         val NOT_TEXT_FILES = setOf("AppIcons.kt", "BrandLogos.kt")

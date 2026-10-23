@@ -12,8 +12,8 @@ import org.koin.core.module.dsl.viewModelOf
 import org.koin.dsl.module
 
 val garageModule = module {
-    single<RefuelsRepository> { RefuelsRepositoryImpl(get()) }
-    single<ProfilesRepository> { ProfilesRepositoryImpl(get(), get()) }
+    single<RefuelsRepository> { RefuelsRepositoryImpl(get(), get()) }
+    single<ProfilesRepository> { ProfilesRepositoryImpl(get(), get(), get()) }
     viewModelOf(::GarageViewModel)
     viewModelOf(::RefuelsViewModel)
     viewModel { (profileId: String?, startBifuel: Boolean) ->

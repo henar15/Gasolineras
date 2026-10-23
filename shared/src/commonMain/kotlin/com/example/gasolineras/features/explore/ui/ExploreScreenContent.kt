@@ -275,6 +275,7 @@ private fun BoxScope.ExploreHeader(
                 modifiedProfile = state.profiles != null && state.profileModified,
                 onProfile = { screen.showProfileSelector = true },
                 suggestions = state.suggestions,
+                fuel = state.filters.fuel,
                 onBrand = { brand ->
                     actions.pickSuggestion { actions.onEvent(ExploreEvent.BrandSuggestionPicked(brand)) }
                 },

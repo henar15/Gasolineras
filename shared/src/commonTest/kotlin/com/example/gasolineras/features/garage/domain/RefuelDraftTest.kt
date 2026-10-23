@@ -3,6 +3,7 @@ package com.example.gasolineras.features.garage.domain
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.core.domain.Vehicle
+import com.example.gasolineras.core.domain.isSoldByLiter
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -38,6 +39,19 @@ class RefuelDraftTest {
         // THEN
         assertTrue(options.isNotEmpty())
         assertTrue(options.all { it.primary })
+    }
+
+    @Test
+    fun `given any car when listing the fuels then none is sold by the kilo`() {
+        // GIVEN
+        val vehicles = listOf(Vehicle(), Vehicle(bifuelLpg = true), Vehicle(bifuelLpg = true, baseFuel = FuelType.DIESEL_A))
+
+        // WHEN
+        val options = vehicles.flatMap { refuelFuelOptions(it) }
+
+        // THEN
+        assertTrue(options.isNotEmpty())
+        assertTrue(options.all { it.isSoldByLiter })
     }
 
     @Test

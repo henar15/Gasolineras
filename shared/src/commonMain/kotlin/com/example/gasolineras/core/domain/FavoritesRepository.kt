@@ -6,7 +6,8 @@ import kotlinx.coroutines.flow.Flow
 interface FavoritesRepository {
     /**
      * In the order they were added; emits again whenever the list changes (also from the background job). Reads never
-     * throw: if the database cannot be read, the flow offers an empty list (or keeps the last value) and ends.
+     * throw: if the database cannot be read, the flow offers an empty list (or keeps the last value), reports it in
+     * [StorageReads] and reads again when a retry is requested there.
      */
     val items: Flow<List<Favorite>>
 

@@ -79,7 +79,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Station
+import com.example.gasolineras.core.domain.fillLiters
 import com.example.gasolineras.core.domain.openingStatus
+import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.platform.BannerAd
 import com.example.gasolineras.core.platform.rememberBrowser
 import com.example.gasolineras.core.platform.rememberShare
@@ -99,6 +101,7 @@ import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.readableSchedule
+import com.example.gasolineras.core.utils.symbol
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.features.stationdetail.domain.PRICE_TOLERANCE
@@ -113,6 +116,8 @@ import com.example.gasolineras.resources.detail_average_below
 import com.example.gasolineras.resources.detail_average_info
 import com.example.gasolineras.resources.detail_average_same
 import com.example.gasolineras.resources.detail_cheaper_no_distance
+import com.example.gasolineras.resources.detail_cheaper_unit_no_distance
+import com.example.gasolineras.resources.detail_cheaper_unit_with_distance
 import com.example.gasolineras.resources.detail_cheaper_with_distance
 import com.example.gasolineras.resources.detail_close
 import com.example.gasolineras.resources.detail_directions
@@ -190,6 +195,7 @@ fun StationDetailContent(
                 station = station,
                 c = state.comparison,
                 average = state.averages[state.fuel],
+                fuel = state.fuel,
                 tankLiters = state.tankLiters,
                 onStationClick = onStationClick
             )
@@ -199,9 +205,9 @@ fun StationDetailContent(
                 averages = state.averages,
                 onSelection = { onEvent(StationDetailEvent.FuelSelected(it)) }
             )
-            PriceTrend(state.trend, onRetry = { onEvent(StationDetailEvent.TrendRetried) })
+            PriceTrend(state.trend, state.fuel, onRetry = { onEvent(StationDetailEvent.TrendRetried) })
             BestDay(
-                state = state.bestDay,
+                state = state.bestDay, fuel = state.fuel,
                 onShow = { onEvent(StationDetailEvent.BestDayShown) },
                 onRetry = { onEvent(StationDetailEvent.BestDayRetried) }
             )
@@ -361,7 +367,11 @@ private fun PriceCard(fuel: FuelType, c: StationComparison, modifier: Modifier =
                     fontWeight = FontWeight.Black,
                     maxLines = 1
                 )
-                Text(" €/L", style = MaterialTheme.typography.labelMedium, modifier = Modifier.padding(bottom = 4.dp))
+                Text(
+                    " ${fuel.priceUnit.symbol}",
+                    style = MaterialTheme.typography.labelMedium,
+                    modifier = Modifier.padding(bottom = 4.dp)
+                )
             }
             c.rank?.let { rank ->
                 Text(
@@ -378,11 +388,32 @@ private fun PriceCard(fuel: FuelType, c: StationComparison, modifier: Modifier =
     }
 }
 
+/**
+ * "Another station is cheaper": the gap in the fuel's own unit and, only for fuels sold by the liter, what it saves on a
+ * fill-up (a fuel priced by the kilo has no tank in liters).
+ */
+@Composable
+private fun cheaperText(name: String, distance: String?, diff: Double, fuel: FuelType, tankLiters: Int): String {
+    val gap = formatDecimal(diff, 3)
+    val unit = fuel.priceUnit.symbol
+    val fillLiters = fuel.fillLiters(tankLiters)
+    val perFill = formatDecimal(diff * fillLiters, 2)
+    return when {
+        fillLiters <= 0 && distance != null ->
+            stringResource(Res.string.detail_cheaper_unit_with_distance, name, distance, gap, unit)
+        fillLiters <= 0 -> stringResource(Res.string.detail_cheaper_unit_no_distance, name, gap, unit)
+        distance != null ->
+            stringResource(Res.string.detail_cheaper_with_distance, name, distance, gap, unit, perFill, fillLiters)
+        else -> stringResource(Res.string.detail_cheaper_no_distance, name, gap, unit, perFill, fillLiters)
+    }
+}
+
 @Composable
 private fun ComparisonLine(
     station: Station,
     c: StationComparison,
     average: ProvincialAverage?,
+    fuel: FuelType,
     tankLiters: Int,
     onStationClick: (String) -> Unit
 ) {
@@ -393,22 +424,10 @@ private fun ComparisonLine(
             val diff = price - cheapest.price
             val name = cheapest.station.brandLabel.ifBlank { stringResource(Res.string.station_other_name) }
             val distance = cheapest.distanceKm?.let { formatDistance(it) }
-            val gap = formatDecimal(diff, 3)
-            val perTank = formatDecimal(diff * tankLiters, 2)
+            val text = cheaperText(name, distance, diff, fuel, tankLiters)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    if (distance != null) {
-                        stringResource(
-                            Res.string.detail_cheaper_with_distance,
-                            name,
-                            distance,
-                            gap,
-                            perTank,
-                            tankLiters
-                        )
-                    } else {
-                        stringResource(Res.string.detail_cheaper_no_distance, name, gap, perTank, tankLiters)
-                    },
+                    text,
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.weight(1f)
                 )
@@ -431,7 +450,7 @@ private fun ComparisonLine(
             }
             Text(text, style = MaterialTheme.typography.labelLarge, color = color)
             Text(
-                stringResource(Res.string.detail_average_info, formatPrice(average.average), average.samples),
+                stringResource(Res.string.detail_average_info, formatPrice(average.average, fuel), average.samples),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -442,7 +461,7 @@ private fun ComparisonLine(
 // ----------------------------------------------------------------- evolution
 
 @Composable
-private fun PriceTrend(trend: TrendState, onRetry: () -> Unit) {
+private fun PriceTrend(trend: TrendState, fuel: FuelType, onRetry: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -467,7 +486,7 @@ private fun PriceTrend(trend: TrendState, onRetry: () -> Unit) {
                 }
                 is TrendState.Data ->
                     if (trend.points.size >= 2) {
-                        PriceChart(trend.points)
+                        PriceChart(trend.points, fuel)
                     } else {
                         Text(
                             stringResource(Res.string.detail_trend_empty),
@@ -557,7 +576,7 @@ private fun PriceTable(
                         Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
                     }
                     Text(
-                        formatPrice(price),
+                        formatPrice(price, type),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium
                     )
@@ -615,7 +634,7 @@ private fun ActionBar(
     val lat = station.latitude
     val lon = station.longitude
     val sharedPrice = station.prices[fuel]
-        ?.let { stringResource(Res.string.detail_share_price, fuel.label, formatPrice(it)) }.orEmpty()
+        ?.let { stringResource(Res.string.detail_share_price, fuel.label, formatPrice(it, fuel)) }.orEmpty()
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, shadowElevation = 8.dp, modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier

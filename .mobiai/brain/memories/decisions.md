@@ -658,3 +658,33 @@ Una sola selección (StationSelection: id + detailOpen) en ExploreViewModel; ver
 - shared/sqlite-web-worker/worker.js
 - shared/src/commonMain/kotlin/com/example/gasolineras/core/utils/Blocking.kt
 - shared/src/commonMain/kotlin/com/example/gasolineras/core/data/PriceCache.kt
+
+## R4b: aviso de lectura de Room compartido en la raíz, con reintento en reading()
+
+- id: r4b-aviso-de-lectura-de-room-compartido-en-la-ra-z-con-reint-20261023-083207
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: core/database
+- date: 2026-10-23
+
+2026-10-23, plan aprobado por el usuario (docs/plans/2026-10-23-aviso-lectura-room.md). Las lecturas fallidas de Room (favoritas, repostajes, coches) se avisan con UN banner discreto en la raíz (App.kt) con «Reintentar», no por pantalla. El estado es compartido: ReadFailureMonitor (implementa el puerto de dominio StorageReads) guarda un token por recogida que falla, de modo que una recogida cancelada se retira sola. reading(what, monitor, fallback) ya no termina tras un fallo: ofrece el valor de reserva una sola vez (indicador aparte de «ha llegado un valor»), espera monitor.retry() y vuelve a recoger la fuente (en coches repite también la siembra). StorageBannerViewModel (solo onEvent) expone AppError.StorageReadFailure?, nunca texto. Descartados: estado en cada ViewModel (cambia tres contratos y ~8 pantallas, y R8 las rehace) y reintento reiniciando los stateIn de los consumidores. Sin Turbine en el proyecto: los tests recogen con backgroundScope.launch(UnconfinedTestDispatcher). Sin verificar en dispositivo: apariencia, solape con FAB/hoja del mapa, base corrupta real.
+
+### Files
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/database/StorageErrors.kt
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/database/ReadFailureMonitor.kt
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/ui/StorageBannerViewModel.kt
+## Unidad del precio por combustible (R6b)
+
+- id: unidad-del-precio-por-combustible-r6b-20261023-082358
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: core/domain
+- date: 2026-10-23
+
+La unidad del precio sale de FuelType.priceUnit, nunca de la UI. Fuente oficial: anexo I de la Orden ITC/2308/2007 (MITECO): todos los precios en euros por litro salvo PVPGNC, PVPGNL y PVPH2 (GNC, GNL, hidrogeno), en euros por kg. Biogas comprimido/licuado en euros/kg es suposicion (el anexo no los nombra); metanol y amoniaco en euros/L, suposicion. Con combustibles de kilo: sin coste real ni 'Ahorras', 'Mejor' ordena por precio, sin 'Llenar X euros' ni tramo en litros en la ficha (fillLiters = 0). ArchitectureTest prohibe los literales de unidad fuera de Formats.kt. Revertir una suposicion = cambiar una linea del when de priceUnit. Plan: docs/plans/2026-10-23-glp-unidad-gas.md.
+
+### Files
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/domain/PriceUnit.kt
+- shared/src/commonMain/kotlin/com/example/gasolineras/core/utils/Formats.kt

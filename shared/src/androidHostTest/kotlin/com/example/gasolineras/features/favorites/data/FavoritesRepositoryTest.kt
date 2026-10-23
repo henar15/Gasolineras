@@ -1,6 +1,7 @@
 package com.example.gasolineras.features.favorites.data
 
 import com.example.gasolineras.core.database.AppDatabase
+import com.example.gasolineras.core.database.ReadFailureMonitor
 import com.example.gasolineras.core.domain.Favorite
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.error.AppError
@@ -26,7 +27,7 @@ class FavoritesRepositoryTest {
     private fun TestScope.createRepository(): FavoritesRepositoryImpl {
         val created = createInMemoryDatabase(UnconfinedTestDispatcher(testScheduler))
         database = created
-        return FavoritesRepositoryImpl(created.favoriteDao())
+        return FavoritesRepositoryImpl(created.favoriteDao(), ReadFailureMonitor())
     }
 
     @Test

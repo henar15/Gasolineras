@@ -32,6 +32,7 @@ import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.theme.components.ConnectedButtons
+import com.example.gasolineras.core.domain.fillLitersFor
 import com.example.gasolineras.core.domain.priceLevel
 import com.example.gasolineras.core.utils.SummaryScope
 import com.example.gasolineras.core.utils.formatPrice
@@ -85,9 +86,10 @@ internal fun StationsSheetContent(
         ) {
             StationCard(
                 item = selectedItem,
+                fuel = state.filters.fuel,
                 level = priceLevel(selectedItem.price, state.cheapPrice, state.expensivePrice),
                 currentMinute = currentMinute,
-                tankLiters = state.filters.vehicle.tankLiters,
+                tankLiters = state.filters.vehicle.fillLitersFor(state.filters.fuel),
                 onClick = { onViewDetail(selectedItem.station.id) }
             )
 
@@ -142,7 +144,7 @@ internal fun StationsSheetContent(
                 }
                 // The real minimum, not cheapPrice (25th percentile, only for coloring).
                 val from = state.minPrice
-                    ?.let { stringResource(Res.string.sheet_from_price, formatPrice(it)) }.orEmpty()
+                    ?.let { stringResource(Res.string.sheet_from_price, formatPrice(it, state.filters.fuel)) }.orEmpty()
                 Text(
                     // During the first load there is no "0 stations": it is not yet known how many there are.
                     if (state.loading) {
@@ -184,11 +186,12 @@ internal fun StationsSheetContent(
                 )
                 else -> PagedList(
                     results = state.results,
+                    fuel = state.filters.fuel,
                     resetKey = state.filters to (state.location is LocationState.Available),
                     cheapPrice = state.cheapPrice,
                     expensivePrice = state.expensivePrice,
                     currentMinute = currentMinute,
-                    tankLiters = state.filters.vehicle.tankLiters,
+                    tankLiters = state.filters.vehicle.fillLitersFor(state.filters.fuel),
                     onStationClick = onStationClick,
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + navInset),
                     modifier = Modifier.fillMaxSize()

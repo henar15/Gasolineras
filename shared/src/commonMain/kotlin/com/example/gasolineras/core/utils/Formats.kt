@@ -1,6 +1,9 @@
 package com.example.gasolineras.core.utils
 
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
+import com.example.gasolineras.core.domain.PriceUnit
+import com.example.gasolineras.core.domain.priceUnit
 import kotlin.math.abs
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
@@ -17,14 +20,22 @@ fun formatDecimal(value: Double, decimals: Int): String {
     return "$sign$whole,$fraction"
 }
 
-/** "1,659 EUR/L" */
-fun formatPrice(price: Double): String = formatDecimal(price, 3) + " €/L"
+/** Symbol of the price unit, as printed after a price: "€/L" or "€/kg". A unit symbol is not translated. */
+val PriceUnit.symbol: String
+    get() = when (this) {
+        PriceUnit.PER_LITER -> "€/L"
+        PriceUnit.PER_KILOGRAM -> "€/kg"
+    }
 
-/** "+0,042 EUR/L" or "-0,042 EUR/L" */
-fun formatDifference(difference: Double): String {
-    val sign = if (difference > 0) "+" else ""
-    return sign + formatDecimal(difference, 3) + " €/L"
-}
+/** Symbol of the measure of the unit, as printed after a quantity: "L" or "kg". A unit symbol is not translated. */
+val PriceUnit.measure: String
+    get() = when (this) {
+        PriceUnit.PER_LITER -> "L"
+        PriceUnit.PER_KILOGRAM -> "kg"
+    }
+
+/** "1,659 €/L" for liquid fuels, "1,892 €/kg" for those priced by the kilogram. */
+fun formatPrice(price: Double, fuel: FuelType): String = formatDecimal(price, 3) + " " + fuel.priceUnit.symbol
 
 /** "850 m" or "3,4 km" */
 fun formatDistance(km: Double): String =
