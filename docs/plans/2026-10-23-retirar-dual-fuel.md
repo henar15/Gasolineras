@@ -17,6 +17,10 @@ Ninguna nueva para el usuario. Tomadas (sin preguntar):
 2. No se retiran valores de `FuelType` (la caché serializa por `ordinal`); `isDiesel` y `shortName` se conservan.
 3. Perfil cuyo `baseFuel` fuera diésel con bifuel: no hay datos reales; el esquema nuevo se recrea (`dropAllTables`). `Vehicle.withBaseFuel` queda sin la rama diésel; un `baseFuel` diésel con `bifuelLpg = true` no se puede construir desde la UI.
 
+4. **Un bifuel no puede quedar con base diésel.** Hoy un coche diésel sin GLP (válido, se conserva) puede activar el bifuel conservando `baseFuel` diésel (interruptor del editor y `startBifuel` de `ProfileEditorViewModel.kt:166`). Se añade una función pura `Vehicle.withBifuel(enabled)` que, al activar con `baseFuel.isDiesel`, pone `GASOLINE_95_E5` (con test); la usan el interruptor y `startBifuel`. Se revierte quitando la función.
+5. **Propuesta de consumo con GLP al cambiar de combustible base**: la rama de `withBaseFuel` que la calculaba solo corría al pasar de diésel a gasolina, así que se elimina y esa propuesta deja de existir (no se mueve al interruptor del bifuel: sería un cambio de comportamiento fuera de alcance).
+6. **Confirmación del usuario de E2**: registrada en la hoja de ruta («Te toca»: confirmada la retirada).
+
 ## Estructura de ficheros (rutas desde `shared/src/commonMain/kotlin/com/example/gasolineras/`)
 
 - `core/domain/Vehicle.kt`: quitar `dieselSubstitution`, `isDualFuelDiesel`, `SUBSTITUTION_RANGE`, `DEFAULT_SUBSTITUTION`, `LPG_LITERS_PER_DIESEL_LITER`, `DIESEL_*` de `BASE_LPG_FUELS`; `lpgL100 = lpgConsumptionL100`; `baseInLpgModeL100 = 0.0`; `totalRangeKm` sin la rama diésel; `withBaseFuel` sin la rama diésel; actualizar KDoc.
@@ -39,6 +43,7 @@ Ninguna nueva para el usuario. Tomadas (sin preguntar):
 
 ### Task 2: Tests primero (sonnet)
 - [ ] En `ConsumptionAndBifuelTest`: test que falla por aserción: `BASE_LPG_FUELS` solo contiene gasolinas (`assertTrue(Vehicle.BASE_LPG_FUELS.none { it.isDiesel })`); `Vehicle(bifuelLpg = true).lpgL100 == lpgConsumptionL100`; `withBaseFuel(FuelType.GASOLINE_95_E10)` sobre un bifuel de gasolina solo cambia `baseFuel` si el nuevo es también gasolina (el consumo de GLP no se recalcula; fija el comportamiento de la rama `fresh.isDiesel == baseFuel.isDiesel`).
+- [ ] Test de `Vehicle.withBifuel`: un coche diésel que activa el bifuel pasa a `GASOLINE_95_E5`; uno de gasolina conserva la suya; desactivar no cambia `baseFuel`.
 - [ ] Test de `AppDatabase`/`ProfilesRepositoryTest` (androidHostTest): un perfil guardado y leído conserva todos los campos del `Vehicle` sin `dieselSubstitution`.
 - [ ] Ejecutar: fallan por aserción o de compilación esperada (la compilación fallará al borrar; para el primer test, por aserción).
 

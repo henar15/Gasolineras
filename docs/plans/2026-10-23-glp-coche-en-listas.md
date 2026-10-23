@@ -13,7 +13,7 @@
 ## Decisión que le toca al usuario
 
 **D1 · Desvío: ¿un solo cálculo con factor de carretera?** Hoy Explorar usa `realCost` (ida y vuelta × `ROAD_FACTOR` 1,3) y la pantalla del GLP usa `fillUpCost` (ida y vuelta sin factor).
-- **A (recomendada): `fillUpCost` delega en `realCost`** (factor 1,3 en las dos). *Pros*: una sola fórmula, las cifras de «Mejor» y de la pantalla del GLP coinciden; la distancia en línea recta se queda corta de verdad (25–40 % en ciudad). *Contras*: cambian ligeramente las cifras de la pantalla del GLP (el desvío cuenta un 30 % más) y hay que ajustar los tests de `LpgAnalysisTest` que fijan valores.
+- **A (recomendada): `fillUpCost` delega en `realCost`** (factor 1,3 en las dos). `compareBifuel.cost100` (el desvío repartido por km de autonomía, `Bifuel.kt:66`) **también** recibe el factor, para que la pantalla del GLP no tenga dos desvíos distintos. *Pros*: una sola fórmula, las cifras de «Mejor» y de la pantalla del GLP coinciden; la distancia en línea recta se queda corta de verdad (25–40 % en ciudad). *Contras*: cambian ligeramente las cifras de la pantalla del GLP (el desvío cuenta un 30 % más) y hay que ajustar los tests de `LpgAnalysisTest` que fijan valores.
 - **B: quitar el factor en Explorar.** *Pros*: no toca la pantalla del GLP. *Contras*: subestima el desvío en las dos; contradice la decisión ya tomada para `realCost`.
 - **C: dejarlo como está.** *Contras*: dos cifras distintas para lo mismo.
 
@@ -21,13 +21,18 @@
 
 **E7 (ya decidida en la evaluación, pendiente de confirmar):** «Mejor» con GLP cuenta solo el consumo de GLP; la gasolina residual no se suma (no hay cifra fiable, D6 de R6). Se revierte cambiando `consumptionFor` para que devuelva `lpgL100 + baseInLpgModeL100 × precio relativo` (no implementado).
 
-**Decisiones menores tomadas (sin preguntar):** (1) un coche **sin** bifuel con el chip GLP sigue usando su depósito y consumo base (hoy igual; no tiene GLP). (2) Depósito útil = `(lpgTankLiters × USABLE_LPG_FILL).roundToInt()` (40 → 32). (3) `typicalLiters` por combustible: media de los repostajes **de ese combustible** si hay 2 o más; si no, el 70 % del depósito útil de ese combustible.
+**D2 · `typicalLiters`: ¿qué repostajes cuentan?** (decidida; se revierte en una función)
+- A: solo los del mismo `FuelType`. *Contras*: quien registra E5 y mira el chip E10 pierde todo el historial (regresión).
+- **B (aplicada): los del mismo depósito**: con el chip GLP de un bifuel, los repostajes de GLP; con cualquier otro combustible, los que no son de GLP. *Pros*: no mezcla litros de GLP con los de gasolina (el objetivo de la hoja de ruta) y no pierde historial entre gasolinas. *Contras*: mezcla E5/E10/98 (mismo depósito, litros comparables).
+- C: media de todos (hoy). *Contras*: mezcla depósitos de 32 y 50 L.
+
+**Decisiones menores tomadas (sin preguntar):** (1) un coche **sin** bifuel con el chip GLP sigue usando su depósito y consumo base (hoy igual; no tiene GLP). (2) `Vehicle.usableLpgLiters: Double = lpgTankLiters × USABLE_LPG_FILL` (lo usan `lpgRangeKm` y `lpgAnalysis`, sin redondear: el resultado actual no cambia con capacidades como 43 L); solo `fillLitersFor` redondea a `Int` (40 → 32; 43 → 34), para mostrar y para el coste de «Llenar». (3) `typicalLiters(refuels, fuel, vehicle)`: media de los repostajes del mismo depósito (D2·B) si hay 2 o más; si no, el 70 % de `fillLitersFor(fuel)`.
 
 ---
 
 ## Estructura de ficheros (rutas desde `shared/src/commonMain/kotlin/com/example/gasolineras/`)
 
-- `core/domain/Vehicle.kt`: añadir `fun consumptionFor(fuel)`.
+- `core/domain/Vehicle.kt`: añadir `fun consumptionFor(fuel)` y `val usableLpgLiters: Double` (usado por `lpgRangeKm`).
 - `core/domain/PriceUnit.kt`: `Vehicle.fillLitersFor(fuel)` devuelve el depósito útil del GLP si `fuel == LPG && bifuelLpg`.
 - `core/domain/RealCost.kt`: `typicalLiters(refuels, fuel, vehicle)`.
 - `features/explore/domain/Exploration.kt:117`: `realCost(..., f.vehicle.consumptionFor(f.fuel))`.
@@ -38,8 +43,8 @@
 - `features/explore/ui/ExploreViewModel.kt:388`: `snapshotOf` publica `vehicle`.
 - `features/stationdetail/ui/StationDetailViewModel.kt` (y `StationDetailUiState`): `fillLiters` calculado con el combustible de la ficha; parámetro `initialFuel: FuelType?`.
 - `features/stationdetail/ui/StationDetailContent.kt:199,396-440`: usa `state.fillLiters`.
-- `core/navigation/Route.kt:15`: `Detail(stationId, fuel: FuelType? = null)`; `AppNavigation.kt:164-170` pasa `parametersOf(route.stationId, route.fuel)`; la entrada `Route.Lpg` abre `Route.Detail(id, FuelType.LPG)` (el id debe ir con el combustible: `LpgScreen.onStationClick` pasa a `(String, FuelType)` o la navegación fija `LPG`).
-- `core/di/modules/StationDetailModule.kt:12`: nuevo parámetro.
+- `core/navigation/Route.kt:15`: `Detail(stationId, fuel: FuelType? = null)`; `AppNavigation.kt:164-170` pasa `parametersOf(route.stationId, route.fuel)`; la entrada `Route.Lpg` abre `Route.Detail(id, FuelType.LPG)` (el id debe ir con el combustible: `LpgScreen.onStationClick` pasa a `(String, FuelType)` y **cada tarjeta pasa su propio combustible**: la del combustible base abre la ficha en el base y la del GLP en GLP. La ruta (resultados) y Favoritas, que ya conocen el combustible por fila, también lo pasan; solo Explorar pasa `null`). La clave del `koinViewModel` incluye el combustible (`"${route.stationId}/${route.fuel}"`), para que la misma estación en dos combustibles no comparta ViewModel.
+- `core/di/modules/StationDetailModule.kt:12`: nuevo parámetro `FuelType?`. **Criterio de hecho**: pasan el `verify()` de Koin de `androidHostTest` y la compilación con el plugin de Koin (también en iOS).
 - Tests: `core/domain/VehicleTest` (o `ConsumptionAndBifuelTest`), `PriceUnitTest`, `RealCostTest`, `features/explore/domain/ExplorationTest`, `ExploreViewModelTest`, `StationDetailViewModelTest`, `LpgAnalysisTest`, `ArchitectureTest` (sin cambios esperados).
 
 ---
@@ -57,7 +62,7 @@
 - [ ] Verde en `*VehicleTest`/`*ConsumptionAndBifuelTest`/`*PriceUnitTest`; commit `feat: consumo y depósito útil del coche según el combustible`.
 
 ### Task 3: «Mejor» y litros típicos por combustible (TDD)
-- [ ] Tests: `explore(...)` con `filters.fuel = LPG` y bifuel: el coste real usa 7,5 L/100 y no 6,0; `typicalLiters(refuels, LPG, vehicle)` con dos repostajes de GLP (30 y 34 L) y uno de gasolina (45 L) → 32,0; con menos de dos repostajes de GLP → `32 × 0,7 = 22,4`; con gasolina ignora los de GLP.
+- [ ] Tests: `explore(...)` con `filters.fuel = LPG` y bifuel: el coste real usa 7,5 L/100 y no 6,0; `typicalLiters(refuels, LPG, vehicle)` con dos repostajes de GLP (30 y 34 L) y uno de gasolina (45 L) → 32,0; dos repostajes de E5 (40 y 44 L) con el chip E10 → 42,0; con menos de dos repostajes de GLP → `32 × 0,7 = 22,4`; con gasolina ignora los de GLP.
 - [ ] Cambiar `typicalLiters` (nueva firma, y actualizar los 4 usos de `ExploreViewModel`), `Exploration.kt:117`; `ExploreViewModel.liters` recalcula al cambiar combustible o coche. Mantener «sin trabajo asíncrono en `init`».
 - [ ] Verde; commit `fix: Mejor y litros típicos con el consumo y los repostajes del combustible activo`.
 
