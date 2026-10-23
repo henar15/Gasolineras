@@ -30,7 +30,7 @@ sin bloquear, con «Reintentar»); este plan decide el resto y deja señaladas l
   los repositorios y los demás ViewModels **no cambian**; el aviso sale una sola vez sea cual sea la pantalla. −
   introduce un estado compartido nuevo (lo que la hoja de ruta llamaba «B») y el aviso no dice qué pantalla/dato
   falló (basta: el texto habla de «tus datos guardados»); el banner flota sobre cualquier pantalla (ver D4).
-- **C. Por repositorio** (un aviso por tipo de dato). − tres banners posibles a la vez; no aporta nada al usuario.
+- **C. Por repositorio** (un aviso por tipo de dato). + dice qué dato falló (coches, favoritas o repostajes). − tres banners posibles a la vez; no aporta nada al usuario.
 
 ### D2. Cómo se reintenta (el flujo termina hoy)
 - **A. `reading()` deja de terminar: tras un fallo espera una señal de reintento del monitor y vuelve a recoger la
@@ -38,13 +38,13 @@ sin bloquear, con «Reintentar»); este plan decide el resto y deja señaladas l
   de reserva se sustituye por los datos reales); el reintento es de verdad una nueva lectura (en `profiles` repite
   también la siembra del coche por defecto). − `reading()` pasa de «registra y termina» a «registra y espera»:
   un colector queda suspendido (barato; se cancela con su ámbito) y los tests de fin de flujo cambian.
-- **B. Los ViewModels vuelven a suscribirse** (un evento que reinicia `stateIn`). − obliga a tocar todos los
+- **B. Los ViewModels vuelven a suscribirse** (un evento que reinicia `stateIn`). + `reading()` sigue siendo «registra y termina», sin cambiar su contrato. − obliga a tocar todos los
   consumidores; descartada.
 
 ### D3. Qué error guarda el estado
 - **A. Nuevo `AppError.StorageReadFailure` (recomendada)**: clase final, texto propio «No se pudieron leer tus datos
   guardados.»; la UI lo traduce en el `when` exhaustivo de `AppError.asString()` (que obliga a añadirlo).
-- **B. Reutilizar `StorageFailure`**. − `error_storage` habla de guardar; habría que cambiar su texto y perder la
+- **B. Reutilizar `StorageFailure`**. + ninguna clase de error nueva ni rama nueva en el `when`. − `error_storage` habla de guardar; habría que cambiar su texto y perder la
   precisión de las escrituras.
 
 ### D4. Dónde se dibuja el banner
@@ -52,10 +52,20 @@ sin bloquear, con «Reintentar»); este plan decide el resto y deja señaladas l
   (recomendada)**: como un snackbar persistente: no empuja el contenido ni cambia los márgenes que cada pantalla ya
   calcula, y deja libre la búsqueda de arriba. − puede cubrir un poco la lista/hoja del mapa de Explorar y el FAB
   mientras dure el fallo (solo con la base ilegible).
-- **B. Franja fija arriba** (la app la reserva en un `Column`). − las pantallas gestionan los *insets* por su cuenta
+- **B. Franja fija arriba** (la app la reserva en un `Column`). + nunca tapa contenido. − las pantallas gestionan los *insets* por su cuenta
   (borde a borde) y habría que coordinar ambos; empuja todo el contenido.
 - **No se añade botón de cerrar** (no estaba en lo aprobado): el banner desaparece solo cuando una lectura vuelve a
   funcionar o cuando nadie está leyendo (ver abajo). Si estorba en dispositivo, «Ocultar» es un cambio pequeño.
+
+## Comprobación de que los consumidores no cambian (hecha)
+
+`grep` en `commonMain`, `androidMain`, `iosMain` y `androidApp`: ningún consumidor de `FavoritesRepository.items`,
+`RefuelsRepository.items` o `ProfilesRepository.profiles` depende de que el flujo **termine** (ni `toList`, `last`,
+`single` ni `count`). Todos usan `combine(...)`/`collect` dentro de `stateIn`/`launch`, o `first()` (Explorar 497/507/
+512, Favoritas 85/90, Editor 161/183, Repostajes 110/111 y `Alerts.android.kt:100`). `first()` recibe el valor de
+reserva, que se emite **antes** de esperar el reintento, así que no se cuelga; al cancelarse retira su token.
+`combine` ya no termina nunca tras un fallo (antes terminaba cuando terminaban todas sus fuentes): sin efecto, porque
+Room nunca completa el flujo.
 
 ## Diseño
 
@@ -75,11 +85,14 @@ ProfilesRepositoryImpl  ┘                                   │ failure: State
   (pantalla cerrada, `WhileSubscribed`) se retira solo: el banner no se queda colgado si ya nadie lee. `failure`
   es `StateFlow<AppError.StorageReadFailure?>` (nulo si el conjunto está vacío). `retry()` incrementa un contador
   (`StateFlow<Int>`) que despierta a los colectores que esperan. No es un `Channel` ni un `SharedFlow` hacia la UI.
-- `reading(what, monitor, fallback)`: bucle «recoger la fuente; al primer valor, retirar mi token; ante fallo,
+- `reading(what, monitor, fallback)` (con un indicador propio de «valor de reserva ya ofrecido» aparte de «ha llegado
+  un valor»: un segundo fallo no repite la reserva): bucle «recoger la fuente; al primer valor, retirar mi token; ante fallo,
   registrar, emitir el valor de reserva si no había llegado ninguno, poner mi token y esperar a que el contador cambie
   respecto al de antes de recoger; repetir». Si la fuente termina sin fallo, termina. La cancelación pasa intacta
   (`rethrowIfCurrentCoroutineCancelled()` antes de cualquier `catch (Exception)`, `finally` retira el token).
-- `StorageBannerViewModel(reads: StorageReads)`: `uiState` con `stateIn(WhileSubscribed(5_000))`; **solo `onEvent`
+- `StorageBannerViewModel(reads: StorageReads)` en `core/ui/` (`ArchitectureTest` lo clasifica como capa UI: solo
+  prohíbe Ktor, Room, DataStore y kotlinx-io; y `core` puede importar de `core/domain`; es transversal, no es de una
+  funcionalidad): `uiState` con `stateIn(WhileSubscribed(5_000))`; **solo `onEvent`
   público**; sin trabajo en `init`; el estado guarda `AppError?`, nunca texto.
 - Koin: `single { ReadFailureMonitor() }` enlazado a `StorageReads` en `databaseModule`; los tres repositorios lo
   reciben; `viewModelOf(::StorageBannerViewModel)` en un módulo de núcleo. El plugin de Koin y `verify()` validan el
@@ -117,6 +130,17 @@ Cada tarea: test rojo visto fallar → código → verde. Gradle siempre con el 
   `mobiai brain save` de D1–D4 si el usuario las confirma.
 - [ ] 6. **Verificación final** tras el último cambio: `./gradlew :shared:testAndroidHostTest --rerun-tasks` ×3,
   `:shared:detekt`, puerta de iOS y `:androidApp:assembleDebug`.
+
+## Notas de ejecución (para los subagentes, que arrancan en frío)
+
+- **Directorio de trabajo**: `C:/Users/Tidop/Desktop/GasolinerasKMP/.claude/worktrees/aviso-lectura-room` (rama
+  `fix/aviso-lectura-room`). Editar y ejecutar Gradle **solo ahí**. El directorio de la sesión
+  (`refactor-arquitectura`) lo usa otra sesión (R6b): no tocarlo. Sin `isolation: worktree`.
+- **CodeGraph indexa el otro directorio**, no este: su código puede ser de R6b o estar desfasado. Leer los ficheros
+  con `Read` por ruta absoluta de este worktree y no editar a partir de la salida de CodeGraph.
+- `local.properties` (ignorado por git, copiado del checkout principal) ya está en este worktree; no se añade al
+  commit. Con el candado de Gradle del PC en cada ejecución.
+- Solo `git add` de ficheros concretos; commits locales con prefijo y `Co-Authored-By`; sin `push`, PR ni merge.
 
 ## Riesgos y lo que no se podrá comprobar aquí
 
