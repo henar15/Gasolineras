@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.MonthlySpend
+import com.example.gasolineras.core.ui.itemOrBlank
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.garage.domain.FuelConsumption
 import com.example.gasolineras.features.garage.domain.RefuelStats
@@ -56,7 +57,7 @@ fun RefuelStatsSection(stats: RefuelStats, modifier: Modifier = Modifier) {
             }
             stats.months.firstOrNull()?.let { month ->
                 Metric(
-                    title = stringResource(Res.string.refuels_spend_title, monthNames[month.month - 1]),
+                    title = stringResource(Res.string.refuels_spend_title, monthNames.itemOrBlank(month.month - 1)),
                     value = stringResource(Res.string.garage_spend_amount, formatDecimal(month.amount, 2)),
                     detail = stringResource(Res.string.refuels_spend_liters, formatDecimal(month.liters, 1))
                 )
@@ -91,7 +92,7 @@ private fun MonthlyBreakdown(months: List<MonthlySpend>, monthNames: List<String
                     Text(
                         text = stringResource(
                             Res.string.refuels_month_year,
-                            monthNames[month.month - 1].replaceFirstChar { it.uppercase() },
+                            monthNames.itemOrBlank(month.month - 1).replaceFirstChar { it.uppercase() },
                             month.year
                         ),
                         modifier = Modifier.weight(1f)

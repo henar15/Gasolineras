@@ -45,6 +45,7 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.differenceByWeekday
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.ui.components.LocalClock
+import com.example.gasolineras.core.ui.itemOrBlank
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.runSuspendCatching
@@ -145,7 +146,7 @@ private fun BestDaySkeleton() {
                     Box(Modifier.width(20.dp).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant))
                     Box(Modifier.height(30.dp), contentAlignment = Alignment.TopCenter) { Bar(10.dp, bone) }
                     Text(
-                        initials[d.ordinal],
+                        initials.itemOrBlank(d.ordinal),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -179,9 +180,9 @@ private fun BestDayResult(byDay: Map<DayOfWeek, Double>) {
     Text(
         stringResource(
             Res.string.bestday_summary,
-            names[best.key.ordinal],
+            names.itemOrBlank(best.key.ordinal),
             formatDecimal(-best.value * 100, 1),
-            names[worst.key.ordinal]
+            names.itemOrBlank(worst.key.ordinal)
         ),
         style = MaterialTheme.typography.bodyMedium
     )
@@ -190,7 +191,7 @@ private fun BestDayResult(byDay: Map<DayOfWeek, Double>) {
         val v = byDay[d] ?: 0.0
         stringResource(
             if (v <= 0) Res.string.bestday_day_below else Res.string.bestday_day_above,
-            names[d.ordinal],
+            names.itemOrBlank(d.ordinal),
             formatDecimal(abs(v) * 100, 1)
         )
     }.joinToString(", ")
@@ -220,7 +221,7 @@ private fun BestDayResult(byDay: Map<DayOfWeek, Double>) {
                     if (v <= 0) Bar(height, color)
                 }
                 Text(
-                    initials[d.ordinal],
+                    initials.itemOrBlank(d.ordinal),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = if (d == best.key) FontWeight.Black else FontWeight.Normal
                 )
