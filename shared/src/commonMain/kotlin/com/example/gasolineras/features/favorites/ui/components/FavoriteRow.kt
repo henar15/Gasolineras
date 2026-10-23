@@ -96,7 +96,8 @@ internal fun FavoriteRow(
             }
             station?.prices?.get(f.fuel)?.let { price ->
                 val reachedAlert = f.threshold != null && price <= f.threshold
-                PricePill(price = price, level = if (reachedAlert) PriceLevel.CHEAP else PriceLevel.NORMAL)
+                val level = if (reachedAlert) PriceLevel.CHEAP else PriceLevel.NORMAL
+                PricePill(price = price, fuel = f.fuel, level = level)
             }
             RowActions(f, alertsAvailable, onAlert, onDelete)
         }

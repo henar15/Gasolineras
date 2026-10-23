@@ -118,7 +118,7 @@ fun RouteRow(
                 }
                 RouteChips(item, openingLabel = opening.takeIf { dotColor != null }, dotColor = dotColor)
             }
-            PricePill(price = item.price, level = level)
+            PricePill(price = item.price, fuel = fuel, level = level)
         }
     }
 }

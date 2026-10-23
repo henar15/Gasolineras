@@ -86,6 +86,7 @@ internal fun StationsSheetContent(
         ) {
             StationCard(
                 item = selectedItem,
+                fuel = state.filters.fuel,
                 level = priceLevel(selectedItem.price, state.cheapPrice, state.expensivePrice),
                 currentMinute = currentMinute,
                 tankLiters = state.filters.vehicle.fillLitersFor(state.filters.fuel),
@@ -185,6 +186,7 @@ internal fun StationsSheetContent(
                 )
                 else -> PagedList(
                     results = state.results,
+                    fuel = state.filters.fuel,
                     resetKey = state.filters to (state.location is LocationState.Available),
                     cheapPrice = state.cheapPrice,
                     expensivePrice = state.expensivePrice,
