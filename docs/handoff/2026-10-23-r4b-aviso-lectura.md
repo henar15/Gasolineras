@@ -4,7 +4,7 @@ Fecha: 2026-10-23. Rama: `fix/aviso-lectura-room` (desde `origin/master` `6cd2c3
 
 ## Estado
 
-Hecho. Cuatro commits de código, uno por tarea del plan, más el de documentación:
+Hecho. Cuatro commits de código, uno por tarea del plan, más `c1e3b1d` (retoques de la revisión final: banner sin `lastError`, KDoc de `StorageFailure` y `StorageReads`, aserción de limpieza del token y renombre de un test) y el de documentación:
 
 | Commit | Qué |
 |---|---|
@@ -18,6 +18,10 @@ Hecho. Cuatro commits de código, uno por tarea del plan, más el de documentaci
 - **Turbine no está en el proyecto** (aunque `AGENTS.md` lo nombra): los tests recogen con `backgroundScope.launch(UnconfinedTestDispatcher(testScheduler))` en una lista. Añadirlo requiere confirmación expresa.
 
 ## Problemas abiertos
+
+0. **Decisiones que le tocan al usuario (salidas de la revisión final, no aplicadas):**
+   - **I1. El banner tapa los snackbars de error de escritura.** Banner y `SnackbarHost` de las pantallas están abajo y centrados; con la base rota fallan a la vez la lectura (banner) y cualquier escritura (snackbar con `error_storage`), y el snackbar queda bajo la tarjeta opaca. Opciones: (A) publicar la altura del banner (`CompositionLocal` o `WindowInsets` extra) y sumarla al padding de los `SnackbarHost`; (B) mover el banner arriba (tapa el buscador de Explorar); (C) un «Ocultar» en el banner. Recomendada: A (no tapa nada y no pierde el aviso de escritura), a coste de tocar ~7 pantallas, que R8 va a rehacer, así que también es razonable esperar a R8.
+   - **I2. El editor puede «guardar» en silencio sobre el coche de reserva.** Con la base rota el usuario abre el editor del coche de reserva (`unreadable`), pulsa «Reintentar» y funciona: llegan los coches reales con otros ids; al guardar, `ProfileDao.replace` no encuentra el id y no hace nada, y el editor se cierra como guardado (`ProfileEditorViewModel.kt:161`, `:196-199`, `ProfileDao.kt:69`). Antes de R4b la reserva duraba toda la sesión y la escritura fallaba con `StorageFailure`. Arreglo mínimo: que `refresh`/`refreshAndActivate` lancen `AppError.StorageFailure` si el id ya no existe (cambia el contrato «no hace nada si ya no existe»), o que el editor se cierre/avise cuando `profiles.profiles` deje de contener `original.id`. Caso raro (base rota que se arregla con el editor abierto).
 
 1. **Sin verificar en dispositivo**: apariencia del banner, si tapa el FAB o la hoja del mapa de Explorar, y el teclado abierto. Posición abajo = decisión D4-A; si estorba, «Ocultar» o moverlo arriba es un cambio pequeño.
 2. **Sin probar con una base corrupta real**: los tests simulan el fallo con DAO falsos. Prueba manual: sobrescribir `gasolineras.db` con basura, arrancar, comprobar banner → arreglar el fichero → «Reintentar».
