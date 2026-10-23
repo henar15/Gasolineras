@@ -28,7 +28,7 @@ import kotlinx.serialization.json.Json
 
 class StationRepositoryImpl(
     private val api: StationApi,
-    private val cache: StationCache
+    private val cache: PriceCache
 ) : StationRepository {
 
     /**

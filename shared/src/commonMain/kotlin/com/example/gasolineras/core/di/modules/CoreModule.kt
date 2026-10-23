@@ -2,6 +2,7 @@ package com.example.gasolineras.core.di.modules
 
 import com.example.gasolineras.core.data.ExplorationRepositoryImpl
 import com.example.gasolineras.core.data.LocationRepositoryImpl
+import com.example.gasolineras.core.data.PriceCache
 import com.example.gasolineras.core.data.StationCache
 import com.example.gasolineras.core.data.StationRepositoryImpl
 import com.example.gasolineras.core.domain.ExplorationRepository
@@ -29,6 +30,6 @@ val coreModule = module {
     single<ExplorationRepository> { ExplorationRepositoryImpl() }
     single { StationApi(get()) }
     single<RoutePlanner> { RoutesApi(get()) }
-    single { StationCache(get<AppDirectories>().cache, get()) }
+    single<PriceCache> { StationCache(get<AppDirectories>().cache, get()) }
     single<StationRepository> { StationRepositoryImpl(get(), get()) }
 }
