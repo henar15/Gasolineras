@@ -61,6 +61,7 @@ kotlin {
             implementation(libs.osmdroid.android)
             implementation(libs.play.services.ads)
             implementation(libs.user.messaging.platform)
+            implementation(libs.sqlite.bundled)
             implementation(libs.androidx.work.runtime)
             implementation(libs.koin.android)
         }
@@ -88,7 +89,6 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(libs.koin.core)
             implementation(libs.room.runtime)
-            implementation(libs.sqlite.bundled)
             implementation(libs.datastore.core)
             implementation(libs.datastore.preferences.core)
             implementation(libs.kermit)
@@ -104,6 +104,7 @@ kotlin {
         }
         iosMain.dependencies {
             implementation(libs.ktor.client.darwin)
+            implementation(libs.sqlite.bundled)
         }
     }
 }
