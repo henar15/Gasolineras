@@ -385,4 +385,5 @@
     <string name="card_fill">Llenar %1$s</string>
     <string name="map_attribution">© IGN España (CC BY 4.0)</string>
     <string name="map_attribution_route">© IGN España · Ruta © OpenStreetMap (OSRM)</string>
+    <string name="map_unavailable_web">El mapa aún no está disponible en la versión web.</string>
 </resources>
