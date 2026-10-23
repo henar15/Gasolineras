@@ -4,6 +4,7 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.Vehicle
+import com.example.gasolineras.core.domain.fillLitersFor
 import com.example.gasolineras.core.domain.realConsumption
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.distanceKm
@@ -134,8 +135,8 @@ sealed interface LpgAnalysis {
 
 /** Picks the best station of each fuel counting the detour, and compares running on the base fuel with LPG mode. */
 fun lpgAnalysis(vehicle: Vehicle, consumptions: LpgConsumptions, options: LpgOptions, tripKm: Int): LpgAnalysis {
-    val lpgLiters = vehicle.lpgTankLiters * Vehicle.USABLE_LPG_FILL
-    val bestPrimary = bestOption(options.primary, vehicle.tankLiters.toDouble(), consumptions.primary)
+    val lpgLiters = vehicle.usableLpgLiters
+    val bestPrimary = bestOption(options.primary, vehicle.fillLitersFor(vehicle.baseFuel).toDouble(), consumptions.primary)
     val bestLpg = bestOption(options.lpg, lpgLiters, consumptions.lpg)
     if (bestPrimary == null || bestLpg == null) return LpgAnalysis.NoStations(lpgMissing = bestLpg == null)
 

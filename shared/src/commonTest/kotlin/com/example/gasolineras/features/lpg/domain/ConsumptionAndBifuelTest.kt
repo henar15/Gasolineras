@@ -7,6 +7,8 @@ import com.example.gasolineras.core.domain.costPer100Km
 import com.example.gasolineras.core.domain.differenceByWeekday
 import com.example.gasolineras.core.domain.estimatedRangeKm
 import com.example.gasolineras.core.domain.realConsumption
+import com.example.gasolineras.core.domain.realCost
+import com.example.gasolineras.testing.testStation
 import com.example.gasolineras.core.domain.spendByMonth
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
@@ -109,8 +111,8 @@ class ConsumptionAndBifuelTest {
         val near = compareBifuel(1.5, 6.0, 0.0, 800.0, 0.9, 7.5, 0.0, 400.0, 100.0)
         val farAway = compareBifuel(1.5, 6.0, 0.0, 800.0, 0.9, 7.5, 40.0, 400.0, 100.0)
         assertTrue(farAway.lpgCost100 > near.lpgCost100)
-        // 80 km round trip spread over 400 km: +20 %.
-        assertEquals(near.lpgCost100 * 1.2, farAway.lpgCost100, 1e-9)
+        // 80 km round trip × 1,3 (road factor) spread over 400 km: +26 %.
+        assertEquals(near.lpgCost100 * 1.26, farAway.lpgCost100, 1e-9)
     }
 
     @Test
@@ -229,5 +231,39 @@ class ConsumptionAndBifuelTest {
 
         // THEN
         assertEquals(34.4, usable, 1e-9)
+    }
+
+    @Test
+    fun `given an option and a detour when computing the fill up cost then it is the real cost with road distance`() {
+        // GIVEN
+        val option = RefuelOption(testStation(id = "a"), price = 1.0, distanceKm = 10.0)
+
+        // WHEN
+        val cost = fillUpCost(option, liters = 40.0, consumptionL100 = 6.0)
+
+        // THEN
+        assertEquals(realCost(1.0, 10.0, 40.0, 6.0), cost, 1e-9)
+    }
+
+    @Test
+    fun `given an option without distance when computing the fill up cost then there is no detour`() {
+        // GIVEN
+        val option = RefuelOption(testStation(id = "a"), price = 1.0, distanceKm = null)
+
+        // WHEN
+        val cost = fillUpCost(option, liters = 40.0, consumptionL100 = 6.0)
+
+        // THEN
+        assertEquals(40.0, cost, 1e-9)
+    }
+
+    @Test
+    fun `given a detour to an LPG station when comparing then the detour counts with road distance`() {
+        // WHEN
+        val c = compareBifuel(1.5, 6.0, 0.0, 800.0, 0.9, 7.5, 40.0, 400.0, 100.0)
+
+        // THEN
+        // 0,9 × 7,5 = 6,75 € per 100 km + 0,0675 €/km × 40 km × 2 × 1,3 spread over 400 km (× 100)
+        assertEquals(6.75 + 0.0675 * 40 * 2 * 1.3 / 400 * 100, c.lpgCost100, 1e-9)
     }
 }
