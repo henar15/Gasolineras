@@ -15,5 +15,5 @@ Esta carpeta es la **fuente** del futuro repositorio público del sitio (dominio
 2. Crear un repositorio público nuevo con **solo** el contenido de esta carpeta.
 3. En el repositorio: Settings → Pages → dominio propio y HTTPS obligatorio.
 4. Comprobar, sin iniciar sesión, que abren `https://<dominio>/privacidad/` y `https://<dominio>/app-ads.txt`.
-5. Rellenar todos los huecos. Antes de publicar, `grep -r '\[\[' .` debe salir vacío.
+5. Rellenar todos los huecos. Antes de publicar, `grep -r --exclude=LEEME.md '\[\[' .` debe salir vacío.
 6. Poner la URL en `LegalLinks.kt` (`PRIVACY_POLICY_URL`) y en el mensaje de AdMob (R12e).
