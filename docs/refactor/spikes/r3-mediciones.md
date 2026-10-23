@@ -69,7 +69,7 @@ Tres cargas en frío, cada una en un contexto de navegador nuevo (sin caché, OP
 | **Mediana** | **592** | **127** | **635** | **465** | **3 091** | **6 126** | **3 017** |
 
 - **Descarga del listado**: cuerpo de 12 105 351 B en unos 2,0 s por carga.
-- **Análisis**: «Fin de la respuesta → lista» es una **cota superior**. Incluye la decodificación del JSON en Wasm, el mapeo de 10 838 estaciones, el filtrado, la ordenación y la composición. No se puede aislar desde fuera sin tocar código.
+- **Análisis**: «Fin de la respuesta → lista» es una **cota superior**. Incluye la decodificación del JSON en Wasm, el mapeo del listado completo, el filtrado (la lista muestra 10 838 estaciones con Gasolina 95 E5 y 11 172 con Diésel A; no se contó cuántas trae el JSON), la ordenación y la composición. El sondeo del DOM en cada fotograma también añade algo de coste a la cifra. No se puede aislar desde fuera sin tocar código.
 - **Ficheros de la app** (desde `127.0.0.1`): `shared.js` se pide a los 10–36 ms, los dos `.wasm` grandes a los 96–129 ms, el worker `388.js` a los ~300 ms y `sqlite3.wasm` y los textos a los ~600 ms.
 - **Indicativo, CPU ralentizada ×4** (una sola carga, `Emulation.setCPUThrottlingRate` 4, ventana de 390×844, misma red): FCP 2 392 ms, fin de la respuesta del Ministerio 5 256 ms y lista visible 18 975 ms. El sondeo por fotograma también pesa con la CPU ralentizada, así que esta cifra es pesimista.
 
@@ -92,7 +92,7 @@ El encargo hablaba de «compiled with 3 warnings»; en **producción son 5** («
 | 4 | `asset size limit` (244 KiB) | `shared.js` y los tres `.wasm` | Solo en modo producción |
 | 5 | `entrypoint size limit` | `main` (534 KiB) | Solo en modo producción |
 
-Los avisos 1–3 son los tres de la build de desarrollo. Ninguno impidió el arranque. Los avisos 1 y 2 vienen de código de sqlite-wasm que con `opfs-sahpool` no se ejecuta: `330.js`, `d976…js` y `982.js` no se pidieron en ninguna carga.
+Los avisos 1–3 coinciden en número con los «3 warnings» de la build de desarrollo de la Tarea 6. Esa build **no** se volvió a ejecutar con detalle, así que la correspondencia uno a uno es un supuesto. Ninguno impidió el arranque. Los avisos 1 y 2 vienen de código de sqlite-wasm que con `opfs-sahpool` no se ejecuta: `330.js`, `d976…js` y `982.js` no se pidieron en ninguna carga.
 
 ### Consola de producción
 
@@ -174,7 +174,7 @@ Compose web expone un árbol de accesibilidad en el DOM (`role` y `aria-label` s
 Problemas observados:
 
 1. **El campo de búsqueda sale como `textbox` sin nombre accesible.**
-2. **Tras cerrar la hoja modal de Ajustes** (con Escape o por su cierre), el árbol de accesibilidad se queda **solo con los 8 nodos de la hoja** y desaparece el resto de la pantalla hasta recargar, aunque la interfaz siga funcionando. Se reprodujo dos veces.
+2. **Tras cerrar con Escape la hoja modal de Ajustes**, el árbol de accesibilidad se queda **solo con los 8 nodos de la hoja** y desaparece el resto de la pantalla hasta recargar, aunque la interfaz siga funcionando. Se reprodujo dos veces, las dos tras pulsar Escape; la primera hubo además un clic en coordenadas ya caducadas. Cerrar solo con el botón «Cerrar hoja» está **sin probar**.
 3. Los nodos de accesibilidad están debajo del `canvas`, que intercepta los clics. En Playwright hay que pulsar por coordenadas, porque `locator.click()` agota el tiempo.
 
 No se probó ningún lector de pantalla real.
@@ -185,9 +185,9 @@ No se probó ningún lector de pantalla real.
 - **Contexto seguro (HTTPS)**:
   - **Probado**: con un origen HTTP no seguro (`http://r3-inseguro.example/`, que Playwright intercepta y sirve desde `127.0.0.1:8770`), `isSecureContext` es `false` y `navigator.storage.getDirectory` no existe. Room falla al arrancar («SQLite storage unavailable: this browser has no Origin Private File System (OPFS)» y `AppError.StorageFailure` en las lecturas de coches y repostajes). Aun así la lista se carga, y `localStorage` (DataStore) funciona.
   - Sale además el aviso «Clipboard API is not available in insecure contexts».
-  - MDN marca `StorageManager.getDirectory()` como «Secure context: available only in secure contexts (HTTPS)». `127.0.0.1` y `localhost` cuentan como seguros, por eso la prueba local normal funciona.
+  - MDN (https://developer.mozilla.org/en-US/docs/Web/API/StorageManager/getDirectory) marca `StorageManager.getDirectory()` como «Secure context: available only in secure contexts (HTTPS)». `127.0.0.1` y `localhost` cuentan como seguros, por eso la prueba local normal funciona.
   - **R7 necesita HTTPS** para tener persistencia.
-- **`Content-Type: application/wasm`**: el servidor local lo forzaba y las tres respuestas `.wasm` llegaron con ese tipo. El cargador de la app usa `WebAssembly.instantiateStreaming(fetch(...))` sin alternativa, y esa API exige ese tipo (documentado). El cargador de skiko (Emscripten) sí tiene alternativa. Servir el wasm con otro tipo está **sin probar**.
+- **`Content-Type: application/wasm`**: el servidor local lo forzaba y las tres respuestas `.wasm` llegaron con ese tipo. El cargador de la app (`GasolinerasKMP-shared.mjs`) usa `WebAssembly.instantiateStreaming(fetch(...))` sin alternativa. Según MDN (https://developer.mozilla.org/en-US/docs/WebAssembly/Reference/JavaScript_interface/instantiateStreaming_static), con un tipo MIME distinto de `application/wasm` la promesa se rechaza con `TypeError`. El cargador de skiko (Emscripten) sí tiene alternativa. Servir el wasm con otro tipo está **sin probar**.
 - **Compresión**: el alojamiento debería comprimir `.wasm` y `.js` (gzip o brotli; §2).
 - **Caché**:
   - Los nombres con hash de contenido (los tres `.wasm` y `d976…js`) admiten `Cache-Control: immutable` con un `max-age` largo.
