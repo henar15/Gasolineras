@@ -1,0 +1,3 @@
+# Plantilla (R12e): sustituir por la línea de AdMob "google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, [[VERIFICAR identificador de certificación]]" cuando exista la cuenta.
+# El formato (dominio, ID de editor, DIRECT, cuarto valor opcional) y la ubicación en la raíz del dominio son de https://support.google.com/admob/answer/9363762 ; el valor exacto del cuarto campo hay que copiarlo del fragmento personalizado de AdMob (Aplicaciones > Ver todas las aplicaciones > app-ads.txt), no de memoria.
+# El pub-... es un ID real del usuario: no se commitea hasta que él lo decida. Hoy el fichero no declara ningún vendedor.

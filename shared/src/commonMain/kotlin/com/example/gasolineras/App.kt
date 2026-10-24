@@ -24,6 +24,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -37,6 +38,7 @@ import com.example.gasolineras.core.ui.StorageBannerEvent
 import com.example.gasolineras.core.ui.StorageBannerViewModel
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.StorageReadBanner
+import com.example.gasolineras.core.utils.privacyPolicyLink
 import com.example.gasolineras.features.explore.ui.ExploreEvent
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
@@ -96,10 +98,13 @@ private fun AppContent(cheapestRequest: Int, favoritesRequest: Int, onResults: (
         }
 
         if (showSettings) {
+            val uriHandler = LocalUriHandler.current
+            val policy = privacyPolicyLink()
             SettingsSheet(
                 viewModel = settingsViewModel,
                 onClose = { showSettings = false },
-                onAdsPrivacy = rememberAdsPrivacy()
+                onAdsPrivacy = rememberAdsPrivacy(),
+                onPrivacyPolicy = policy?.let { url -> { uriHandler.openUri(url) } }
             )
         }
     }
