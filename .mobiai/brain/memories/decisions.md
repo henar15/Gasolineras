@@ -744,3 +744,14 @@ Compass (jordond/compass) es la biblioteca KMP de ubicación con más estrellas 
 - date: 2026-10-24
 
 2026-10-24. R7 empieza con el plan docs/plans/2026-10-24-web-primera-version.md. Se retira la prohibición 14 (no tocar la web fuera de sus bloques). Decisiones fijas que el plan aplica: D6, D7, D8 (Web Locks), D10 (spike de navigationevent con parada), D12, R5-D2, R5-D3, R5-D6. Abiertas: P1-P7 del plan (D9 y D11 entre ellas).
+
+## R7 PR2: web sin mapa, lista fija (P2=A) y PlatformFeatures
+
+- id: r7-pr2-web-sin-mapa-lista-fija-p2-a-y-platformfeatures-20261024-171203
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: web
+- date: 2026-10-24
+
+2026-10-24. P2=A: sin mapa la lista ocupa el sitio del mapa en Explorar, ficha y ruta. Mecanismo: PlatformFeatures.stationMaps (platformModule) leido en AppNavigation y pasado como showMap; ExploreActions.sheetEnabled; sheetForBack y closeDetailEvent para que atras/cerrar ficha no usen una hoja inexistente. Photon y OSRM funcionan desde el navegador (Madrid-Toledo, sin CORS). Bug previo corregido en PR1: ExploreHost pasaba parametersOf(id) sin el combustible inicial.

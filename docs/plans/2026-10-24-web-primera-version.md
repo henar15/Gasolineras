@@ -282,10 +282,10 @@ if __name__ == "__main__":
 
 #### Tarea 7: Cierre de PR1 (sesión principal)
 
-- [ ] **7.1** Puerta completa de §3 (sin ×3: PR1 no toca corrutinas).
-- [ ] **7.2** `AGENTS.md` §2: línea base de tests con la cifra medida (Tarea 2 más el resultado de 7.1). `docs/refactor/19-spike-web.md` no se toca (es el informe del spike; lo nuevo va en `docs/refactor/spikes/r7-*`).
-- [ ] **7.3** Traspaso `docs/handoff/2026-10-24-web-r7-pr1.md` (estado, P1 pendiente o respondida, cifras de tests, siguiente paso: P2 y PR2). Commit `docs: R7 PR1 hecho`.
-- [ ] **7.4** Proponer al usuario el PR de `feat/web` (no se hace `push` sin su orden).
+- [x] **7.1** Puerta completa de §3 (sin ×3: PR1 no toca corrutinas).
+- [x] **7.2** `AGENTS.md` §2: línea base de tests con la cifra medida (Tarea 2 más el resultado de 7.1). `docs/refactor/19-spike-web.md` no se toca (es el informe del spike; lo nuevo va en `docs/refactor/spikes/r7-*`).
+- [x] **7.3** Traspaso `docs/handoff/2026-10-24-web-r7-pr1.md` (estado, P1 pendiente o respondida, cifras de tests, siguiente paso: P2 y PR2). Commit `docs: R7 PR1 hecho`.
+- [x] **7.4** Proponer al usuario el PR de `feat/web` (no se hace `push` sin su orden).
 
 ---
 
@@ -299,7 +299,7 @@ if __name__ == "__main__":
 
 *Sin test nuevo: es cableado; el plugin de compilador de Koin falla con `KOIN-D001` si una plataforma no lo enlaza y `AppModuleGraphTest` lo comprueba en la JVM.*
 
-- [ ] **8.1** `PlatformFeatures.kt`:
+- [x] **8.1** `PlatformFeatures.kt`:
 
 ```kotlin
 package com.example.gasolineras.core.platform
@@ -314,9 +314,9 @@ data class PlatformFeatures(
 )
 ```
 
-- [ ] **8.2** En cada `platformModule`: Android e iOS `single { PlatformFeatures(stationMaps = true) }`; web `single { PlatformFeatures(stationMaps = false) }` (import `com.example.gasolineras.core.platform.PlatformFeatures`).
-- [ ] **8.3** Puerta de iOS, `:androidApp:assembleDebug`, `:shared:compileKotlinWasmJs` (con candado) y `--tests "com.example.gasolineras.core.di.AppModuleGraphTest"` → verde.
-- [ ] **8.4 Commit:** `git add` de los cuatro ficheros; `git commit -m "feat: PlatformFeatures dice si la plataforma tiene mapa"`.
+- [x] **8.2** En cada `platformModule`: Android e iOS `single { PlatformFeatures(stationMaps = true) }`; web `single { PlatformFeatures(stationMaps = false) }` (import `com.example.gasolineras.core.platform.PlatformFeatures`).
+- [x] **8.3** Puerta de iOS, `:androidApp:assembleDebug`, `:shared:compileKotlinWasmJs` (con candado) y `--tests "com.example.gasolineras.core.di.AppModuleGraphTest"` → verde.
+- [x] **8.4 Commit:** `git add` de los cuatro ficheros; `git commit -m "feat: PlatformFeatures dice si la plataforma tiene mapa"`.
 
 #### Tarea 9: Explorar sin hoja: «atrás» no mueve una hoja que no existe (Sonnet, TDD)
 
@@ -324,14 +324,14 @@ data class PlatformFeatures(
 
 Sin mapa la hoja no se compone, pero su estado (`rememberBottomSheet3AnchorsState(initialValue = SheetAnchor.HALF)`, `ExploreScreen.kt:62`) se queda en HALF: `backStep` devolvería `SHEET_TO_PEEK` y un «atrás» se perdería.
 
-- [ ] **9.1 Esqueleto** en `BackStep.kt` (comportamiento de hoy: la posición real):
+- [x] **9.1 Esqueleto** en `BackStep.kt` (comportamiento de hoy: la posición real):
 
 ```kotlin
 /** The sheet position back must consider. Without a sheet (no map: the list fills the screen) it never moves it. */
 internal fun sheetForBack(sheetEnabled: Boolean, current: SheetAnchor): SheetAnchor = current
 ```
 
-- [ ] **9.2 Tests que fallan** en `ExploreBackTest.kt`:
+- [x] **9.2 Tests que fallan** en `ExploreBackTest.kt`:
 
 ```kotlin
     @Test
@@ -362,10 +362,10 @@ internal fun sheetForBack(sheetEnabled: Boolean, current: SheetAnchor): SheetAnc
     }
 ```
 
-- [ ] **9.3 Rojo** (con candado): `./gradlew :shared:testAndroidHostTest --tests "com.example.gasolineras.features.explore.ui.ExploreBackTest"` → fallan por aserción los dos primeros (`SHEET_TO_PEEK` y `SHEET_TO_HALF` en vez de `NONE`); pasa el tercero.
-- [ ] **9.4 Implementación:** `if (sheetEnabled) current else SheetAnchor.PEEK`.
-- [ ] **9.5 Verde** en `ExploreBackTest`.
-- [ ] **9.6 Commit:** `git add` de `BackStep.kt` y `ExploreBackTest.kt`; `git commit -m "feat: sin hoja, «atrás» en Explorar no intenta moverla"`.
+- [x] **9.3 Rojo** (con candado): `./gradlew :shared:testAndroidHostTest --tests "com.example.gasolineras.features.explore.ui.ExploreBackTest"` → fallan por aserción los dos primeros (`SHEET_TO_PEEK` y `SHEET_TO_HALF` en vez de `NONE`); pasa el tercero.
+- [x] **9.4 Implementación:** `if (sheetEnabled) current else SheetAnchor.PEEK`.
+- [x] **9.5 Verde** en `ExploreBackTest`.
+- [x] **9.6 Commit:** `git add` de `BackStep.kt` y `ExploreBackTest.kt`; `git commit -m "feat: sin hoja, «atrás» en Explorar no intenta moverla"`.
 
 #### Tarea 10: Explorar con la lista a pantalla completa cuando no hay mapa (Sonnet)
 
@@ -373,13 +373,13 @@ internal fun sheetForBack(sheetEnabled: Boolean, current: SheetAnchor): SheetAnc
 
 *Sin test de UI (R11); la lógica que cambia está en la Tarea 9. Se comprueba en la Tarea 13 y con `assembleDebug` (Android pasa siempre `showMap = true`: mismo código que hoy).*
 
-- [ ] **10.1 Raíz de navegación.** `ExploreHost`: añadir `val showMap: Boolean` (tras `onEditProfile`). En `AppNavigation` (`:110`): `val features = koinInject<PlatformFeatures>()` (import `org.koin.compose.koinInject` y `PlatformFeatures`) y `ExploreHost(exploreViewModel, onOpenSettings, openTool, onEditProfile = { id -> navigator.push(Route.ProfileEditor(id)) }, showMap = features.stationMaps)`. `ListPane` pasa `showMap = showMap` a `ExploreScreen`.
-- [ ] **10.2 `ExploreScreen`:** parámetro `showMap: Boolean = true` (tras `detailInSheet`, con KDoc «false on web (R5-D2): no map layer and no draggable sheet; the list or the detail fills the screen under the header»); lo pasa a `rememberExploreActions(…, sheetEnabled = showMap)` y a `ExploreScreenContent(…, showMap = showMap)`.
-- [ ] **10.3 `ExploreActions`:** parámetro de constructor `private val sheetEnabled: Boolean` tras `detailInSheet` (KDoc: «false without a map: there is no sheet to move»), y en `rememberExploreActions` el parámetro `sheetEnabled: Boolean` que se le pasa. Cambios:
+- [x] **10.1 Raíz de navegación.** `ExploreHost`: añadir `val showMap: Boolean` (tras `onEditProfile`). En `AppNavigation` (`:110`): `val features = koinInject<PlatformFeatures>()` (import `org.koin.compose.koinInject` y `PlatformFeatures`) y `ExploreHost(exploreViewModel, onOpenSettings, openTool, onEditProfile = { id -> navigator.push(Route.ProfileEditor(id)) }, showMap = features.stationMaps)`. `ListPane` pasa `showMap = showMap` a `ExploreScreen`.
+- [x] **10.2 `ExploreScreen`:** parámetro `showMap: Boolean = true` (tras `detailInSheet`, con KDoc «false on web (R5-D2): no map layer and no draggable sheet; the list or the detail fills the screen under the header»); lo pasa a `rememberExploreActions(…, sheetEnabled = showMap)` y a `ExploreScreenContent(…, showMap = showMap)`.
+- [x] **10.3 `ExploreActions`:** parámetro de constructor `private val sheetEnabled: Boolean` tras `detailInSheet` (KDoc: «false without a map: there is no sheet to move»), y en `rememberExploreActions` el parámetro `sheetEnabled: Boolean` que se le pasa. Cambios:
   - `openDetail`: `if (detailInSheet && sheetEnabled) { scope.launch { … } }`.
   - `selectPin`: `if (sheetEnabled) scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }`.
   - `nextBackStep`: `sheet = sheetForBack(sheetEnabled, sheetState.currentValue)`.
-- [ ] **10.4 `ExploreScreenContent`:** parámetro `showMap: Boolean` (tras `navigation`). En el `BoxWithConstraints` (`:150-156`):
+- [x] **10.4 `ExploreScreenContent`:** parámetro `showMap: Boolean` (tras `navigation`). En el `BoxWithConstraints` (`:150-156`):
 
 ```kotlin
         val layout = ExploreLayout(maxHeight, totalHeightPx, navInset, headerBorder, peekHeight, mapLower)
@@ -399,7 +399,7 @@ internal fun sheetForBack(sheetEnabled: Boolean, current: SheetAnchor): SheetAnc
         )
 ```
 
-- [ ] **10.5** Extraer el contenido del lambda de `BottomSheet3Anclajes` en `ExploreSheet` (`:376-430`, desde `val selection = state.selection` hasta el cierre del `SharedTransitionLayout`) a `@Composable private fun ExploreSheetBody(state: ExploreUiState, screen: ExploreScreenState, actions: ExploreActions, layout: ExploreLayout, detail: StationDetailSlot)`, que declara dentro su `val motion = MaterialTheme.motionScheme` y `val currentMinute = rememberCurrentMinute()`. `ExploreSheet` queda como `BottomSheet3Anclajes(…) { ExploreSheetBody(state, screen, actions, layout, detail) }`. Añadir:
+- [x] **10.5** Extraer el contenido del lambda de `BottomSheet3Anclajes` en `ExploreSheet` (`:376-430`, desde `val selection = state.selection` hasta el cierre del `SharedTransitionLayout`) a `@Composable private fun ExploreSheetBody(state: ExploreUiState, screen: ExploreScreenState, actions: ExploreActions, layout: ExploreLayout, detail: StationDetailSlot)`, que declara dentro su `val motion = MaterialTheme.motionScheme` y `val currentMinute = rememberCurrentMinute()`. `ExploreSheet` queda como `BottomSheet3Anclajes(…) { ExploreSheetBody(state, screen, actions, layout, detail) }`. Añadir:
 
 ```kotlin
 /** Without a map (web, R5-D2): the list, or the detail on a phone, fills the screen under the header. */
@@ -417,15 +417,15 @@ private fun ExploreListPanel(
 }
 ```
 
-- [ ] **10.6 `ExploreControls`:** parámetro `followSheet: Boolean`; `controlsVisible` pasa a `remember(followSheet) { derivedStateOf { !followSheet || (a.size > 0 && !sheetState.offset.isNaN() && sheetState.offset >= a.positionOf(SheetAnchor.HALF) - 1f) } }` (con `val a = sheetState.anchors` dentro, como hoy). Las posiciones ya caen al borde inferior cuando `sheetState.offset` es `NaN` (hoja nunca medida, `:471-481` y `:507-511`): no cambian.
-- [ ] **10.7** `:androidApp:assembleDebug`, `:shared:compileKotlinWasmJs`, puerta de iOS y `--tests "com.example.gasolineras.features.explore.ui.*"` (con candado) → verde. detekt: si `LongParameterList` salta en `ExploreControls` o `ExploreActions`, añadir la excepción local con `@Suppress("LongParameterList")` y su razón en un comentario (no tocar la línea base).
-- [ ] **10.8 Commit:** `git add` de los cinco ficheros; `git commit -m "feat: Explorar sin mapa muestra la lista a pantalla completa"`.
+- [x] **10.6 `ExploreControls`:** parámetro `followSheet: Boolean`; `controlsVisible` pasa a `remember(followSheet) { derivedStateOf { !followSheet || (a.size > 0 && !sheetState.offset.isNaN() && sheetState.offset >= a.positionOf(SheetAnchor.HALF) - 1f) } }` (con `val a = sheetState.anchors` dentro, como hoy). Las posiciones ya caen al borde inferior cuando `sheetState.offset` es `NaN` (hoja nunca medida, `:471-481` y `:507-511`): no cambian.
+- [x] **10.7** `:androidApp:assembleDebug`, `:shared:compileKotlinWasmJs`, puerta de iOS y `--tests "com.example.gasolineras.features.explore.ui.*"` (con candado) → verde. detekt: si `LongParameterList` salta en `ExploreControls` o `ExploreActions`, añadir la excepción local con `@Suppress("LongParameterList")` y su razón en un comentario (no tocar la línea base).
+- [x] **10.8 Commit:** `git add` de los cinco ficheros; `git commit -m "feat: Explorar sin mapa muestra la lista a pantalla completa"`.
 
 #### Tarea 11: Ficha sin la franja del mapa (Sonnet)
 
 **Files:** Modify `features/stationdetail/ui/DetailScreen.kt`, `core/navigation/AppNavigation.kt:164-173`, `core/navigation/ExploreHost.kt:98-103`.
 
-- [ ] **11.1** `DetailScreen`: parámetro `showMap: Boolean = true` (KDoc: «false on web: no map strip; the detail starts at the top with its own close action»). Dentro del `BoxWithConstraints`, la rama `else` (estación conocida) pasa a:
+- [x] **11.1** `DetailScreen`: parámetro `showMap: Boolean = true` (KDoc: «false on web: no map strip; the detail starts at the top with its own close action»). Dentro del `BoxWithConstraints`, la rama `else` (estación conocida) pasa a:
 
 ```kotlin
         } else if (!showMap) {
@@ -443,26 +443,26 @@ private fun ExploreListPanel(
 ```
 
 y el botón flotante de «atrás» (`:157-174`) solo se pinta `if (onBack != null && showMap)` (sin mapa, la cabecera de la ficha ya lleva su cierre: `StationDetailContent.kt:191`, `onClose = onBack.takeIf { showBackAction }`).
-- [ ] **11.2** `AppNavigation`, entrada `Route.Detail`: `showMap = features.stationMaps` (mover `val features = koinInject<PlatformFeatures>()` a donde lo vean `exploreEntries` y `toolEntries`: pasarlo como parámetro `showMap: Boolean` a las dos funciones de extensión). `ExploreHost.TwoPanes`: `DetailScreen(…, showMap = showMap)`.
-- [ ] **11.3** `:androidApp:assembleDebug` y `:shared:compileKotlinWasmJs` (con candado) → verde.
-- [ ] **11.4 Commit:** `git add` de los tres ficheros; `git commit -m "feat: la ficha sin mapa empieza arriba con su botón de cerrar"`.
+- [x] **11.2** `AppNavigation`, entrada `Route.Detail`: `showMap = features.stationMaps` (mover `val features = koinInject<PlatformFeatures>()` a donde lo vean `exploreEntries` y `toolEntries`: pasarlo como parámetro `showMap: Boolean` a las dos funciones de extensión). `ExploreHost.TwoPanes`: `DetailScreen(…, showMap = showMap)`.
+- [x] **11.3** `:androidApp:assembleDebug` y `:shared:compileKotlinWasmJs` (con candado) → verde.
+- [x] **11.4 Commit:** `git add` de los tres ficheros; `git commit -m "feat: la ficha sin mapa empieza arriba con su botón de cerrar"`.
 
 #### Tarea 12: Ruta sin mapa (Haiku)
 
 **Files:** Modify `features/route/ui/RouteScreen.kt:48-171`, `features/route/ui/components/RouteResultSection.kt:45-72`, `core/navigation/AppNavigation.kt:181-187`.
 
-- [ ] **12.1** `RouteResultSection`: parámetro `showMap: Boolean = true`; el `StationsMap(…)` de `:64-72` va dentro de `if (showMap) { … }`. Con `showMap = false` la `LazyColumn` ocupa todo el alto (está en un `Column`: no hace falta más).
-- [ ] **12.2** `RouteScreen` y `RouteScreenContent`: parámetro `showMap: Boolean = true`, que llega a `RouteBody` (`private fun RouteBody(state, onEvent, onStationClick, showMap: Boolean)`) y de ahí a `RouteResultSection(…, showMap = showMap)`. `AppNavigation`, entrada `Route.RoutePlanner`: `RouteScreen(…, showMap = showMap)`.
-- [ ] **12.3** `:androidApp:assembleDebug`, `:shared:compileKotlinWasmJs` y `--tests "com.example.gasolineras.features.route.*"` (con candado) → verde.
-- [ ] **12.4 Commit:** `git add` de los tres ficheros; `git commit -m "feat: la ruta sin mapa muestra solo la lista"`.
+- [x] **12.1** `RouteResultSection`: parámetro `showMap: Boolean = true`; el `StationsMap(…)` de `:64-72` va dentro de `if (showMap) { … }`. Con `showMap = false` la `LazyColumn` ocupa todo el alto (está en un `Column`: no hace falta más).
+- [x] **12.2** `RouteScreen` y `RouteScreenContent`: parámetro `showMap: Boolean = true`, que llega a `RouteBody` (`private fun RouteBody(state, onEvent, onStationClick, showMap: Boolean)`) y de ahí a `RouteResultSection(…, showMap = showMap)`. `AppNavigation`, entrada `Route.RoutePlanner`: `RouteScreen(…, showMap = showMap)`.
+- [x] **12.3** `:androidApp:assembleDebug`, `:shared:compileKotlinWasmJs` y `--tests "com.example.gasolineras.features.route.*"` (con candado) → verde.
+- [x] **12.4 Commit:** `git add` de los tres ficheros; `git commit -m "feat: la ruta sin mapa muestra solo la lista"`.
 
 #### Tarea 13: Comprobación en el navegador y cierre de PR2 (Sonnet; cierre, sesión principal)
 
-- [ ] **13.1** Distribución de producción, servidor y Chromium (§3). Capturas en los tres anchos, claro y oscuro: Explorar con la lista (`r7-sin-mapa-explorar-*`), ficha en la hoja a 412 px y en el panel derecho a 1440 px (`r7-sin-mapa-ficha-*`), ruta calculada (`r7-sin-mapa-ruta-*`). En ninguna sale `map_unavailable_web`.
-- [ ] **13.2 Photon y OSRM por primera vez desde el navegador** (informe 19 §10): en Ruta, escribir «Madrid» en «Desde» y «Toledo» en «Hasta», elegir las sugerencias y calcular. Esperado: sugerencias (Photon) y una ruta con estaciones (OSRM). Anotar en la consola cualquier error de CORS o de tiempo. Si falla, **parar**: es un fallo nuevo (bloque aparte, no se arregla aquí).
-- [ ] **13.3** «Atrás»: en la ficha a 412 px, el botón de cerrar vuelve a la lista (Escape y el «atrás» del navegador son PR4).
-- [ ] **13.4** Puerta completa de §3.
-- [ ] **13.5** `AGENTS.md` §6 «Mapa»: añadir «En web no hay mapa en la primera versión (R5-D2): `PlatformFeatures.stationMaps = false` en su `platformModule`, leído en `AppNavigation`, y Explorar, la ficha y la ruta reciben `showMap = false` (la lista ocupa el sitio del mapa).» `mobiai brain save decision` con P2 y ese mecanismo. Traspaso `docs/handoff/2026-10-24-web-r7-pr2.md`. Commit `docs: R7 PR2 hecho` (incluye las capturas).
+- [x] **13.1** Distribución de producción, servidor y Chromium (§3). Capturas en los tres anchos, claro y oscuro: Explorar con la lista (`r7-sin-mapa-explorar-*`), ficha en la hoja a 412 px y en el panel derecho a 1440 px (`r7-sin-mapa-ficha-*`), ruta calculada (`r7-sin-mapa-ruta-*`). En ninguna sale `map_unavailable_web`.
+- [x] **13.2 Photon y OSRM por primera vez desde el navegador** (informe 19 §10): en Ruta, escribir «Madrid» en «Desde» y «Toledo» en «Hasta», elegir las sugerencias y calcular. Esperado: sugerencias (Photon) y una ruta con estaciones (OSRM). Anotar en la consola cualquier error de CORS o de tiempo. Si falla, **parar**: es un fallo nuevo (bloque aparte, no se arregla aquí).
+- [x] **13.3** «Atrás»: en la ficha a 412 px, el botón de cerrar vuelve a la lista (Escape y el «atrás» del navegador son PR4).
+- [x] **13.4** Puerta completa de §3.
+- [x] **13.5** `AGENTS.md` §6 «Mapa»: añadir «En web no hay mapa en la primera versión (R5-D2): `PlatformFeatures.stationMaps = false` en su `platformModule`, leído en `AppNavigation`, y Explorar, la ficha y la ruta reciben `showMap = false` (la lista ocupa el sitio del mapa).» `mobiai brain save decision` con P2 y ese mecanismo. Traspaso `docs/handoff/2026-10-24-web-r7-pr2.md`. Commit `docs: R7 PR2 hecho` (incluye las capturas).
 
 ---
 
