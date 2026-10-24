@@ -1,0 +1,135 @@
+# Consola del navegador (Chromium, Playwright), tareas 17.5 (a) pestana 2 con la 1 abierta, (b) tras cerrar la 1
+## .playwright-mcp/console-2026-10-24T18-39-36-845Z.log
+[     370ms] [WARNING] WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled @ http://localhost:8770/shared.js:1
+[     370ms] [WARNING] WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled @ http://localhost:8770/shared.js:1
+[     675ms] [ERROR] Accessing `memory` via `wasmExports` is deprecated. Use `kotlin.wasm.unsafe.wasmMemory` or update dependencies. Read more: https://kotl.in/vr3szr @ http://localhost:8770/shared.js:1
+## .playwright-mcp/console-2026-10-24T18-39-54-841Z.log
+[     326ms] [WARNING] WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled @ http://localhost:8770/shared.js:1
+[     326ms] [WARNING] WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled @ http://localhost:8770/shared.js:1
+[     644ms] [ERROR] Accessing `memory` via `wasmExports` is deprecated. Use `kotlin.wasm.unsafe.wasmMemory` or update dependencies. Read more: https://kotl.in/vr3szr @ http://localhost:8770/shared.js:1
+[     678ms] [ERROR] opfs-sahpool: NoModificationAllowedError: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file. @ http://localhost:8770/569.js:1
+[     679ms] [ERROR] opfs-sahpool removeVfs() failed with no recovery strategy: NoModificationAllowedError: Failed to execute 'removeEntry' on 'FileSystemDirectoryHandle': An attempt was made to modify an object where modifications are not allowed. @ http://localhost:8770/569.js:1
+[     680ms] [ERROR] (Database) Write to the local database failed androidx.sqlite.SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open
+SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.
+    at kotlin.createJsError (http://localhost:8770/shared.js:2:504887)
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2111]:0x23ac95
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2112]:0x23acd4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2247]:0x23ccf5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2242]:0x23cba4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[17647]:0x5ed4d5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[18429]:0x61a5c8
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2264]:0x23cfe4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3061]:0x25cb51
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3208]:0x260e41
+ @ http://localhost:8770/shared.js:1
+[     681ms] [ERROR] (Database) Reading cars from the local database failed com.example.gasolineras.core.error.AppError.StorageFailure
+StorageFailure: null
+    at kotlin.createJsError (http://localhost:8770/shared.js:2:504887)
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2111]:0x23ac95
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2248]:0x23cd23
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[19435]:0x64d9c2
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[19428]:0x64d870
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[20564]:0x6bb24f
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2264]:0x23cfe4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3052]:0x25c5fc
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2453]:0x244e4e
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2428]:0x244054
+ @ http://localhost:8770/shared.js:1
+[     683ms] [ERROR] (Database) Write to the local database failed androidx.sqlite.SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open
+SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.
+    at kotlin.createJsError (http://localhost:8770/shared.js:2:504887)
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2111]:0x23ac95
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2112]:0x23acd4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2247]:0x23ccf5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2242]:0x23cba4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[17647]:0x5ed4d5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[18429]:0x61a5c8
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2264]:0x23cfe4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3061]:0x25cb51
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3208]:0x260e41
+ @ http://localhost:8770/shared.js:1
+[     683ms] [ERROR] (Database) Reading cars from the local database failed com.example.gasolineras.core.error.AppError.StorageFailure
+StorageFailure: null
+    at kotlin.createJsError (http://localhost:8770/shared.js:2:504887)
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2111]:0x23ac95
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2248]:0x23cd23
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[19435]:0x64d9c2
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[19428]:0x64d870
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[20564]:0x6bb24f
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2264]:0x23cfe4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3052]:0x25c5fc
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2453]:0x244e4e
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2428]:0x244054
+ @ http://localhost:8770/shared.js:1
+[     685ms] [ERROR] (Database) Reading refuels from the local database failed androidx.sqlite.SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is 
+SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.
+    at kotlin.createJsError (http://localhost:8770/shared.js:2:504887)
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2111]:0x23ac95
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2112]:0x23acd4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2247]:0x23ccf5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2242]:0x23cba4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[17647]:0x5ed4d5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[18429]:0x61a5c8
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2264]:0x23cfe4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3061]:0x25cb51
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3208]:0x260e41
+ @ http://localhost:8770/shared.js:1
+[   43085ms] [ERROR] (Database) Reading favorites from the local database failed androidx.sqlite.SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there i
+SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.
+    at kotlin.createJsError (http://localhost:8770/shared.js:2:504887)
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2111]:0x23ac95
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2112]:0x23acd4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2247]:0x23ccf5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2242]:0x23cba4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[17647]:0x5ed4d5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[18429]:0x61a5c8
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2264]:0x23cfb9
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3061]:0x25cb4c
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3208]:0x260e41
+ @ http://localhost:8770/shared.js:1
+[   91296ms] [ERROR] (Database) Write to the local database failed androidx.sqlite.SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open
+SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.
+    at kotlin.createJsError (http://localhost:8770/shared.js:2:504887)
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2111]:0x23ac95
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2112]:0x23acd4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2247]:0x23ccf5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2242]:0x23cba4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[17647]:0x5ed4d5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[18429]:0x61a5c8
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2264]:0x23cfb9
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3061]:0x25cb4c
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3208]:0x260e41
+ @ http://localhost:8770/shared.js:1
+[  103767ms] [ERROR] (Database) Write to the local database failed androidx.sqlite.SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open
+SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.
+    at kotlin.createJsError (http://localhost:8770/shared.js:2:504887)
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2111]:0x23ac95
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2112]:0x23acd4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2247]:0x23ccf5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2242]:0x23cba4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[17647]:0x5ed4d5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[18429]:0x61a5c8
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2264]:0x23cfb9
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3061]:0x25cb4c
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3208]:0x260e41
+ @ http://localhost:8770/shared.js:1
+[  112939ms] [ERROR] (Database) Write to the local database failed androidx.sqlite.SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open
+SQLiteException: SQLite storage unavailable: the OPFS VFS (opfs-sahpool) could not start: Failed to execute 'createSyncAccessHandle' on 'FileSystemFileHandle': Access Handles cannot be created if there is another open Access Handle or Writable stream associated with the same file.
+    at kotlin.createJsError (http://localhost:8770/shared.js:2:504887)
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2111]:0x23ac95
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2112]:0x23acd4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2247]:0x23ccf5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2242]:0x23cba4
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[17647]:0x5ed4d5
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[18429]:0x61a5c8
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[2264]:0x23cfb9
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3061]:0x25cb4c
+    at http://localhost:8770/98bffcbbe7bbca14b4c5.wasm:wasm-function[3208]:0x260e41
+ @ http://localhost:8770/shared.js:1
+[  119335ms] [WARNING] WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled @ http://localhost:8770/shared.js:1
+[  119335ms] [WARNING] WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled @ http://localhost:8770/shared.js:1
+[  119451ms] [ERROR] Accessing `memory` via `wasmExports` is deprecated. Use `kotlin.wasm.unsafe.wasmMemory` or update dependencies. Read more: https://kotl.in/vr3szr @ http://localhost:8770/shared.js:1
+[  152850ms] [WARNING] WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled @ http://localhost:8770/shared.js:1
+[  152850ms] [WARNING] WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled @ http://localhost:8770/shared.js:1
+[  152916ms] [WARNING] Geolocation permission has been blocked as the user has ignored the permission prompt several times. This can be reset in Page Info which can be accessed by clicking the tune icon next to the URL. See https://www.chromestatus.com/feature/6443143280984064 for more information. 
+[  152943ms] [ERROR] Accessing `memory` via `wasmExports` is deprecated. Use `kotlin.wasm.unsafe.wasmMemory` or update dependencies. Read more: https://kotl.in/vr3szr @ http://localhost:8770/shared.js:1

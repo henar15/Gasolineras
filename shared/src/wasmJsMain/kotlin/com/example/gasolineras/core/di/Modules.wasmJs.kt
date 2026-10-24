@@ -9,8 +9,8 @@ import androidx.sqlite.driver.web.WebWorkerSQLiteDriver
 import com.example.gasolineras.core.data.NoPriceCache
 import com.example.gasolineras.core.data.PriceCache
 import com.example.gasolineras.core.database.AppDatabase
-import com.example.gasolineras.core.database.SoleStorageOwner
 import com.example.gasolineras.core.database.AppDatabaseConstructor
+import com.example.gasolineras.core.database.WebStorageOwnership
 import com.example.gasolineras.core.domain.StorageOwnership
 import com.example.gasolineras.core.platform.AdsController
 import com.example.gasolineras.core.platform.DisabledAdsController
@@ -29,9 +29,11 @@ actual val platformModule = module {
     single<Storage<Preferences>> { WebLocalStorage(serializer = PreferencesSerializer, name = PREFERENCES_FILE_NAME) }
     single<PriceCache> { NoPriceCache }
     single<AdsController> { DisabledAdsController }
-    single<StorageOwnership> { SoleStorageOwner }
+    single<StorageOwnership> { WebStorageOwnership() }
     single { PlatformFeatures(stationMaps = false) }
     single {
+        // Claim the tab's lock before the worker opens the database, so the tab that owns the lock gets OPFS too.
+        get<StorageOwnership>()
         // No query context: there is no Dispatchers.IO on web, Room uses its default.
         Room.databaseBuilder<AppDatabase>(name = DATABASE_FILE, factory = { AppDatabaseConstructor.initialize() })
             .setDriver(WebWorkerSQLiteDriver(createWorker()))
