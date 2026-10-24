@@ -34,6 +34,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.RADII_KM
+import com.example.gasolineras.core.domain.maxPriceScale
 import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.symbol
@@ -51,10 +52,7 @@ import com.example.gasolineras.resources.filters_radius
 import com.example.gasolineras.resources.filters_radius_help
 import com.example.gasolineras.resources.filters_title
 import com.example.gasolineras.resources.filters_view_results
-import kotlin.math.roundToInt
 import org.jetbrains.compose.resources.stringResource
-
-private const val MAX_PRICE_CAP = 2.5f
 
 @Composable
 fun FiltersSheet(
@@ -128,15 +126,12 @@ fun FiltersSheet(
                         ) }
                     ?: stringResource(Res.string.filters_no_limit)
             ) {
+                val scale = filters.fuel.maxPriceScale
                 Slider(
-                    value = filters.maxPrice?.toFloat() ?: MAX_PRICE_CAP,
-                    onValueChange = { v ->
-                        onMaxPriceChange(
-                            if (v >= MAX_PRICE_CAP - 0.001f) null else (v * 100).roundToInt() / 100.0
-                        )
-                    },
-                    valueRange = 1.0f..MAX_PRICE_CAP,
-                    steps = 29
+                    value = (filters.maxPrice ?: scale.max).toFloat(),
+                    onValueChange = { v -> onMaxPriceChange(scale.limitAt(v.toDouble())) },
+                    valueRange = scale.min.toFloat()..scale.max.toFloat(),
+                    steps = scale.steps
                 )
             }
 

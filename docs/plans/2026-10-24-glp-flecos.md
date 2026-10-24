@@ -322,7 +322,7 @@ En `ExploreViewModel.kt:346`: `is ExploreEvent.FuelSelected -> filters.update { 
 
 **Files:** Modify `features/explore/ui/FiltersSheet.kt:54-57,131-140`.
 
-- [ ] **2.1** Borrar `private const val MAX_PRICE_CAP = 2.5f` (`:57`) y el import `kotlin.math.roundToInt` (`:54`, sin más usos en el fichero). Añadir `import com.example.gasolineras.core.domain.maxPriceScale`. Sustituir el `Slider` de `:131-140` por:
+- [x] **2.1** Borrar `private const val MAX_PRICE_CAP = 2.5f` (`:57`) y el import `kotlin.math.roundToInt` (`:54`, sin más usos en el fichero). Añadir `import com.example.gasolineras.core.domain.maxPriceScale`. Sustituir el `Slider` de `:131-140` por:
 
 ```kotlin
                 val scale = filters.fuel.maxPriceScale
@@ -335,8 +335,8 @@ En `ExploreViewModel.kt:346`: `is ExploreEvent.FuelSelected -> filters.update { 
 ```
 
 La etiqueta (`:123-128`) no cambia: ya usa `filters.fuel.priceUnit.symbol`.
-- [ ] **2.2** Compilar (con candado): `./gradlew :androidApp:assembleDebug`. Esperado: sin errores ni avisos (`allWarningsAsErrors`).
-- [ ] **2.3 Commit:** `git add shared/src/commonMain/kotlin/com/example/gasolineras/features/explore/ui/FiltersSheet.kt` y `git commit -m "fix: el deslizador de precio máximo usa la escala del combustible"`.
+- [x] **2.2** Compilar (con candado): `./gradlew :androidApp:assembleDebug`. Esperado: sin errores ni avisos (`allWarningsAsErrors`).
+- [x] **2.3 Commit:** `git add shared/src/commonMain/kotlin/com/example/gasolineras/features/explore/ui/FiltersSheet.kt` y `git commit -m "fix: el deslizador de precio máximo usa la escala del combustible"`.
 
 ### Tarea 3: Motivo de la autonomía desconocida en la ruta, sin `Infinity` y sin `isLpg` (Sonnet, TDD)
 
