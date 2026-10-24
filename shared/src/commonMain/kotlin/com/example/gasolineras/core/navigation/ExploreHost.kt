@@ -47,7 +47,7 @@ internal class ExploreHost(
 /** The detail of a station inside the Explore sheet; it keeps its own ViewModel per station. */
 private val StationDetailInSheet: StationDetailSlot = { id, onBack, onStationClick, onUnavailable, modifier ->
     StationDetailScreen(
-        viewModel = koinViewModel<StationDetailViewModel>(key = id) { parametersOf(id) },
+        viewModel = koinViewModel<StationDetailViewModel>(key = id) { parametersOf(id, null) },
         onStationClick = onStationClick,
         modifier = modifier,
         onBack = onBack,
@@ -96,7 +96,7 @@ internal fun ExploreHost.TwoPanes() {
                 // key: every detail starts clean (highlighted fuel, scroll, history).
                 key(id) {
                     DetailScreen(
-                        viewModel = koinViewModel<StationDetailViewModel>(key = id) { parametersOf(id) },
+                        viewModel = koinViewModel<StationDetailViewModel>(key = id) { parametersOf(id, null) },
                         stationId = id,
                         onBack = null,
                         onStationClick = { viewModel.onEvent(ExploreEvent.DetailOpened(it)) }

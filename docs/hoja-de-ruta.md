@@ -212,6 +212,7 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
 
 - **Qué**: lista, ficha, favoritas, coches, repostajes y ruta en el navegador; sin alertas, widget ni anuncios (el `actual` de `wasmJs` de los dos `expect` de `core/platform/Ads.kt`, `BannerAd` y `NativeAdSlot`, no pinta nada; la publicidad web es R12f, condicional). **Mapa según R5 (informe 20): sin mapa en la primera versión** (R5-D2, decidida por el usuario el 2026-10-24: la lista sustituye al mapa, la ficha abre Google Maps y el mapa web va al final de R10), y ubicación con `navigator.geolocation` en el `actual` de web (R5-D3, decidida por el usuario el 2026-10-24: solo el `actual` de web; Android e iOS no cambian). Al empezar se quita la prohibición 14 de `AGENTS.md`.
 - **Hecho cuando**: lo define su plan en `docs/plans/`.
+- **Plan**: `docs/plans/2026-10-24-web-primera-version.md` (PR1–PR5 y PR6 si D9 = B; paradas P1–P7). Prohibición 14 de `AGENTS.md` retirada al empezar (PR1).
 - **Depende de**: R3 y R5.
 - **Añadido por R3**: orden de trabajo propuesto y arreglos detectados (aviso de segunda pestaña, «atrás» del navegador, nombre accesible del buscador, caché de precios en OPFS, alojamiento con HTTPS y compresión, subir `@sqlite.org/sqlite-wasm` a 3.54.1) en `docs/refactor/19-spike-web.md` §11–§12; mejor después de R4b.
 - **Skills**: `mobiai-mobile-planning`, `mobiai-mobile-executing-plans-with-subagents`, `mobiai-kmp`.

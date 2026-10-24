@@ -345,6 +345,7 @@
     <string name="state_closed">Cerrado</string>
     <string name="search_hint_short">Buscar…</string>
     <string name="search_hint">Buscar gasolinera o ciudad...</string>
+    <string name="search_field_label">Buscar gasolinera o ciudad</string>
     <string name="search_clear">Borrar búsqueda</string>
     <string name="location_searching_description">Buscando tu ubicación</string>
     <string name="location_center">Centrar en mi ubicación</string>

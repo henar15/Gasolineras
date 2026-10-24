@@ -1,6 +1,6 @@
 # AGENTS.md
 
-**Resumen.** App Kotlin Multiplatform (Android + iOS, Compose Multiplatform) que lista las gasolineras de España con los datos del Ministerio, con mapa, ruta, favoritas con alertas, perfiles de coche y registro de repostajes. La web llega después (bloques R3 y R7 de `docs/hoja-de-ruta.md`); hasta entonces el código se mantiene preparado para ella. Código en inglés; textos de usuario, commits y documentación en español. **Sin usuarios ni release: no se conservan datos ni se escribe código de transición.**
+**Resumen.** App Kotlin Multiplatform (Android + iOS, Compose Multiplatform) que lista las gasolineras de España con los datos del Ministerio, con mapa, ruta, favoritas con alertas, perfiles de coche y registro de repostajes. La web (`wasmJs`) se construye en R7 (`docs/plans/2026-10-24-web-primera-version.md`): la primera versión va sin mapa, alertas, widget ni anuncios. Código en inglés; textos de usuario, commits y documentación en español. **Sin usuarios ni release: no se conservan datos ni se escribe código de transición.**
 
 > **Estado: refactor de arquitectura terminado e integrado en `master`** (PR #3, fases 1–10; plan en `docs/plans/2026-10-19-refactor-arquitectura.md`, verificación de cada fase en `docs/refactor/`, decisiones en `.mobiai/brain/`). Las reglas de este documento se hacen cumplir por `ArchitectureTest`, `detekt`, `allWarningsAsErrors` y los tests. **Lo pendiente está en §11**, ordenado por bloques en `docs/hoja-de-ruta.md`: cada sesión coge el siguiente bloque y lo lleva en su propia rama desde `origin/master`.
 
@@ -43,7 +43,7 @@ shared/src/
     App.kt, ...                          # raíz de composición
     core/{data,database,di,domain,error,navigation,network,platform,settings,theme,ui,utils}/
     features/<feature>/{data,domain,ui}/ # vertical slices
-  androidMain/   iosMain/   wasmJsMain/  # implementaciones de plataforma (web: R3, informe 19)
+  androidMain/   iosMain/   wasmJsMain/  # implementaciones de plataforma (web: R3 y R7, informes 19 y 20)
   commonTest/                            # tests de todas las plataformas; ayudas en testing/
   androidHostTest/                       # solo JVM: Room, ArchitectureTest, grafo de Koin
 shared/sqlite-web-worker/                # paquete npm local: worker de SQLite (OPFS) para Room en web
@@ -65,7 +65,7 @@ Nunca importar paquetes de plataforma (`android.*`, `platform.*`, y de navegador
 | Web (compilación) | `./gradlew :shared:compileKotlinWasmJs` |
 | Web (distribución para servir) | `./gradlew :shared:wasmJsBrowserDistribution` (producción, en `shared/build/dist/wasmJs/productionExecutable`) o `:shared:wasmJsBrowserDevelopmentExecutableDistribution`; se sirve con un servidor estático por HTTPS o `localhost` (OPFS exige contexto seguro) y `.wasm` como `application/wasm` |
 
-Con el target `wasmJs`, `check`, `build` y `allTests` incluyen `wasmJsBrowserTest` (los tests de `commonTest` en un navegador con Karma); por eso la verificación usa las tareas concretas de esta tabla. A 2026-10-23 `wasmJsBrowserTest` pasa (424 tests) y `check`/`build` quedan en verde, pero necesitan Chrome sin cabeza (`docs/refactor/19-spike-web.md` §1).
+Con el target `wasmJs`, `check`, `build` y `allTests` incluyen `wasmJsBrowserTest` (los tests de `commonTest` en un navegador con Karma); por eso la verificación usa las tareas concretas de esta tabla. A 2026-10-24 `wasmJsBrowserTest` pasa (485 tests) y `check`/`build` quedan en verde, pero necesitan Chrome sin cabeza (`docs/refactor/19-spike-web.md` §1).
 
 Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS, `.ipa` sin firmar, instalación con Sideloadly), como en `IoTInventoryApp`. Los workflows son locales hasta que el usuario pida el `push`.
 
@@ -178,9 +178,8 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 11. **Sin trabajo asíncrono en `init`** de un ViewModel.
 12. **Sin ViewModel ni repositorio como parámetro de un componente**.
 13. **Sin código de migración ni compatibilidad de datos** hasta que el usuario avise o haya release.
-14. **Sin tocar la web** fuera de sus bloques (R3 spike y R7 primera versión, `docs/hoja-de-ruta.md`); en el resto, solo contratos y puntos de extensión.
-15. **Sin tocar `IoTInventoryApp`** desde este proyecto.
-16. **Sin secretos en claro**: claves, contraseñas o tokens nunca en texto plano ni en logs.
+14. **Sin tocar `IoTInventoryApp`** desde este proyecto.
+15. **Sin secretos en claro**: claves, contraseñas o tokens nunca en texto plano ni en logs.
 
 ---
 

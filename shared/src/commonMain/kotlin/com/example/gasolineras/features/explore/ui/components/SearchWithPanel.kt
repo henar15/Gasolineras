@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,7 @@ import com.example.gasolineras.features.explore.domain.Suggestions
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.filters_title
 import com.example.gasolineras.resources.search_clear
+import com.example.gasolineras.resources.search_field_label
 import com.example.gasolineras.resources.search_hint
 import com.example.gasolineras.resources.search_hint_short
 import kotlinx.coroutines.flow.first
@@ -146,6 +148,7 @@ internal fun SearchWithPanel(
                     modifier = Modifier.size(20.dp)
                 )
                 Spacer(Modifier.width(8.dp))
+                val searchLabel = stringResource(Res.string.search_field_label)
                 TextField(
                     value = search,
                     onValueChange = onSearchChange,
@@ -171,6 +174,7 @@ internal fun SearchWithPanel(
                     modifier = Modifier
                         .weight(1f)
                         .onFocusChanged { onFocus(it.isFocused) }
+                        .semantics { contentDescription = searchLabel }
                 )
                 if (search.isNotEmpty()) {
                     IconButton(onClick = { onSearchChange("") }) {
