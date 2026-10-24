@@ -50,7 +50,8 @@ fun RouteScreen(
     viewModel: RouteViewModel,
     onStationClick: (String, FuelType) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showMap: Boolean = true
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     RouteScreenContent(
@@ -58,7 +59,8 @@ fun RouteScreen(
         onEvent = viewModel::onEvent,
         onStationClick = { id -> onStationClick(id, state.fuel) },
         onBack = onBack,
-        modifier = modifier
+        modifier = modifier,
+        showMap = showMap
     )
 }
 
@@ -68,7 +70,8 @@ internal fun RouteScreenContent(
     onEvent: (RouteEvent) -> Unit,
     onStationClick: (String) -> Unit,
     onBack: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showMap: Boolean = true
 ) {
     val haptics = rememberHaptics()
     ToolScreen(title = stringResource(Res.string.route_title), onBack = onBack) { padding ->
@@ -85,7 +88,7 @@ internal fun RouteScreenContent(
             } else {
                 Spacer(Modifier.height(8.dp))
                 RouteOptions(state, onEvent, haptics)
-                RouteBody(state, onEvent, onStationClick)
+                RouteBody(state, onEvent, onStationClick, showMap)
             }
         }
     }
@@ -154,7 +157,12 @@ private fun RouteOptions(state: RouteUiState, onEvent: (RouteEvent) -> Unit, hap
 }
 
 @Composable
-private fun RouteBody(state: RouteUiState, onEvent: (RouteEvent) -> Unit, onStationClick: (String) -> Unit) {
+private fun RouteBody(
+    state: RouteUiState,
+    onEvent: (RouteEvent) -> Unit,
+    onStationClick: (String) -> Unit,
+    showMap: Boolean
+) {
     val route = state.route
     val error = state.error
     when {
@@ -165,7 +173,8 @@ private fun RouteBody(state: RouteUiState, onEvent: (RouteEvent) -> Unit, onStat
             state = state,
             route = route,
             position = state.userPosition,
-            onStationClick = onStationClick
+            onStationClick = onStationClick,
+            showMap = showMap
         )
     }
 }

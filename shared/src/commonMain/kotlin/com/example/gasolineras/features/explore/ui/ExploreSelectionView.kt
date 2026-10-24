@@ -23,8 +23,9 @@ internal fun StationSelection.detailShown(detailInSheet: Boolean): Boolean =
     sheetDetailId(detailInSheet) != null || paneDetailId(detailInSheet) != null
 
 /**
- * What closes the detail on screen. In the sheet it folds back into the station's card; in the right pane there is no
- * card to fold into, so the selection is cleared and the pane goes back to its empty state.
+ * What closes the detail on screen. In the sheet it folds back into the station's card; in the right pane, or without
+ * a sheet (no map), there is no card to fold into, so the selection is cleared and the screen goes back to the list
+ * (or the pane to its empty state).
  */
-internal fun closeDetailEvent(detailInSheet: Boolean): ExploreEvent.Selection =
-    if (detailInSheet) ExploreEvent.DetailClosed else ExploreEvent.SelectionCleared
+internal fun closeDetailEvent(detailInSheet: Boolean, sheetEnabled: Boolean): ExploreEvent.Selection =
+    if (detailInSheet && sheetEnabled) ExploreEvent.DetailClosed else ExploreEvent.SelectionCleared

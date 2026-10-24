@@ -2,14 +2,12 @@ package com.example.gasolineras.features.explore.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.SharedTransitionLayout
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
@@ -42,8 +40,6 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -63,7 +59,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -73,23 +68,18 @@ import com.example.gasolineras.core.platform.HandleBack
 import com.example.gasolineras.core.platform.MapPoint
 import com.example.gasolineras.core.platform.StationsMap
 import com.example.gasolineras.core.theme.AppIcons
-import com.example.gasolineras.core.theme.components.BottomSheet3Anclajes
 import com.example.gasolineras.core.theme.components.ExpressiveFabMenu
-import com.example.gasolineras.core.theme.components.LocalSheetAnimatedScope
 import com.example.gasolineras.core.theme.components.MenuScrim
-import com.example.gasolineras.core.theme.components.SharedScope
 import com.example.gasolineras.core.theme.components.SheetAnchor
 import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.core.ui.components.FuelRow
 import com.example.gasolineras.core.ui.components.ProfileChangesBar
 import com.example.gasolineras.core.ui.components.ProfileSelectorSheet
-import com.example.gasolineras.core.ui.components.rememberCurrentMinute
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.explore.domain.effectiveCenter
 import com.example.gasolineras.features.explore.domain.isNewArea
 import com.example.gasolineras.features.explore.ui.components.SearchAreaPill
 import com.example.gasolineras.features.explore.ui.components.SearchWithPanel
-import com.example.gasolineras.features.explore.ui.components.StationsSheetContent
 import com.example.gasolineras.features.explore.ui.components.blockTouches
 import com.example.gasolineras.features.explore.ui.components.loadIconCrossfade
 import com.example.gasolineras.features.explore.ui.components.rememberLoadVisible
@@ -114,13 +104,15 @@ internal fun ExploreScreenContent(
     areaLoadVisible: Boolean,
     detail: StationDetailSlot,
     navigation: ExploreNavigation,
+    showMap: Boolean,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
     val panelOpen = screen.panelOpen(state.search)
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
     val headerBorder = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp + screen.headerHeight
-    val selectedId = state.selection.id
+    val selection = state.selection
+    val selectedId = selection.id
     val selectionInResults = remember(state.results, selectedId) {
         selectedId != null && state.results.any { it.station.id == selectedId }
     }
@@ -149,11 +141,21 @@ internal fun ExploreScreenContent(
         }
         val layout = ExploreLayout(maxHeight, totalHeightPx, navInset, headerBorder, peekHeight, mapLower)
 
-        ExploreMapLayer(state, screen, actions, layout)
+        if (showMap) ExploreMapLayer(state, screen, actions, layout)
         ExploreHeader(state, screen, actions, panelOpen)
         ExploreOverlays(state, screen, actions, layout, panelOpen, areaLoadVisible)
-        ExploreSheet(state, screen, sheetState, actions, layout, detail)
-        ExploreControls(screen, sheetState, actions, navigation, layout, state.location is LocationState.Requesting)
+        if (showMap) {
+            ExploreSheet(state, screen, sheetState, actions, layout, detail)
+        } else {
+            ExploreListPanel(state, screen, actions, layout, detail)
+        }
+        ExploreControls(
+            screen, sheetState, actions, navigation, layout,
+            requestingLocation = state.location is LocationState.Requesting,
+            followSheet = showMap,
+            // Without a map the detail fills the panel: the location button would float over its content.
+            showRecenter = showMap || selection.sheetDetailId(actions.detailInSheet) == null
+        )
     }
     ExploreDialogs(state, screen, actions, navigation)
 }
@@ -352,85 +354,6 @@ private fun BoxScope.ExploreOverlays(
     }
 }
 
-/** The 3-anchor sheet (Peek / 50 % / 100 %): the list of stations or the detail of one. */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-private fun BoxScope.ExploreSheet(
-    state: ExploreUiState,
-    screen: ExploreScreenState,
-    sheetState: AnchoredDraggableState<SheetAnchor>,
-    actions: ExploreActions,
-    layout: ExploreLayout,
-    detail: StationDetailSlot
-) {
-    val motion = MaterialTheme.motionScheme
-    val currentMinute = rememberCurrentMinute()
-    BottomSheet3Anclajes(
-        state = sheetState,
-        totalHeight = layout.totalHeight,
-        peekHeight = layout.peekHeight,
-        topBarHeight = layout.headerBorder + 8.dp,
-        animationSpec = motion.defaultSpatialSpec(),
-        modifier = Modifier.align(Alignment.BottomCenter)
-    ) {
-        // The destination is a snapshot of the state: the outgoing list keeps the card it had. If it read the
-        // selection live, when opening the detail from a row it would switch to "card selected" while leaving and the
-        // morph would start from there, not from the tapped row. With two panes the detail is not in the sheet: it
-        // keeps the list (or the card of a pin).
-        val selection = state.selection
-        val sheetView: SheetView = selection.sheetDetailId(actions.detailInSheet)
-            ?.let { SheetView.Detail(it) } ?: SheetView.StationList(selection.cardId())
-        // Own layout: the morph overlay stays inside the sheet (under search field, FAB and scrim).
-        SharedTransitionLayout(Modifier.fillMaxSize()) {
-            val transitionValue = this
-            AnimatedContent(
-                targetState = sheetView,
-                // Choosing another pin or "View" inside the detail does not transform the container.
-                contentKey = { it is SheetView.Detail },
-                transitionSpec = { fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) }
-            ) { view ->
-                val scope = remember(transitionValue, this) { SharedScope(transitionValue, this) }
-                CompositionLocalProvider(LocalSheetAnimatedScope provides scope) {
-                    if (view is SheetView.Detail) {
-                        val closeDetail = { actions.onEvent(ExploreEvent.DetailClosed) }
-                        detail(
-                            view.id,
-                            closeDetail,
-                            { id -> actions.onEvent(ExploreEvent.DetailOpened(id)) },
-                            // Also if the detail cannot be painted (e.g. after process death, before the data arrives):
-                            // better the list than a blank sheet.
-                            closeDetail,
-                            Modifier.fillMaxSize()
-                        )
-                    } else {
-                        StationsSheetContent(
-                            state = state,
-                            // Its own destination's, even if null: reading the selection live would let the outgoing
-                            // list change while it leaves.
-                            selectedId = (view as? SheetView.StationList)?.selection,
-                            currentMinute = currentMinute,
-                            onViewDetail = actions::openDetail,
-                            onDirections = actions.openDirections,
-                            onUnmark = { actions.onEvent(ExploreEvent.SelectionCleared) },
-                            onSortOrderChange = {
-                                actions.haptics.selection()
-                                actions.onEvent(ExploreEvent.SortOrderSelected(it))
-                            },
-                            onStationClick = actions::openDetail,
-                            onViewAll = { actions.onEvent(ExploreEvent.RadiusSelected(null)) },
-                            onClearFilters = { actions.onEvent(ExploreEvent.FiltersCleared) },
-                            onRetry = { actions.onEvent(ExploreEvent.ReloadRequested(force = true)) },
-                            onCardHeight = { screen.selectionCardHeight = it },
-                            onSummaryHeight = { screen.summaryHeight = maxOf(SUMMARY_HEIGHT, it) },
-                            navInset = layout.navInset
-                        )
-                    }
-                }
-            }
-        }
-    }
-}
-
 /** Scrim, location button, tools menu and snackbar: above the sheet and following its top edge. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -440,7 +363,9 @@ private fun BoxScope.ExploreControls(
     actions: ExploreActions,
     navigation: ExploreNavigation,
     layout: ExploreLayout,
-    requestingLocation: Boolean
+    requestingLocation: Boolean,
+    followSheet: Boolean,
+    showRecenter: Boolean
 ) {
     val density = LocalDensity.current
     val motion = MaterialTheme.motionScheme
@@ -454,10 +379,12 @@ private fun BoxScope.ExploreControls(
     // snackbar.
     var controlsHeightPx by remember { mutableIntStateOf(0) }
     // Above HALF the controls hide (like the location button in Google Maps).
-    val controlsVisible by remember {
+    // Without a sheet (no map) they are always there.
+    val controlsVisible by remember(followSheet) {
         derivedStateOf {
             val a = sheetState.anchors
-            a.size > 0 && !sheetState.offset.isNaN() && sheetState.offset >= a.positionOf(SheetAnchor.HALF) - 1f
+            !followSheet ||
+                (a.size > 0 && !sheetState.offset.isNaN() && sheetState.offset >= a.positionOf(SheetAnchor.HALF) - 1f)
         }
     }
     AnimatedVisibility(
@@ -485,7 +412,7 @@ private fun BoxScope.ExploreControls(
     ) {
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AnimatedVisibility(
-                visible = !screen.fabMenuExpanded,
+                visible = !screen.fabMenuExpanded && showRecenter,
                 enter = motion.popIn(),
                 exit = fadeOut(motion.fastEffectsSpec())
             ) {

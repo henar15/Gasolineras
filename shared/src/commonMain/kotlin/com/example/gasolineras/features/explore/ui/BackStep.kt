@@ -16,11 +16,19 @@ internal enum class BackStep {
 }
 
 /** The selection event a back [step] sends, if it changes the selection (the other steps move panels or the sheet). */
-internal fun backSelectionEvent(step: BackStep, detailInSheet: Boolean): ExploreEvent.Selection? = when (step) {
-    BackStep.CLOSE_DETAIL -> closeDetailEvent(detailInSheet)
+internal fun backSelectionEvent(
+    step: BackStep,
+    detailInSheet: Boolean,
+    sheetEnabled: Boolean
+): ExploreEvent.Selection? = when (step) {
+    BackStep.CLOSE_DETAIL -> closeDetailEvent(detailInSheet, sheetEnabled)
     BackStep.CLEAR_SELECTION -> ExploreEvent.SelectionCleared
     else -> null
 }
+
+/** The sheet position back must consider. Without a sheet (no map: the list fills the screen) it never moves it. */
+internal fun sheetForBack(sheetEnabled: Boolean, current: SheetAnchor): SheetAnchor =
+    if (sheetEnabled) current else SheetAnchor.PEEK
 
 /**
  * Back is handled Google Maps style, one step at a time: the search panel, the tools menu, the detail, the sheet (down to

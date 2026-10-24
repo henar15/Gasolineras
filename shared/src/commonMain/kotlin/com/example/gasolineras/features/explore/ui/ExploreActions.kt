@@ -56,6 +56,8 @@ internal class ExploreActions(
     private val sheetSpec: AnimationSpec<Float>,
     /** Set by the navigation layer: true opens the detail in the sheet (phone); false in the right pane (two panes). */
     val detailInSheet: Boolean,
+    /** false without a map: there is no sheet to move. */
+    val sheetEnabled: Boolean,
     val onEvent: (ExploreEvent) -> Unit,
     private val uiState: StateFlow<ExploreUiState>,
     val haptics: Haptics,
@@ -74,7 +76,7 @@ internal class ExploreActions(
     /** A list row or a link: the station's detail opens, in the sheet or in the right pane as the layout decides. */
     fun openDetail(id: String) {
         onEvent(ExploreEvent.DetailOpened(id))
-        if (detailInSheet) {
+        if (detailInSheet && sheetEnabled) {
             // At HALF the map with the station and the detail are seen at once (also if it came from EXPANDED).
             scope.launch {
                 if (sheetState.currentValue != SheetAnchor.HALF) sheetState.animateTo(SheetAnchor.HALF, sheetSpec)
@@ -86,7 +88,7 @@ internal class ExploreActions(
     fun selectPin(id: String) {
         onEvent(ExploreEvent.StationSelected(id))
         haptics.selection()
-        scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }
+        if (sheetEnabled) scope.launch { sheetState.animateTo(SheetAnchor.PEEK, sheetSpec) }
     }
 
     fun recenter() {
@@ -151,7 +153,7 @@ internal class ExploreActions(
     /** Stepped back handling Google Maps style: panel, menu, detail, then the sheet and the selection. */
     fun stepBack() {
         val step = nextBackStep()
-        backSelectionEvent(step, detailInSheet)?.let(onEvent)
+        backSelectionEvent(step, detailInSheet, sheetEnabled)?.let(onEvent)
         when (step) {
             BackStep.CLOSE_SEARCH_PANEL -> focusManager.clearFocus()
             BackStep.CLOSE_MENU -> screen.fabMenuExpanded = false
@@ -166,7 +168,7 @@ internal class ExploreActions(
         searchPanelOpen = screen.panelOpen(state.search),
         menuOpen = screen.fabMenuExpanded,
         detailShown = state.selection.detailShown(detailInSheet),
-        sheet = sheetState.currentValue,
+        sheet = sheetForBack(sheetEnabled, sheetState.currentValue),
         hasSelection = state.selection.id != null
     )
 }
@@ -182,6 +184,7 @@ internal fun rememberExploreActions(
     screen: ExploreScreenState,
     sheetState: AnchoredDraggableState<SheetAnchor>,
     detailInSheet: Boolean,
+    sheetEnabled: Boolean,
     onEvent: (ExploreEvent) -> Unit,
     stateFlow: StateFlow<ExploreUiState>
 ): ExploreActions = ExploreActions(
@@ -190,6 +193,7 @@ internal fun rememberExploreActions(
     sheetState = sheetState,
     sheetSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
     detailInSheet = detailInSheet,
+    sheetEnabled = sheetEnabled,
     onEvent = onEvent,
     uiState = stateFlow,
     haptics = rememberHaptics(),

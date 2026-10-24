@@ -61,19 +61,58 @@ class ExploreBackTest {
     }
 
     @Test
+    fun `given no sheet and nothing open when back is pressed then it leaves Explore although the sheet state says half`() {
+        // GIVEN: without a map the sheet is never laid out and its state keeps its initial HALF
+        val sheet = sheetForBack(sheetEnabled = false, current = SheetAnchor.HALF)
+
+        // WHEN
+        val result = step(sheet = sheet)
+
+        // THEN
+        assertEquals(BackStep.NONE, result)
+    }
+
+    @Test
+    fun `given no sheet and a detail when back is pressed then the detail closes and nothing else`() {
+        // GIVEN
+        val sheet = sheetForBack(sheetEnabled = false, current = SheetAnchor.EXPANDED)
+
+        // WHEN / THEN
+        assertEquals(BackStep.CLOSE_DETAIL, step(detailShown = true, sheet = sheet))
+        assertEquals(BackStep.NONE, step(sheet = sheet))
+    }
+
+    @Test
+    fun `given a sheet when back reads its position then it is the real one`() {
+        assertEquals(SheetAnchor.EXPANDED, sheetForBack(sheetEnabled = true, current = SheetAnchor.EXPANDED))
+    }
+
+    @Test
     fun `given the detail in the sheet when back closes it then the station stays marked`() {
-        assertEquals(ExploreEvent.DetailClosed, backSelectionEvent(BackStep.CLOSE_DETAIL, detailInSheet = true))
+        assertEquals(ExploreEvent.DetailClosed, backSelectionEvent(BackStep.CLOSE_DETAIL, detailInSheet = true, sheetEnabled = true))
     }
 
     @Test
     fun `given the detail in the right pane when back closes it then the selection is cleared`() {
-        assertEquals(ExploreEvent.SelectionCleared, backSelectionEvent(BackStep.CLOSE_DETAIL, detailInSheet = false))
+        assertEquals(ExploreEvent.SelectionCleared, backSelectionEvent(BackStep.CLOSE_DETAIL, detailInSheet = false, sheetEnabled = true))
+    }
+
+    @Test
+    fun `given the detail without a map when back closes it then the selection is cleared and the list returns`() {
+        // GIVEN: no sheet to fold the detail into, so no card of the station can be shown either
+        val detailInSheet = true
+
+        // WHEN
+        val event = backSelectionEvent(BackStep.CLOSE_DETAIL, detailInSheet, sheetEnabled = false)
+
+        // THEN
+        assertEquals(ExploreEvent.SelectionCleared, event)
     }
 
     @Test
     fun `given a marked station when back clears it then the selection is cleared in both layouts`() {
-        assertEquals(ExploreEvent.SelectionCleared, backSelectionEvent(BackStep.CLEAR_SELECTION, detailInSheet = true))
-        assertEquals(ExploreEvent.SelectionCleared, backSelectionEvent(BackStep.CLEAR_SELECTION, detailInSheet = false))
+        assertEquals(ExploreEvent.SelectionCleared, backSelectionEvent(BackStep.CLEAR_SELECTION, detailInSheet = true, sheetEnabled = true))
+        assertEquals(ExploreEvent.SelectionCleared, backSelectionEvent(BackStep.CLEAR_SELECTION, detailInSheet = false, sheetEnabled = true))
     }
 
     @Test
@@ -85,6 +124,6 @@ class ExploreBackTest {
             BackStep.SHEET_TO_PEEK,
             BackStep.NONE
         )
-        others.forEach { assertEquals(null, backSelectionEvent(it, detailInSheet = true), it.name) }
+        others.forEach { assertEquals(null, backSelectionEvent(it, detailInSheet = true, sheetEnabled = true), it.name) }
     }
 }

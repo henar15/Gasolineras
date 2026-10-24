@@ -58,13 +58,15 @@ private val OVERLAP = 28.dp
  *
  * @param onBack null in two-pane mode (there is nowhere to go back to).
  * @param onStationClick opens another detail (link to "the cheapest nearby").
+ * @param showMap false on web: no map strip; the detail starts at the top with its own close action.
  */
 @Composable
 fun DetailScreen(
     viewModel: StationDetailViewModel,
     stationId: String,
     onBack: (() -> Unit)?,
-    onStationClick: (String) -> Unit
+    onStationClick: (String) -> Unit,
+    showMap: Boolean = true
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val station = state.station
@@ -96,6 +98,15 @@ fun DetailScreen(
         val mapHeight = (maxHeight * 0.4f).coerceIn(MIN_MAP_HEIGHT, MAX_MAP_HEIGHT)
         if (station == null) {
             Text(stringResource(Res.string.detail_not_found), Modifier.align(Alignment.Center))
+        } else if (!showMap) {
+            StationDetailContent(
+                state = state,
+                onEvent = viewModel::onEvent,
+                onStationClick = onStationClick,
+                modifier = Modifier.fillMaxSize().statusBarsPadding(),
+                onBack = onBack,
+                showBackAction = onBack != null
+            )
         } else {
             val lat = station.latitude
             val lon = station.longitude
@@ -154,7 +165,7 @@ fun DetailScreen(
         }
 
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
-        if (onBack != null) {
+        if (onBack != null && showMap) {
             // Back button floating over the map (the map is a native view: it does not allow blur behind).
             Surface(
                 shape = CircleShape,

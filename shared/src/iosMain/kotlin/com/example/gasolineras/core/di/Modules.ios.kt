@@ -9,6 +9,7 @@ import com.example.gasolineras.core.database.AppDatabaseConstructor
 import com.example.gasolineras.core.platform.AdsController
 import com.example.gasolineras.core.platform.AppDirectories
 import com.example.gasolineras.core.platform.DisabledAdsController
+import com.example.gasolineras.core.platform.PlatformFeatures
 import com.example.gasolineras.core.settings.preferencesStorage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -26,6 +27,7 @@ actual val platformModule = module {
     single { preferencesStorage(FileSystem.SYSTEM, get<AppDirectories>().settings) }
     single<PriceCache> { StationCache(get<AppDirectories>().cache, get()) }
     single<AdsController> { DisabledAdsController }
+    single { PlatformFeatures(stationMaps = true) }
     single {
         Room.databaseBuilder<AppDatabase>(
             name = "${get<AppDirectories>().settings}/$DATABASE_FILE",
