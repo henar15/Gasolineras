@@ -12,6 +12,7 @@ import com.example.gasolineras.core.platform.AndroidAdsSdk
 import com.example.gasolineras.core.platform.AndroidNativeAds
 import com.example.gasolineras.core.platform.AppDirectories
 import com.example.gasolineras.core.platform.DefaultAdsController
+import com.example.gasolineras.core.platform.PlatformFeatures
 import com.example.gasolineras.core.settings.preferencesStorage
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -45,4 +46,5 @@ actual val platformModule = module {
         DefaultAdsController(AndroidAdsSdk(androidContext(), get(), get()), get<CoroutineScope>())
     }
     single { AndroidNativeAds(get()) }
+    single { PlatformFeatures(stationMaps = true) }
 }

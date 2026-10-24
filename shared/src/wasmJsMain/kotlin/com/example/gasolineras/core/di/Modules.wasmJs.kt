@@ -12,6 +12,7 @@ import com.example.gasolineras.core.database.AppDatabase
 import com.example.gasolineras.core.database.AppDatabaseConstructor
 import com.example.gasolineras.core.platform.AdsController
 import com.example.gasolineras.core.platform.DisabledAdsController
+import com.example.gasolineras.core.platform.PlatformFeatures
 import com.example.gasolineras.core.settings.PREFERENCES_FILE_NAME
 import org.koin.dsl.module
 import org.w3c.dom.Worker
@@ -26,6 +27,7 @@ actual val platformModule = module {
     single<Storage<Preferences>> { WebLocalStorage(serializer = PreferencesSerializer, name = PREFERENCES_FILE_NAME) }
     single<PriceCache> { NoPriceCache }
     single<AdsController> { DisabledAdsController }
+    single { PlatformFeatures(stationMaps = false) }
     single {
         // No query context: there is no Dispatchers.IO on web, Room uses its default.
         Room.databaseBuilder<AppDatabase>(name = DATABASE_FILE, factory = { AppDatabaseConstructor.initialize() })
