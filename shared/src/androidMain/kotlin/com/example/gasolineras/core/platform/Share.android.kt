@@ -5,8 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 
+// Android/iOS always have a share sheet: onCopy is never needed.
+@Suppress("UnusedParameter")
 @Composable
-actual fun rememberShare(): (text: String) -> Unit {
+actual fun rememberShare(onCopy: () -> Unit): (text: String) -> Unit {
     val context = LocalContext.current
     return remember(context) {
         { text ->

@@ -10,9 +10,14 @@ import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.detail_share_copied
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
 
 /**
  * The detail of one station with its own ViewModel: used inside the map sheet, in the right pane of two-pane mode and
@@ -34,6 +39,8 @@ fun StationDetailScreen(
     }
     val snackbar = remember { SnackbarHostState() }
     ErrorSnackbarEffect(state.error, snackbar) { viewModel.onEvent(StationDetailEvent.ErrorDismissed) }
+    val scope = rememberCoroutineScope()
+    val copiedText = stringResource(Res.string.detail_share_copied)
     Box(modifier) {
         StationDetailContent(
             state = state,
@@ -41,7 +48,8 @@ fun StationDetailScreen(
             onStationClick = onStationClick,
             modifier = Modifier.fillMaxSize(),
             onBack = onBack,
-            showBackAction = showBackAction
+            showBackAction = showBackAction,
+            onShareCopy = { scope.launch { snackbar.showSnackbar(copiedText) } }
         )
         SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
     }

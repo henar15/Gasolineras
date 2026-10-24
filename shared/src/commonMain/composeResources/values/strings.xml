@@ -265,6 +265,7 @@
     <string name="detail_directions">Cómo llegar</string>
     <string name="detail_share_price"> · %1$s: %2$s</string>
     <string name="detail_share">Compartir</string>
+    <string name="detail_share_copied">Copiado al portapapeles</string>
     <string name="detail_favorite">Favorita</string>
     <string name="detail_favorite_on">En favoritas</string>
     <string name="detail_favorite_off">No está en favoritas</string>
