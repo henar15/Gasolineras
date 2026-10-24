@@ -39,7 +39,7 @@
     <string name="favorites_dialog_remove">Quitar aviso</string>
     <string name="garage_title">Mi Coche</string>
     <string name="garage_edit_description">Editar %1$s</string>
-    <string name="garage_hero_bifuel">%1$s + GLP (Bifuel)</string>
+    <string name="garage_hero_bifuel">%1$s + GLP</string>
     <string name="garage_hero_tank">%1$d L depósito · %2$s L/100 km</string>
     <string name="garage_range_label">Autonomía estimada</string>
     <string name="garage_range_value">~%1$d km</string>
@@ -59,7 +59,7 @@
     <string name="garage_missing_two">Faltan dos llenados con km</string>
     <string name="garage_cost_average">Coste medio acumulado: %1$s € / 100 km</string>
     <string name="garage_lpg_title">¿Me conviene el GLP?</string>
-    <string name="garage_lpg_bifuel">Tu vehículo ya es Bifuel. Comprueba cuánto ahorras respecto a circular solo con gasolina o diésel.</string>
+    <string name="garage_lpg_bifuel">Tu vehículo ya es Bifuel. Comprueba cuánto ahorras respecto a circular solo con gasolina.</string>
     <string name="garage_lpg_convert">Calcula si te compensa adaptar tu vehículo a GLP según tus kilómetros anuales y consumo.</string>
     <string-array name="month_names">
         <item>enero</item>
@@ -122,14 +122,11 @@
     <string name="editor_consumption_base_title">Consumo solo con %1$s</string>
     <string name="editor_consumption_value">%1$s L/100 km</string>
     <string name="editor_bifuel_title">Coche bifuel (GLP)</string>
-    <string name="editor_bifuel_description">Activa la comparativa con GLP y la autonomía con GLP en las rutas. Gasolina bifuel o diésel dual-fuel.</string>
+    <string name="editor_bifuel_description">Activa la comparativa con GLP y la autonomía con GLP en las rutas.</string>
     <string name="editor_bifuel_base_fuel">Combustible principal</string>
     <string name="editor_lpg_tank_title">Depósito de GLP</string>
-    <string name="editor_substitution_title">Gasóleo que sustituye el GLP</string>
-    <string name="editor_percent_value">%1$d %</string>
     <string name="editor_lpg_consumption_title">Consumo solo con GLP</string>
     <string name="editor_lpg_range_gasoline">Autonomía con GLP: unos %1$d km (el depósito se llena al 80 %). El consumo con gasolina es el de arriba.</string>
-    <string name="editor_lpg_range_dual">Autonomía con GLP: unos %1$d km (el depósito se llena al 80 %). En modo mixto gasta unos %2$s L de gasóleo y %3$s L de GLP cada 100 km (1 L de gasóleo equivale a unos 1,4 L de GLP). Si apuntas repostajes, se usará tu consumo real.</string>
     <string name="editor_search_title">Al abrir la app</string>
     <string name="editor_order_title">Orden</string>
     <string name="editor_radius_title">Distancia máxima</string>
@@ -146,7 +143,7 @@
     <string name="editor_delete_confirm">Borrar</string>
     <string name="lpg_title">¿GLP o %1$s?</string>
     <string name="lpg_setup_title">Configura tu coche con GLP</string>
-    <string name="lpg_setup_text">Para comparar necesito saber si es gasolina bifuel o diésel dual-fuel, cuánto gasta con cada combustible y el tamaño del depósito de GLP.</string>
+    <string name="lpg_setup_text">Para comparar necesito saber cuánto gasta tu bifuel con cada combustible y el tamaño del depósito de GLP.</string>
     <string name="lpg_setup_action">Configurar coche con GLP</string>
     <string name="lpg_location_title">Necesito tu ubicación</string>
     <string name="lpg_location_text">La comparativa usa las gasolineras de %1$s y de GLP que tienes cerca.</string>
@@ -159,17 +156,14 @@
     <string name="lpg_no_base_title">No hay %1$s cerca</string>
     <string name="lpg_no_stations_text">Prueba con un radio mayor. Hoy, sin una gasolinera de GLP a mano, toca %1$s.</string>
     <string name="lpg_lpg_name">GLP</string>
-    <string name="lpg_mixed_name">Modo mixto (GLP)</string>
     <string name="lpg_euros">%1$s €</string>
     <string name="lpg_verdict_label">Hoy te conviene</string>
     <string name="lpg_verdict_tie">Da igual</string>
     <string name="lpg_verdict_tie_text">Cuesta prácticamente lo mismo cada 100 km.</string>
     <string name="lpg_verdict_savings">Ahorras %1$s cada 100 km (%2$d % menos).</string>
     <string name="lpg_card_only">Solo %1$s</string>
-    <string name="lpg_card_mixed">Mixto GLP + diésel</string>
     <string name="lpg_card_per_100">cada 100 km</string>
     <string name="lpg_card_consumption_single">%1$s L/100</string>
-    <string name="lpg_card_consumption_dual">%1$s L GLP + %2$s L gasóleo</string>
     <string name="lpg_card_price_line">%1$s · %2$s</string>
     <string name="lpg_card_best">Mejor opción: %1$s</string>
     <string name="lpg_card_best_distance">Mejor opción: %1$s a %2$s</string>
@@ -181,7 +175,6 @@
     <string name="lpg_trip_slider_description">Kilómetros del trayecto</string>
     <string name="lpg_trip_only">Solo con %1$s</string>
     <string name="lpg_trip_with_lpg">Con GLP</string>
-    <string name="lpg_trip_with_mixed">En modo mixto (GLP)</string>
     <string name="lpg_trip_same">Prácticamente lo mismo.</string>
     <string name="lpg_trip_lpg_saves">Con GLP ahorras %1$s.</string>
     <string name="lpg_trip_primary_saves">Solo con %1$s ahorras %2$s.</string>
@@ -189,15 +182,13 @@
     <string name="lpg_trip_stops_many">Tu GLP da para unos %1$d km: en este viaje tendrás que repostar GLP %2$d veces por el camino, y en ruta escasea.</string>
     <string name="lpg_trip_route_action">Ver las GLP de mi ruta</string>
     <string name="lpg_limit_ok">El GLP compensa mientras cueste menos de %1$s (con el %2$s a %3$s).</string>
-    <string name="lpg_limit_bad">Con estos consumos el modo mixto no ahorra gasóleo: revisa los datos del coche.</string>
+    <string name="lpg_limit_bad">Con estos consumos el GLP no compensa: revisa los datos del coche.</string>
     <string name="lpg_consumptions_note">Consumos (%1$s): %2$s L/100 km solo con %3$s; en modo GLP, %4$s.</string>
     <string name="lpg_origin_refuels">de tus repostajes</string>
     <string name="lpg_origin_settings">de Ajustes</string>
-    <string name="lpg_mode_dual">%1$s L de GLP + %2$s L de gasóleo</string>
     <string name="lpg_mode_single">%1$s L/100 km</string>
     <string name="lpg_use_real">Usar el consumo real de mis repostajes</string>
     <string name="lpg_edit_car">Editar datos del coche</string>
-    <string name="lpg_disclaimer_dual">En un diésel dual-fuel el GLP se inyecta junto al gasóleo y sustituye solo una parte, así que el modo GLP siempre gasta algo de gasóleo. El desvío hasta cada gasolinera (ida y vuelta) se reparte entre lo que dura el depósito.</string>
     <string name="lpg_disclaimer_bifuel">Los bifuel arrancan con gasolina y pasan a GLP al calentarse: en trayectos muy cortos gastas algo de gasolina igualmente. El desvío hasta cada gasolinera (ida y vuelta) se reparte entre lo que dura el depósito.</string>
     <string name="route_title">Gasolineras en mi ruta</string>
     <string name="route_from">Desde</string>

@@ -20,11 +20,9 @@ import com.example.gasolineras.features.lpg.domain.LpgConsumptions
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.lpg_consumptions_note
 import com.example.gasolineras.resources.lpg_disclaimer_bifuel
-import com.example.gasolineras.resources.lpg_disclaimer_dual
 import com.example.gasolineras.resources.lpg_edit_car
 import com.example.gasolineras.resources.lpg_limit_bad
 import com.example.gasolineras.resources.lpg_limit_ok
-import com.example.gasolineras.resources.lpg_mode_dual
 import com.example.gasolineras.resources.lpg_mode_single
 import com.example.gasolineras.resources.lpg_origin_refuels
 import com.example.gasolineras.resources.lpg_origin_settings
@@ -37,7 +35,6 @@ fun LpgConsumptionsCard(
     analysis: LpgAnalysis.Ready,
     primaryName: String,
     primaryFuel: FuelType,
-    dual: Boolean,
     useReal: Boolean,
     onUseRealChange: (Boolean) -> Unit,
     onEditCar: () -> Unit,
@@ -52,7 +49,7 @@ fun LpgConsumptionsCard(
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text(text = priceLimit(analysis, primaryName, primaryFuel), style = MaterialTheme.typography.bodyMedium)
             Text(
-                text = consumptionsNote(consumptions, primaryName, dual),
+                text = consumptionsNote(consumptions, primaryName),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -66,7 +63,7 @@ fun LpgConsumptionsCard(
             }
             TextButton(onClick = onEditCar) { Text(stringResource(Res.string.lpg_edit_car)) }
             Text(
-                text = stringResource(if (dual) Res.string.lpg_disclaimer_dual else Res.string.lpg_disclaimer_bifuel),
+                text = stringResource(Res.string.lpg_disclaimer_bifuel),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -90,16 +87,8 @@ private fun priceLimit(analysis: LpgAnalysis.Ready, primaryName: String, primary
 }
 
 @Composable
-private fun consumptionsNote(consumptions: LpgConsumptions, primaryName: String, dual: Boolean): String {
-    val lpgMode = if (dual) {
-        stringResource(
-            Res.string.lpg_mode_dual,
-            formatDecimal(consumptions.lpg, 1),
-            formatDecimal(consumptions.primaryInLpgMode, 1)
-        )
-    } else {
-        stringResource(Res.string.lpg_mode_single, formatDecimal(consumptions.lpg, 1))
-    }
+private fun consumptionsNote(consumptions: LpgConsumptions, primaryName: String): String {
+    val lpgMode = stringResource(Res.string.lpg_mode_single, formatDecimal(consumptions.lpg, 1))
     val origin = stringResource(
         if (consumptions.fromRefuels) Res.string.lpg_origin_refuels else Res.string.lpg_origin_settings
     )
