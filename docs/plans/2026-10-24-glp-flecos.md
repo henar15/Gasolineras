@@ -655,7 +655,7 @@ y en `garageSummary`, de momento, `consumptionWithLpg = false`.
 
 **Files:** Modify `core/domain/Vehicle.kt:22-23,69`; Create test `core/domain/VehicleTest.kt`.
 
-- [ ] **8.1 Test que falla.** `shared/src/commonTest/kotlin/com/example/gasolineras/core/domain/VehicleTest.kt`:
+- [x] **8.1 Test que falla.** `shared/src/commonTest/kotlin/com/example/gasolineras/core/domain/VehicleTest.kt`:
 
 ```kotlin
 package com.example.gasolineras.core.domain
@@ -681,11 +681,11 @@ class VehicleTest {
 }
 ```
 
-- [ ] **8.2 Rojo** (con candado, `--tests "com.example.gasolineras.core.domain.VehicleTest"`): falla por aserción (16,2 fuera de 4,0..16,0).
-- [ ] **8.3** `Vehicle.kt:69`: `val LPG_CONSUMPTION_RANGE = 4.0..20.0`. El deslizador del editor (`BifuelSection.kt:79-88`) recalcula los pasos (31) solo.
-- [ ] **8.4 Verde.**
-- [ ] **8.5 Quitar `litersPerKmRoundTrip`** (`Vehicle.kt:22-23`, propiedad y KDoc). Antes, `Grep "litersPerKmRoundTrip"` en `shared/`, `androidApp/` e `iosApp/` (o el agente `callsites`): solo la definición. Compilar Android (con candado).
-- [ ] **8.6 Commit:** `git add` de `Vehicle.kt` y `VehicleTest.kt`; `git commit -m "fix: el consumo con GLP admite hasta 20 L/100 km y fuera litersPerKmRoundTrip"`.
+- [x] **8.2 Rojo** (con candado, `--tests "com.example.gasolineras.core.domain.VehicleTest"`): falla por aserción (16,2 fuera de 4,0..16,0).
+- [x] **8.3** `Vehicle.kt:69`: `val LPG_CONSUMPTION_RANGE = 4.0..20.0`. El deslizador del editor (`BifuelSection.kt:79-88`) recalcula los pasos (31) solo.
+- [x] **8.4 Verde.**
+- [x] **8.5 Quitar `litersPerKmRoundTrip`** (`Vehicle.kt:22-23`, propiedad y KDoc). Antes, `Grep "litersPerKmRoundTrip"` en `shared/`, `androidApp/` e `iosApp/` (o el agente `callsites`): solo la definición. Compilar Android (con candado).
+- [x] **8.6 Commit:** `git add` de `Vehicle.kt` y `VehicleTest.kt`; `git commit -m "fix: el consumo con GLP admite hasta 20 L/100 km y fuera litersPerKmRoundTrip"`.
 
 ### Tarea 9: Verificación completa y cierre (sesión principal)
 
