@@ -5,13 +5,13 @@ import com.example.gasolineras.core.domain.RealConsumption
 import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.costPer100Km
-import com.example.gasolineras.core.domain.estimatedRangeKm
 import com.example.gasolineras.core.domain.realConsumption
 import com.example.gasolineras.core.domain.spendByMonth
+import kotlin.math.roundToInt
 
 /** What the garage shows about the active car and its refuels. */
 data class GarageSummary(
-    /** Theoretical range with a full tank. */
+    /** Theoretical range with full tanks (both tanks on a bifuel car). */
     val drivingRangeKm: Int,
     val lastMonth: MonthlySpend?,
     /** null until there are two full refuels with km. */
@@ -27,7 +27,7 @@ fun garageSummary(profile: VehicleProfile, refuels: List<Refuel>): GarageSummary
     val vehicle = profile.vehicle
     val fuel = if (vehicle.bifuelLpg) vehicle.baseFuel else refuels.firstOrNull()?.fuel ?: profile.search.fuel
     return GarageSummary(
-        drivingRangeKm = estimatedRangeKm(vehicle.tankLiters, vehicle.consumptionL100),
+        drivingRangeKm = vehicle.totalRangeKm.roundToInt(),
         lastMonth = spendByMonth(refuels).firstOrNull(),
         consumption = realConsumption(refuels, fuel),
         costPer100Km = costPer100Km(refuels)

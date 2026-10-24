@@ -38,7 +38,8 @@ data class Vehicle(
     val lpgRangeKm: Double get() = usableLpgLiters / lpgL100 * 100.0
 
     /** Km the base tank gives on the base fuel alone. */
-    val primaryRangeKm: Double get() = if (consumptionL100 > 0.0) tankLiters / consumptionL100 * 100.0 else 0.0
+    private val primaryRangeKm: Double
+        get() = if (consumptionL100 > 0.0) tankLiters / consumptionL100 * 100.0 else 0.0
 
     /**
      * Km with both tanks: LPG mode until the LPG runs out (burning meanwhile the share of gasoline that mode still

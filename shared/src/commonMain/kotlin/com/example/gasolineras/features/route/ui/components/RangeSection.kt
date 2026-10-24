@@ -28,6 +28,7 @@ import com.example.gasolineras.resources.route_range_first_last
 import com.example.gasolineras.resources.route_range_gaps_title
 import com.example.gasolineras.resources.route_range_longest
 import com.example.gasolineras.resources.route_range_longest_from
+import com.example.gasolineras.resources.route_range_lpg_only
 import com.example.gasolineras.resources.route_range_lpg_title
 import com.example.gasolineras.resources.route_range_none
 import com.example.gasolineras.resources.route_range_ok
@@ -70,10 +71,13 @@ private fun RangeTitle(report: RangeReport) {
             Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
             Spacer(Modifier.width(6.dp))
         }
+        val title = if (report.lpgOnlyRangeKm != null) {
+            Res.string.route_range_lpg_title
+        } else {
+            Res.string.route_range_gaps_title
+        }
         Text(
-            text = stringResource(
-                if (report.isLpg) Res.string.route_range_lpg_title else Res.string.route_range_gaps_title
-            ),
+            text = stringResource(title),
             style = MaterialTheme.typography.titleSmall
         )
     }
@@ -106,6 +110,12 @@ private fun RangeDetails(report: RangeReport) {
             style = MaterialTheme.typography.bodySmall
         )
         RangeVerdict(report)
+        report.lpgOnlyRangeKm?.let {
+            Text(
+                text = stringResource(Res.string.route_range_lpg_only, it.roundToInt()),
+                style = MaterialTheme.typography.bodySmall
+            )
+        }
     }
 }
 

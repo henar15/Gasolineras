@@ -134,7 +134,6 @@ class ConsumptionAndBifuelTest {
         val v = Vehicle(tankLiters = 50, consumptionL100 = 5.5, bifuelLpg = true, lpgTankLiters = 50, lpgConsumptionL100 = 7.1)
 
         // THEN: 909 km on gasoline + 563 km on LPG
-        assertEquals(909.09, v.primaryRangeKm, 0.01)
         assertEquals(563.38, v.lpgRangeKm, 0.01)
         assertEquals(1472.47, v.totalRangeKm, 0.01)
     }

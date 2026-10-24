@@ -89,4 +89,4 @@ private fun LpgConsumption(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
 
 @Composable
 private fun lpgRangeNote(vehicle: Vehicle): String =
-    stringResource(Res.string.editor_lpg_range_gasoline, vehicle.lpgRangeKm.roundToInt())
+    stringResource(Res.string.editor_lpg_range_gasoline, vehicle.totalRangeKm.roundToInt())
