@@ -7,7 +7,7 @@ import kotlin.test.assertNull
 class MaxPriceScaleTest {
 
     @Test
-    fun `given a gasoline when asking its scale then it is today's 1,00 to 2,50 in 29 steps`() {
+    fun `given a gasoline when asking its scale then it keeps the classic range in 29 steps`() {
         // WHEN
         val scale = FuelType.GASOLINE_95_E5.maxPriceScale
 
@@ -17,7 +17,7 @@ class MaxPriceScaleTest {
     }
 
     @Test
-    fun `given LPG when asking its scale then it starts at 0,50 so the cheap stations fit`() {
+    fun `given LPG when asking its scale then it starts low so the cheap stations fit`() {
         // WHEN
         val scale = FuelType.LPG.maxPriceScale
 
@@ -32,7 +32,7 @@ class MaxPriceScaleTest {
     }
 
     @Test
-    fun `given natural gas or biogas when asking its scale then it is 1,00 to 3,00 per kilo`() {
+    fun `given natural gas or biogas when asking its scale then it is a per kilo range`() {
         // GIVEN
         val gases = listOf(FuelType.CNG, FuelType.LNG, FuelType.BIOGAS_CNG, FuelType.BIOGAS_LNG)
 
