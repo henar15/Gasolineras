@@ -114,7 +114,7 @@ Comando de test de una clase (con candado): `./gradlew :shared:testAndroidHostTe
 
 **Files:** Create `core/domain/MaxPriceScale.kt`; Create test `core/domain/MaxPriceScaleTest.kt`; Modify `features/explore/ui/ExploreViewModel.kt:346`; Test `features/explore/ui/ExploreViewModelCharacterizationTest.kt`.
 
-- [ ] **1.1 Esqueleto** (comportamiento de hoy: una escala para todos y `withFuel` que solo copia el combustible). `shared/src/commonMain/kotlin/com/example/gasolineras/core/domain/MaxPriceScale.kt`:
+- [x] **1.1 Esqueleto** (comportamiento de hoy: una escala para todos y `withFuel` que solo copia el combustible). `shared/src/commonMain/kotlin/com/example/gasolineras/core/domain/MaxPriceScale.kt`:
 
 ```kotlin
 package com.example.gasolineras.core.domain
@@ -144,7 +144,7 @@ val FuelType.maxPriceScale: MaxPriceScale
 fun Filters.withFuel(fresh: FuelType): Filters = copy(fuel = fresh)
 ```
 
-- [ ] **1.2 Tests que fallan.** `shared/src/commonTest/kotlin/com/example/gasolineras/core/domain/MaxPriceScaleTest.kt`:
+- [x] **1.2 Tests que fallan.** `shared/src/commonTest/kotlin/com/example/gasolineras/core/domain/MaxPriceScaleTest.kt`:
 
 ```kotlin
 package com.example.gasolineras.core.domain
@@ -283,8 +283,8 @@ En `ExploreViewModelCharacterizationTest.kt` (junto al test de `FiltersCleared`,
         }
 ```
 
-- [ ] **1.3 Ejecutar y ver el rojo** (con candado): `--tests "com.example.gasolineras.core.domain.MaxPriceScaleTest"` y `--tests "com.example.gasolineras.features.explore.ui.ExploreViewModelCharacterizationTest"`. Esperado: fallan por aserción los de GLP, AdBlue, gas, hidrógeno, los dos «dropped» y el del ViewModel; pasan el de gasolina, `limitAt`, «kept» y «no maximum price» (caracterizan lo que no cambia).
-- [ ] **1.4 Implementación mínima.** En `MaxPriceScale.kt`, sustituir el getter y `withFuel`:
+- [x] **1.3 Ejecutar y ver el rojo** (con candado): `--tests "com.example.gasolineras.core.domain.MaxPriceScaleTest"` y `--tests "com.example.gasolineras.features.explore.ui.ExploreViewModelCharacterizationTest"`. Esperado: fallan por aserción los de GLP, AdBlue, gas, hidrógeno, los dos «dropped» y el del ViewModel; pasan el de gasolina, `limitAt`, «kept» y «no maximum price» (caracterizan lo que no cambia).
+- [x] **1.4 Implementación mínima.** En `MaxPriceScale.kt`, sustituir el getter y `withFuel`:
 
 ```kotlin
 private val DEFAULT_SCALE = MaxPriceScale(min = 1.0, max = 2.5, step = 0.05)
@@ -315,8 +315,8 @@ fun Filters.withFuel(fresh: FuelType): Filters =
 
 En `ExploreViewModel.kt:346`: `is ExploreEvent.FuelSelected -> filters.update { it.withFuel(event.fuel) }` (import `com.example.gasolineras.core.domain.withFuel`). Los otros sitios que fijan `Filters.fuel` (`applyProfile`, `:455-461`, y `clearFilters`, `:443`) ya crean `Filters` sin `maxPrice`: no cambian.
 
-- [ ] **1.5 Verde** en las dos clases (con candado).
-- [ ] **1.6 Commit:** `git add shared/src/commonMain/kotlin/com/example/gasolineras/core/domain/MaxPriceScale.kt shared/src/commonTest/kotlin/com/example/gasolineras/core/domain/MaxPriceScaleTest.kt shared/src/commonMain/kotlin/com/example/gasolineras/features/explore/ui/ExploreViewModel.kt shared/src/commonTest/kotlin/com/example/gasolineras/features/explore/ui/ExploreViewModelCharacterizationTest.kt` y `git commit -m "fix: escala del precio máximo según el combustible"`.
+- [x] **1.5 Verde** en las dos clases (con candado).
+- [x] **1.6 Commit:** `git add shared/src/commonMain/kotlin/com/example/gasolineras/core/domain/MaxPriceScale.kt shared/src/commonTest/kotlin/com/example/gasolineras/core/domain/MaxPriceScaleTest.kt shared/src/commonMain/kotlin/com/example/gasolineras/features/explore/ui/ExploreViewModel.kt shared/src/commonTest/kotlin/com/example/gasolineras/features/explore/ui/ExploreViewModelCharacterizationTest.kt` y `git commit -m "fix: escala del precio máximo según el combustible"`.
 
 ### Tarea 2: El deslizador usa la escala (Haiku, mecánica)
 

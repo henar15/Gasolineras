@@ -25,6 +25,7 @@ import com.example.gasolineras.core.domain.isModified
 import com.example.gasolineras.core.domain.preferencesOf
 import com.example.gasolineras.core.domain.shouldReturnToProfile
 import com.example.gasolineras.core.domain.typicalLiters
+import com.example.gasolineras.core.domain.withFuel
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.utils.GeoCoordinate
@@ -343,7 +344,7 @@ class ExploreViewModel(
     private fun onFilter(event: ExploreEvent.Filter) {
         when (event) {
             is ExploreEvent.SearchChanged -> search.value = event.text
-            is ExploreEvent.FuelSelected -> filters.update { it.copy(fuel = event.fuel) }
+            is ExploreEvent.FuelSelected -> filters.update { it.withFuel(event.fuel) }
             is ExploreEvent.SortOrderSelected -> filters.update { it.copy(sortOrder = event.sortOrder) }
             is ExploreEvent.RadiusSelected -> filters.update { it.copy(radiusKm = event.radiusKm) }
             is ExploreEvent.MaxPriceChanged -> filters.update { it.copy(maxPrice = event.maxPrice) }
