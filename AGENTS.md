@@ -65,7 +65,7 @@ Nunca importar paquetes de plataforma (`android.*`, `platform.*`, y de navegador
 | Web (compilación) | `./gradlew :shared:compileKotlinWasmJs` |
 | Web (distribución para servir) | `./gradlew :shared:wasmJsBrowserDistribution` (producción, en `shared/build/dist/wasmJs/productionExecutable`) o `:shared:wasmJsBrowserDevelopmentExecutableDistribution`; se sirve con un servidor estático por HTTPS o `localhost` (OPFS exige contexto seguro) y `.wasm` como `application/wasm` |
 
-Con el target `wasmJs`, `check`, `build` y `allTests` incluyen `wasmJsBrowserTest` (los tests de `commonTest` en un navegador con Karma); por eso la verificación usa las tareas concretas de esta tabla. A 2026-10-23 `wasmJsBrowserTest` pasa (424 tests) y `check`/`build` quedan en verde, pero necesitan Chrome sin cabeza (`docs/refactor/19-spike-web.md` §1).
+Con el target `wasmJs`, `check`, `build` y `allTests` incluyen `wasmJsBrowserTest` (los tests de `commonTest` en un navegador con Karma); por eso la verificación usa las tareas concretas de esta tabla. A 2026-10-24 `wasmJsBrowserTest` pasa (485 tests) y `check`/`build` quedan en verde, pero necesitan Chrome sin cabeza (`docs/refactor/19-spike-web.md` §1).
 
 Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS, `.ipa` sin firmar, instalación con Sideloadly), como en `IoTInventoryApp`. Los workflows son locales hasta que el usuario pida el `push`.
 
