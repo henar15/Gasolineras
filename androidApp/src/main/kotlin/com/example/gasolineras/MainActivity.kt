@@ -9,12 +9,17 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.lifecycleScope
-import com.example.gasolineras.core.platform.Ads
+import com.example.gasolineras.core.platform.AdsController
+import com.example.gasolineras.core.platform.AndroidNativeAds
 import com.example.gasolineras.core.platform.AppIntentActions
 import com.example.gasolineras.widget.GasolinerasWidget
 import kotlinx.coroutines.launch
+import org.koin.android.ext.android.inject
 
 class MainActivity : ComponentActivity() {
+
+    private val ads: AdsController by inject()
+    private val nativeAds: AndroidNativeAds by inject()
 
     /** Incremented every time the "Cheapest" shortcut arrives (res/xml/shortcuts.xml). */
     private var cheapestRequest by mutableIntStateOf(0)
@@ -27,7 +32,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         if (savedInstanceState == null) process(intent)
         // Consent form (GDPR) if needed; AdMob is initialized afterwards.
-        Ads.start(this)
+        ads.start()
         setContent {
             App(
                 cheapestRequest = cheapestRequest,
@@ -46,7 +51,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onDestroy() {
         // A screen rotation must not throw away the ads already loaded; closing the app must.
-        if (isFinishing) Ads.release()
+        if (isFinishing) nativeAds.release()
         super.onDestroy()
     }
 

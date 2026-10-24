@@ -5,10 +5,18 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.example.gasolineras.core.data.PriceCache
 import com.example.gasolineras.core.data.StationCache
 import com.example.gasolineras.core.database.AppDatabase
+import com.example.gasolineras.core.platform.AdsActivityTracker
+import com.example.gasolineras.core.platform.AdsConfig
+import com.example.gasolineras.core.platform.AdsController
+import com.example.gasolineras.core.platform.AndroidAdsSdk
+import com.example.gasolineras.core.platform.AndroidNativeAds
 import com.example.gasolineras.core.platform.AppDirectories
+import com.example.gasolineras.core.platform.DefaultAdsController
 import com.example.gasolineras.core.settings.preferencesStorage
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import okio.FileSystem
+import org.koin.android.ext.koin.androidApplication
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 
@@ -29,4 +37,12 @@ actual val platformModule = module {
             .setDriver(BundledSQLiteDriver())
             .setQueryCoroutineContext(Dispatchers.IO)
     }
+    // Ads. The Koin compiler plugin checks these bindings when Android compiles; AppModuleGraphTest covers appModule only.
+    single { AdsConfig.fromManifest(androidContext()) }
+    // Registers its lifecycle callbacks on creation: GasolinerasApplication.onCreate instantiates it with get().
+    single { AdsActivityTracker(androidApplication()) }
+    single<AdsController> {
+        DefaultAdsController(AndroidAdsSdk(androidContext(), get(), get()), get<CoroutineScope>())
+    }
+    single { AndroidNativeAds(get()) }
 }

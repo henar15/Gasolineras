@@ -94,16 +94,10 @@ actual fun HandleBack(active: Boolean, onBack: () -> Unit) = Unit
 // Ads: there is no AdMob on iOS yet. They take no space.
 
 @Composable
-actual fun adsAvailable(): Boolean = false
-
-@Composable
 actual fun BannerAd(modifier: Modifier) = Unit
 
 @Composable
 actual fun NativeAdSlot(gap: Int, modifier: Modifier) = Unit
-
-@Composable
-actual fun rememberAdsPrivacy(): (() -> Unit)? = null
 
 // Alerts: pending (BGTaskScheduler + UNUserNotificationCenter).
 

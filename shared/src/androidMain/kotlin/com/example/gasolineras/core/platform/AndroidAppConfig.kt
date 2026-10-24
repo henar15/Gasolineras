@@ -14,6 +14,5 @@ object AppIntentActions {
  * Koin bindings in the platform module.
  */
 object AndroidAppConfig {
-    lateinit var ads: AdsConfig
     lateinit var notifications: NotificationConfig
 }

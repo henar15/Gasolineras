@@ -85,7 +85,7 @@ class AdsControllerTest {
         }
 
     @Test
-    fun `given ready when the user withdraws consent then not ready, and when granted again then ready without a second initialize`() =
+    fun `given ready when the user withdraws consent then not ready and when granted again then ready without a second initialize`() =
         runTest {
             // GIVEN
             val sdk = FakeAdsSdk(afterRefresh = granted)
