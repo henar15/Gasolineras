@@ -1,3 +1,6 @@
+// One private composable per layer of the screen (map, header, overlays, sheet, list panel, controls, dialogs).
+@file:Suppress("TooManyFunctions")
+
 package com.example.gasolineras.features.explore.ui
 
 import androidx.compose.animation.AnimatedContent
@@ -114,6 +117,7 @@ internal fun ExploreScreenContent(
     areaLoadVisible: Boolean,
     detail: StationDetailSlot,
     navigation: ExploreNavigation,
+    showMap: Boolean,
     modifier: Modifier = Modifier
 ) {
     val density = LocalDensity.current
@@ -149,11 +153,19 @@ internal fun ExploreScreenContent(
         }
         val layout = ExploreLayout(maxHeight, totalHeightPx, navInset, headerBorder, peekHeight, mapLower)
 
-        ExploreMapLayer(state, screen, actions, layout)
+        if (showMap) ExploreMapLayer(state, screen, actions, layout)
         ExploreHeader(state, screen, actions, panelOpen)
         ExploreOverlays(state, screen, actions, layout, panelOpen, areaLoadVisible)
-        ExploreSheet(state, screen, sheetState, actions, layout, detail)
-        ExploreControls(screen, sheetState, actions, navigation, layout, state.location is LocationState.Requesting)
+        if (showMap) {
+            ExploreSheet(state, screen, sheetState, actions, layout, detail)
+        } else {
+            ExploreListPanel(state, screen, actions, layout, detail)
+        }
+        ExploreControls(
+            screen, sheetState, actions, navigation, layout,
+            requestingLocation = state.location is LocationState.Requesting,
+            followSheet = showMap
+        )
     }
     ExploreDialogs(state, screen, actions, navigation)
 }
@@ -364,7 +376,6 @@ private fun BoxScope.ExploreSheet(
     detail: StationDetailSlot
 ) {
     val motion = MaterialTheme.motionScheme
-    val currentMinute = rememberCurrentMinute()
     BottomSheet3Anclajes(
         state = sheetState,
         totalHeight = layout.totalHeight,
@@ -373,61 +384,89 @@ private fun BoxScope.ExploreSheet(
         animationSpec = motion.defaultSpatialSpec(),
         modifier = Modifier.align(Alignment.BottomCenter)
     ) {
-        // The destination is a snapshot of the state: the outgoing list keeps the card it had. If it read the
-        // selection live, when opening the detail from a row it would switch to "card selected" while leaving and the
-        // morph would start from there, not from the tapped row. With two panes the detail is not in the sheet: it
-        // keeps the list (or the card of a pin).
-        val selection = state.selection
-        val sheetView: SheetView = selection.sheetDetailId(actions.detailInSheet)
-            ?.let { SheetView.Detail(it) } ?: SheetView.StationList(selection.cardId())
-        // Own layout: the morph overlay stays inside the sheet (under search field, FAB and scrim).
-        SharedTransitionLayout(Modifier.fillMaxSize()) {
-            val transitionValue = this
-            AnimatedContent(
-                targetState = sheetView,
-                // Choosing another pin or "View" inside the detail does not transform the container.
-                contentKey = { it is SheetView.Detail },
-                transitionSpec = { fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) }
-            ) { view ->
-                val scope = remember(transitionValue, this) { SharedScope(transitionValue, this) }
-                CompositionLocalProvider(LocalSheetAnimatedScope provides scope) {
-                    if (view is SheetView.Detail) {
-                        val closeDetail = { actions.onEvent(ExploreEvent.DetailClosed) }
-                        detail(
-                            view.id,
-                            closeDetail,
-                            { id -> actions.onEvent(ExploreEvent.DetailOpened(id)) },
-                            // Also if the detail cannot be painted (e.g. after process death, before the data arrives):
-                            // better the list than a blank sheet.
-                            closeDetail,
-                            Modifier.fillMaxSize()
-                        )
-                    } else {
-                        StationsSheetContent(
-                            state = state,
-                            // Its own destination's, even if null: reading the selection live would let the outgoing
-                            // list change while it leaves.
-                            selectedId = (view as? SheetView.StationList)?.selection,
-                            currentMinute = currentMinute,
-                            onViewDetail = actions::openDetail,
-                            onDirections = actions.openDirections,
-                            onUnmark = { actions.onEvent(ExploreEvent.SelectionCleared) },
-                            onSortOrderChange = {
-                                actions.haptics.selection()
-                                actions.onEvent(ExploreEvent.SortOrderSelected(it))
-                            },
-                            onStationClick = actions::openDetail,
-                            onViewAll = { actions.onEvent(ExploreEvent.RadiusSelected(null)) },
-                            onClearFilters = { actions.onEvent(ExploreEvent.FiltersCleared) },
-                            onRetry = { actions.onEvent(ExploreEvent.ReloadRequested(force = true)) },
-                            onCardHeight = { screen.selectionCardHeight = it },
-                            onSummaryHeight = { screen.summaryHeight = maxOf(SUMMARY_HEIGHT, it) },
-                            navInset = layout.navInset
-                        )
-                    }
+        ExploreSheetBody(state, screen, actions, layout, detail)
+    }
+}
+
+/** What the sheet (or, without a map, the screen) shows: the list of stations or the detail of one. */
+@Composable
+private fun ExploreSheetBody(
+    state: ExploreUiState,
+    screen: ExploreScreenState,
+    actions: ExploreActions,
+    layout: ExploreLayout,
+    detail: StationDetailSlot
+) {
+    val motion = MaterialTheme.motionScheme
+    val currentMinute = rememberCurrentMinute()
+    // The destination is a snapshot of the state: the outgoing list keeps the card it had. If it read the
+    // selection live, when opening the detail from a row it would switch to "card selected" while leaving and the
+    // morph would start from there, not from the tapped row. With two panes the detail is not in the sheet: it
+    // keeps the list (or the card of a pin).
+    val selection = state.selection
+    val sheetView: SheetView = selection.sheetDetailId(actions.detailInSheet)
+        ?.let { SheetView.Detail(it) } ?: SheetView.StationList(selection.cardId())
+    // Own layout: the morph overlay stays inside the sheet (under search field, FAB and scrim).
+    SharedTransitionLayout(Modifier.fillMaxSize()) {
+        val transitionValue = this
+        AnimatedContent(
+            targetState = sheetView,
+            // Choosing another pin or "View" inside the detail does not transform the container.
+            contentKey = { it is SheetView.Detail },
+            transitionSpec = { fadeIn(motion.defaultEffectsSpec()) togetherWith fadeOut(motion.fastEffectsSpec()) }
+        ) { view ->
+            val scope = remember(transitionValue, this) { SharedScope(transitionValue, this) }
+            CompositionLocalProvider(LocalSheetAnimatedScope provides scope) {
+                if (view is SheetView.Detail) {
+                    val closeDetail = { actions.onEvent(ExploreEvent.DetailClosed) }
+                    detail(
+                        view.id,
+                        closeDetail,
+                        { id -> actions.onEvent(ExploreEvent.DetailOpened(id)) },
+                        // Also if the detail cannot be painted (e.g. after process death, before the data arrives):
+                        // better the list than a blank sheet.
+                        closeDetail,
+                        Modifier.fillMaxSize()
+                    )
+                } else {
+                    StationsSheetContent(
+                        state = state,
+                        // Its own destination's, even if null: reading the selection live would let the outgoing
+                        // list change while it leaves.
+                        selectedId = (view as? SheetView.StationList)?.selection,
+                        currentMinute = currentMinute,
+                        onViewDetail = actions::openDetail,
+                        onDirections = actions.openDirections,
+                        onUnmark = { actions.onEvent(ExploreEvent.SelectionCleared) },
+                        onSortOrderChange = {
+                            actions.haptics.selection()
+                            actions.onEvent(ExploreEvent.SortOrderSelected(it))
+                        },
+                        onStationClick = actions::openDetail,
+                        onViewAll = { actions.onEvent(ExploreEvent.RadiusSelected(null)) },
+                        onClearFilters = { actions.onEvent(ExploreEvent.FiltersCleared) },
+                        onRetry = { actions.onEvent(ExploreEvent.ReloadRequested(force = true)) },
+                        onCardHeight = { screen.selectionCardHeight = it },
+                        onSummaryHeight = { screen.summaryHeight = maxOf(SUMMARY_HEIGHT, it) },
+                        navInset = layout.navInset
+                    )
                 }
             }
         }
+    }
+}
+
+/** Without a map (web, R5-D2): the list, or the detail on a phone, fills the screen under the header. */
+@Composable
+private fun ExploreListPanel(
+    state: ExploreUiState,
+    screen: ExploreScreenState,
+    actions: ExploreActions,
+    layout: ExploreLayout,
+    detail: StationDetailSlot
+) {
+    Box(Modifier.fillMaxSize().padding(top = layout.headerBorder + 8.dp)) {
+        ExploreSheetBody(state, screen, actions, layout, detail)
     }
 }
 
@@ -440,7 +479,8 @@ private fun BoxScope.ExploreControls(
     actions: ExploreActions,
     navigation: ExploreNavigation,
     layout: ExploreLayout,
-    requestingLocation: Boolean
+    requestingLocation: Boolean,
+    followSheet: Boolean
 ) {
     val density = LocalDensity.current
     val motion = MaterialTheme.motionScheme
@@ -454,10 +494,12 @@ private fun BoxScope.ExploreControls(
     // snackbar.
     var controlsHeightPx by remember { mutableIntStateOf(0) }
     // Above HALF the controls hide (like the location button in Google Maps).
-    val controlsVisible by remember {
+    // Without a sheet (no map) they are always there.
+    val controlsVisible by remember(followSheet) {
         derivedStateOf {
             val a = sheetState.anchors
-            a.size > 0 && !sheetState.offset.isNaN() && sheetState.offset >= a.positionOf(SheetAnchor.HALF) - 1f
+            !followSheet ||
+                (a.size > 0 && !sheetState.offset.isNaN() && sheetState.offset >= a.positionOf(SheetAnchor.HALF) - 1f)
         }
     }
     AnimatedVisibility(

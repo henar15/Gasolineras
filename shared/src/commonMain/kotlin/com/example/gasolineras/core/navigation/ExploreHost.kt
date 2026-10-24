@@ -41,7 +41,9 @@ internal class ExploreHost(
     val onOpenSettings: () -> Unit,
     val onTool: (Tool) -> Unit,
     /** null = new car. */
-    val onEditProfile: (String?) -> Unit
+    val onEditProfile: (String?) -> Unit,
+    /** false on web (R5-D2): no map, the list fills the screen. */
+    val showMap: Boolean
 )
 
 /** The detail of a station inside the Explore sheet; it keeps its own ViewModel per station. */
@@ -70,7 +72,8 @@ internal fun ExploreHost.ListPane(detailInSheet: Boolean) {
         onOpenSettings = onOpenSettings,
         detailInSheet = detailInSheet,
         onTool = onTool,
-        onEditProfile = onEditProfile
+        onEditProfile = onEditProfile,
+        showMap = showMap
     )
 }
 

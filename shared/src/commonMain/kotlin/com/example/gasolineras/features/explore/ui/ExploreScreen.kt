@@ -43,6 +43,8 @@ internal class ExploreNavigation(
  *
  * @param detailInSheet true (phone): the detail of the selected station opens inside the sheet; false (two panes): the
  * navigation layer paints it in the right pane and the sheet keeps the list. The selection itself is the ViewModel's.
+ * @param showMap false on web (R5-D2): no map layer and no draggable sheet; the list or the detail fills the screen under
+ * the header.
  */
 @Composable
 fun ExploreScreen(
@@ -51,6 +53,7 @@ fun ExploreScreen(
     onOpenSettings: () -> Unit,
     modifier: Modifier = Modifier,
     detailInSheet: Boolean = true,
+    showMap: Boolean = true,
     onTool: (Tool) -> Unit = {},
     onGarage: () -> Unit = { onTool(Tool.REFUELS) },
     onRouteMode: () -> Unit = { onTool(Tool.ROUTE) },
@@ -65,6 +68,7 @@ fun ExploreScreen(
         screen = screen,
         sheetState = sheetState,
         detailInSheet = detailInSheet,
+        sheetEnabled = showMap,
         onEvent = viewModel::onEvent,
         stateFlow = viewModel.uiState
     )
@@ -77,6 +81,7 @@ fun ExploreScreen(
         areaLoadVisible = areaLoadVisible,
         detail = detail,
         navigation = ExploreNavigation(onTool, onGarage, onRouteMode, onFavorites, onOpenSettings, onEditProfile),
+        showMap = showMap,
         modifier = modifier
     )
 }

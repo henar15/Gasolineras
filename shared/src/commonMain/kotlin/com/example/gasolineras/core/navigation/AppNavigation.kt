@@ -29,6 +29,7 @@ import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.platform.PlatformFeatures
 import com.example.gasolineras.core.platform.rememberAlertsControl
 import com.example.gasolineras.core.platform.rememberLocationService
 import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
@@ -54,6 +55,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.modules.SerializersModule
 import kotlinx.serialization.modules.polymorphic
 import kotlinx.serialization.modules.subclassesOfSealed
+import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -107,7 +109,14 @@ fun AppNavigation(
             Tool.FAVORITES -> navigator.push(Route.Favorites)
         }
     }
-    val host = ExploreHost(exploreViewModel, onOpenSettings, openTool) { id -> navigator.push(Route.ProfileEditor(id)) }
+    val features = koinInject<PlatformFeatures>()
+    val host = ExploreHost(
+        exploreViewModel,
+        onOpenSettings,
+        openTool,
+        onEditProfile = { id -> navigator.push(Route.ProfileEditor(id)) },
+        showMap = features.stationMaps
+    )
 
     SharedTransitionLayout(modifier = modifier) {
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
