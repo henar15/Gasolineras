@@ -215,6 +215,16 @@ class ConsumptionAndBifuelTest {
     }
 
     @Test
+    fun `given a default bifuel when computing the total range then the gasoline tank is left whole`() {
+        // GIVEN: 50 L at 6 L/100 km and 32 L usable LPG at 7.5 L/100 km
+        val v = Vehicle(bifuelLpg = true)
+
+        // THEN: 426.7 km on LPG + 833.3 km on the whole gasoline tank
+        assertEquals(426.67, v.lpgRangeKm, 0.01)
+        assertEquals(1260.0, v.totalRangeKm, 0.01)
+    }
+
+    @Test
     fun `given a gasoline bifuel in LPG mode when computing then no gasoline is spent`() {
         val v = Vehicle(consumptionL100 = 6.5, bifuelLpg = true, lpgConsumptionL100 = 9.0)
         assertEquals(0.0, v.baseInLpgModeL100)

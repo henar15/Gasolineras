@@ -11,6 +11,8 @@ data class RangeReport(
     val isLpg: Boolean,
     /** Km the car can drive on a full tank of [isLpg] or the base fuel. */
     val drivingRangeKm: Double,
+    /** Km on LPG alone, only for LPG on a bifuel car (the rest of [drivingRangeKm] is gasoline). */
+    val lpgOnlyRangeKm: Double?,
     /** The range is known: every fuel except LPG on a car that has no LPG. */
     val known: Boolean,
     /** There is no station of the fuel anywhere on the route. */
@@ -42,6 +44,7 @@ fun rangeReport(legs: List<LegWithoutStation>, fuel: FuelType, vehicle: Vehicle)
     return RangeReport(
         isLpg = isLpg,
         drivingRangeKm = drivingRange,
+        lpgOnlyRangeKm = null,
         known = known,
         noStationAtAll = legs.size == 1 && firstLeg.from == null && firstLeg.until == null,
         longest = longest,
