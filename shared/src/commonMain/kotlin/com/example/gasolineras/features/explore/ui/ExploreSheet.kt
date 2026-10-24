@@ -18,6 +18,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.theme.components.BottomSheet3Anclajes
 import com.example.gasolineras.core.theme.components.LocalSheetAnimatedScope
@@ -25,6 +26,9 @@ import com.example.gasolineras.core.theme.components.SharedScope
 import com.example.gasolineras.core.theme.components.SheetAnchor
 import com.example.gasolineras.core.ui.components.rememberCurrentMinute
 import com.example.gasolineras.features.explore.ui.components.StationsSheetContent
+
+/** Room for the location button (40 dp), the tools button (56 dp), the gap between them and their margin. */
+private val CONTROLS_CLEARANCE = 136.dp
 
 /** The 3-anchor sheet (Peek / 50 % / 100 %): the list of stations or the detail of one. */
 @OptIn(ExperimentalFoundationApi::class)
@@ -57,7 +61,9 @@ internal fun ExploreSheetBody(
     screen: ExploreScreenState,
     actions: ExploreActions,
     layout: ExploreLayout,
-    detail: StationDetailSlot
+    detail: StationDetailSlot,
+    /** Extra room under the list (the floating controls sit over its last rows when there is no sheet to follow). */
+    bottomClearance: Dp = 0.dp
 ) {
     val motion = MaterialTheme.motionScheme
     val currentMinute = rememberCurrentMinute()
@@ -110,7 +116,7 @@ internal fun ExploreSheetBody(
                         onRetry = { actions.onEvent(ExploreEvent.ReloadRequested(force = true)) },
                         onCardHeight = { screen.selectionCardHeight = it },
                         onSummaryHeight = { screen.summaryHeight = maxOf(SUMMARY_HEIGHT, it) },
-                        navInset = layout.navInset
+                        navInset = layout.navInset + bottomClearance
                     )
                 }
             }
@@ -128,6 +134,6 @@ internal fun ExploreListPanel(
     detail: StationDetailSlot
 ) {
     Box(Modifier.fillMaxSize().padding(top = layout.headerBorder + 8.dp)) {
-        ExploreSheetBody(state, screen, actions, layout, detail)
+        ExploreSheetBody(state, screen, actions, layout, detail, bottomClearance = CONTROLS_CLEARANCE)
     }
 }

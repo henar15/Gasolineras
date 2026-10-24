@@ -152,7 +152,9 @@ internal fun ExploreScreenContent(
         ExploreControls(
             screen, sheetState, actions, navigation, layout,
             requestingLocation = state.location is LocationState.Requesting,
-            followSheet = showMap
+            followSheet = showMap,
+            // Without a map the detail fills the panel: the location button would float over its content.
+            showRecenter = showMap || selection.sheetDetailId(actions.detailInSheet) == null
         )
     }
     ExploreDialogs(state, screen, actions, navigation)
@@ -362,7 +364,8 @@ private fun BoxScope.ExploreControls(
     navigation: ExploreNavigation,
     layout: ExploreLayout,
     requestingLocation: Boolean,
-    followSheet: Boolean
+    followSheet: Boolean,
+    showRecenter: Boolean
 ) {
     val density = LocalDensity.current
     val motion = MaterialTheme.motionScheme
@@ -409,7 +412,7 @@ private fun BoxScope.ExploreControls(
     ) {
         Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
             AnimatedVisibility(
-                visible = !screen.fabMenuExpanded,
+                visible = !screen.fabMenuExpanded && showRecenter,
                 enter = motion.popIn(),
                 exit = fadeOut(motion.fastEffectsSpec())
             ) {
