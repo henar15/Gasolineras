@@ -583,7 +583,7 @@ y en `garageSummary`, de momento, `consumptionWithLpg = false`.
 
 **Files:** Modify `features/lpg/ui/LpgScreen.kt:164-174`, `features/stationdetail/ui/StationDetailContent.kt:443-447`, `strings.xml:159,246-247`.
 
-- [ ] **6.1 `lpg_no_stations_text`** (`strings.xml:159`): el cuerpo para «falta el GLP» deja de decir que hay gasolina a mano (puede no haberla: si faltan los dos, el dominio da `lpgMissing = true`), y se añade el de «falta el combustible base»:
+- [x] **6.1 `lpg_no_stations_text`** (`strings.xml:159`): el cuerpo para «falta el GLP» deja de decir que hay gasolina a mano (puede no haberla: si faltan los dos, el dominio da `lpgMissing = true`), y se añade el de «falta el combustible base»:
 
 ```xml
     <string name="lpg_no_stations_text">Prueba con un radio mayor; mientras, tu coche sigue funcionando con %1$s.</string>
@@ -601,7 +601,7 @@ y en `garageSummary`, de momento, `consumptionWithLpg = false`.
 ```
 
 (import `lpg_no_base_text`).
-- [ ] **6.2 `detail_average_*`** (`strings.xml:246-247`), con la unidad a través de `formatPrice` (`ArchitectureTest` prohíbe «€/L» y «€/kg» en `strings.xml`):
+- [x] **6.2 `detail_average_*`** (`strings.xml:246-247`), con la unidad a través de `formatPrice` (`ArchitectureTest` prohíbe «€/L» y «€/kg» en `strings.xml`):
 
 ```xml
     <string name="detail_average_below">%1$s menos que la media de %2$s</string>
@@ -609,14 +609,14 @@ y en `garageSummary`, de momento, `consumptionWithLpg = false`.
 ```
 
 `StationDetailContent.kt:445,447`: `formatDecimal(-diff, 2)` → `formatPrice(-diff, fuel)` y `formatDecimal(diff, 2)` → `formatPrice(diff, fuel)` (`formatPrice` ya está importado, `:451`). Si `formatDecimal` queda sin uso en el fichero, quitar su import.
-- [ ] **6.3** Compilar Android (con candado) y `--tests "com.example.gasolineras.ArchitectureTest"`: en verde.
-- [ ] **6.4 Commit:** `git add` de `LpgScreen.kt`, `StationDetailContent.kt`, `strings.xml`; `git commit -m "fix: textos sin estaciones de la pantalla del GLP y unidad en la diferencia con la media"`.
+- [x] **6.3** Compilar Android (con candado) y `--tests "com.example.gasolineras.ArchitectureTest"`: en verde.
+- [x] **6.4 Commit:** `git add` de `LpgScreen.kt`, `StationDetailContent.kt`, `strings.xml`; `git commit -m "fix: textos sin estaciones de la pantalla del GLP y unidad en la diferencia con la media"`.
 
 ### Tarea 7: Garaje y editor: promesa de conversión, emoji, capacidad nominal y descripción del bifuel (Haiku, sin lógica)
 
 **Files:** Modify `features/garage/ui/components/LpgPromoCard.kt:54-56`, `features/garage/ui/components/BifuelSection.kt:59-73`, `strings.xml:65,127,129`.
 
-- [ ] **7.1 Textos** (`strings.xml`):
+- [x] **7.1 Textos** (`strings.xml`):
 
 ```xml
     <string name="garage_lpg_convert">¿Tu coche lleva GLP? Actívalo en Editar coche y compara lo que te cuesta cada combustible en tu zona.</string>
@@ -626,7 +626,7 @@ y en `garageSummary`, de momento, `consumptionWithLpg = false`.
 ```
 
 (`garage_lpg_convert` y `editor_bifuel_description` se sustituyen en su sitio; `garage_lpg_icon` tras `garage_lpg_convert`; `editor_lpg_tank_note` tras `editor_lpg_tank_title`). E4·A.
-- [ ] **7.2 Emoji** (`LpgPromoCard.kt:55`):
+- [x] **7.2 Emoji** (`LpgPromoCard.kt:55`):
 
 ```kotlin
                         Text(
@@ -637,7 +637,7 @@ y en `garageSummary`, de momento, `consumptionWithLpg = false`.
 ```
 
 (imports `androidx.compose.ui.semantics.clearAndSetSemantics` y `com.example.gasolineras.resources.garage_lpg_icon`; es decorativo, TalkBack no lo lee). `KNOWN_LITERALS` no cambia.
-- [ ] **7.3 Capacidad nominal** (`BifuelSection.kt`, tras el `SliderRow` del depósito de GLP, `:66`, antes de `LpgConsumption(...)`):
+- [x] **7.3 Capacidad nominal** (`BifuelSection.kt`, tras el `SliderRow` del depósito de GLP, `:66`, antes de `LpgConsumption(...)`):
 
 ```kotlin
         Text(
@@ -648,8 +648,8 @@ y en `garageSummary`, de momento, `consumptionWithLpg = false`.
 ```
 
 (import `editor_lpg_tank_note`).
-- [ ] **7.4** Compilar Android y `--tests "com.example.gasolineras.ArchitectureTest"` (con candado): en verde.
-- [ ] **7.5 Commit:** `git add` de `LpgPromoCard.kt`, `BifuelSection.kt`, `strings.xml`; `git commit -m "fix: Garaje sin promesa de conversión, emoji a recurso y capacidad nominal del GLP"`.
+- [x] **7.4** Compilar Android y `--tests "com.example.gasolineras.ArchitectureTest"` (con candado): en verde.
+- [x] **7.5 Commit:** `git add` de `LpgPromoCard.kt`, `BifuelSection.kt`, `strings.xml`; `git commit -m "fix: Garaje sin promesa de conversión, emoji a recurso y capacidad nominal del GLP"`.
 
 ### Tarea 8: Rango del consumo con GLP y `litersPerKmRoundTrip` (Haiku; un test)
 
