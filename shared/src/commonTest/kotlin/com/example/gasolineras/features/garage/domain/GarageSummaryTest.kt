@@ -30,6 +30,27 @@ class GarageSummaryTest {
     }
 
     @Test
+    fun `given a bifuel car when summarizing then the range is the total of both tanks`() {
+        // GIVEN: 833.3 km on gasoline + 32 L usable LPG at 7.5 L/100 km = 426.7 km
+        val bifuel = Vehicle(tankLiters = 50, consumptionL100 = 6.0, bifuelLpg = true, lpgTankLiters = 40)
+
+        // WHEN
+        val summary = garageSummary(profile(bifuel), emptyList())
+
+        // THEN
+        assertEquals(1260, summary.drivingRangeKm)
+    }
+
+    @Test
+    fun `given a car without LPG when summarizing then the range is that of its tank`() {
+        // WHEN
+        val summary = garageSummary(profile(Vehicle(tankLiters = 50, consumptionL100 = 6.0)), emptyList())
+
+        // THEN
+        assertEquals(833, summary.drivingRangeKm)
+    }
+
+    @Test
     fun `given no refuels when summarizing then there is no month or consumption or cost`() {
         val summary = garageSummary(profile(), emptyList())
 
@@ -54,7 +75,7 @@ class GarageSummaryTest {
 
     @Test
     fun `given a bifuel car when choosing the fuel for consumption then its base fuel is used`() {
-        val bifuel = Vehicle(bifuelLpg = true, baseFuel = FuelType.DIESEL_A)
+        val bifuel = Vehicle(bifuelLpg = true, baseFuel = FuelType.GASOLINE_98_E5)
         val refuels = listOf(
             refuel(2, day = 10, FuelType.LPG, liters = 30.0, price = 1.0, km = 1500),
             refuel(1, day = 0, FuelType.LPG, liters = 30.0, price = 1.0, km = 1000)
@@ -62,7 +83,7 @@ class GarageSummaryTest {
 
         val summary = garageSummary(profile(bifuel), refuels)
 
-        // Only LPG refuels exist and the base fuel is diesel: there is nothing to compute the consumption from.
+        // Only LPG refuels exist and the base fuel is a gasoline: there is nothing to compute the consumption from.
         assertNull(summary.consumption)
     }
 

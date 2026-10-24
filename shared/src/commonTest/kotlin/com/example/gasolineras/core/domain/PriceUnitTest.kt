@@ -138,4 +138,28 @@ class PriceUnitTest {
         // THEN
         assertEquals(vehicle.tankLiters, liters)
     }
+
+    @Test
+    fun `given a bifuel when filling with lpg then it fills the usable liters of the lpg tank`() {
+        // GIVEN
+        val vehicle = Vehicle(bifuelLpg = true, lpgTankLiters = 40)
+
+        // WHEN
+        val liters = vehicle.fillLitersFor(FuelType.LPG)
+
+        // THEN
+        assertEquals(32, liters)
+    }
+
+    @Test
+    fun `given a bifuel when filling with gasoline then it fills the base tank`() {
+        // GIVEN
+        val vehicle = Vehicle(tankLiters = 50, bifuelLpg = true, lpgTankLiters = 40)
+
+        // WHEN
+        val liters = vehicle.fillLitersFor(FuelType.GASOLINE_95_E5)
+
+        // THEN
+        assertEquals(50, liters)
+    }
 }

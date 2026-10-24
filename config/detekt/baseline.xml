@@ -176,7 +176,6 @@
     <ID>MaxLineLength:StationDetailContent.kt:else -&gt; Chip("${formatDecimal(diff, 3)} €", Icons.Filled.KeyboardArrowUp, p.expensiveContainer, p.onExpensiveContainer)</ID>
     <ID>MaxLineLength:StationDetailContent.kt:val mapInstance = if (lat != null &amp;&amp; lon != null) "\nhttps://www.google.com/maps/search/?api=1&amp;query=$lat,$lon" else ""</ID>
     <ID>MaxLineLength:StationsMap.android.kt:LaunchedEffect</ID>
-    <ID>MaxLineLength:Vehicle.kt:Vehicle$get() = if (isDualFuelDiesel) consumptionL100 * dieselSubstitution * LPG_LITERS_PER_DIESEL_LITER else lpgConsumptionL100</ID>
     <ID>MaxLineLength:VehicleHeroCard.kt:text = stringResource(Res.string.garage_hero_tank, vehicle.tankLiters, formatDecimal(vehicle.consumptionL100, 1))</ID>
     <ID>ModifierMissing:DetailScreen.kt:@Composable fun DetailScreen</ID>
     <ID>ModifierMissing:ExpressiveFabMenu.kt:@Composable fun MenuScrim</ID>

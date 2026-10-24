@@ -16,7 +16,6 @@ class LpgAnalysisTest {
 
     private val madrid = GeoCoordinate(40.4168, -3.7038)
     private val gasolineBifuel = Vehicle(bifuelLpg = true, baseFuel = FuelType.GASOLINE_95_E5)
-    private val dualFuel = Vehicle(bifuelLpg = true, baseFuel = FuelType.DIESEL_A)
 
     private fun refuel(id: Int, km: Int, liters: Double, fuel: FuelType) = Refuel(
         id = id.toString(), dateMs = id.toLong(), fuel = fuel, liters = liters, pricePerLiter = 1.0, odometerKm = km
@@ -131,19 +130,6 @@ class LpgAnalysisTest {
         assertEquals(gasolineBifuel.consumptionL100, result.primary)
         assertFalse(result.fromRefuels)
         assertTrue(result.realAvailable)
-    }
-
-    @Test
-    fun `given a dual fuel diesel when choosing the consumptions then the diesel refuels measure the mixed mode`() {
-        // GIVEN: 35 L of diesel in 500 km, driven in mixed mode
-        val refuels = listOf(refuel(2, 1500, 35.0, FuelType.DIESEL_A), refuel(1, 1000, 40.0, FuelType.DIESEL_A))
-
-        // WHEN
-        val result = lpgConsumptions(dualFuel, refuels, useReal = true)
-
-        // THEN
-        assertEquals(dualFuel.consumptionL100, result.primary)
-        assertEquals(7.0, result.primaryInLpgMode, 1e-9)
     }
 
     @Test

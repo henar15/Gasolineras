@@ -79,7 +79,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Station
-import com.example.gasolineras.core.domain.fillLiters
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.platform.BannerAd
@@ -196,7 +195,7 @@ fun StationDetailContent(
                 c = state.comparison,
                 average = state.averages[state.fuel],
                 fuel = state.fuel,
-                tankLiters = state.tankLiters,
+                fillLiters = state.fillLiters,
                 onStationClick = onStationClick
             )
             PriceTable(
@@ -393,10 +392,9 @@ private fun PriceCard(fuel: FuelType, c: StationComparison, modifier: Modifier =
  * fill-up (a fuel priced by the kilo has no tank in liters).
  */
 @Composable
-private fun cheaperText(name: String, distance: String?, diff: Double, fuel: FuelType, tankLiters: Int): String {
+private fun cheaperText(name: String, distance: String?, diff: Double, fuel: FuelType, fillLiters: Int): String {
     val gap = formatDecimal(diff, 3)
     val unit = fuel.priceUnit.symbol
-    val fillLiters = fuel.fillLiters(tankLiters)
     val perFill = formatDecimal(diff * fillLiters, 2)
     return when {
         fillLiters <= 0 && distance != null ->
@@ -414,7 +412,7 @@ private fun ComparisonLine(
     c: StationComparison,
     average: ProvincialAverage?,
     fuel: FuelType,
-    tankLiters: Int,
+    fillLiters: Int,
     onStationClick: (String) -> Unit
 ) {
     val price = c.price ?: return
@@ -424,7 +422,7 @@ private fun ComparisonLine(
             val diff = price - cheapest.price
             val name = cheapest.station.brandLabel.ifBlank { stringResource(Res.string.station_other_name) }
             val distance = cheapest.distanceKm?.let { formatDistance(it) }
-            val text = cheaperText(name, distance, diff, fuel, tankLiters)
+            val text = cheaperText(name, distance, diff, fuel, fillLiters)
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     text,

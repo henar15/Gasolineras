@@ -1,7 +1,8 @@
 package com.example.gasolineras.features.lpg.domain
 
+import com.example.gasolineras.core.domain.ROAD_FACTOR
 import com.example.gasolineras.core.domain.Station
-import com.example.gasolineras.core.utils.distanceKm
+import com.example.gasolineras.core.domain.realCost
 import kotlin.math.max
 
 /** A candidate station to refuel a specific fuel. */
@@ -19,8 +20,9 @@ data class RefuelOption(
 fun bestOption(options: List<RefuelOption>, liters: Double, consumptionL100: Double): RefuelOption? =
     options.minByOrNull { fillUpCost(it, liters, consumptionL100) }
 
+/** What filling [liters] at [option] costs, the detour included: the same calculation as the list ([realCost]). */
 fun fillUpCost(option: RefuelOption, liters: Double, consumptionL100: Double): Double =
-    option.price * (liters + consumptionL100 / 100.0 * 2 * (option.distanceKm ?: 0.0))
+    realCost(option.price, option.distanceKm ?: 0.0, liters, consumptionL100)
 
 data class BifuelComparison(
     /** Euros per 100 km, including the detour to refuel spread over how long the tank lasts. */
@@ -40,16 +42,16 @@ data class BifuelComparison(
     val tripSavings: Double get() = primaryTripCost - lpgTripCost
 }
 
-/** PRIMARY = gasoline or diesel (depending on the car). */
+/** PRIMARY = the gasoline of the car. */
 enum class BifuelFuel { PRIMARY, LPG }
 
 /**
- * Compares using only the primary fuel or LPG mode. The detour to each station (round trip) is spread over the km the
- * tank gives: a far LPG station penalizes, but little if the tank lasts 500 km.
+ * Compares using only the primary fuel or LPG mode. The detour to each station (round trip by road, [ROAD_FACTOR]) is
+ * spread over the km the tank gives: a far LPG station penalizes, but little if the tank lasts 500 km.
  *
- * Gasoline bifuel: in LPG mode the engine runs on LPG only ([primaryConsumptionInLpgMode] = 0). Diesel dual-fuel: LPG
- * replaces only part of the diesel, so the LPG mode costs [lpgConsumption] liters of LPG plus
- * [primaryConsumptionInLpgMode] liters of diesel per 100 km.
+ * Gasoline bifuel: in LPG mode the engine runs on LPG only ([primaryConsumptionInLpgMode] = 0 by default), so the LPG
+ * mode costs [lpgConsumption] liters of LPG plus, if any, [primaryConsumptionInLpgMode] liters of gasoline per 100 km
+ * (the cold starts, when the refuels measure them).
  */
 fun compareBifuel(
     primaryPrice: Double,
@@ -64,7 +66,7 @@ fun compareBifuel(
     primaryConsumptionInLpgMode: Double = 0.0
 ): BifuelComparison {
     fun cost100(perKm: Double, distance: Double, drivingRange: Double): Double =
-        perKm * 100.0 + perKm * distance * 2 / max(drivingRange, 1.0) * 100.0
+        perKm * 100.0 + perKm * distance * 2 * ROAD_FACTOR / max(drivingRange, 1.0) * 100.0
 
     val primary = cost100(primaryPrice * primaryConsumption / 100.0, primaryDistanceKm, primaryRangeKm)
     val perKmLpgMode = (lpgPrice * lpgConsumption + primaryPrice * primaryConsumptionInLpgMode) / 100.0

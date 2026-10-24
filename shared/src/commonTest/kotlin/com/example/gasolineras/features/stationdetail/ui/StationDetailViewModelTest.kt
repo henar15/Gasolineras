@@ -7,6 +7,7 @@ import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.core.domain.StationListing
+import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.testing.FakeClock
 import com.example.gasolineras.testing.FakeFavoritesRepository
@@ -44,7 +45,10 @@ class StationDetailViewModelTest {
     private val others = listOf(1.50, 1.60, 1.80).mapIndexed { i, price ->
         testStation("o$i", prices = mapOf(FuelType.GASOLINE_95_E5 to price))
     }
-    private val repository = FakeStationRepository(StationListing("", listOf(target) + others))
+    private val bifuelStation = testStation(
+        "bifuel", prices = mapOf(FuelType.GASOLINE_95_E5 to 1.70, FuelType.LPG to 0.90)
+    )
+    private val repository = FakeStationRepository(StationListing("", listOf(target, bifuelStation) + others))
     private val exploration = ExplorationRepositoryImpl()
     private val history = FakeHistoryRepository()
     private val favorites = FakeFavoritesRepository()
@@ -53,18 +57,24 @@ class StationDetailViewModelTest {
     private fun items(vararg stations: com.example.gasolineras.core.domain.Station) =
         stations.map { StationItem(it, it.prices.getValue(FuelType.GASOLINE_95_E5), distanceKm = 1.0) }
 
-    private fun publishExploration(fuel: FuelType = FuelType.GASOLINE_95_E5) = exploration.publish(
+    private fun publishExploration(
+        fuel: FuelType = FuelType.GASOLINE_95_E5,
+        vehicle: Vehicle = Vehicle(tankLiters = 40)
+    ) = exploration.publish(
         ExplorationSnapshot(
             fuel = fuel,
-            tankLiters = 40,
+            vehicle = vehicle,
             date = "19/10/2026",
             results = items(target, *others.toTypedArray()),
             stations = listOf(target) + others
         )
     )
 
-    private fun TestScope.createViewModel(id: String = "target"): StationDetailViewModel =
-        StationDetailViewModel(id, repository, exploration, history, favorites, clock).also {
+    private fun TestScope.createViewModel(
+        id: String = "target",
+        initialFuel: FuelType? = null
+    ): StationDetailViewModel =
+        StationDetailViewModel(id, initialFuel, repository, exploration, history, favorites, clock).also {
             keepHot(it.uiState)
             it.onEvent(StationDetailEvent.ScreenOpened)
         }
@@ -81,7 +91,7 @@ class StationDetailViewModelTest {
             // THEN
             assertEquals("target", state.station?.id)
             assertEquals(FuelType.GASOLINE_95_E5, state.fuel)
-            assertEquals(40, state.tankLiters)
+            assertEquals(40, state.fillLiters)
         }
 
     @Test
@@ -123,7 +133,7 @@ class StationDetailViewModelTest {
             // GIVEN: the explored list was filtered down to the station alone, but four stations are loaded
             exploration.publish(
                 ExplorationSnapshot(
-                    fuel = FuelType.GASOLINE_95_E5, tankLiters = 40, date = "d",
+                    fuel = FuelType.GASOLINE_95_E5, vehicle = Vehicle(tankLiters = 40), date = "d",
                     results = items(target),
                     stations = listOf(target) + others
                 )
@@ -144,7 +154,7 @@ class StationDetailViewModelTest {
             val tied = testStation("tied", prices = mapOf(FuelType.GASOLINE_95_E5 to 1.70))
             exploration.publish(
                 ExplorationSnapshot(
-                    fuel = FuelType.GASOLINE_95_E5, tankLiters = 40, date = "d",
+                    fuel = FuelType.GASOLINE_95_E5, vehicle = Vehicle(tankLiters = 40), date = "d",
                     stations = listOf(tied, target)
                 )
             )
@@ -164,7 +174,7 @@ class StationDetailViewModelTest {
             val extra = listOf(1.40, 1.40, 1.40).mapIndexed { i, p -> testStation("d$i", prices = mapOf(FuelType.DIESEL_A to p)) }
             exploration.publish(
                 ExplorationSnapshot(
-                    fuel = FuelType.GASOLINE_95_E5, tankLiters = 40, date = "d",
+                    fuel = FuelType.GASOLINE_95_E5, vehicle = Vehicle(tankLiters = 40), date = "d",
                     results = items(target, *others.toTypedArray()),
                     stations = listOf(target) + others + extra
                 )
@@ -328,4 +338,61 @@ class StationDetailViewModelTest {
         // THEN
         assertNull(vm.uiState.value.error)
     }
+
+    private val bifuelCar = Vehicle(tankLiters = 50, bifuelLpg = true, lpgTankLiters = 40)
+
+    @Test
+    fun `given a bifuel car and the LPG fuel when the detail opens then the fill uses the usable LPG tank`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            publishExploration(fuel = FuelType.LPG, vehicle = bifuelCar)
+
+            // WHEN
+            val state = createViewModel("bifuel").uiState.value
+
+            // THEN
+            assertEquals(FuelType.LPG, state.fuel)
+            assertEquals(32, state.fillLiters)
+        }
+
+    @Test
+    fun `given a bifuel car on LPG when the gasoline chip is chosen then the fill is the whole tank`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            publishExploration(fuel = FuelType.LPG, vehicle = bifuelCar)
+            val vm = createViewModel("bifuel")
+
+            // WHEN
+            vm.onEvent(StationDetailEvent.FuelSelected(FuelType.GASOLINE_95_E5))
+
+            // THEN
+            assertEquals(50, vm.uiState.value.fillLiters)
+        }
+
+    @Test
+    fun `given an initial fuel when the station sells it then the detail starts on it`() =
+        runTest(main.testDispatcher) {
+            // GIVEN: the exploration is on gasoline but the user comes from the LPG screen
+            publishExploration(fuel = FuelType.GASOLINE_95_E5, vehicle = bifuelCar)
+
+            // WHEN
+            val state = createViewModel("bifuel", initialFuel = FuelType.LPG).uiState.value
+
+            // THEN
+            assertEquals(FuelType.LPG, state.fuel)
+            assertEquals(32, state.fillLiters)
+        }
+
+    @Test
+    fun `given an initial fuel when the station does not sell it then the detail starts on the explored one`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            publishExploration(fuel = FuelType.GASOLINE_95_E5, vehicle = bifuelCar)
+
+            // WHEN
+            val state = createViewModel("target", initialFuel = FuelType.LPG).uiState.value
+
+            // THEN
+            assertEquals(FuelType.GASOLINE_95_E5, state.fuel)
+        }
 }

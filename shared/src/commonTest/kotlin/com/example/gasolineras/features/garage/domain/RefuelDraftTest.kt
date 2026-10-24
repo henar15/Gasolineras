@@ -22,13 +22,13 @@ class RefuelDraftTest {
     @Test
     fun `given a bifuel car when listing the fuels then LPG comes first and its base fuel second`() {
         // GIVEN
-        val vehicle = Vehicle(bifuelLpg = true, baseFuel = FuelType.DIESEL_A)
+        val vehicle = Vehicle(bifuelLpg = true, baseFuel = FuelType.GASOLINE_98_E5)
 
         // WHEN
         val options = refuelFuelOptions(vehicle)
 
         // THEN
-        assertEquals(listOf(FuelType.LPG, FuelType.DIESEL_A), options)
+        assertEquals(listOf(FuelType.LPG, FuelType.GASOLINE_98_E5), options)
     }
 
     @Test
@@ -44,7 +44,7 @@ class RefuelDraftTest {
     @Test
     fun `given any car when listing the fuels then none is sold by the kilo`() {
         // GIVEN
-        val vehicles = listOf(Vehicle(), Vehicle(bifuelLpg = true), Vehicle(bifuelLpg = true, baseFuel = FuelType.DIESEL_A))
+        val vehicles = listOf(Vehicle(), Vehicle(bifuelLpg = true), Vehicle(bifuelLpg = true, baseFuel = FuelType.GASOLINE_98_E5))
 
         // WHEN
         val options = vehicles.flatMap { refuelFuelOptions(it) }

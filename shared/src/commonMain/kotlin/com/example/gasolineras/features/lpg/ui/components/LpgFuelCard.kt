@@ -37,7 +37,7 @@ fun LpgFuelCard(
     cost100: Double,
     consumption: String,
     wins: Boolean,
-    onStationClick: (String) -> Unit,
+    onStationClick: (String, FuelType) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val prices = LocalPriceColors.current
@@ -61,13 +61,13 @@ fun LpgFuelCard(
             Text(
                 text = bestLabel(best),
                 style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.clickable { onStationClick(best.station.id) }
+                modifier = Modifier.clickable { onStationClick(best.station.id, fuel) }
             )
             if (nearest != null && nearest.station.id != best.station.id) {
                 Text(
                     text = nearestLabel(nearest),
                     style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.clickable { onStationClick(nearest.station.id) }
+                    modifier = Modifier.clickable { onStationClick(nearest.station.id, fuel) }
                 )
             }
         }

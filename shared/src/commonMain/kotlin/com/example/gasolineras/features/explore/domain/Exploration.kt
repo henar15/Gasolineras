@@ -114,7 +114,7 @@ private fun matchingStations(
         }
         // The real cost multiplies liters and L/100 km by the price: it only makes sense for fuels priced per liter.
         val cost = if (f.fuel.isSoldByLiter) {
-            distance?.let { realCost(price, it, typicalLiters, f.vehicle.consumptionL100) }
+            distance?.let { realCost(price, it, typicalLiters, f.vehicle.consumptionFor(f.fuel)) }
         } else {
             null
         }

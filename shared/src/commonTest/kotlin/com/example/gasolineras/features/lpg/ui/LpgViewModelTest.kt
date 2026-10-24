@@ -174,13 +174,13 @@ class LpgViewModelTest {
     @Test
     fun `given the active car changes its base fuel when the state is read then the options follow it`() =
         runTest(main.testDispatcher) {
-            // GIVEN: the car runs on gasoline and there is no diesel station around
+            // GIVEN: the car runs on gasoline and there is no 98 station around
             val viewModel = createViewModel()
             location.onResult(LocationResult.Ok(madrid.lat, madrid.lon))
             assertIs<LpgAnalysis.Ready>(viewModel.uiState.value.analysis)
 
             // WHEN
-            profiles.refresh(profile(Vehicle(bifuelLpg = true, baseFuel = FuelType.DIESEL_A)))
+            profiles.refresh(profile(Vehicle(bifuelLpg = true, baseFuel = FuelType.GASOLINE_98_E5)))
 
             // THEN
             assertEquals(LpgAnalysis.NoStations(lpgMissing = false), viewModel.uiState.value.analysis)

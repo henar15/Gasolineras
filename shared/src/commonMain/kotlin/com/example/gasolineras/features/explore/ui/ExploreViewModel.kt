@@ -209,10 +209,10 @@ class ExploreViewModel(
     /** Local time, per minute: decides which stations are closed. */
     private val minute = MutableStateFlow(clock.localNow())
 
-    /** Recomputed when the refuels or the car tank change (vehicle or profile change). */
+    /** Recomputed when the refuels, the fuel or the car change (vehicle or profile change). */
     private val liters =
-        combine(refuels.items, filters.map { it.vehicle.tankLiters }.distinctUntilChanged()) { r, tank ->
-            typicalLiters(r, tank)
+        combine(refuels.items, filters.map { it.fuel to it.vehicle }.distinctUntilChanged()) { r, (fuel, vehicle) ->
+            typicalLiters(r, fuel, vehicle)
         }.distinctUntilChanged()
 
     private val computationContext = combine(liters, minute) { l, m -> ComputationContext(l, m) }.distinctUntilChanged()
@@ -387,7 +387,7 @@ class ExploreViewModel(
 
     private fun snapshotOf(s: ExploreUiState) = ExplorationSnapshot(
         fuel = s.filters.fuel,
-        tankLiters = s.filters.vehicle.tankLiters,
+        vehicle = s.filters.vehicle,
         location = s.location,
         date = s.date,
         results = s.results,

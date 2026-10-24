@@ -163,7 +163,9 @@ private fun EntryProviderScope<NavKey>.exploreEntries(navigator: Navigator, host
     }
     entry<Route.Detail>(metadata = fastFade()) { route ->
         DetailScreen(
-            viewModel = koinViewModel<StationDetailViewModel>(key = route.stationId) { parametersOf(route.stationId) },
+            viewModel = koinViewModel<StationDetailViewModel>(key = "${route.stationId}/${route.fuel}") {
+                parametersOf(route.stationId, route.fuel)
+            },
             stationId = route.stationId,
             onBack = navigator::back,
             onStationClick = { navigator.push(Route.Detail(it)) }
@@ -179,7 +181,7 @@ private fun EntryProviderScope<NavKey>.toolEntries(
     entry<Route.RoutePlanner> { route ->
         RouteScreen(
             viewModel = koinViewModel<RouteViewModel> { parametersOf(route.fuel) },
-            onStationClick = { navigator.push(Route.Detail(it)) },
+            onStationClick = { id, fuel -> navigator.push(Route.Detail(id, fuel)) },
             onBack = navigator::back
         )
     }
@@ -195,7 +197,7 @@ private fun EntryProviderScope<NavKey>.toolEntries(
             // Nothing is saved: the editor starts with bifuel as a pending change.
             onActivateBifuel = { navigator.pushOnce(Route.ProfileEditor(activeProfileId, startBifuel = true)) },
             onPlanRoute = { navigator.push(Route.RoutePlanner(FuelType.LPG)) },
-            onStationClick = { navigator.push(Route.Detail(it)) },
+            onStationClick = { id, fuel -> navigator.push(Route.Detail(id, fuel)) },
             onBack = navigator::back
         )
     }
@@ -203,7 +205,7 @@ private fun EntryProviderScope<NavKey>.toolEntries(
         FavoritesScreen(
             viewModel = koinViewModel<FavoritesViewModel>(),
             alerts = rememberAlertsControl(),
-            onStationClick = { navigator.push(Route.Detail(it)) },
+            onStationClick = { id, fuel -> navigator.push(Route.Detail(id, fuel)) },
             onBack = navigator::back
         )
     }

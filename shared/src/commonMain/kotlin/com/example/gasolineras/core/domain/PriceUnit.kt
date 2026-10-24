@@ -1,5 +1,7 @@
 package com.example.gasolineras.core.domain
 
+import kotlin.math.roundToInt
+
 /** Unit in which the Ministry publishes the price of a fuel. */
 enum class PriceUnit { PER_LITER, PER_KILOGRAM }
 
@@ -45,5 +47,9 @@ val FuelType.isSoldByLiter: Boolean
 /** Liters to fill for a tank of [tankLiters]: the tank for fuels sold by the liter, 0 for those sold by the kilo. */
 fun FuelType.fillLiters(tankLiters: Int): Int = if (isSoldByLiter) tankLiters else 0
 
-/** Liters this vehicle fills with [fuel] (0 when the fuel is priced per kilogram). */
-fun Vehicle.fillLitersFor(fuel: FuelType): Int = fuel.fillLiters(tankLiters)
+/**
+ * Liters this vehicle fills with [fuel]: 0 when the fuel is priced per kilogram, the usable liters of the LPG tank for
+ * LPG in a car with LPG, and the tank otherwise.
+ */
+fun Vehicle.fillLitersFor(fuel: FuelType): Int =
+    if (fuel == FuelType.LPG && bifuelLpg) usableLpgLiters.roundToInt() else fuel.fillLiters(tankLiters)

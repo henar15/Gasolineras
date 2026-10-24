@@ -19,17 +19,13 @@ import com.example.gasolineras.resources.editor_bifuel_description
 import com.example.gasolineras.resources.editor_bifuel_title
 import com.example.gasolineras.resources.editor_consumption_value
 import com.example.gasolineras.resources.editor_lpg_consumption_title
-import com.example.gasolineras.resources.editor_lpg_range_dual
 import com.example.gasolineras.resources.editor_lpg_range_gasoline
 import com.example.gasolineras.resources.editor_lpg_tank_title
-import com.example.gasolineras.resources.editor_percent_value
-import com.example.gasolineras.resources.editor_substitution_title
 import com.example.gasolineras.resources.editor_tank_value
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
 private const val LPG_STEP = 5
-private const val PERCENT = 100
 
 /** The LPG switch and, when it is on, the base fuel and the LPG tank and consumption. */
 @Composable
@@ -39,7 +35,7 @@ fun BifuelSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit, modifier: Modif
             title = stringResource(Res.string.editor_bifuel_title),
             description = stringResource(Res.string.editor_bifuel_description),
             active = vehicle.bifuelLpg,
-            onChange = { onChange(vehicle.copy(bifuelLpg = it)) }
+            onChange = { onChange(vehicle.withBifuel(it)) }
         )
         if (vehicle.bifuelLpg) BifuelDetails(vehicle, onChange)
     }
@@ -69,28 +65,13 @@ private fun BifuelDetails(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
             steps = (tank.last - tank.first) / LPG_STEP - 1,
             onChange = { onChange(vehicle.copy(lpgTankLiters = (it / LPG_STEP).roundToInt() * LPG_STEP)) }
         )
-        if (vehicle.isDualFuelDiesel) DieselSubstitution(vehicle, onChange) else LpgConsumption(vehicle, onChange)
+        LpgConsumption(vehicle, onChange)
         Text(
             text = lpgRangeNote(vehicle),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
     }
-}
-
-/** A single value: how much diesel LPG replaces. The LPG burned is derived from it by energy. */
-@Composable
-private fun DieselSubstitution(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
-    val range = Vehicle.SUBSTITUTION_RANGE
-    val percentage = (vehicle.dieselSubstitution * PERCENT).roundToInt()
-    SliderRow(
-        title = stringResource(Res.string.editor_substitution_title),
-        value = stringResource(Res.string.editor_percent_value, percentage),
-        position = percentage.toFloat(),
-        range = (range.start * PERCENT).toFloat()..(range.endInclusive * PERCENT).toFloat(),
-        steps = ((range.endInclusive - range.start) * PERCENT / LPG_STEP).roundToInt() - 1,
-        onChange = { onChange(vehicle.copy(dieselSubstitution = (it / LPG_STEP).roundToInt() * LPG_STEP / 100.0)) }
-    )
 }
 
 @Composable
@@ -107,16 +88,5 @@ private fun LpgConsumption(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
 }
 
 @Composable
-private fun lpgRangeNote(vehicle: Vehicle): String {
-    val rangeKm = vehicle.lpgRangeKm.roundToInt()
-    return if (vehicle.isDualFuelDiesel) {
-        stringResource(
-            Res.string.editor_lpg_range_dual,
-            rangeKm,
-            formatDecimal(vehicle.baseInLpgModeL100, 1),
-            formatDecimal(vehicle.lpgL100, 1)
-        )
-    } else {
-        stringResource(Res.string.editor_lpg_range_gasoline, rangeKm)
-    }
-}
+private fun lpgRangeNote(vehicle: Vehicle): String =
+    stringResource(Res.string.editor_lpg_range_gasoline, vehicle.totalRangeKm.roundToInt())

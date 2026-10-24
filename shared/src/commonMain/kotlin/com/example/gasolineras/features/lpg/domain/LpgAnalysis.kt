@@ -4,6 +4,7 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.Vehicle
+import com.example.gasolineras.core.domain.fillLitersFor
 import com.example.gasolineras.core.domain.realConsumption
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.distanceKm
@@ -56,8 +57,8 @@ data class LpgConsumptions(
     /** L of LPG per 100 km in LPG mode. */
     val lpg: Double,
     /**
-     * L of base fuel per 100 km in LPG mode: the diesel left in a dual-fuel's mixed mode, the gasoline of the cold
-     * starts in a gasoline bifuel (zero unless the refuels measure it).
+     * L of base fuel per 100 km in LPG mode: the gasoline of the cold starts in a gasoline bifuel (zero unless
+     * the refuels measure it).
      */
     val primaryInLpgMode: Double,
     /** At least one of them was measured from the refuels instead of taken from the car data. */
@@ -70,8 +71,8 @@ data class LpgConsumptions(
  * With [useReal], the consumptions measured between full refuels replace the car data.
  *
  * A car with LPG is almost always driven in LPG mode, so what its refuels measure is that mode averaged over all the
- * km: the liters of LPG per 100 km and the liters of base fuel per 100 km that are still burned in it (diesel left in
- * a dual-fuel's mixed mode, gasoline of the cold starts in a gasoline bifuel). The consumption on the base fuel alone
+ * km: the liters of LPG per 100 km and the liters of base fuel per 100 km that are still burned in it (gasoline of the
+ * cold starts in a gasoline bifuel). The consumption on the base fuel alone
  * is never measured by them, so it always comes from the car data: taking it from the base fuel refuels would compare
  * the LPG mode against a few warm-up liters spread over every km. See `docs/designs/2026-10-22-glp-modelo-design.md`.
  */
@@ -134,8 +135,9 @@ sealed interface LpgAnalysis {
 
 /** Picks the best station of each fuel counting the detour, and compares running on the base fuel with LPG mode. */
 fun lpgAnalysis(vehicle: Vehicle, consumptions: LpgConsumptions, options: LpgOptions, tripKm: Int): LpgAnalysis {
-    val lpgLiters = vehicle.lpgTankLiters * Vehicle.USABLE_LPG_FILL
-    val bestPrimary = bestOption(options.primary, vehicle.tankLiters.toDouble(), consumptions.primary)
+    val lpgLiters = vehicle.usableLpgLiters
+    val primaryLiters = vehicle.fillLitersFor(vehicle.baseFuel).toDouble()
+    val bestPrimary = bestOption(options.primary, primaryLiters, consumptions.primary)
     val bestLpg = bestOption(options.lpg, lpgLiters, consumptions.lpg)
     if (bestPrimary == null || bestLpg == null) return LpgAnalysis.NoStations(lpgMissing = bestLpg == null)
 

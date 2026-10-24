@@ -11,8 +11,9 @@ sealed interface Route : NavKey {
     @Serializable
     data object Explore : Route
 
+    /** The detail of a station, opened on [fuel] when the station sells it (null: the explored fuel). */
     @Serializable
-    data class Detail(val stationId: String) : Route
+    data class Detail(val stationId: String, val fuel: FuelType? = null) : Route
 
     /** Stations along a route, starting with [fuel] selected. */
     @Serializable

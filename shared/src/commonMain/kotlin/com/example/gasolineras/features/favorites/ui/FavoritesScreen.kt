@@ -23,6 +23,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.platform.AlertsControl
 import com.example.gasolineras.core.theme.components.ToolScreen
@@ -43,7 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 fun FavoritesScreen(
     viewModel: FavoritesViewModel,
     alerts: AlertsControl,
-    onStationClick: (String) -> Unit,
+    onStationClick: (String, FuelType) -> Unit,
     onBack: () -> Unit
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -69,7 +70,9 @@ fun FavoritesScreen(
                 }
             }
         },
-        onStationClick = onStationClick,
+        onStationClick = { id ->
+            state.favorites.firstOrNull { it.id == id }?.let { onStationClick(id, it.fuel) }
+        },
         onBack = onBack
     )
 }
