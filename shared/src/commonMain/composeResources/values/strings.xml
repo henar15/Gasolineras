@@ -185,9 +185,9 @@
     <string name="lpg_trip_route_action">Ver las GLP de mi ruta</string>
     <string name="lpg_limit_ok">El GLP compensa mientras cueste menos de %1$s (con el %2$s a %3$s).</string>
     <string name="lpg_limit_bad">Con estos consumos el GLP no compensa: revisa los datos del coche.</string>
-    <string name="lpg_consumptions_note">Consumos (%1$s): %2$s L/100 km solo con %3$s; en modo GLP, %4$s.</string>
+    <string name="lpg_consumptions_note">Consumos: %1$s L/100 km solo con %2$s (datos del coche); en modo GLP, %3$s (%4$s).</string>
     <string name="lpg_origin_refuels">de tus repostajes</string>
-    <string name="lpg_origin_settings">de Ajustes</string>
+    <string name="lpg_origin_car">datos del coche</string>
     <string name="lpg_mode_single">%1$s L/100 km</string>
     <string name="lpg_use_real">Usar el consumo real de mis repostajes</string>
     <string name="lpg_edit_car">Editar datos del coche</string>

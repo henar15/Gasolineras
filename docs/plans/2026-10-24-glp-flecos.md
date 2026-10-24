@@ -467,7 +467,7 @@ private fun unknownText(reason: RangeUnknown): StringResource = when (reason) {
 
 **Files:** Modify `features/lpg/domain/LpgAnalysis.kt:53-91`, `features/lpg/ui/components/LpgConsumptionsCard.kt:89-101`, `strings.xml:188-190`; Test `features/lpg/domain/LpgAnalysisTest.kt`.
 
-- [ ] **4.1 Esqueleto.** En `LpgConsumptions`, sustituir `fromRefuels` por:
+- [x] **4.1 Esqueleto.** En `LpgConsumptions`, sustituir `fromRefuels` por:
 
 ```kotlin
     /** The LPG mode consumption that is shown ([lpg]) was measured from the refuels instead of taken from the car data. */
@@ -475,11 +475,11 @@ private fun unknownText(reason: RangeUnknown): StringResource = when (reason) {
 ```
 
 y en `lpgConsumptions`, de momento, `lpgFromRefuels = real` (lo de hoy). En `LpgConsumptionsCard.kt:93` leer `consumptions.lpgFromRefuels`. En `LpgAnalysisTest.kt` cambiar los cuatro `result.fromRefuels` (`:69, :85, :118, :131`) por `result.lpgFromRefuels`.
-- [ ] **4.2 Test que falla.** En `given sparse gasoline refuels of a bifuel when choosing the consumptions then they measure the gasoline burned in LPG mode` (`:74-87`), cambiar `assertTrue(result.fromRefuels)` por `assertFalse(result.lpgFromRefuels)` con el comentario `// the LPG figure shown is still the car data: only the gasoline in LPG mode was measured`. El de `:107` (repostajes de GLP) queda en `assertTrue(result.lpgFromRefuels)`.
-- [ ] **4.3 Rojo** (con candado, `--tests "com.example.gasolineras.features.lpg.domain.LpgAnalysisTest"`): falla por aserción el de `:74`.
-- [ ] **4.4 Implementación:** `lpgFromRefuels = real && lpg != null`. Actualizar la KDoc de `lpgConsumptions` si nombra `fromRefuels`.
-- [ ] **4.5 Verde** en `LpgAnalysisTest`.
-- [ ] **4.6 Textos y UI.** `strings.xml:188-190`:
+- [x] **4.2 Test que falla.** En `given sparse gasoline refuels of a bifuel when choosing the consumptions then they measure the gasoline burned in LPG mode` (`:74-87`), cambiar `assertTrue(result.fromRefuels)` por `assertFalse(result.lpgFromRefuels)` con el comentario `// the LPG figure shown is still the car data: only the gasoline in LPG mode was measured`. El de `:107` (repostajes de GLP) queda en `assertTrue(result.lpgFromRefuels)`.
+- [x] **4.3 Rojo** (con candado, `--tests "com.example.gasolineras.features.lpg.domain.LpgAnalysisTest"`): falla por aserción el de `:74`.
+- [x] **4.4 Implementación:** `lpgFromRefuels = real && lpg != null`. Actualizar la KDoc de `lpgConsumptions` si nombra `fromRefuels`.
+- [x] **4.5 Verde** en `LpgAnalysisTest`.
+- [x] **4.6 Textos y UI.** `strings.xml:188-190`:
 
 ```xml
     <string name="lpg_consumptions_note">Consumos: %1$s L/100 km solo con %2$s (datos del coche); en modo GLP, %3$s (%4$s).</string>
@@ -503,8 +503,8 @@ y en `lpgConsumptions`, de momento, `lpgFromRefuels = real` (lo de hoy). En `Lpg
 ```
 
 (import `lpg_origin_car` en lugar de `lpg_origin_settings`).
-- [ ] **4.7** `Grep "lpg_origin_settings|fromRefuels" shared/src`: sin resultados.
-- [ ] **4.8 Commit:** `git add` de `LpgAnalysis.kt`, `LpgConsumptionsCard.kt`, `strings.xml`, `LpgAnalysisTest.kt`; `git commit -m "fix: la nota de consumos del GLP dice de dónde sale cada cifra"`.
+- [x] **4.7** `Grep "lpg_origin_settings|fromRefuels" shared/src`: sin resultados.
+- [x] **4.8 Commit:** `git add` de `LpgAnalysis.kt`, `LpgConsumptionsCard.kt`, `strings.xml`, `LpgAnalysisTest.kt`; `git commit -m "fix: la nota de consumos del GLP dice de dónde sale cada cifra"`.
 
 ### Tarea 5: Rótulo del consumo real de un bifuel en Garaje (Sonnet, TDD; D3·A)
 

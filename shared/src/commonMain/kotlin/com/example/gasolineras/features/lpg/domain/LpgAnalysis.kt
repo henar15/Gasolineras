@@ -61,8 +61,8 @@ data class LpgConsumptions(
      * the refuels measure it).
      */
     val primaryInLpgMode: Double,
-    /** At least one of them was measured from the refuels instead of taken from the car data. */
-    val fromRefuels: Boolean,
+    /** The LPG mode consumption that is shown ([lpg]) was measured from the refuels instead of taken from the car data. */
+    val lpgFromRefuels: Boolean,
     /** The refuels measure at least one consumption, so the user can switch to it. */
     val realAvailable: Boolean
 )
@@ -85,7 +85,7 @@ fun lpgConsumptions(vehicle: Vehicle, refuels: List<Refuel>, useReal: Boolean): 
         primary = vehicle.consumptionL100,
         lpg = lpg.takeIf { real } ?: vehicle.lpgL100,
         primaryInLpgMode = base.takeIf { real } ?: vehicle.baseInLpgModeL100,
-        fromRefuels = real,
+        lpgFromRefuels = real && lpg != null,
         realAvailable = realAvailable
     )
 }
