@@ -755,3 +755,14 @@ Compass (jordond/compass) es la biblioteca KMP de ubicación con más estrellas 
 - date: 2026-10-24
 
 2026-10-24. P2=A: sin mapa la lista ocupa el sitio del mapa en Explorar, ficha y ruta. Mecanismo: PlatformFeatures.stationMaps (platformModule) leido en AppNavigation y pasado como showMap; ExploreActions.sheetEnabled; sheetForBack y closeDetailEvent para que atras/cerrar ficha no usen una hoja inexistente. Photon y OSRM funcionan desde el navegador (Madrid-Toledo, sin CORS). Bug previo corregido en PR1: ExploreHost pasaba parametersOf(id) sin el combustible inicial.
+
+## R7 PR3: ubicacion web, segunda pestana con Web Locks y compartir con portapapeles
+
+- id: r7-pr3-ubicacion-web-segunda-pestana-con-web-locks-y-compart-20261024-190602
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: web
+- date: 2026-10-24
+
+2026-10-24. D8 aplicada: puerto StorageOwnership (SoleStorageOwner en Android/iOS, WebStorageOwnership con navigator.locks en web); el aviso 'La app ya esta abierta en otra pestana; cierrala para guardar cambios' sale sin Reintentar y, P3=A, la segunda pestana se recarga sola cuando la primera suelta la base. R5-D3: ubicacion con navigator.geolocation, una sola llamada con maximumAge 10 min y timeout 20 s; el codigo 1 es PermissionDenied, el resto Unavailable. P4=B: rememberShare(onCopy) copia con navigator.clipboard y avisa 'Copiado al portapapeles' cuando no hay Web Share (la lambda se llama onCopy, no onCopied: compose-rules ParameterNaming). Hallazgo: Explorar no tiene aviso de permiso de ubicacion denegado (LocationState.Denied no lo consume ninguna pantalla); el boton Centrar no hace nada sin mapa.
