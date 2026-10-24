@@ -5,6 +5,8 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.example.gasolineras.core.data.PriceCache
 import com.example.gasolineras.core.data.StationCache
 import com.example.gasolineras.core.database.AppDatabase
+import com.example.gasolineras.core.database.SoleStorageOwner
+import com.example.gasolineras.core.domain.StorageOwnership
 import com.example.gasolineras.core.platform.AdsActivityTracker
 import com.example.gasolineras.core.platform.AdsConfig
 import com.example.gasolineras.core.platform.AdsController
@@ -46,5 +48,6 @@ actual val platformModule = module {
         DefaultAdsController(AndroidAdsSdk(androidContext(), get(), get()), get<CoroutineScope>())
     }
     single { AndroidNativeAds(get()) }
+    single<StorageOwnership> { SoleStorageOwner }
     single { PlatformFeatures(stationMaps = true) }
 }

@@ -108,5 +108,8 @@ expect fun HandleBack(active: Boolean, onBack: () -> Unit)
 // Share text with the native system sheet.
 // ---------------------------------------------------------------------------
 
+/**
+ * [onCopy] runs when the platform had no share sheet and copied the text instead (web without Web Share).
+ */
 @Composable
-expect fun rememberShare(): (text: String) -> Unit
+expect fun rememberShare(onCopy: () -> Unit = {}): (text: String) -> Unit

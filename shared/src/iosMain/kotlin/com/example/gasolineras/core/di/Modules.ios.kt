@@ -5,7 +5,9 @@ import androidx.sqlite.driver.bundled.BundledSQLiteDriver
 import com.example.gasolineras.core.data.PriceCache
 import com.example.gasolineras.core.data.StationCache
 import com.example.gasolineras.core.database.AppDatabase
+import com.example.gasolineras.core.database.SoleStorageOwner
 import com.example.gasolineras.core.database.AppDatabaseConstructor
+import com.example.gasolineras.core.domain.StorageOwnership
 import com.example.gasolineras.core.platform.AdsController
 import com.example.gasolineras.core.platform.AppDirectories
 import com.example.gasolineras.core.platform.DisabledAdsController
@@ -27,6 +29,7 @@ actual val platformModule = module {
     single { preferencesStorage(FileSystem.SYSTEM, get<AppDirectories>().settings) }
     single<PriceCache> { StationCache(get<AppDirectories>().cache, get()) }
     single<AdsController> { DisabledAdsController }
+    single<StorageOwnership> { SoleStorageOwner }
     single { PlatformFeatures(stationMaps = true) }
     single {
         Room.databaseBuilder<AppDatabase>(

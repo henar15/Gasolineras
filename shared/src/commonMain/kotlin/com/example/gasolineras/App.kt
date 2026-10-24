@@ -130,10 +130,14 @@ private fun BoxScope.StorageBannerOverlay() {
         enter = slideInVertically(motion.fastSpatialSpec()) { it } + fadeIn(motion.fastEffectsSpec()),
         exit = slideOutVertically(motion.fastSpatialSpec()) { it } + fadeOut(motion.fastEffectsSpec())
     ) {
-        // StorageReadFailure is the only error here, so the exit frame can fall back to it and never lose its text.
+        // The exit frame falls back to the read failure so the card never loses its text while it slides out.
         StorageReadBanner(
             error = error ?: AppError.StorageReadFailure(),
-            onRetry = { viewModel.onEvent(StorageBannerEvent.RetryClicked) }
+            onRetry = if (state.canRetry) {
+                { viewModel.onEvent(StorageBannerEvent.RetryClicked) }
+            } else {
+                null
+            }
         )
     }
 }

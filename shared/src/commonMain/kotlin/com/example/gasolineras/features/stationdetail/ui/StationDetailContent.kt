@@ -161,7 +161,8 @@ fun StationDetailContent(
     onStationClick: (String) -> Unit,
     modifier: Modifier = Modifier,
     onBack: (() -> Unit)? = null,
-    showBackAction: Boolean = onBack != null
+    showBackAction: Boolean = onBack != null,
+    onShareCopy: () -> Unit = {}
 ) {
     val station = state.station ?: return
     val density = LocalDensity.current
@@ -218,9 +219,9 @@ fun StationDetailContent(
             station = station,
             name = name,
             address = address,
-            fuel = state.fuel,
-            isFavorite = state.isFavorite,
+            fuel = state.fuel, isFavorite = state.isFavorite,
             onFavorite = { onEvent(StationDetailEvent.FavoriteToggled) },
+            onShareCopy = onShareCopy,
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .onSizeChanged { barHeight = with(density) { it.height.toDp() } }
@@ -624,10 +625,11 @@ private fun ActionBar(
     fuel: FuelType,
     isFavorite: Boolean,
     onFavorite: () -> Unit,
+    onShareCopy: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val openNavigation = rememberBrowser()
-    val share = rememberShare()
+    val share = rememberShare(onShareCopy)
     val haptics = rememberHaptics()
     val lat = station.latitude
     val lon = station.longitude

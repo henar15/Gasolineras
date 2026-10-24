@@ -474,7 +474,7 @@ y el botón flotante de «atrás» (`:157-174`) solo se pinta `if (onBack != nul
 
 Va en `commonMain` (Kotlin puro, sin imports de navegador) para que se pruebe con `testAndroidHostTest` y en el navegador con `wasmJsBrowserTest`; el `actual` de web solo reenvía el código.
 
-- [ ] **14.1 Esqueleto:**
+- [x] **14.1 Esqueleto:**
 
 ```kotlin
 package com.example.gasolineras.core.platform
@@ -490,7 +490,7 @@ const val GEOLOCATION_TIMEOUT = 3
 fun geolocationFailure(code: Int): LocationResult = LocationResult.Unavailable
 ```
 
-- [ ] **14.2 Tests que fallan** (`GeolocationTest.kt`):
+- [x] **14.2 Tests que fallan** (`GeolocationTest.kt`):
 
 ```kotlin
 package com.example.gasolineras.core.platform
@@ -530,16 +530,16 @@ class GeolocationTest {
 }
 ```
 
-- [ ] **14.3 Rojo** (con candado, `--tests "com.example.gasolineras.core.platform.GeolocationTest"`): falla por aserción el de permiso denegado; pasan los otros (caracterizan lo que no cambia).
-- [ ] **14.4 Implementación:** `if (code == GEOLOCATION_PERMISSION_DENIED) LocationResult.PermissionDenied else LocationResult.Unavailable`.
-- [ ] **14.5 Verde.**
-- [ ] **14.6 Commit:** `git add` de los dos ficheros; `git commit -m "feat: traducción de los errores de geolocalización del navegador"`.
+- [x] **14.3 Rojo** (con candado, `--tests "com.example.gasolineras.core.platform.GeolocationTest"`): falla por aserción el de permiso denegado; pasan los otros (caracterizan lo que no cambia).
+- [x] **14.4 Implementación:** `if (code == GEOLOCATION_PERMISSION_DENIED) LocationResult.PermissionDenied else LocationResult.Unavailable`.
+- [x] **14.5 Verde.**
+- [x] **14.6 Commit:** `git add` de los dos ficheros; `git commit -m "feat: traducción de los errores de geolocalización del navegador"`.
 
 #### Tarea 15: Ubicación web con `navigator.geolocation` (R5-D3) (Sonnet)
 
 **Files:** Modify `shared/src/wasmJsMain/kotlin/com/example/gasolineras/core/platform/Location.wasmJs.kt`.
 
-- [ ] **15.1** Sustituir el fichero entero:
+- [x] **15.1** Sustituir el fichero entero:
 
 ```kotlin
 package com.example.gasolineras.core.platform
@@ -596,9 +596,9 @@ private fun currentPosition(
 )
 ```
 
-- [ ] **15.2** `:shared:compileKotlinWasmJs` y `:shared:detekt` (con candado) → verde. Si Kotlin/Wasm no acepta las lambdas como parámetros de `js()` (SUPUESTO que sí), escalar a Opus antes de cambiar el diseño.
-- [ ] **15.3 Navegador** (Chromium, 412 px), con `browser_run_code_unsafe` sobre el contexto de Playwright: (a) `await context.grantPermissions(['geolocation']); await context.setGeolocation({ latitude: 40.4168, longitude: -3.7038 });` → pulsar el botón de ubicación: la lista pasa a «cerca de mí» (Madrid centro) y la ficha muestra distancia. (b) `await context.clearPermissions();` y denegar → el aviso de permiso denegado que ya tiene Explorar. (c) Ruta con «Desde» vacío y ubicación concedida → «desde tu ubicación». Capturas `r7-ubicacion-*`.
-- [ ] **15.4 Commit:** `git add` del fichero; `git commit -m "feat: ubicación en web con navigator.geolocation (R5-D3)"`.
+- [x] **15.2** `:shared:compileKotlinWasmJs` y `:shared:detekt` (con candado) → verde. Si Kotlin/Wasm no acepta las lambdas como parámetros de `js()` (SUPUESTO que sí), escalar a Opus antes de cambiar el diseño.
+- [x] **15.3 Navegador** (Chromium, 412 px), con `browser_run_code_unsafe` sobre el contexto de Playwright: (a) `await context.grantPermissions(['geolocation']); await context.setGeolocation({ latitude: 40.4168, longitude: -3.7038 });` → pulsar el botón de ubicación: la lista pasa a «cerca de mí» (Madrid centro) y la ficha muestra distancia. (b) `await context.clearPermissions();` y denegar → el aviso de permiso denegado que ya tiene Explorar. (c) Ruta con «Desde» vacío y ubicación concedida → «desde tu ubicación». Capturas `r7-ubicacion-*`.
+- [x] **15.4 Commit:** `git add` del fichero; `git commit -m "feat: ubicación en web con navigator.geolocation (R5-D3)"`.
 
 #### Tarea 16: Aviso de segunda pestaña: puerto, error y estado del banner (Sonnet, TDD)
 
@@ -606,7 +606,7 @@ private fun currentPosition(
 
 **Files:** Create `core/domain/StorageOwnership.kt`, `core/database/SoleStorageOwner.kt`, test `testing/FakeStorageOwnership.kt`; Modify `core/error/AppError.kt`, `core/error/AppErrorExt.kt`, `core/ui/StorageBannerViewModel.kt`, `core/ui/components/StorageReadBanner.kt`, `App.kt:119-139`, `Modules.android.kt`, `Modules.ios.kt`, `strings.xml`; Test `core/ui/StorageBannerViewModelTest.kt`.
 
-- [ ] **16.1 Puerto, error y fakes** (todo compila y no cambia nada aún):
+- [x] **16.1 Puerto, error y fakes** (todo compila y no cambia nada aún):
 
 ```kotlin
 // shared/src/commonMain/kotlin/com/example/gasolineras/core/domain/StorageOwnership.kt
@@ -666,7 +666,7 @@ Bindings: `Modules.android.kt` y `Modules.ios.kt`, `single<StorageOwnership> { S
 
 En `StorageBannerViewModelTest`: `createViewModel(reads: FakeStorageReads = FakeStorageReads(), ownership: FakeStorageOwnership = FakeStorageOwnership()) = StorageBannerViewModel(reads, ownership)`, y las dos llamadas directas `StorageBannerViewModel(monitor)` (`:151`, `:170`) pasan a `StorageBannerViewModel(monitor, FakeStorageOwnership())`.
 
-- [ ] **16.2 Tests que fallan** (en `StorageBannerViewModelTest`; import `com.example.gasolineras.testing.FakeStorageOwnership`):
+- [x] **16.2 Tests que fallan** (en `StorageBannerViewModelTest`; import `com.example.gasolineras.testing.FakeStorageOwnership`):
 
 ```kotlin
     @Test
@@ -728,8 +728,8 @@ En `StorageBannerViewModelTest`: `createViewModel(reads: FakeStorageReads = Fake
         }
 ```
 
-- [ ] **16.3 Rojo** (con candado, `--tests "com.example.gasolineras.core.ui.StorageBannerViewModelTest"`): fallan por aserción los tres de «otra pestaña»; pasan el cuarto y los anteriores.
-- [ ] **16.4 Implementación** en `StorageBannerViewModel` (imports `kotlinx.coroutines.flow.combine`, `StorageOwnership`):
+- [x] **16.3 Rojo** (con candado, `--tests "com.example.gasolineras.core.ui.StorageBannerViewModelTest"`): fallan por aserción los tres de «otra pestaña»; pasan el cuarto y los anteriores.
+- [x] **16.4 Implementación** en `StorageBannerViewModel` (imports `kotlinx.coroutines.flow.combine`, `StorageOwnership`):
 
 ```kotlin
     val uiState: StateFlow<StorageBannerUiState> = combine(reads.failure, ownership.heldElsewhere, ::bannerState)
@@ -748,17 +748,17 @@ private fun bannerState(failure: AppError.StorageReadFailure?, heldElsewhere: Bo
     if (heldElsewhere) StorageBannerUiState(AppError.StorageInOtherTab(), canRetry = false) else StorageBannerUiState(failure)
 ```
 
-- [ ] **16.5 Verde** en `StorageBannerViewModelTest`, `--tests "com.example.gasolineras.core.di.*"` (incluye `StorageReadsWiringTest` y `AppModuleGraphTest`; si alguno construye el ViewModel a mano, pasarle `SoleStorageOwner`) y `ArchitectureTest`.
-- [ ] **16.6 Banner sin «Reintentar».** `StorageReadBanner(error: AppError, onRetry: (() -> Unit)?, modifier)`: el `TextButton` solo si `onRetry != null` (KDoc: «null hides the button: retrying cannot help»). `App.kt` `StorageBannerOverlay`: `onRetry = if (state.canRetry) { { viewModel.onEvent(StorageBannerEvent.RetryClicked) } } else null`. Comprobar que el texto de salida del `AnimatedVisibility` (`error ?: AppError.StorageReadFailure()`) sigue valiendo (el de otra pestaña no desaparece porque `heldElsewhere` no vuelve a `false` en la opción A de P3: la pestaña se recarga).
-- [ ] **16.7** `:androidApp:assembleDebug`, puerta de iOS y `:shared:compileKotlinWasmJs` (con candado) → verde.
-- [ ] **16.8 Commit:** `git add` de los ficheros de la tarea; `git commit -m "feat: estado del aviso cuando otra pestaña tiene la base (D8)"`.
+- [x] **16.5 Verde** en `StorageBannerViewModelTest`, `--tests "com.example.gasolineras.core.di.*"` (incluye `StorageReadsWiringTest` y `AppModuleGraphTest`; si alguno construye el ViewModel a mano, pasarle `SoleStorageOwner`) y `ArchitectureTest`.
+- [x] **16.6 Banner sin «Reintentar».** `StorageReadBanner(error: AppError, onRetry: (() -> Unit)?, modifier)`: el `TextButton` solo si `onRetry != null` (KDoc: «null hides the button: retrying cannot help»). `App.kt` `StorageBannerOverlay`: `onRetry = if (state.canRetry) { { viewModel.onEvent(StorageBannerEvent.RetryClicked) } } else null`. Comprobar que el texto de salida del `AnimatedVisibility` (`error ?: AppError.StorageReadFailure()`) sigue valiendo (el de otra pestaña no desaparece porque `heldElsewhere` no vuelve a `false` en la opción A de P3: la pestaña se recarga).
+- [x] **16.7** `:androidApp:assembleDebug`, puerta de iOS y `:shared:compileKotlinWasmJs` (con candado) → verde.
+- [x] **16.8 Commit:** `git add` de los ficheros de la tarea; `git commit -m "feat: estado del aviso cuando otra pestaña tiene la base (D8)"`.
 
 #### Tarea 17: Web Locks en el `actual` de web (D8) (Sonnet)
 
 **Files:** Create `shared/src/wasmJsMain/kotlin/com/example/gasolineras/core/database/WebStorageOwnership.kt`; Modify `Modules.wasmJs.kt`.
 
-- [ ] **17.1 Compatibilidad** (DOCUMENTADO o no): leer en MDN (`https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API`) los navegadores que admiten `navigator.locks` y `ifAvailable`, y anotarlos en el traspaso; si alguno de los mínimos de Kotlin/Wasm (Chrome 119, Firefox 120, Safari 18.2; informe 19 §6) no lo admite, sin `navigator.locks` la pestaña se trata como dueña (comportamiento de hoy).
-- [ ] **17.2** `WebStorageOwnership.kt` (opción **A** de P3, recomendada):
+- [x] **17.1 Compatibilidad** (DOCUMENTADO o no): leer en MDN (`https://developer.mozilla.org/en-US/docs/Web/API/Web_Locks_API`) los navegadores que admiten `navigator.locks` y `ifAvailable`, y anotarlos en el traspaso; si alguno de los mínimos de Kotlin/Wasm (Chrome 119, Firefox 120, Safari 18.2; informe 19 §6) no lo admite, sin `navigator.locks` la pestaña se trata como dueña (comportamiento de hoy).
+- [x] **17.2** `WebStorageOwnership.kt` (opción **A** de P3, recomendada):
 
 ```kotlin
 package com.example.gasolineras.core.database
@@ -809,7 +809,7 @@ private fun reloadPage(): Unit = js("window.location.reload()")
 ```
 
   *Variante si P3 = B:* `WebStorageOwnership` expone además `val releasedElsewhere: StateFlow<Boolean>` (en el puerto, con `SoleStorageOwner` a `false` siempre), `onReleasedElsewhere` lo pone a `true` en vez de recargar, `bannerState` añade el caso (error nuevo `StorageReleasedElsewhere` con el texto que apruebe el usuario y `canRetry = false`) y el banner recibe una acción «Recargar» por un puerto `PageReloader` enlazado en los tres `platformModule` (no-op en Android e iOS). Antes de escribirla, la sesión principal pide a Opus su desglose con tests como el de la Tarea 16. *Variante si P3 = C:* `onReleasedElsewhere = {}` y nada más.
-- [ ] **17.3** `Modules.wasmJs.kt`: sustituir el binding provisional por `single<StorageOwnership> { WebStorageOwnership() }` y pedir el candado **antes de crear el worker**, en el `single` del builder de Room:
+- [x] **17.3** `Modules.wasmJs.kt`: sustituir el binding provisional por `single<StorageOwnership> { WebStorageOwnership() }` y pedir el candado **antes de crear el worker**, en el `single` del builder de Room:
 
 ```kotlin
     single<StorageOwnership> { WebStorageOwnership() }
@@ -822,9 +822,9 @@ private fun reloadPage(): Unit = js("window.location.reload()")
     }
 ```
 
-- [ ] **17.4** `:shared:compileKotlinWasmJs` y `:shared:detekt` (con candado) → verde.
-- [ ] **17.5 Navegador** (Chromium, mismo contexto, dos pestañas): (a) pestaña 1 abierta; abrir la 2: sale el aviso con el texto de D8 y **sin** «Reintentar»; marcar una favorita en la 2 da el error de escritura de siempre. (b) Cerrar la 1: la 2 se recarga sola y marcar una favorita **persiste** tras recargar. (c) Una sola pestaña: no sale ningún aviso. Capturas `r7-segunda-pestana-*` y consola en `r7-segunda-pestana-consola.txt`.
-- [ ] **17.6 Commit:** `git add` de los dos ficheros y las capturas; `git commit -m "feat: la web detecta la segunda pestaña con Web Locks (D8)"`.
+- [x] **17.4** `:shared:compileKotlinWasmJs` y `:shared:detekt` (con candado) → verde.
+- [x] **17.5 Navegador** (Chromium, mismo contexto, dos pestañas): (a) pestaña 1 abierta; abrir la 2: sale el aviso con el texto de D8 y **sin** «Reintentar»; marcar una favorita en la 2 da el error de escritura de siempre. (b) Cerrar la 1: la 2 se recarga sola y marcar una favorita **persiste** tras recargar. (c) Una sola pestaña: no sale ningún aviso. Capturas `r7-segunda-pestana-*` y consola en `r7-segunda-pestana-consola.txt`.
+- [x] **17.6 Commit:** `git add` de los dos ficheros y las capturas; `git commit -m "feat: la web detecta la segunda pestaña con Web Locks (D8)"`.
 
 #### Tarea 18: Compartir con respaldo de portapapeles (R5-D6) (Sonnet)
 
@@ -832,10 +832,10 @@ private fun reloadPage(): Unit = js("window.location.reload()")
 
 **Files:** Modify `commonMain/…/core/platform/Platform.kt:111-112`, `androidMain/…/core/platform/Share.android.kt`, `iosMain` (fichero del `actual` de `rememberShare`: `Grep "actual fun rememberShare" shared/src/iosMain`), `wasmJsMain/…/core/platform/Share.wasmJs.kt`, `features/stationdetail/ui/StationDetailContent.kt` (`StationDetailContent` y `ActionBar`, `:157-165`, `:619-631`), `DetailScreen.kt`, `StationDetailScreen.kt`, `strings.xml`; Create `docs/refactor/spikes/r7-compartir.md`.
 
-- [ ] **18.1 ¿Funciona `LocalClipboard` en `wasmJs` con CMP 1.12.2?** Leer (WebFetch) el código de `compose-multiplatform-core` en la etiqueta de la 1.12.2 (buscar la etiqueta en `https://github.com/JetBrains/compose-multiplatform-core/tags`; carpeta `compose/ui/ui/src/webMain/kotlin/androidx/compose/ui/platform/` o la que contenga el `actual` de `Clipboard`/`ClipEntry` para web). Anotar en `r7-compartir.md`: si `setClipEntry` escribe en `navigator.clipboard`, cómo se crea un `ClipEntry` de texto en web (p. ej. `ClipEntry.withPlainText(text)`, y si es `@ExperimentalComposeUiApi`) y si hace falta activación del usuario. **Decisión:** si todo eso existe y no es interno, rama 18.4-A; si no, rama 18.4-B.
-- [ ] **18.2** `strings.xml`, junto a `detail_share`: `<string name="detail_share_copied">Copiado al portapapeles</string>`.
-- [ ] **18.3 Contrato:** `Platform.kt`: `expect fun rememberShare(onCopied: () -> Unit = {}): (text: String) -> Unit` con KDoc «[onCopied] runs when the platform had no share sheet and copied the text instead (web without Web Share).». Android e iOS: `actual fun rememberShare(onCopied: () -> Unit): (text: String) -> Unit` con el cuerpo de hoy y `@Suppress("UnusedParameter")` más el comentario «Android/iOS always have a share sheet».
-- [ ] **18.4-A (`LocalClipboard` sirve)** `Share.wasmJs.kt`:
+- [x] **18.1 ¿Funciona `LocalClipboard` en `wasmJs` con CMP 1.12.2?** Leer (WebFetch) el código de `compose-multiplatform-core` en la etiqueta de la 1.12.2 (buscar la etiqueta en `https://github.com/JetBrains/compose-multiplatform-core/tags`; carpeta `compose/ui/ui/src/webMain/kotlin/androidx/compose/ui/platform/` o la que contenga el `actual` de `Clipboard`/`ClipEntry` para web). Anotar en `r7-compartir.md`: si `setClipEntry` escribe en `navigator.clipboard`, cómo se crea un `ClipEntry` de texto en web (p. ej. `ClipEntry.withPlainText(text)`, y si es `@ExperimentalComposeUiApi`) y si hace falta activación del usuario. **Decisión:** si todo eso existe y no es interno, rama 18.4-A; si no, rama 18.4-B.
+- [x] **18.2** `strings.xml`, junto a `detail_share`: `<string name="detail_share_copied">Copiado al portapapeles</string>`.
+- [x] **18.3 Contrato:** `Platform.kt`: `expect fun rememberShare(onCopied: () -> Unit = {}): (text: String) -> Unit` con KDoc «[onCopied] runs when the platform had no share sheet and copied the text instead (web without Web Share).». Android e iOS: `actual fun rememberShare(onCopied: () -> Unit): (text: String) -> Unit` con el cuerpo de hoy y `@Suppress("UnusedParameter")` más el comentario «Android/iOS always have a share sheet».
+- [x] **18.4-A (`LocalClipboard` sirve)** `Share.wasmJs.kt`:
 
 ```kotlin
 @Composable
@@ -862,7 +862,7 @@ private fun canShare(): Boolean = js("!!navigator.share")
 ```
 
   (se conserva `shareText` de hoy; imports de `LocalClipboard`, `ClipEntry`, `rememberCoroutineScope`, `rememberUpdatedState`, `getValue`, `launch`; `@OptIn(ExperimentalComposeUiApi::class)` si 18.1 lo pide). Si `setClipEntry` lanza (sin permiso), capturar con `runSuspendCatching` y no avisar.
-- [ ] **18.4-B (`navigator.clipboard`)** `Share.wasmJs.kt`:
+- [x] **18.4-B (`navigator.clipboard`)** `Share.wasmJs.kt`:
 
 ```kotlin
 /** The browser's share sheet (Web Share) when it has one; otherwise the text is copied and [onCopied] runs. */
@@ -887,15 +887,15 @@ private fun shareOrCopy(text: String, onCopied: () -> Unit): Unit = js(
 )
 ```
 
-- [ ] **18.5 La ficha avisa.** `StationDetailContent`: parámetro `onShareCopied: () -> Unit = {}` que llega a `ActionBar` y de ahí a `rememberShare(onShareCopied)`. `DetailScreen` y `StationDetailScreen`: `val scope = rememberCoroutineScope()`, `val copiedText = stringResource(Res.string.detail_share_copied)` y `onShareCopied = { scope.launch { snackbar.showSnackbar(copiedText) } }` (cada uno tiene ya su `SnackbarHostState`).
-- [ ] **18.6** `:androidApp:assembleDebug`, puerta de iOS, `:shared:compileKotlinWasmJs`, detekt y `ArchitectureTest` (con candado) → verde.
-- [ ] **18.7 Commit:** `git add` de los ficheros de la tarea; `git commit -m "feat: compartir en web copia al portapapeles si no hay Web Share (R5-D6)"`.
+- [x] **18.5 La ficha avisa.** `StationDetailContent`: parámetro `onShareCopied: () -> Unit = {}` que llega a `ActionBar` y de ahí a `rememberShare(onShareCopied)`. `DetailScreen` y `StationDetailScreen`: `val scope = rememberCoroutineScope()`, `val copiedText = stringResource(Res.string.detail_share_copied)` y `onShareCopied = { scope.launch { snackbar.showSnackbar(copiedText) } }` (cada uno tiene ya su `SnackbarHostState`).
+- [x] **18.6** `:androidApp:assembleDebug`, puerta de iOS, `:shared:compileKotlinWasmJs`, detekt y `ArchitectureTest` (con candado) → verde.
+- [x] **18.7 Commit:** `git add` de los ficheros de la tarea; `git commit -m "feat: compartir en web copia al portapapeles si no hay Web Share (R5-D6)"`.
 
 #### Tarea 19: Abrir y compartir en el navegador, y cierre de PR3 (Sonnet; cierre, sesión principal)
 
-- [ ] **19.1** Chromium: «Cómo llegar» en la ficha abre una pestaña nueva con `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lon>` (`browser_tabs` la lista); no la bloquea el bloqueador de ventanas (si la bloquea: la activación del usuario no llega a través del canvas; anotarlo como riesgo y escalar a Opus). «Compartir», **sin abrir nunca la hoja real del sistema** (en Windows puede abrir la de Windows y colgar la prueba): (a) con Web Share, sustituirlo antes de pulsar por un falso que guarda su argumento, con `browser_evaluate`: `Object.defineProperty(navigator, 'share', { configurable: true, value: (d) => { window.__shared = d; return Promise.resolve(); } })`; tras pulsar, `window.__shared.text` contiene el nombre, el precio, la dirección y el enlace de Google Maps, y no sale «Copiado». (b) Sin Web Share (`delete Navigator.prototype.share` y `delete navigator.share` antes de pulsar): sale «Copiado al portapapeles» y el portapapeles tiene el texto (conceder `clipboard-read` y `clipboard-write` en el contexto y leer `navigator.clipboard.readText()`).
-- [ ] **19.2** Puerta completa de §3, con `testAndroidHostTest` **×3 `--rerun-tasks`** (el ViewModel del banner combina flujos).
-- [ ] **19.3** `AGENTS.md` §5 (Room): tras «**una sola pestaña** puede abrir la base», añadir «; la segunda lo sabe por Web Locks (`StorageOwnership`, `WebStorageOwnership`) y el banner de la raíz lo dice sin «Reintentar» (D8)». `mobiai brain save decision` con D8 aplicada, P3, P4 y el `maximumAge` de la geolocalización. Traspaso `docs/handoff/2026-10-24-web-r7-pr3.md`. Commit `docs: R7 PR3 hecho` (con las capturas).
+- [x] **19.1** Chromium: «Cómo llegar» en la ficha abre una pestaña nueva con `https://www.google.com/maps/dir/?api=1&destination=<lat>,<lon>` (`browser_tabs` la lista); no la bloquea el bloqueador de ventanas (si la bloquea: la activación del usuario no llega a través del canvas; anotarlo como riesgo y escalar a Opus). «Compartir», **sin abrir nunca la hoja real del sistema** (en Windows puede abrir la de Windows y colgar la prueba): (a) con Web Share, sustituirlo antes de pulsar por un falso que guarda su argumento, con `browser_evaluate`: `Object.defineProperty(navigator, 'share', { configurable: true, value: (d) => { window.__shared = d; return Promise.resolve(); } })`; tras pulsar, `window.__shared.text` contiene el nombre, el precio, la dirección y el enlace de Google Maps, y no sale «Copiado». (b) Sin Web Share (`delete Navigator.prototype.share` y `delete navigator.share` antes de pulsar): sale «Copiado al portapapeles» y el portapapeles tiene el texto (conceder `clipboard-read` y `clipboard-write` en el contexto y leer `navigator.clipboard.readText()`).
+- [x] **19.2** Puerta completa de §3, con `testAndroidHostTest` **×3 `--rerun-tasks`** (el ViewModel del banner combina flujos).
+- [x] **19.3** `AGENTS.md` §5 (Room): tras «**una sola pestaña** puede abrir la base», añadir «; la segunda lo sabe por Web Locks (`StorageOwnership`, `WebStorageOwnership`) y el banner de la raíz lo dice sin «Reintentar» (D8)». `mobiai brain save decision` con D8 aplicada, P3, P4 y el `maximumAge` de la geolocalización. Traspaso `docs/handoff/2026-10-24-web-r7-pr3.md`. Commit `docs: R7 PR3 hecho` (con las capturas).
 
 ---
 

@@ -21,6 +21,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,9 +41,11 @@ import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.action_back
 import com.example.gasolineras.resources.detail_map_description
+import com.example.gasolineras.resources.detail_share_copied
 import com.example.gasolineras.resources.detail_no_coordinates
 import com.example.gasolineras.resources.detail_not_found
 import com.example.gasolineras.resources.station_generic_name
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** Map height: 40 % of the screen, between 160 and 300 dp (in landscape it does not eat the detail). */
@@ -72,6 +75,9 @@ fun DetailScreen(
     val station = state.station
     val snackbar = remember { SnackbarHostState() }
     ErrorSnackbarEffect(state.error, snackbar) { viewModel.onEvent(StationDetailEvent.ErrorDismissed) }
+    val scope = rememberCoroutineScope()
+    val copiedText = stringResource(Res.string.detail_share_copied)
+    val onShareCopy: () -> Unit = { scope.launch { snackbar.showSnackbar(copiedText) } }
     LaunchedEffect(station != null) { if (station != null) viewModel.onEvent(StationDetailEvent.ScreenOpened) }
     val sharedScope = LocalSharedTransitionScope.current
     val animScope = LocalNavAnimatedVisibilityScope.current
@@ -105,7 +111,8 @@ fun DetailScreen(
                 onStationClick = onStationClick,
                 modifier = Modifier.fillMaxSize().statusBarsPadding(),
                 onBack = onBack,
-                showBackAction = onBack != null
+                showBackAction = onBack != null,
+                onShareCopy = onShareCopy
             )
         } else {
             val lat = station.latitude
@@ -159,7 +166,8 @@ fun DetailScreen(
                     onStationClick = onStationClick,
                     modifier = Modifier.fillMaxSize(),
                     onBack = onBack,
-                    showBackAction = false
+                    showBackAction = false,
+                    onShareCopy = onShareCopy
                 )
             }
         }
