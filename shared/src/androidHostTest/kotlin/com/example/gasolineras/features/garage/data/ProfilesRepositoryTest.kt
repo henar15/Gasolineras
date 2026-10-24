@@ -78,7 +78,10 @@ class ProfilesRepositoryTest {
     fun `given a new car when it is created and activated then a re-read returns it as the active one`() = runTest {
         // GIVEN
         val repository = createRepository().also { it.current() }
-        val vehicle = Vehicle(tankLiters = 80, bifuelLpg = true, baseFuel = FuelType.DIESEL_A)
+        val vehicle = Vehicle(
+            tankLiters = 80, consumptionL100 = 7.5, bifuelLpg = true, baseFuel = FuelType.GASOLINE_98_E5,
+            lpgTankLiters = 55, lpgConsumptionL100 = 9.5
+        )
         val search = SearchPreferences(FuelType.DIESEL_A, SortOrder.PRICE, radiusKm = null, brands = setOf("REPSOL", "BP"))
 
         // WHEN

@@ -187,7 +187,7 @@ private fun ColumnScope.ReadyComparison(
     onStationClick: (String, FuelType) -> Unit
 ) {
     val vehicle = state.vehicle
-    val dual = vehicle.isDualFuelDiesel
+    val dual = false // TODO(R6f UI): remove the dual branch
     val primaryName = vehicle.baseFuel.shortName
     val consumptions = analysis.consumptions
     LpgVerdict(

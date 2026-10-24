@@ -30,7 +30,6 @@ data class ProfileEntity(
     val baseFuel: FuelType,
     val lpgTankLiters: Int,
     val lpgConsumptionL100: Double,
-    val dieselSubstitution: Double,
     val searchFuel: FuelType,
     val sortOrder: SortOrder,
     /** null = no distance limit. */
@@ -51,8 +50,7 @@ fun ProfileEntity.toDomain() = VehicleProfile(
         bifuelLpg = bifuelLpg,
         baseFuel = baseFuel,
         lpgTankLiters = lpgTankLiters,
-        lpgConsumptionL100 = lpgConsumptionL100,
-        dieselSubstitution = dieselSubstitution
+        lpgConsumptionL100 = lpgConsumptionL100
     ),
     search = SearchPreferences(
         fuel = searchFuel,
@@ -74,7 +72,6 @@ fun VehicleProfile.toEntity(position: Int, active: Boolean) = ProfileEntity(
     baseFuel = vehicle.baseFuel,
     lpgTankLiters = vehicle.lpgTankLiters,
     lpgConsumptionL100 = vehicle.lpgConsumptionL100,
-    dieselSubstitution = vehicle.dieselSubstitution,
     searchFuel = search.fuel,
     sortOrder = search.sortOrder,
     radiusKm = search.radiusKm,

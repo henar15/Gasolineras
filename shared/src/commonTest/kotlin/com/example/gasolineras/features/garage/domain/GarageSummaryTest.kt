@@ -54,7 +54,7 @@ class GarageSummaryTest {
 
     @Test
     fun `given a bifuel car when choosing the fuel for consumption then its base fuel is used`() {
-        val bifuel = Vehicle(bifuelLpg = true, baseFuel = FuelType.DIESEL_A)
+        val bifuel = Vehicle(bifuelLpg = true, baseFuel = FuelType.GASOLINE_98_E5)
         val refuels = listOf(
             refuel(2, day = 10, FuelType.LPG, liters = 30.0, price = 1.0, km = 1500),
             refuel(1, day = 0, FuelType.LPG, liters = 30.0, price = 1.0, km = 1000)
@@ -62,7 +62,7 @@ class GarageSummaryTest {
 
         val summary = garageSummary(profile(bifuel), refuels)
 
-        // Only LPG refuels exist and the base fuel is diesel: there is nothing to compute the consumption from.
+        // Only LPG refuels exist and the base fuel is a gasoline: there is nothing to compute the consumption from.
         assertNull(summary.consumption)
     }
 
