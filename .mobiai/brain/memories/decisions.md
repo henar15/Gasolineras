@@ -688,3 +688,26 @@ La unidad del precio sale de FuelType.priceUnit, nunca de la UI. Fuente oficial:
 ### Files
 - shared/src/commonMain/kotlin/com/example/gasolineras/core/domain/PriceUnit.kt
 - shared/src/commonMain/kotlin/com/example/gasolineras/core/utils/Formats.kt
+
+## R5-D2: sin mapa web en R7; mapa web al final de R10
+
+- id: r5-d2-sin-mapa-web-en-r7-mapa-web-al-final-de-r10-20261024-115536
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: web
+- date: 2026-10-24
+- review_after: 2027-01-31
+
+### Decisión (usuario, 2026-10-24)
+La primera versión web (R7) va sin mapa: la lista hace de Explorar y la ficha abre Google Maps. El mapa web se deja para el final de R10.
+
+### Por qué
+MapLibre Compose con wasm-js está hecho en borrador (#1081) pero parado hasta Compose 1.13 estable (el proyecto usa 1.12.2), sin fecha. Alternativas web: Leaflet (5,4 M descargas/semana, última versión 1.9.4 de 2023) y maplibre-gl (4,1 M). Ninguna dependencia npm nueva ahora.
+
+### Al retomarlo
+Repetir la comprobación (¿publica wasm-js MapLibre Compose?) y elegir entonces entre esperar, maplibre-gl o Leaflet; confirmar el paquete npm con el usuario.
+
+### Files
+- docs/refactor/20-evaluacion-plataforma.md
+- docs/hoja-de-ruta.md
