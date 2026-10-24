@@ -163,7 +163,7 @@ class ProfileEditorViewModel(
             baseline = stored ?: BLANK
             val missing = profileId != null && stored == null
             val starting =
-                if (startBifuel) baseline.copy(vehicle = baseline.vehicle.copy(bifuelLpg = true)) else baseline
+                if (startBifuel) baseline.copy(vehicle = baseline.vehicle.withBifuel(true)) else baseline
             // An id that no longer exists leaves at once.
             local.value = Local(loaded = true, draft = drafts.restore(baseline.id) ?: starting, finished = missing)
         }

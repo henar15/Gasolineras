@@ -34,16 +34,13 @@ import com.example.gasolineras.features.lpg.ui.components.LpgNotice
 import com.example.gasolineras.features.lpg.ui.components.LpgTripCard
 import com.example.gasolineras.features.lpg.ui.components.LpgVerdict
 import com.example.gasolineras.resources.Res
-import com.example.gasolineras.resources.lpg_card_consumption_dual
 import com.example.gasolineras.resources.lpg_card_consumption_single
-import com.example.gasolineras.resources.lpg_card_mixed
 import com.example.gasolineras.resources.lpg_card_only
 import com.example.gasolineras.resources.lpg_error_title
 import com.example.gasolineras.resources.lpg_location_action
 import com.example.gasolineras.resources.lpg_location_text
 import com.example.gasolineras.resources.lpg_location_title
 import com.example.gasolineras.resources.lpg_lpg_name
-import com.example.gasolineras.resources.lpg_mixed_name
 import com.example.gasolineras.resources.lpg_no_base_title
 import com.example.gasolineras.resources.lpg_no_lpg_title
 import com.example.gasolineras.resources.lpg_no_stations_text
@@ -187,13 +184,12 @@ private fun ColumnScope.ReadyComparison(
     onStationClick: (String, FuelType) -> Unit
 ) {
     val vehicle = state.vehicle
-    val dual = vehicle.isDualFuelDiesel
     val primaryName = vehicle.baseFuel.shortName
     val consumptions = analysis.consumptions
     LpgVerdict(
         analysis = analysis,
         primaryName = primaryName.replaceFirstChar { it.uppercase() },
-        lpgName = stringResource(if (dual) Res.string.lpg_mixed_name else Res.string.lpg_lpg_name)
+        lpgName = stringResource(Res.string.lpg_lpg_name)
     )
     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         LpgFuelCard(
@@ -211,12 +207,12 @@ private fun ColumnScope.ReadyComparison(
             modifier = Modifier.weight(1f)
         )
         LpgFuelCard(
-            title = stringResource(if (dual) Res.string.lpg_card_mixed else Res.string.lpg_lpg_name),
+            title = stringResource(Res.string.lpg_lpg_name),
             fuel = FuelType.LPG,
             best = analysis.bestLpg,
             nearest = state.options.lpg.firstOrNull(),
             cost100 = analysis.comparison.lpgCost100,
-            consumption = lpgConsumptionText(analysis, dual),
+            consumption = stringResource(Res.string.lpg_card_consumption_single, formatDecimal(consumptions.lpg, 1)),
             wins = analysis.lpgWins,
             onStationClick = onStationClick,
             modifier = Modifier.weight(1f)
@@ -225,7 +221,6 @@ private fun ColumnScope.ReadyComparison(
     LpgTripCard(
         analysis = analysis,
         primaryName = primaryName,
-        dual = dual,
         onTripKmChange = { onEvent(LpgEvent.TripKmChanged(it)) },
         onPlanRoute = onPlanRoute
     )
@@ -233,23 +228,8 @@ private fun ColumnScope.ReadyComparison(
         analysis = analysis,
         primaryName = primaryName,
         primaryFuel = vehicle.baseFuel,
-        dual = dual,
         useReal = state.useRealConsumption,
         onUseRealChange = { onEvent(LpgEvent.UseRealConsumptionChanged(it)) },
         onEditCar = onEditCar
     )
-}
-
-@Composable
-private fun lpgConsumptionText(analysis: LpgAnalysis.Ready, dual: Boolean): String {
-    val consumptions = analysis.consumptions
-    return if (dual) {
-        stringResource(
-            Res.string.lpg_card_consumption_dual,
-            formatDecimal(consumptions.lpg, 1),
-            formatDecimal(consumptions.primaryInLpgMode, 1)
-        )
-    } else {
-        stringResource(Res.string.lpg_card_consumption_single, formatDecimal(consumptions.lpg, 1))
-    }
 }

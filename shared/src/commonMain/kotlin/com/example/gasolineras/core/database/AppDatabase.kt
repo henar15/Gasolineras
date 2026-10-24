@@ -16,7 +16,7 @@ import com.example.gasolineras.features.garage.data.RefuelEntity
  * version changes). **Before a release**: remove the fallback in [getRoomDatabase], add the migrations and commit the
  * exported schema.
  */
-const val APP_DATABASE_VERSION: Int = 3
+const val APP_DATABASE_VERSION: Int = 4
 
 /** The user's data (refuels, favorites, car profiles). The composition root: it knows every feature's entities. */
 @Database(entities = [RefuelEntity::class, FavoriteEntity::class, ProfileEntity::class], version = APP_DATABASE_VERSION)

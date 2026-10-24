@@ -193,7 +193,7 @@ Sale de R6a (§4 filas 10, 12, 15, 17). Mejor al final: los textos los reescribe
 - **Te toca**: confirmar E4 (quitar la promesa de conversión) y E6 (rango del deslizador por combustible).
 - **Skills**: `mobiai-mobile-tdd`.
 
-### - [ ] R6f · Retirar el diésel dual-fuel — `refactor/retirar-dual-fuel`
+### - [x] R6f · Retirar el diésel dual-fuel — `refactor/retirar-dual-fuel`
 
 Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decisión del usuario (retirar el dual-fuel desde R8 en adelante si no hay mercado real de turismos en España); la investigación resultó **no concluyente** —hay kits a la venta en 2026 pero ningún turismo con ficha anotada, R115 deja el combustible dual «por definir», el R143 es de motores pesados y no hay coche de fábrica—. Se aplica la retirada y se anota la condición para reabrirla.
 
@@ -201,6 +201,7 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
 - **Hecho cuando**: la búsqueda de `dieselSubstitution`, `isDualFuelDiesel` y de los textos exclusivos no devuelve nada; el selector de combustible principal del bifuel solo ofrece gasolinas; tests ×3 con `--rerun-tasks`, detekt y puerta de iOS en verde; `shared/schemas/…/4.json` exportado.
 - **Reabrir si**: aparece un turismo diésel con ficha técnica anotada «incorpora sistema de alimentación de GLP» (o un fabricante lo vende de serie); entonces se vuelve a este bloque en el historial de git.
 - **Depende de**: R6 en `master`. Antes de **R6d** y **R8** (el rediseño parte sin dual-fuel).
+- **Resultado (2026-10-23)**: retirada **decidida por el usuario** (E2; se le indicó a la sesión que no volviera a preguntarla). Plan: `docs/plans/2026-10-23-retirar-dual-fuel.md`. Quitado de `Vehicle`, Room (esquema 4, `4.json` exportado), editor, pantallas del GLP, nueve textos exclusivos (cinco reescritos), línea del `baseline.xml` y los tests dual; añadido `Vehicle.withBifuel(enabled)` (un diésel que activa el bifuel pasa a gasolina 95 E5) y eliminada la constante `LPG_TO_GASOLINE_CONSUMPTION_RATIO` (la propuesta de consumo al cambiar de combustible base desaparece). 492 tests en verde ×3, detekt, puerta iOS y `assembleDebug`. No verificado: el editor en el emulador.
 - **Te toca**: **confirmar la retirada (E2)** antes de empezar; si el usuario prefiere mantenerlo como nicho, el bloque se cancela y quedan solo los textos que dicen «diésel dual-fuel» con el aviso de la investigación.
 - **Skills**: `mobiai-mobile-tdd`, `mobiai-kmp`.
 

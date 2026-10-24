@@ -116,33 +116,15 @@ class ConsumptionAndBifuelTest {
     }
 
     @Test
-    fun `given diesel dual fuel when summing then diesel and LPG are added`() {
-        // Diesel at 1.45 burning 6 L; in LPG mode: 4.5 L of diesel + 3 L of LPG at 0.90.
+    fun `given a base fuel still burned in LPG mode when summing then both fuels are added`() {
+        // Base fuel at 1.45 burning 6 L; in LPG mode: 4.5 L of it + 3 L of LPG at 0.90.
         val c = compareBifuel(1.45, 6.0, 0.0, 900.0, 0.90, 3.0, 0.0, 1000.0, 100.0, primaryConsumptionInLpgMode = 4.5)
         assertEquals(8.70, c.primaryCost100, 1e-9)
         assertEquals(6.525 + 2.70, c.lpgCost100, 1e-9)
-        // 9.225 versus 8.70: with these prices the dual-fuel does not pay off.
+        // 9.225 versus 8.70: with these prices LPG does not pay off.
         assertEquals(BifuelFuel.PRIMARY, c.worthIt)
-        // Saves 1.5 L of diesel (2.175 EUR) with 3 L of LPG: it pays off below 0.725 EUR/L.
+        // Saves 1.5 L of base fuel (2.175 EUR) with 3 L of LPG: it pays off below 0.725 EUR/L.
         assertEquals(0.725, c.lpgPriceLimit, 1e-9)
-    }
-
-    @Test
-    fun `given dual fuel with energy substitution when comparing then it comes out cheaper`() {
-        // Real case: diesel A at 1.792, LPG at 1.099, 6.5 L/100 km and LPG replaces 30 %.
-        val v = Vehicle(consumptionL100 = 6.5, bifuelLpg = true, baseFuel = FuelType.DIESEL_A)
-        assertEquals(4.55, v.baseInLpgModeL100, 1e-9)
-        assertEquals(2.73, v.lpgL100, 1e-9) // 1.95 L of diesel replaced x 1.4
-        val c = compareBifuel(
-            primaryPrice = 1.792, primaryConsumption = v.consumptionL100, primaryDistanceKm = 0.0,
-            primaryRangeKm = 900.0, lpgPrice = 1.099, lpgConsumption = v.lpgL100, lpgDistanceKm = 0.0,
-            lpgRangeKm = v.lpgRangeKm, tripKm = 100.0, primaryConsumptionInLpgMode = v.baseInLpgModeL100
-        )
-        assertEquals(BifuelFuel.LPG, c.worthIt)
-        assertEquals(11.648, c.primaryCost100, 1e-9)
-        assertEquals(4.55 * 1.792 + 2.73 * 1.099, c.lpgCost100, 1e-9)
-        // It pays off while LPG is below 1.792 / 1.4 = 1.28 EUR/L.
-        assertEquals(1.28, c.lpgPriceLimit, 1e-9)
     }
 
     @Test
@@ -158,23 +140,67 @@ class ConsumptionAndBifuelTest {
     }
 
     @Test
-    fun `given a dual fuel whose diesel lasts longer than the LPG when computing the total range then it ends on diesel`() {
-        // GIVEN: 20 L of LPG (16 usable) at 2,73 L/100 km lasts 586 km, burning 4,55 L/100 km of diesel meanwhile
-        val v = Vehicle(
-            tankLiters = 50, consumptionL100 = 6.5, bifuelLpg = true, baseFuel = FuelType.DIESEL_A, lpgTankLiters = 20
-        )
-
-        // THEN: the 23,3 L of diesel left (50 - 26,7) give 359 km more
-        assertEquals(945.05, v.totalRangeKm, 0.01)
+    fun `given the base fuels of an LPG car when listing them then only gasolines are offered`() {
+        // THEN
+        assertTrue(Vehicle.BASE_LPG_FUELS.isNotEmpty())
+        assertTrue(Vehicle.BASE_LPG_FUELS.none { it.isDiesel })
     }
 
     @Test
-    fun `given a dual fuel whose diesel runs out before the LPG when computing the total range then diesel is the limit`() {
-        // GIVEN: 40 L of LPG (32 usable) would last 1.172 km, but the diesel burned along with it lasts 50 / 4,55 L
-        val v = Vehicle(tankLiters = 50, consumptionL100 = 6.5, bifuelLpg = true, baseFuel = FuelType.DIESEL_A)
+    fun `given a bifuel when asking the LPG consumption then it is the one the user set`() {
+        // GIVEN
+        val v = Vehicle(bifuelLpg = true, consumptionL100 = 6.0, lpgConsumptionL100 = 8.5)
 
         // THEN
-        assertEquals(1098.90, v.totalRangeKm, 0.01)
+        assertEquals(8.5, v.lpgL100)
+    }
+
+    @Test
+    fun `given a diesel car when switching the bifuel on then it moves to gasoline`() {
+        // GIVEN
+        val diesel = Vehicle(baseFuel = FuelType.DIESEL_A)
+
+        // WHEN
+        val withLpg = diesel.withBifuel(true)
+
+        // THEN
+        assertEquals(diesel.copy(bifuelLpg = true, baseFuel = FuelType.GASOLINE_95_E5), withLpg)
+    }
+
+    @Test
+    fun `given a gasoline car when switching the bifuel on then it keeps its gasoline`() {
+        // GIVEN
+        val gasoline = Vehicle(baseFuel = FuelType.GASOLINE_98_E5)
+
+        // WHEN
+        val withLpg = gasoline.withBifuel(true)
+
+        // THEN
+        assertEquals(gasoline.copy(bifuelLpg = true), withLpg)
+    }
+
+    @Test
+    fun `given a bifuel when switching it off then the base fuel does not change`() {
+        // GIVEN
+        val bifuel = Vehicle(bifuelLpg = true, baseFuel = FuelType.GASOLINE_95_E10)
+
+        // WHEN
+        val without = bifuel.withBifuel(false)
+
+        // THEN
+        assertEquals(bifuel.copy(bifuelLpg = false), without)
+    }
+
+    @Test
+    fun `given a bifuel when changing the base fuel then only the base fuel changes`() {
+        // GIVEN
+        val bifuel = Vehicle(bifuelLpg = true, lpgConsumptionL100 = 9.0)
+
+        // WHEN
+        val changed = bifuel.withBaseFuel(FuelType.GASOLINE_95_E10)
+
+        // THEN
+        assertEquals(bifuel.copy(baseFuel = FuelType.GASOLINE_95_E10), changed)
     }
 
     @Test

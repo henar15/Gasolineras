@@ -90,15 +90,15 @@ class RefuelsViewModelTest {
         runTest(main.testDispatcher) {
             // GIVEN
             profiles.createAndActivate(
-                "Bifuel", VehicleType.CAR, Vehicle(bifuelLpg = true, baseFuel = FuelType.DIESEL_A),
-                SearchPreferences(FuelType.DIESEL_A)
+                "Bifuel", VehicleType.CAR, Vehicle(bifuelLpg = true, baseFuel = FuelType.GASOLINE_98_E5),
+                SearchPreferences(FuelType.GASOLINE_98_E5)
             )
 
             // WHEN
             val state = createViewModel().uiState.first { it.fuelOptions.contains(FuelType.LPG) }
 
             // THEN
-            assertEquals(listOf(FuelType.LPG, FuelType.DIESEL_A), state.fuelOptions)
+            assertEquals(listOf(FuelType.LPG, FuelType.GASOLINE_98_E5), state.fuelOptions)
         }
 
     @Test

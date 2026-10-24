@@ -33,7 +33,6 @@ import com.example.gasolineras.resources.lpg_trip_stops_many
 import com.example.gasolineras.resources.lpg_trip_stops_once
 import com.example.gasolineras.resources.lpg_trip_title
 import com.example.gasolineras.resources.lpg_trip_with_lpg
-import com.example.gasolineras.resources.lpg_trip_with_mixed
 import com.example.gasolineras.resources.lpg_trip_only
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.abs
@@ -48,7 +47,6 @@ private const val MAX_TRIP_KM = 1000f
 fun LpgTripCard(
     analysis: LpgAnalysis.Ready,
     primaryName: String,
-    dual: Boolean,
     onTripKmChange: (Int) -> Unit,
     onPlanRoute: () -> Unit,
     modifier: Modifier = Modifier
@@ -81,7 +79,7 @@ fun LpgTripCard(
             )
             CostRow(stringResource(Res.string.lpg_trip_only, primaryName), comparison.primaryTripCost)
             CostRow(
-                label = stringResource(if (dual) Res.string.lpg_trip_with_mixed else Res.string.lpg_trip_with_lpg),
+                label = stringResource(Res.string.lpg_trip_with_lpg),
                 euros = comparison.lpgTripCost
             )
             Text(
