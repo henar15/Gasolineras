@@ -78,18 +78,81 @@ class RangeReportTest {
         assertTrue(report.dangerous.isEmpty())
     }
 
-    @Test
-    fun `given LPG on a bifuel car when reporting then the LPG range is used`() {
-        // GIVEN
-        val bifuel = Vehicle(bifuelLpg = true, lpgTankLiters = 40, lpgConsumptionL100 = 8.0)
+    // Bifuel: 833.3 km on the 50 L gasoline tank + 32 L usable LPG / 7.5 * 100 = 426.7 km = 1260 km in total.
+    private val bifuel = Vehicle(bifuelLpg = true, lpgTankLiters = 40, lpgConsumptionL100 = 7.5)
 
-        // WHEN: the LPG range is 40 L * 80 % / 8 * 100 = 400 km, so 80 % of it is 320 km
+    @Test
+    fun `given LPG on a bifuel car when reporting then the total range is the driving range`() {
+        // WHEN
         val report = assertNotNull(rangeReport(legs(10.0, 400.0, totalKm = 450.0), FuelType.LPG, bifuel))
 
         // THEN
         assertTrue(report.known)
-        assertEquals(bifuel.lpgRangeKm, report.drivingRangeKm, 1e-9)
-        assertEquals(1, report.dangerous.size)
+        assertEquals(1260.0, report.drivingRangeKm, 0.01)
+        assertEquals(bifuel.totalRangeKm, report.drivingRangeKm, 1e-9)
+    }
+
+    @Test
+    fun `given LPG on a bifuel car when reporting then the LPG only range is reported apart`() {
+        // WHEN
+        val report = assertNotNull(rangeReport(legs(10.0, 400.0, totalKm = 450.0), FuelType.LPG, bifuel))
+
+        // THEN
+        assertEquals(426.67, assertNotNull(report.lpgOnlyRangeKm), 0.01)
+    }
+
+    @Test
+    fun `given a 600 km gap on a bifuel car with LPG when reporting then it is not dangerous`() {
+        // WHEN: 600 km is over 80 % of the LPG range (341 km) but under 80 % of the total one (1008 km)
+        val report = assertNotNull(rangeReport(legs(10.0, 610.0, totalKm = 700.0), FuelType.LPG, bifuel))
+
+        // THEN
+        assertTrue(report.dangerous.isEmpty())
+        assertFalse(report.warning)
+    }
+
+    @Test
+    fun `given a 1100 km gap on a bifuel car with LPG when reporting then it is dangerous`() {
+        // WHEN
+        val report = assertNotNull(rangeReport(legs(10.0, 1110.0, totalKm = 1200.0), FuelType.LPG, bifuel))
+
+        // THEN
+        assertEquals(listOf(1100.0), report.dangerous.map { it.km })
+    }
+
+    @Test
+    fun `given the base fuel on a bifuel car when reporting then the base tank range is used`() {
+        // WHEN
+        val report = assertNotNull(rangeReport(legs(10.0, 400.0, totalKm = 450.0), FuelType.GASOLINE_95_E5, bifuel))
+
+        // THEN
+        assertTrue(report.known)
+        assertEquals(833.33, report.drivingRangeKm, 0.01)
+        assertNull(report.lpgOnlyRangeKm)
+    }
+
+    @Test
+    fun `given a fuel sold by the kilo when reporting then the range is unknown with or without bifuel`() {
+        listOf(FuelType.CNG, FuelType.LNG, FuelType.HYDROGEN).forEach { fuel ->
+            listOf(car, bifuel).forEach { vehicle ->
+                // WHEN
+                val report = assertNotNull(rangeReport(legs(10.0, 1500.0, totalKm = 1600.0), fuel, vehicle))
+
+                // THEN
+                assertFalse(report.known)
+                assertTrue(report.dangerous.isEmpty())
+                assertNull(report.lpgOnlyRangeKm)
+            }
+        }
+    }
+
+    @Test
+    fun `given LPG on a car without LPG when reporting then there is no LPG only range`() {
+        // WHEN
+        val report = assertNotNull(rangeReport(legs(10.0, 900.0, totalKm = 950.0), FuelType.LPG, car))
+
+        // THEN
+        assertNull(report.lpgOnlyRangeKm)
     }
 
     @Test

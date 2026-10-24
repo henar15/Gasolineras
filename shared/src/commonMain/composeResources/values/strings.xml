@@ -45,6 +45,7 @@
     <string name="garage_range_label">Autonomía estimada</string>
     <string name="garage_range_value">~%1$d km</string>
     <string name="garage_range_note">Teórica con depósito lleno según tu consumo configurado</string>
+    <string name="garage_range_note_bifuel">Teórica con los depósitos de GLP y de gasolina llenos</string>
     <string name="garage_profiles_title">Mis coches</string>
     <string name="garage_add_car">Añadir coche</string>
     <string name="garage_refuels_title">Mis Repostajes</string>
@@ -127,7 +128,7 @@
     <string name="editor_bifuel_base_fuel">Combustible principal</string>
     <string name="editor_lpg_tank_title">Depósito de GLP</string>
     <string name="editor_lpg_consumption_title">Consumo solo con GLP</string>
-    <string name="editor_lpg_range_gasoline">Autonomía con GLP: unos %1$d km (el depósito se llena al 80 %). El consumo con gasolina es el de arriba.</string>
+    <string name="editor_lpg_range_gasoline">Autonomía total: unos %1$d km con los dos depósitos (el de GLP se llena al 80 %). El consumo con gasolina es el de arriba.</string>
     <string name="editor_search_title">Al abrir la app</string>
     <string name="editor_order_title">Orden</string>
     <string name="editor_radius_title">Distancia máxima</string>
@@ -211,7 +212,8 @@
     <string name="route_summary_line">%1$d km · %2$d min · a menos de %3$d km de la carretera</string>
     <string name="route_summary_line_hours">%1$d km · %2$d h %3$d min · a menos de %4$d km de la carretera</string>
     <string name="route_summary_cheapest">La más barata: %1$s en el km %2$d (%3$s)</string>
-    <string name="route_range_lpg_title">Autonomía con GLP</string>
+    <string name="route_range_lpg_title">Autonomía total (GLP y gasolina)</string>
+    <string name="route_range_lpg_only">Solo con GLP, hasta %1$d km.</string>
     <string name="route_range_gaps_title">Tramos sin gasolinera</string>
     <string name="route_range_none">No hay ninguna en %1$d km. Prueba con más desvío o sal con el depósito lleno.</string>
     <string name="route_range_longest">Tramo más largo sin ninguna: %1$d km.</string>

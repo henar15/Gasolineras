@@ -35,26 +35,26 @@
 ## Tareas (en serie)
 
 ### Task 1: Tests que fallan (sonnet)
-- [ ] `RangeReportTest`: bifuel (depósito 50 L, 6 L/100 → 833 km; GLP 40 L nominal, 7,5 L/100 → 32/7,5×100 = 426,7 km; total = 426,7 + 833,3 = 1 260 km): tramo de 600 km con `fuel = LPG` → **no** peligroso (hoy sí, límite 0,8 × 426,7 = 341); tramo de 1 100 km → peligroso (> 0,8 × 1 260 = 1 008); `lpgOnlyRangeKm ≈ 426,7`; `fuel = GASOLINE_95_E5` en el bifuel → rango del depósito base (833); `fuel = CNG` con y sin bifuel → `known = false`, `dangerous` vacío; `fuel = LPG` sin bifuel → `known = false` (sigue igual).
-- [ ] `GarageSummaryTest`: bifuel → `drivingRangeKm == 1 260`; coche sin GLP → `833` (sin cambios).
-- [ ] `ConsumptionAndBifuelTest`: `totalRangeKm` bifuel de gasolina (ya cubierto; confirmar un caso con depósito de gasolina que no se agota).
-- [ ] Ejecutar las tres clases: fallan por aserción.
+- [x] `RangeReportTest`: bifuel (depósito 50 L, 6 L/100 → 833 km; GLP 40 L nominal, 7,5 L/100 → 32/7,5×100 = 426,7 km; total = 426,7 + 833,3 = 1 260 km): tramo de 600 km con `fuel = LPG` → **no** peligroso (hoy sí, límite 0,8 × 426,7 = 341); tramo de 1 100 km → peligroso (> 0,8 × 1 260 = 1 008); `lpgOnlyRangeKm ≈ 426,7`; `fuel = GASOLINE_95_E5` en el bifuel → rango del depósito base (833); `fuel = CNG` con y sin bifuel → `known = false`, `dangerous` vacío; `fuel = LPG` sin bifuel → `known = false` (sigue igual).
+- [x] `GarageSummaryTest`: bifuel → `drivingRangeKm == 1 260`; coche sin GLP → `833` (sin cambios).
+- [x] `ConsumptionAndBifuelTest`: `totalRangeKm` bifuel de gasolina (ya cubierto; confirmar un caso con depósito de gasolina que no se agota).
+- [x] Ejecutar las tres clases: fallan por aserción.
 
 ### Task 2: Dominio (sonnet)
-- [ ] Implementar `rangeReport`: `isLpg` y `bifuelLpg` → `drivingRange = vehicle.totalRangeKm`, `lpgOnlyRangeKm = vehicle.lpgRangeKm`; `fuel.isSoldByLiter` falso (kilo) → `known = false`; resto → `tankLiters / consumptionL100 × 100`. Quitar el `known` anterior.
-- [ ] `GarageSummary` con `totalRangeKm`.
-- [ ] Verde en las tres clases; commit `fix: la ruta y Garaje usan la autonomía total del bifuel`.
+- [x] Implementar `rangeReport`: `isLpg` y `bifuelLpg` → `drivingRange = vehicle.totalRangeKm`, `lpgOnlyRangeKm = vehicle.lpgRangeKm`; `fuel.isSoldByLiter` falso (kilo) → `known = false`; resto → `tankLiters / consumptionL100 × 100`. Quitar el `known` anterior.
+- [x] `GarageSummary` con `totalRangeKm`.
+- [x] Verde en las tres clases; commit `fix: la ruta y Garaje usan la autonomía total del bifuel`.
 
 ### Task 3: UI y textos (sonnet; haiku para los textos)
-- [ ] `RangeSection`: línea «Solo con GLP, hasta N km» si `lpgOnlyRangeKm != null`; rótulo `route_range_lpg_title` («Autonomía con GLP» → «Autonomía total») y gas natural muestra el texto de autonomía desconocida existente.
-- [ ] `VehicleHeroCard` y la nota de `BifuelSection` con la autonomía total (`garage_hero_*`, `editor_lpg_range_note`: redactar en `strings.xml` con `%1$d km`).
-- [ ] Comprobar `primaryRangeKm` según (3).
-- [ ] Compilar Android e iOS; commit `fix: textos de autonomía total en la ruta, Garaje y el editor`.
+- [x] `RangeSection`: línea «Solo con GLP, hasta N km» si `lpgOnlyRangeKm != null`; rótulo `route_range_lpg_title` («Autonomía con GLP» → «Autonomía total») y gas natural muestra el texto de autonomía desconocida existente.
+- [x] `VehicleHeroCard` y la nota de `BifuelSection` con la autonomía total (`garage_hero_*`, `editor_lpg_range_note`: redactar en `strings.xml` con `%1$d km`).
+- [x] Comprobar `primaryRangeKm` según (3).
+- [x] Compilar Android e iOS; commit `fix: textos de autonomía total en la ruta, Garaje y el editor`.
 
 ### Task 4: Verificación completa y cierre
-- [ ] `:shared:testAndroidHostTest --rerun-tasks` ×3, `:shared:detekt`, puerta iOS, `:androidApp:assembleDebug` (con candado).
-- [ ] Marcar R6d en la hoja de ruta con «Resultado» (D1 aplicada y pendiente de confirmar), `mobiai brain save`; commit `docs: R6d hecho`.
-- [ ] **No verificado**: la ruta y Garaje en el emulador; sin tests de UI hasta R11.
+- [x] `:shared:testAndroidHostTest --rerun-tasks` ×3, `:shared:detekt`, puerta iOS, `:androidApp:assembleDebug` (con candado).
+- [x] Marcar R6d en la hoja de ruta con «Resultado» (D1 aplicada y pendiente de confirmar), `mobiai brain save`; commit `docs: R6d hecho`.
+- [x] **No verificado**: la ruta y Garaje en el emulador; sin tests de UI hasta R11.
 
 ## Autorrevisión
 

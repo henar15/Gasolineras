@@ -33,6 +33,7 @@ import com.example.gasolineras.resources.garage_hero_bifuel
 import com.example.gasolineras.resources.garage_hero_tank
 import com.example.gasolineras.resources.garage_range_label
 import com.example.gasolineras.resources.garage_range_note
+import com.example.gasolineras.resources.garage_range_note_bifuel
 import com.example.gasolineras.resources.garage_range_value
 import org.jetbrains.compose.resources.stringResource
 
@@ -113,7 +114,13 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = stringResource(Res.string.garage_range_note),
+                        text = stringResource(
+                            if (profile.vehicle.bifuelLpg) {
+                                Res.string.garage_range_note_bifuel
+                            } else {
+                                Res.string.garage_range_note
+                            }
+                        ),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
