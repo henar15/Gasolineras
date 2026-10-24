@@ -133,7 +133,7 @@ dispositivo. Faltan las alertas de precio y los anuncios.
 - **Mapa base:** © IGN España, WMTS con datos abiertos CC BY 4.0, sin clave (solo cubre España). El servidor público
   de OpenStreetMap bloquea a las apps que no cumplen su política de uso, y CARTO exige clave.
 - **Rutas:** OSRM con datos © OpenStreetMap.
-- **Privacidad:** [`docs/politica-privacidad.html`](docs/politica-privacidad.html).
+- **Privacidad:** [`docs/sitio-publico/privacidad`](docs/sitio-publico/privacidad/index.html) (plantilla con huecos; la URL pública llegará con el dominio, R12a).
 
 Los textos de la interfaz están en español en `shared/src/commonMain/composeResources/values/strings.xml`, y todo el
 código está en UTF-8 con los caracteres reales.
