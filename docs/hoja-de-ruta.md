@@ -262,6 +262,9 @@ Veredicto de la revisión: lo que hay en Android es **incompleto, no mal plantea
 
 - **Qué**: una URL pública estable (raíz de un hostname; **dominio propio**, D2-B, con el sitio estático en un repositorio público nuevo que solo contiene el sitio) con la política corregida y un `app-ads.txt`; enlace a la política desde Ajustes. Corrige las carencias del documento §4.2 punto 1: responsable identificado, IP de los servicios de terceros (Photon, OSRM, IGN, Ministerio), base jurídica, conservación y derechos, umbral de menores (14 en España), consentimiento descrito según el mensaje real de AdMob, almacenamiento de UMP/AdMob, `AD_ID` y Topics. Una sola copia de la política (hoy hay dos idénticas: `docs/politica-privacidad.html` y `docs/web-privacidad/index.html`).
 - **Hecho cuando**: la URL abre sin iniciar sesión; el enlace está en la app y en el `README`; el repositorio principal puede seguir privado.
+  - [x] Política única y corregida, y plantilla del sitio (`docs/sitio-publico/`: portada, `privacidad/`, `app-ads.txt`, `LEEME.md`) en el repositorio.
+  - [x] Enlace «Política de privacidad» en Ajustes (oculto mientras `PRIVACY_POLICY_URL` de `LegalLinks.kt` esté vacía) y enlace en el `README`.
+  - [ ] **Del usuario**: responsable (nombre, dirección, correo), dominio, repositorio público nuevo con Pages, revisión jurídica, rellenar los `[[…]]`, poner la URL en `LegalLinks.kt`. La casilla principal de R12a no se marca hasta que la URL abra sin iniciar sesión.
 - **Depende de**: D2 (decidida: dominio propio; el usuario compra el dominio). Sin código de lógica; el enlace en Ajustes toca `SettingsSheet.kt` (UI mínima).
 - **Te toca**: D2; decidir quién figura como responsable (nombre, correo, dirección) y revisar el texto (no es asesoramiento jurídico); crear el sitio o dominio.
 - **Skills**: `mobiai-mobile-planning`, `engineering:documentation`.
