@@ -26,14 +26,14 @@ import org.jetbrains.compose.resources.stringResource
 private val BANNER_MAX_WIDTH = 480.dp
 
 /**
- * Compact warning shown while the user's saved data cannot be read, with a retry action. It is a floating card: the
+ * Compact warning shown while the user's saved data cannot be used, with an optional retry action. It is a floating card: the
  * caller overlays it and decides where; it never blocks the content below.
  *
  * @param error what failed; its text comes from [asString].
- * @param onRetry the user asked to read the data again.
+ * @param onRetry the user asked to read the data again; null hides the button: retrying cannot help.
  */
 @Composable
-fun StorageReadBanner(error: AppError, onRetry: () -> Unit, modifier: Modifier = Modifier) {
+fun StorageReadBanner(error: AppError, onRetry: (() -> Unit)?, modifier: Modifier = Modifier) {
     Surface(
         modifier = modifier
             .widthIn(max = BANNER_MAX_WIDTH)
@@ -53,12 +53,14 @@ fun StorageReadBanner(error: AppError, onRetry: () -> Unit, modifier: Modifier =
                 style = MaterialTheme.typography.bodyMedium,
                 modifier = Modifier.weight(1f).padding(vertical = 8.dp)
             )
-            // TextButton already enforces the 48 dp minimum touch target.
-            TextButton(
-                onClick = onRetry,
-                colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer)
-            ) {
-                Text(stringResource(Res.string.storage_read_retry))
+            if (onRetry != null) {
+                // TextButton already enforces the 48 dp minimum touch target.
+                TextButton(
+                    onClick = onRetry,
+                    colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onErrorContainer)
+                ) {
+                    Text(stringResource(Res.string.storage_read_retry))
+                }
             }
         }
     }

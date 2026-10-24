@@ -9,7 +9,9 @@ import androidx.sqlite.driver.web.WebWorkerSQLiteDriver
 import com.example.gasolineras.core.data.NoPriceCache
 import com.example.gasolineras.core.data.PriceCache
 import com.example.gasolineras.core.database.AppDatabase
+import com.example.gasolineras.core.database.SoleStorageOwner
 import com.example.gasolineras.core.database.AppDatabaseConstructor
+import com.example.gasolineras.core.domain.StorageOwnership
 import com.example.gasolineras.core.platform.AdsController
 import com.example.gasolineras.core.platform.DisabledAdsController
 import com.example.gasolineras.core.platform.PlatformFeatures
@@ -27,6 +29,7 @@ actual val platformModule = module {
     single<Storage<Preferences>> { WebLocalStorage(serializer = PreferencesSerializer, name = PREFERENCES_FILE_NAME) }
     single<PriceCache> { NoPriceCache }
     single<AdsController> { DisabledAdsController }
+    single<StorageOwnership> { SoleStorageOwner }
     single { PlatformFeatures(stationMaps = false) }
     single {
         // No query context: there is no Dispatchers.IO on web, Room uses its default.

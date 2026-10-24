@@ -36,6 +36,9 @@ sealed class AppError(message: String? = null, cause: Throwable? = null) : Excep
     /** The user's saved data could not be read from the local database (corrupt file, full disk). */
     class StorageReadFailure : AppError()
 
+    /** Another browser tab of the app holds the database (web, opfs-sahpool admits one): this one can save nothing. */
+    class StorageInOtherTab : AppError()
+
     data class Unknown(override val message: String? = null) : AppError(message)
 
     override fun equals(other: Any?): Boolean =
