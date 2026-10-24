@@ -128,7 +128,7 @@ class AdsControllerTest {
     }
 
     @Test
-    fun `given the scope is cancelled while the refresh is suspended then nothing is published and nothing is swallowed`() =
+    fun `given the scope is cancelled while the refresh is suspended then nothing is published and initialize does not run`() =
         runTest {
             // GIVEN
             val sdk = FakeAdsSdk(cached = deniedWithOptions, afterRefresh = granted).apply {
@@ -148,7 +148,87 @@ class AdsControllerTest {
             // THEN
             assertEquals(AdsState(privacyOptionsRequired = true), controller.state.value)
             assertEquals(0, sdk.initializeCalls)
+            assertTrue(job.children.none { it.isActive })
         }
+
+    @Test
+    fun `given the sdk throws on initialize then it is treated as not initialized and nothing escapes`() = runTest {
+        // GIVEN
+        val sdk = FakeAdsSdk(afterRefresh = granted).apply { failInitialize = true }
+        val controller = createController(sdk, this)
+
+        // WHEN
+        controller.start()
+        advanceUntilIdle()
+
+        // THEN
+        assertEquals(1, sdk.initializeCalls)
+        assertEquals(AdsState(canRequestAds = true, initialized = false), controller.state.value)
+        assertFalse(controller.state.value.ready)
+    }
+
+    @Test
+    fun `given the scope is cancelled while initialize is suspended then it is not marked initialized and the work stops`() =
+        runTest {
+            // GIVEN
+            val sdk = FakeAdsSdk(cached = granted).apply { initializeGate = CompletableDeferred() }
+            val job = Job()
+            val scope = CoroutineScope(StandardTestDispatcher(testScheduler) + job)
+            val controller = createController(sdk, scope)
+            controller.start()
+            advanceUntilIdle()
+            assertEquals(1, sdk.initializeCalls)
+
+            // WHEN
+            job.cancel()
+            advanceUntilIdle()
+
+            // THEN
+            assertFalse(controller.state.value.initialized)
+            assertEquals(0, sdk.refreshCalls)
+        }
+
+    @Test
+    fun `given a refresh still pending when the privacy form is opened then the form result is not overwritten by the older refresh`() =
+        runTest {
+            // GIVEN
+            val sdk = FakeAdsSdk(cached = denied, afterRefresh = denied, afterPrivacyOptions = granted).apply {
+                refreshGate = CompletableDeferred()
+            }
+            val controller = createController(sdk, this)
+            controller.start()
+            advanceUntilIdle()
+            assertEquals(1, sdk.refreshCalls)
+
+            // WHEN
+            controller.showPrivacyOptions()
+            advanceUntilIdle()
+            sdk.refreshGate?.complete(Unit)
+            advanceUntilIdle()
+
+            // THEN
+            assertTrue(controller.state.value.canRequestAds)
+            assertTrue(controller.state.value.ready)
+        }
+
+    @Test
+    fun `given the privacy form fails then the state is kept`() = runTest {
+        // GIVEN
+        val sdk = FakeAdsSdk(afterRefresh = granted, afterPrivacyOptions = denied).apply { failPrivacyOptions = true }
+        val controller = createController(sdk, this)
+        controller.start()
+        advanceUntilIdle()
+        val before = controller.state.value
+
+        // WHEN
+        controller.showPrivacyOptions()
+        advanceUntilIdle()
+
+        // THEN
+        assertEquals(1, sdk.privacyOptionsCalls)
+        assertEquals(before, controller.state.value)
+        assertTrue(controller.state.value.ready)
+    }
 
     @Test
     fun `given the sdk cannot initialize then never ready`() = runTest {

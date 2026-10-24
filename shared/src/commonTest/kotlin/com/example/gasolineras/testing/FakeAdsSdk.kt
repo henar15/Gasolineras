@@ -10,6 +10,8 @@ class FakeAdsSdk(
     var afterPrivacyOptions: ConsentSnapshot = afterRefresh
 ) : AdsSdk {
     var failRefresh = false
+    var failInitialize = false
+    var failPrivacyOptions = false
     var initializeResult = true
     var refreshCalls = 0
     var initializeCalls = 0
@@ -17,6 +19,9 @@ class FakeAdsSdk(
 
     /** When set, [refreshConsent] suspends until this is completed (to test cancellation and ordering). */
     var refreshGate: CompletableDeferred<Unit>? = null
+
+    /** When set, [initialize] suspends until this is completed (to test cancellation). */
+    var initializeGate: CompletableDeferred<Unit>? = null
 
     override fun cachedConsent() = cached
 
@@ -29,11 +34,14 @@ class FakeAdsSdk(
 
     override suspend fun showPrivacyOptions(): ConsentSnapshot {
         privacyOptionsCalls++
+        if (failPrivacyOptions) error("privacy options failed")
         return afterPrivacyOptions
     }
 
     override suspend fun initialize(): Boolean {
         initializeCalls++
+        initializeGate?.await()
+        if (failInitialize) error("initialize failed")
         return initializeResult
     }
 }

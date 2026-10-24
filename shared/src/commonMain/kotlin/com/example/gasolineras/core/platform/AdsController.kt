@@ -7,6 +7,8 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 /** What the consent platform says right now. */
 data class ConsentSnapshot(val canRequestAds: Boolean, val privacyOptionsRequired: Boolean)
@@ -52,27 +54,39 @@ class DefaultAdsController(private val sdk: AdsSdk, private val scope: Coroutine
     override val state: StateFlow<AdsState> = _state
 
     private var started = false
+
+    /**
+     * Whether the ad SDK start was already attempted. Once per process: an `initialize()` that returns `false` or
+     * throws is not retried until the process restarts.
+     */
     private var initializeRequested = false
+
+    /** Serializes [start] and [showPrivacyOptions] so an older consent result cannot overwrite a newer one. */
+    private val lock = Mutex()
 
     override fun start() {
         if (started) return
         started = true
         publish(sdk.cachedConsent())
         scope.launch {
-            initializeIfAllowed()
-            runSuspendCatching { sdk.refreshConsent() }
-                .onSuccess { publish(it) }
-                .onFailure { Logger.withTag("Ads").w(it) { "Consent update failed; keeping the cached state" } }
-            initializeIfAllowed()
+            lock.withLock {
+                initializeIfAllowed()
+                runSuspendCatching { sdk.refreshConsent() }
+                    .onSuccess { publish(it) }
+                    .onFailure { Logger.withTag("Ads").w(it) { "Consent update failed; keeping the cached state" } }
+                initializeIfAllowed()
+            }
         }
     }
 
     override fun showPrivacyOptions() {
         scope.launch {
-            runSuspendCatching { sdk.showPrivacyOptions() }
-                .onSuccess { publish(it) }
-                .onFailure { Logger.withTag("Ads").w(it) { "Privacy options form failed" } }
-            initializeIfAllowed()
+            lock.withLock {
+                runSuspendCatching { sdk.showPrivacyOptions() }
+                    .onSuccess { publish(it) }
+                    .onFailure { Logger.withTag("Ads").w(it) { "Privacy options form failed" } }
+                initializeIfAllowed()
+            }
         }
     }
 
@@ -89,7 +103,10 @@ class DefaultAdsController(private val sdk: AdsSdk, private val scope: Coroutine
     private suspend fun initializeIfAllowed() {
         if (initializeRequested || !_state.value.canRequestAds) return
         initializeRequested = true
-        if (sdk.initialize()) _state.update { it.copy(initialized = true) }
+        val initialized = runSuspendCatching { sdk.initialize() }
+            .onFailure { Logger.withTag("Ads").w(it) { "Ad SDK initialization failed" } }
+            .getOrDefault(false)
+        if (initialized) _state.update { it.copy(initialized = true) }
     }
 }
 
