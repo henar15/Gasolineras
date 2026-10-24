@@ -16,10 +16,22 @@
         android:label="Gasolineras"
         android:supportsRtl="true"
         android:theme="@style/Theme.Gasolineras">
-        <!-- AdMob: the ID comes from admob.properties (or Google's test one), see build.gradle.kts. -->
+        <!-- AdMob: every value comes from manifest placeholders set per build type in build.gradle.kts. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="${admobAppId}" />
+        <meta-data
+            android:name="com.example.gasolineras.ads.BANNER_UNIT"
+            android:value="${adsBannerUnit}" />
+        <meta-data
+            android:name="com.example.gasolineras.ads.NATIVE_UNIT"
+            android:value="${adsNativeUnit}" />
+        <meta-data
+            android:name="com.example.gasolineras.ads.TEST_DEVICE"
+            android:value="${adsTestDevice}" />
+        <meta-data
+            android:name="com.example.gasolineras.ads.FORCE_EEA"
+            android:value="${adsForceEea}" />
         <activity
             android:name=".MainActivity"
             android:launchMode="singleTop"

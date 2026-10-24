@@ -111,6 +111,22 @@ Los datos del usuario (coches, favoritas, repostajes) viven en una base Room (`g
 release, el esquema se recrea al cambiar de versión (`fallbackToDestructiveMigration`); antes de publicar se quitará y
 se escribirán migraciones (`AGENTS.md` §11).
 
+### Anuncios (AdMob) en Android
+
+Las claves reales van en `admob.properties` en la raíz del proyecto (fuera de git, como `keystore.properties`):
+
+| Clave | Obligatoria | Uso |
+|---|---|---|
+| `appId` | en release | App ID de AdMob (`ca-app-pub-…~…`) |
+| `banner` | en release | unidad del banner (`ca-app-pub-…/…`) |
+| `nativo` | en release | unidad del anuncio nativo (`ca-app-pub-…/…`) |
+| `testDevice` | no (solo debug) | ID del dispositivo de prueba de consentimiento |
+| `forceEea` | no (solo debug) | `true` para simular el EEE en el formulario de consentimiento |
+
+El debug usa siempre los IDs de prueba de Google. **El release falla** («El release necesita admob.properties con
+appId, banner y nativo») si falta el fichero o alguna clave, si está en blanco, si no empieza por `ca-app-pub-` o si es
+un ID de prueba de Google.
+
 ### iOS
 
 El proyecto Xcode está en `iosApp/iosApp.xcodeproj`; su fase «Compile Kotlin Framework» ejecuta

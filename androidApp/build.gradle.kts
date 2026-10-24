@@ -8,8 +8,8 @@ plugins {
 }
 
 // AdMob: real IDs in admob.properties (outside git, like keystore.properties), release only.
-// Debug and any build without that file use Google's test IDs: sample ads that can be tapped safely
-// (tapping your own real ads can get the account blocked).
+// Debug always uses Google's test IDs (sample ads that can be tapped safely; tapping your own real
+// ads can get the account blocked). The release build fails without valid real IDs.
 val admob = rootProject.file("admob.properties").takeIf { it.exists() }?.let { file ->
     Properties().apply { file.inputStream().use { load(it) } }
 }
@@ -19,6 +19,27 @@ val admob = rootProject.file("admob.properties").takeIf { it.exists() }?.let { f
 val signing = rootProject.file("keystore.properties").takeIf { it.exists() }?.let { file ->
     Properties().apply { file.inputStream().use { load(it) } }
 }
+
+fun admobValue(key: String): String = admob?.getProperty(key)?.trim().orEmpty()
+
+// Computed at configuration time as a plain String? so the task below captures nothing else
+// (the configuration cache cannot serialize the script's Properties).
+val releaseAdsError: String? = run {
+    val keys = listOf("appId", "banner", "nativo")
+    val values = keys.map { admobValue(it) }
+    val invalid = values.any {
+        it.isBlank() || !it.startsWith("ca-app-pub-") || it.contains("3940256099942544")
+    }
+    if (invalid) "El release necesita admob.properties con appId, banner y nativo (ver README)" else null
+}
+
+val checkReleaseAdmob = tasks.register("checkReleaseAdmob") {
+    group = "verification"
+    description = "Fails if admob.properties lacks real AdMob IDs (release builds only)."
+    val error = releaseAdsError
+    doLast { if (error != null) throw GradleException(error) }
+}
+tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(checkReleaseAdmob) }
 
 kotlin {
     compilerOptions {
@@ -51,10 +72,6 @@ android {
         targetSdk = 36
         versionCode = 1
         versionName = "1.0"
-        manifestPlaceholders["admobAppId"] =
-            admob?.getProperty("appId") ?: "ca-app-pub-3940256099942544~3347511713"
-        buildConfigField("String", "ADMOB_BANNER", "\"ca-app-pub-3940256099942544/9214589741\"")
-        buildConfigField("String", "ADMOB_NATIVO", "\"ca-app-pub-3940256099942544/2247696110\"")
     }
     buildFeatures {
         buildConfig = true
@@ -78,10 +95,20 @@ android {
         getByName("release") {
             isMinifyEnabled = false
             if (signing != null) signingConfig = signingConfigs.getByName("release")
-            if (admob != null) {
-                buildConfigField("String", "ADMOB_BANNER", "\"${admob.getProperty("banner")}\"")
-                buildConfigField("String", "ADMOB_NATIVO", "\"${admob.getProperty("nativo")}\"")
-            }
+            manifestPlaceholders["admobAppId"] = admobValue("appId")
+            manifestPlaceholders["adsBannerUnit"] = admobValue("banner")
+            manifestPlaceholders["adsNativeUnit"] = admobValue("nativo")
+            manifestPlaceholders["adsTestDevice"] = ""
+            manifestPlaceholders["adsForceEea"] = "false"
+        }
+        getByName("debug") {
+            // Google's test IDs, always: a real App ID must never reach a debug build.
+            manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
+            manifestPlaceholders["adsBannerUnit"] = "ca-app-pub-3940256099942544/9214589741"
+            manifestPlaceholders["adsNativeUnit"] = "ca-app-pub-3940256099942544/2247696110"
+            // Consent testing tools (debug only), optional in admob.properties.
+            manifestPlaceholders["adsTestDevice"] = admobValue("testDevice")
+            manifestPlaceholders["adsForceEea"] = admobValue("forceEea").ifBlank { "false" }
         }
     }
     compileOptions {
