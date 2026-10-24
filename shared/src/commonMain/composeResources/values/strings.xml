@@ -157,7 +157,8 @@
     <string name="lpg_retry">Reintentar</string>
     <string name="lpg_no_lpg_title">No hay GLP a menos de %1$d km</string>
     <string name="lpg_no_base_title">No hay %1$s cerca</string>
-    <string name="lpg_no_stations_text">Prueba con un radio mayor. Hoy, sin una gasolinera de GLP a mano, toca %1$s.</string>
+    <string name="lpg_no_stations_text">Prueba con un radio mayor; mientras, tu coche sigue funcionando con %1$s.</string>
+    <string name="lpg_no_base_text">Prueba con un radio mayor: sin una gasolinera de %1$s cerca no hay con qué comparar el GLP.</string>
     <string name="lpg_lpg_name">GLP</string>
     <string name="lpg_euros">%1$s €</string>
     <string name="lpg_verdict_label">Hoy te conviene</string>
@@ -246,8 +247,8 @@
     <string name="detail_cheaper_unit_no_distance">%1$s cuesta %2$s %3$s menos</string>
     <string name="detail_see">Ver</string>
     <string name="detail_average_same">En la media de %1$s</string>
-    <string name="detail_average_below">%1$s € menos que la media de %2$s</string>
-    <string name="detail_average_above">%1$s € más que la media de %2$s</string>
+    <string name="detail_average_below">%1$s menos que la media de %2$s</string>
+    <string name="detail_average_above">%1$s más que la media de %2$s</string>
     <string name="detail_average_info">Media %1$s · %2$d estaciones</string>
     <string name="detail_trend_title">Últimos 30 días</string>
     <string name="detail_trend_error">No se pudo cargar el histórico.</string>

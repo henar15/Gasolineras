@@ -442,9 +442,9 @@ private fun ComparisonLine(
                 abs(diff) < PRICE_TOLERANCE ->
                     stringResource(Res.string.detail_average_same, province) to MaterialTheme.colorScheme.onSurface
                 diff < 0 ->
-                    stringResource(Res.string.detail_average_below, formatDecimal(-diff, 2), province) to p.cheap
+                    stringResource(Res.string.detail_average_below, formatPrice(-diff, fuel), province) to p.cheap
                 else ->
-                    stringResource(Res.string.detail_average_above, formatDecimal(diff, 2), province) to p.expensive
+                    stringResource(Res.string.detail_average_above, formatPrice(diff, fuel), province) to p.expensive
             }
             Text(text, style = MaterialTheme.typography.labelLarge, color = color)
             Text(
