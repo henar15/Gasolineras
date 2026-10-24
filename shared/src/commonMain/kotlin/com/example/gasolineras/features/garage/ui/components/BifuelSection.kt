@@ -20,6 +20,7 @@ import com.example.gasolineras.resources.editor_bifuel_title
 import com.example.gasolineras.resources.editor_consumption_value
 import com.example.gasolineras.resources.editor_lpg_consumption_title
 import com.example.gasolineras.resources.editor_lpg_range_gasoline
+import com.example.gasolineras.resources.editor_lpg_tank_note
 import com.example.gasolineras.resources.editor_lpg_tank_title
 import com.example.gasolineras.resources.editor_tank_value
 import org.jetbrains.compose.resources.stringResource
@@ -64,6 +65,11 @@ private fun BifuelDetails(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
             range = tank.first.toFloat()..tank.last.toFloat(),
             steps = (tank.last - tank.first) / LPG_STEP - 1,
             onChange = { onChange(vehicle.copy(lpgTankLiters = (it / LPG_STEP).roundToInt() * LPG_STEP)) }
+        )
+        Text(
+            text = stringResource(Res.string.editor_lpg_tank_note),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
         )
         LpgConsumption(vehicle, onChange)
         Text(

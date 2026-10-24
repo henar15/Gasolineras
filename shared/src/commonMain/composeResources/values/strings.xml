@@ -63,7 +63,8 @@
     <string name="garage_cost_average">Coste medio acumulado: %1$s € / 100 km</string>
     <string name="garage_lpg_title">¿Me conviene el GLP?</string>
     <string name="garage_lpg_bifuel">Tu vehículo ya es Bifuel. Comprueba cuánto ahorras respecto a circular solo con gasolina.</string>
-    <string name="garage_lpg_convert">Calcula si te compensa adaptar tu vehículo a GLP según tus kilómetros anuales y consumo.</string>
+    <string name="garage_lpg_convert">¿Tu coche lleva GLP? Actívalo en Editar coche y compara lo que te cuesta cada combustible en tu zona.</string>
+    <string name="garage_lpg_icon">💡</string>
     <string-array name="month_names">
         <item>enero</item>
         <item>febrero</item>
@@ -125,9 +126,10 @@
     <string name="editor_consumption_base_title">Consumo solo con %1$s</string>
     <string name="editor_consumption_value">%1$s L/100 km</string>
     <string name="editor_bifuel_title">Coche bifuel (GLP)</string>
-    <string name="editor_bifuel_description">Activa la comparativa con GLP y la autonomía con GLP en las rutas.</string>
+    <string name="editor_bifuel_description">Activa la comparativa con GLP y la autonomía de los dos depósitos en las rutas.</string>
     <string name="editor_bifuel_base_fuel">Combustible principal</string>
     <string name="editor_lpg_tank_title">Depósito de GLP</string>
+    <string name="editor_lpg_tank_note">Capacidad nominal, la de la ficha técnica: al repostar solo entra hasta el 80 %.</string>
     <string name="editor_lpg_consumption_title">Consumo solo con GLP</string>
     <string name="editor_lpg_range_gasoline">Autonomía total: unos %1$d km con los dos depósitos (el de GLP se llena al 80 %). El consumo con gasolina es el de arriba.</string>
     <string name="editor_search_title">Al abrir la app</string>
