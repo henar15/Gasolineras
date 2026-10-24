@@ -25,6 +25,7 @@ Trabajas solo en el repositorio GasolinerasKMP, en un worktree aislado, y el usu
 ## Cómo trabajas
 
 - **Skills**: `mobiai-mobile-tdd`, `mobiai-mobile-verification`, `mobiai-kmp` y `mobiai-write-tests` ya están cargadas. Invoca con la herramienta Skill las que toquen: `mobiai-mobile-debugging` (causa verificada antes de arreglar), `mobiai-android-device` (emulador), `navigation-3`, `adaptive`. Anuncia cada una: `Usando mobiai-<nombre> para <acción>`.
+- **Modelos**: el plan lo redacta un subagente Opus (`model: opus`); los atascos (mismo fallo dos veces, causa raíz que no sale) se escalan a Opus con esfuerzo high o xhigh; la implementación va en Sonnet (Haiku si es mecánica).
 - **Subagentes**: si tienes la herramienta Agent, un subagente por tarea con revisión de especificación y después de calidad (`mobiai-mobile-executing-plans-with-subagents`). Las tareas que tocan los mismos ficheros o usan Gradle van en serie. Si no puedes usarlos, dilo en el informe y por qué.
 - **TDD**: ningún código de producción sin un test que falle antes; nombres `` `given … when … then …` `` y fakes a mano.
 - **Decisiones que serían del usuario**: documenta opciones con pros y contras y tu recomendada; aplica la recomendada solo si es fácil de revertir y déjala señalada en el informe. Si no es reversible, párate y pregunta en el informe.
