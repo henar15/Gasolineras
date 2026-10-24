@@ -38,30 +38,30 @@ Ninguna nueva para el usuario. Tomadas (sin preguntar):
 ## Tareas (en serie)
 
 ### Task 1: Inventario real y red de seguridad (haiku)
-- [ ] Buscar `dieselSubstitution`, `isDualFuelDiesel`, `SUBSTITUTION_RANGE`, `DEFAULT_SUBSTITUTION`, `LPG_LITERS_PER_DIESEL_LITER` y cada texto exclusivo en `shared/src`, `androidApp`, `iosApp`; confirmar que coincide con el Anexo A (informe corto con lo que difiera).
-- [ ] Ejecutar la línea base: `:shared:testAndroidHostTest` y anotar el número de tests.
+- [x] Buscar `dieselSubstitution`, `isDualFuelDiesel`, `SUBSTITUTION_RANGE`, `DEFAULT_SUBSTITUTION`, `LPG_LITERS_PER_DIESEL_LITER` y cada texto exclusivo en `shared/src`, `androidApp`, `iosApp`; confirmar que coincide con el Anexo A (informe corto con lo que difiera).
+- [x] Ejecutar la línea base: `:shared:testAndroidHostTest` y anotar el número de tests.
 
 ### Task 2: Tests primero (sonnet)
-- [ ] En `ConsumptionAndBifuelTest`: test que falla por aserción: `BASE_LPG_FUELS` solo contiene gasolinas (`assertTrue(Vehicle.BASE_LPG_FUELS.none { it.isDiesel })`); `Vehicle(bifuelLpg = true).lpgL100 == lpgConsumptionL100`; `withBaseFuel(FuelType.GASOLINE_95_E10)` sobre un bifuel de gasolina solo cambia `baseFuel` si el nuevo es también gasolina (el consumo de GLP no se recalcula; fija el comportamiento de la rama `fresh.isDiesel == baseFuel.isDiesel`).
-- [ ] Test de `Vehicle.withBifuel`: un coche diésel que activa el bifuel pasa a `GASOLINE_95_E5`; uno de gasolina conserva la suya; desactivar no cambia `baseFuel`.
-- [ ] Test de `AppDatabase`/`ProfilesRepositoryTest` (androidHostTest): un perfil guardado y leído conserva todos los campos del `Vehicle` sin `dieselSubstitution`.
-- [ ] Ejecutar: fallan por aserción o de compilación esperada (la compilación fallará al borrar; para el primer test, por aserción).
+- [x] En `ConsumptionAndBifuelTest`: test que falla por aserción: `BASE_LPG_FUELS` solo contiene gasolinas (`assertTrue(Vehicle.BASE_LPG_FUELS.none { it.isDiesel })`); `Vehicle(bifuelLpg = true).lpgL100 == lpgConsumptionL100`; `withBaseFuel(FuelType.GASOLINE_95_E10)` sobre un bifuel de gasolina solo cambia `baseFuel` si el nuevo es también gasolina (el consumo de GLP no se recalcula; fija el comportamiento de la rama `fresh.isDiesel == baseFuel.isDiesel`).
+- [x] Test de `Vehicle.withBifuel`: un coche diésel que activa el bifuel pasa a `GASOLINE_95_E5`; uno de gasolina conserva la suya; desactivar no cambia `baseFuel`.
+- [x] Test de `AppDatabase`/`ProfilesRepositoryTest` (androidHostTest): un perfil guardado y leído conserva todos los campos del `Vehicle` sin `dieselSubstitution`.
+- [x] Ejecutar: fallan por aserción o de compilación esperada (la compilación fallará al borrar; para el primer test, por aserción).
 
 ### Task 3: Dominio y Room (sonnet)
-- [ ] Editar `Vehicle.kt` y `ProfileEntity.kt`, subir la versión de `AppDatabase` y compilar para exportar `4.json`.
-- [ ] Reescribir los tests del dominio, de `LpgAnalysis`, `GarageSummary`, `RefuelDraft`, `RefuelsViewModel`, `ProfilesRepository` que usaban el dual (sin debilitar aserciones del bifuel de gasolina).
-- [ ] Verde en las clases afectadas; commit `refactor: retirar el diésel dual-fuel del modelo y de Room (esquema 4)`.
+- [x] Editar `Vehicle.kt` y `ProfileEntity.kt`, subir la versión de `AppDatabase` y compilar para exportar `4.json`.
+- [x] Reescribir los tests del dominio, de `LpgAnalysis`, `GarageSummary`, `RefuelDraft`, `RefuelsViewModel`, `ProfilesRepository` que usaban el dual (sin debilitar aserciones del bifuel de gasolina).
+- [x] Verde en las clases afectadas; commit `refactor: retirar el diésel dual-fuel del modelo y de Room (esquema 4)`.
 
 ### Task 4: UI y textos (sonnet)
-- [ ] Quitar la rama dual de `BifuelSection`, `LpgScreen`, `LpgTripCard`, `LpgConsumptionsCard`, `LpgVerdict`; borrar los nueve textos exclusivos y reescribir los cinco que lo mencionan (español, sin «diésel»).
-- [ ] Quitar la línea de `baseline.xml`.
-- [ ] Compilar Android e iOS (`compileKotlinIosSimulatorArm64`, `compileTestKotlinIosSimulatorArm64`); commit `refactor: retirar el diésel dual-fuel de la UI y de los textos`.
+- [x] Quitar la rama dual de `BifuelSection`, `LpgScreen`, `LpgTripCard`, `LpgConsumptionsCard`, `LpgVerdict`; borrar los nueve textos exclusivos y reescribir los cinco que lo mencionan (español, sin «diésel»).
+- [x] Quitar la línea de `baseline.xml`.
+- [x] Compilar Android e iOS (`compileKotlinIosSimulatorArm64`, `compileTestKotlinIosSimulatorArm64`); commit `refactor: retirar el diésel dual-fuel de la UI y de los textos`.
 
 ### Task 5: Verificación completa y cierre
-- [ ] Búsqueda final de `dieselSubstitution`, `isDualFuelDiesel` y los textos exclusivos: sin resultados en `shared/src`, `androidApp`, `iosApp`.
-- [ ] `:shared:testAndroidHostTest --rerun-tasks` ×3, `:shared:detekt`, puerta iOS, `:androidApp:assembleDebug` (con candado); confirmar `shared/schemas/…/4.json` versionado.
-- [ ] Marcar R6f en la hoja de ruta, registrar en `.mobiai/brain` la decisión y la condición de reapertura; commit `docs: R6f hecho`.
-- [ ] **No verificado**: el editor en el emulador (selector de gasolinas), no hay tests de UI hasta R11.
+- [x] Búsqueda final de `dieselSubstitution`, `isDualFuelDiesel` y los textos exclusivos: sin resultados en `shared/src`, `androidApp`, `iosApp`.
+- [x] `:shared:testAndroidHostTest --rerun-tasks` ×3, `:shared:detekt`, puerta iOS, `:androidApp:assembleDebug` (con candado); confirmar `shared/schemas/…/4.json` versionado.
+- [x] Marcar R6f en la hoja de ruta, registrar en `.mobiai/brain` la decisión y la condición de reapertura; commit `docs: R6f hecho`.
+- [x] **No verificado**: el editor en el emulador (selector de gasolinas), no hay tests de UI hasta R11.
 
 ## Autorrevisión
 
