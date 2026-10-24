@@ -12,8 +12,10 @@ data class MaxPriceScale(val min: Double, val max: Double, val step: Double) {
 
     /** The limit for a slider position: null at the top of the scale, otherwise rounded to cents. */
     fun limitAt(position: Double): Double? =
-        if (position >= max - step / 2) null else (position * 100).roundToInt() / 100.0
+        if (position >= max - step / 2) null else (position * CENTS_PER_EURO).roundToInt() / CENTS_PER_EURO
 }
+
+private const val CENTS_PER_EURO = 100.0
 
 private val DEFAULT_SCALE = MaxPriceScale(min = 1.0, max = 2.5, step = 0.05)
 private val LOW_LITER_SCALE = MaxPriceScale(min = 0.5, max = 1.5, step = 0.05)
