@@ -76,7 +76,7 @@ class ExploreSelectionViewTest {
             sheet = sheet,
             hasSelection = selection.id != null
         )
-        backSelectionEvent(step, detailInSheet)?.let(vm::onEvent)
+        backSelectionEvent(step, detailInSheet, sheetEnabled = true)?.let(vm::onEvent)
         return step
     }
 

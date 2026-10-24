@@ -418,7 +418,7 @@ private fun ExploreSheetBody(
             val scope = remember(transitionValue, this) { SharedScope(transitionValue, this) }
             CompositionLocalProvider(LocalSheetAnimatedScope provides scope) {
                 if (view is SheetView.Detail) {
-                    val closeDetail = { actions.onEvent(ExploreEvent.DetailClosed) }
+                    val closeDetail = actions::closeDetail
                     detail(
                         view.id,
                         closeDetail,

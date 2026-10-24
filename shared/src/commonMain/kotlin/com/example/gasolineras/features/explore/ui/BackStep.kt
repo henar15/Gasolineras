@@ -16,8 +16,12 @@ internal enum class BackStep {
 }
 
 /** The selection event a back [step] sends, if it changes the selection (the other steps move panels or the sheet). */
-internal fun backSelectionEvent(step: BackStep, detailInSheet: Boolean): ExploreEvent.Selection? = when (step) {
-    BackStep.CLOSE_DETAIL -> closeDetailEvent(detailInSheet)
+internal fun backSelectionEvent(
+    step: BackStep,
+    detailInSheet: Boolean,
+    sheetEnabled: Boolean
+): ExploreEvent.Selection? = when (step) {
+    BackStep.CLOSE_DETAIL -> closeDetailEvent(detailInSheet, sheetEnabled)
     BackStep.CLEAR_SELECTION -> ExploreEvent.SelectionCleared
     else -> null
 }

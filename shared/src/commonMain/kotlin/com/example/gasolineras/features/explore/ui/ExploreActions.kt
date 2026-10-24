@@ -113,6 +113,9 @@ internal class ExploreActions(
         screen.requestCamera(point = place.point)
     }
 
+    /** The detail's close action: back to the station's card on the sheet; without a sheet, straight to the list. */
+    fun closeDetail() = onEvent(closeDetailEvent(detailInSheet, sheetEnabled))
+
     /** "Search this area": the pill asks for the area the camera is over. */
     fun searchPendingArea() {
         val area = screen.pendingArea
@@ -153,7 +156,7 @@ internal class ExploreActions(
     /** Stepped back handling Google Maps style: panel, menu, detail, then the sheet and the selection. */
     fun stepBack() {
         val step = nextBackStep()
-        backSelectionEvent(step, detailInSheet)?.let(onEvent)
+        backSelectionEvent(step, detailInSheet, sheetEnabled)?.let(onEvent)
         when (step) {
             BackStep.CLOSE_SEARCH_PANEL -> focusManager.clearFocus()
             BackStep.CLOSE_MENU -> screen.fabMenuExpanded = false
