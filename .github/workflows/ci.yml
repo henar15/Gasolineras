@@ -26,7 +26,7 @@ jobs:
       - name: Tests and debug APK
         run: |
           chmod +x gradlew
-          ./gradlew :shared:detekt :shared:testAndroidHostTest :androidApp:assembleDebug
+          ./gradlew :shared:detekt :shared:testAndroidHostTest :androidApp:assembleDebug :shared:compileKotlinWasmJs
 
       - name: Upload test reports
         if: failure()
