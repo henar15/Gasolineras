@@ -689,13 +689,13 @@ class VehicleTest {
 
 ### Tarea 9: Verificación completa y cierre (sesión principal)
 
-- [ ] **9.1 Tests ×3** (con candado, una vez cada uno): `./gradlew :shared:testAndroidHostTest --rerun-tasks`. **Línea base actual: 524 tests en verde**; tras el plan, 524 + los nuevos (17: 10 de `MaxPriceScaleTest`, 1 del ViewModel, 3 de `RangeReportTest`, 2 de `GarageSummaryTest`, 1 de `VehicleTest`; esperado 541); anotar la cifra exacta.
-- [ ] **9.2** `./gradlew :shared:detekt` (solo hallazgos nuevos; si sale `MagicNumber` en `MaxPriceScale.kt`, las constantes ya son `private val` con nombre).
-- [ ] **9.3 Puerta de iOS:** `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 :shared:compileIosMainKotlinMetadata :shared:compileTestKotlinIosSimulatorArm64`.
-- [ ] **9.4** `./gradlew :androidApp:assembleDebug`.
-- [ ] **9.5 Búsquedas finales** (sin resultados): `Grep "MAX_PRICE_CAP|litersPerKmRoundTrip|lpg_origin_settings|fromRefuels|isLpg =" shared/src`; `Grep "Ajustes" strings.xml` solo en `settings_title`.
-- [ ] **9.6 Documentación:** marcar R6e en `docs/hoja-de-ruta.md` con «Resultado» (E4·A, E6·B y D1–D4 aplicadas y **pendientes de confirmar**; (c) `lpg_limit_bad` ya estaba arreglado por R6f; (l) anotado sin arreglar; D3·B propuesto para R8; cifra de tests); línea base de tests en `AGENTS.md` §2; `mobiai brain save` con D1–D3; traspaso `docs/handoff/2026-10-24-glp-r6e.md`. Commit `docs: R6e hecho`.
-- [ ] **9.7 No verificado** (anotar en el traspaso): aspecto en el emulador del deslizador con GLP e hidrógeno, la nota de consumos, Garaje y la ruta con GNC; sin tests de UI hasta R11. iOS enlazado necesita Mac.
+- [x] **9.1 Tests ×3** (con candado, una vez cada uno): `./gradlew :shared:testAndroidHostTest --rerun-tasks`. **Línea base actual: 524 tests en verde**; tras el plan, 524 + los nuevos (17: 10 de `MaxPriceScaleTest`, 1 del ViewModel, 3 de `RangeReportTest`, 2 de `GarageSummaryTest`, 1 de `VehicleTest`; esperado 541); anotar la cifra exacta.
+- [x] **9.2** `./gradlew :shared:detekt` (solo hallazgos nuevos; si sale `MagicNumber` en `MaxPriceScale.kt`, las constantes ya son `private val` con nombre).
+- [x] **9.3 Puerta de iOS:** `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 :shared:compileIosMainKotlinMetadata :shared:compileTestKotlinIosSimulatorArm64`.
+- [x] **9.4** `./gradlew :androidApp:assembleDebug`.
+- [x] **9.5 Búsquedas finales** (sin resultados): `Grep "MAX_PRICE_CAP|litersPerKmRoundTrip|lpg_origin_settings|fromRefuels|isLpg =" shared/src`; `Grep "Ajustes" strings.xml` solo en `settings_title`.
+- [x] **9.6 Documentación:** marcar R6e en `docs/hoja-de-ruta.md` con «Resultado» (E4·A, E6·B y D1–D4 aplicadas y **pendientes de confirmar**; (c) `lpg_limit_bad` ya estaba arreglado por R6f; (l) anotado sin arreglar; D3·B propuesto para R8; cifra de tests); línea base de tests en `AGENTS.md` §2; `mobiai brain save` con D1–D3; traspaso `docs/handoff/2026-10-24-glp-r6e.md`. Commit `docs: R6e hecho`.
+- [x] **9.7 No verificado** (anotar en el traspaso): aspecto en el emulador del deslizador con GLP e hidrógeno, la nota de consumos, Garaje y la ruta con GNC; sin tests de UI hasta R11. iOS enlazado necesita Mac.
 
 ---
 
