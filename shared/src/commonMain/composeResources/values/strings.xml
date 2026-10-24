@@ -19,6 +19,7 @@
     <string name="settings_high_contrast_title">Alto contraste</string>
     <string name="settings_high_contrast_description">Colores con más contraste y barras opacas en lugar de translúcidas.</string>
     <string name="settings_ads_privacy">Privacidad de anuncios</string>
+    <string name="settings_privacy_policy">Política de privacidad</string>
     <string name="settings_credits_title">Créditos</string>
     <string name="settings_credits_body">Logos de marcas: propiedad de sus titulares; se muestran solo para identificar cada gasolinera. Plenoil, Ballenoil, Petroprix y Agla: Wikimedia Commons, CC BY-SA 4.0. Repsol, Cepsa, Moeve, Galp, Q8, Avia, DISA, Eroski y Tamoil: Wikimedia Commons. Shell, Alcampo, Petronor y Plenergy: logo de su web oficial.</string>
     <string name="action_save">Guardar</string>

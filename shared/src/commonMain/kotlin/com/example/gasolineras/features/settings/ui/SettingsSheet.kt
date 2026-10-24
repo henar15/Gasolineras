@@ -24,6 +24,7 @@ import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.settings_ads_privacy
 import com.example.gasolineras.resources.settings_high_contrast_description
 import com.example.gasolineras.resources.settings_high_contrast_title
+import com.example.gasolineras.resources.settings_privacy_policy
 import com.example.gasolineras.resources.settings_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -33,10 +34,15 @@ fun SettingsSheet(
     viewModel: SettingsViewModel,
     onClose: () -> Unit,
     /** null if the consent form does not require offering this option (or there are no ads). */
-    onAdsPrivacy: (() -> Unit)? = null
+    onAdsPrivacy: (() -> Unit)? = null,
+    /** null while the privacy policy has no public URL. */
+    onPrivacyPolicy: (() -> Unit)? = null
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-    SettingsSheetContent(state = state, onEvent = viewModel::onEvent, onClose = onClose, onAdsPrivacy = onAdsPrivacy)
+    SettingsSheetContent(state = state, onEvent = viewModel::onEvent, onClose = onClose,
+        onAdsPrivacy = onAdsPrivacy,
+        onPrivacyPolicy = onPrivacyPolicy
+    )
 }
 
 @Composable
@@ -44,7 +50,8 @@ internal fun SettingsSheetContent(
     state: SettingsUiState,
     onEvent: (SettingsEvent) -> Unit,
     onClose: () -> Unit,
-    onAdsPrivacy: (() -> Unit)? = null
+    onAdsPrivacy: (() -> Unit)? = null,
+    onPrivacyPolicy: (() -> Unit)? = null
 ) {
     val haptics = rememberHaptics()
     ModalBottomSheet(
@@ -82,6 +89,12 @@ internal fun SettingsSheetContent(
                     onEvent(SettingsEvent.HighContrastChanged(it))
                 }
             )
+
+            if (onPrivacyPolicy != null) {
+                OutlinedButton(onClick = onPrivacyPolicy, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(Res.string.settings_privacy_policy))
+                }
+            }
 
             if (onAdsPrivacy != null) {
                 OutlinedButton(onClick = onAdsPrivacy, modifier = Modifier.fillMaxWidth()) {
