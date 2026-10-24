@@ -41,8 +41,14 @@ data class Vehicle(
     val baseInLpgModeL100: Double
         get() = if (isDualFuelDiesel) consumptionL100 * (1 - dieselSubstitution) else 0.0
 
-    /** LPG tanks are only filled up to 80 % ([USABLE_LPG_FILL]). */
-    val lpgRangeKm: Double get() = lpgTankLiters * USABLE_LPG_FILL / lpgL100 * 100.0
+    /** Liters of LPG that fit in the tank: it is only filled up to 80 % ([USABLE_LPG_FILL]) of its nominal capacity. */
+    val usableLpgLiters: Double get() = lpgTankLiters * USABLE_LPG_FILL
+
+    /** Consumption (L/100 km) when running on [fuel]: the LPG mode for a car with LPG, the base one otherwise. */
+    fun consumptionFor(fuel: FuelType): Double =
+        if (fuel == FuelType.LPG && bifuelLpg) lpgL100 else consumptionL100
+
+    val lpgRangeKm: Double get() = usableLpgLiters / lpgL100 * 100.0
 
     /** Km the base tank gives on the base fuel alone. */
     val primaryRangeKm: Double get() = if (consumptionL100 > 0.0) tankLiters / consumptionL100 * 100.0 else 0.0

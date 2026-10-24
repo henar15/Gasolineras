@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.components.Haptics
 import com.example.gasolineras.core.theme.components.ToolScreen
@@ -47,7 +48,7 @@ import kotlin.math.roundToInt
 @Composable
 fun RouteScreen(
     viewModel: RouteViewModel,
-    onStationClick: (String) -> Unit,
+    onStationClick: (String, FuelType) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -55,7 +56,7 @@ fun RouteScreen(
     RouteScreenContent(
         state = state,
         onEvent = viewModel::onEvent,
-        onStationClick = onStationClick,
+        onStationClick = { id -> onStationClick(id, state.fuel) },
         onBack = onBack,
         modifier = modifier
     )
