@@ -342,7 +342,7 @@ La etiqueta (`:123-128`) no cambia: ya usa `filters.fuel.priceUnit.symbol`.
 
 **Files:** Modify `core/domain/Vehicle.kt:40-42`, `features/route/domain/RangeReport.kt`, `features/route/ui/components/RangeSection.kt:122-128`, `strings.xml:222`; Test `features/route/domain/RangeReportTest.kt`.
 
-- [ ] **3.1 Esqueleto** (comportamiento de hoy). En `RangeReport.kt`, añadir el `enum` y sustituir `isLpg`/`known` del `data class` por `unknown` con `known` derivado:
+- [x] **3.1 Esqueleto** (comportamiento de hoy). En `RangeReport.kt`, añadir el `enum` y sustituir `isLpg`/`known` del `data class` por `unknown` con `known` derivado:
 
 ```kotlin
 /** Why the range cannot be checked. */
@@ -357,7 +357,7 @@ enum class RangeUnknown {
 ```
 
 En el `data class RangeReport`: quitar `val isLpg: Boolean` y `val known: Boolean`; añadir `/** null when the range is known. */ val unknown: RangeUnknown?` y, en el cuerpo, `val known: Boolean get() = unknown == null`. En `rangeReport`, de momento: `unknown = if (known) null else RangeUnknown.NO_LPG_ON_CAR` (con el `known` local actual) y quitar `isLpg = isLpg` del constructor.
-- [ ] **3.2 Tests que fallan** en `RangeReportTest.kt` (importar `kotlin.test.assertNull` ya está; añadir lo que falte):
+- [x] **3.2 Tests que fallan** en `RangeReportTest.kt` (importar `kotlin.test.assertNull` ya está; añadir lo que falte):
   - En el test existente `given LPG on a car without LPG when reporting then the range is unknown and nothing is dangerous` (`:72`), añadir `assertEquals(RangeUnknown.NO_LPG_ON_CAR, report.unknown)`.
   - En `given a fuel sold by the kilo when reporting then the range is unknown with or without bifuel` (`:135`), dentro del bucle, añadir `assertEquals(RangeUnknown.SOLD_BY_KILO, report.unknown)`.
   - Nuevos:
@@ -401,8 +401,8 @@ En el `data class RangeReport`: quitar `val isLpg: Boolean` y `val known: Boolea
     }
 ```
 
-- [ ] **3.3 Rojo** (con candado, `--tests "com.example.gasolineras.features.route.domain.RangeReportTest"`): fallan por aserción `SOLD_BY_KILO` y los dos de consumo 0 (`Infinity`, `null` frente a `NO_CONSUMPTION`).
-- [ ] **3.4 Implementación.** En `Vehicle.kt:40-42` quitar `private` de `primaryRangeKm` (KDoc: `/** Km the base tank gives on the base fuel alone (0 without consumption). */`). En `rangeReport`:
+- [x] **3.3 Rojo** (con candado, `--tests "com.example.gasolineras.features.route.domain.RangeReportTest"`): fallan por aserción `SOLD_BY_KILO` y los dos de consumo 0 (`Infinity`, `null` frente a `NO_CONSUMPTION`).
+- [x] **3.4 Implementación.** En `Vehicle.kt:40-42` quitar `private` de `primaryRangeKm` (KDoc: `/** Km the base tank gives on the base fuel alone (0 without consumption). */`). En `rangeReport`:
 
 ```kotlin
 fun rangeReport(legs: List<LegWithoutStation>, fuel: FuelType, vehicle: Vehicle): RangeReport? {
@@ -433,8 +433,8 @@ fun rangeReport(legs: List<LegWithoutStation>, fuel: FuelType, vehicle: Vehicle)
 ```
 
 Actualizar la KDoc de `rangeReport` y del campo (`/** The range is known: ... */` desaparece con `known`). Un bifuel con consumo base 0 y GLP sigue con `totalRangeKm = lpgKm` (finito): conocido, como hoy.
-- [ ] **3.5 Verde** en `RangeReportTest` (con candado).
-- [ ] **3.6 UI y textos.** `strings.xml:222`, sustituir y añadir:
+- [x] **3.5 Verde** en `RangeReportTest` (con candado).
+- [x] **3.6 UI y textos.** `strings.xml:222`, sustituir y añadir:
 
 ```xml
     <string name="route_range_unknown">Activa «Coche bifuel (GLP)» en Mi Coche › Editar coche para comprobar si te llega la autonomía.</string>
@@ -460,8 +460,8 @@ private fun unknownText(reason: RangeUnknown): StringResource = when (reason) {
 ```
 
 (imports: `org.jetbrains.compose.resources.StringResource`, `com.example.gasolineras.features.route.domain.RangeUnknown`, y los dos recursos nuevos).
-- [ ] **3.7** Comprobar que nadie más lee `isLpg` ni construye `RangeReport` (`Grep "isLpg|RangeReport\(" shared/src androidApp iosApp`): solo `RangeReport.kt`.
-- [ ] **3.8 Commit:** `git add` de `Vehicle.kt`, `RangeReport.kt`, `RangeSection.kt`, `strings.xml`, `RangeReportTest.kt`; `git commit -m "fix: la ruta explica por qué no conoce la autonomía y no da Infinity"`.
+- [x] **3.7** Comprobar que nadie más lee `isLpg` ni construye `RangeReport` (`Grep "isLpg|RangeReport\(" shared/src androidApp iosApp`): solo `RangeReport.kt`.
+- [x] **3.8 Commit:** `git add` de `Vehicle.kt`, `RangeReport.kt`, `RangeSection.kt`, `strings.xml`, `RangeReportTest.kt`; `git commit -m "fix: la ruta explica por qué no conoce la autonomía y no da Infinity"`.
 
 ### Tarea 4: Nota de consumos del GLP con el origen de cada cifra (Sonnet, TDD)
 

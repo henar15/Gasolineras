@@ -219,7 +219,9 @@
     <string name="route_range_longest">Tramo más largo sin ninguna: %1$d km.</string>
     <string name="route_range_longest_from">Tramo más largo sin ninguna: %1$d km (desde %2$s, km %3$d).</string>
     <string name="route_range_first_last">La primera está a %1$d km de la salida; desde la última quedan %2$d km hasta el destino.</string>
-    <string name="route_range_unknown">Activa «Coche bifuel (GLP)» en Ajustes para comprobar si te llega la autonomía.</string>
+    <string name="route_range_unknown">Activa «Coche bifuel (GLP)» en Mi Coche › Editar coche para comprobar si te llega la autonomía.</string>
+    <string name="route_range_sold_by_kilo">La autonomía no se calcula con gas natural, biogás ni hidrógeno: la app no guarda un depósito de esos combustibles.</string>
+    <string name="route_range_no_consumption">Indica el consumo del coche en Mi Coche › Editar coche para comprobar si te llega la autonomía.</string>
     <string name="route_range_ok">Con tu autonomía (unos %1$d km) llegas sin problema entre gasolineras.</string>
     <string name="route_range_danger">⚠ %1$d km sin ninguna: llena en %2$s (km %3$d). Tu autonomía es de unos %4$d km.</string>
     <string name="route_station_with_locality">%1$s (%2$s)</string>
