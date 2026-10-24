@@ -57,7 +57,7 @@ internal class ExploreActions(
     /** Set by the navigation layer: true opens the detail in the sheet (phone); false in the right pane (two panes). */
     val detailInSheet: Boolean,
     /** false without a map: there is no sheet to move. */
-    private val sheetEnabled: Boolean,
+    val sheetEnabled: Boolean,
     val onEvent: (ExploreEvent) -> Unit,
     private val uiState: StateFlow<ExploreUiState>,
     val haptics: Haptics,
@@ -112,9 +112,6 @@ internal class ExploreActions(
         onEvent(ExploreEvent.PlaceSuggestionPicked(place))
         screen.requestCamera(point = place.point)
     }
-
-    /** The detail's close action: back to the station's card on the sheet; without a sheet, straight to the list. */
-    fun closeDetail() = onEvent(closeDetailEvent(detailInSheet, sheetEnabled))
 
     /** "Search this area": the pill asks for the area the camera is over. */
     fun searchPendingArea() {
