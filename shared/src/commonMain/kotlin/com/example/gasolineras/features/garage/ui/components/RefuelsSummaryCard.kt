@@ -30,6 +30,7 @@ import com.example.gasolineras.features.garage.domain.GarageSummary
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.garage_consumption_km
 import com.example.gasolineras.resources.garage_consumption_label
+import com.example.gasolineras.resources.garage_consumption_label_lpg
 import com.example.gasolineras.resources.garage_consumption_value
 import com.example.gasolineras.resources.garage_cost_average
 import com.example.gasolineras.resources.garage_missing_data
@@ -126,7 +127,13 @@ internal fun RefuelsSummaryCard(refuelCount: Int, summary: GarageSummary, onView
 
                     Column(Modifier.weight(1f)) {
                         Text(
-                            text = stringResource(Res.string.garage_consumption_label),
+                            text = stringResource(
+                                if (summary.consumptionWithLpg) {
+                                    Res.string.garage_consumption_label_lpg
+                                } else {
+                                    Res.string.garage_consumption_label
+                                }
+                            ),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

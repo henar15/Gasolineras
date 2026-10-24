@@ -41,6 +41,7 @@ import com.example.gasolineras.resources.lpg_location_action
 import com.example.gasolineras.resources.lpg_location_text
 import com.example.gasolineras.resources.lpg_location_title
 import com.example.gasolineras.resources.lpg_lpg_name
+import com.example.gasolineras.resources.lpg_no_base_text
 import com.example.gasolineras.resources.lpg_no_base_title
 import com.example.gasolineras.resources.lpg_no_lpg_title
 import com.example.gasolineras.resources.lpg_no_stations_text
@@ -170,7 +171,11 @@ private fun NoStationsNotice(analysis: LpgAnalysis.NoStations, state: LpgUiState
         } else {
             stringResource(Res.string.lpg_no_base_title, primaryName)
         },
-        text = stringResource(Res.string.lpg_no_stations_text, primaryName)
+        text = if (analysis.lpgMissing) {
+            stringResource(Res.string.lpg_no_stations_text, primaryName)
+        } else {
+            stringResource(Res.string.lpg_no_base_text, primaryName)
+        }
     )
 }
 

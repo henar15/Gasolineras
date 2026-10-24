@@ -66,7 +66,7 @@ class LpgAnalysisTest {
         // THEN
         assertEquals(gasolineBifuel.consumptionL100, result.primary)
         assertEquals(gasolineBifuel.lpgL100, result.lpg)
-        assertFalse(result.fromRefuels)
+        assertFalse(result.lpgFromRefuels)
         assertFalse(result.realAvailable)
     }
 
@@ -82,7 +82,7 @@ class LpgAnalysisTest {
         assertEquals(gasolineBifuel.consumptionL100, result.primary)
         assertEquals(0.6, result.primaryInLpgMode, 1e-9)
         assertEquals(gasolineBifuel.lpgL100, result.lpg)
-        assertTrue(result.fromRefuels)
+        assertFalse(result.lpgFromRefuels) // the LPG figure shown is still the car data: only the gasoline in LPG mode was measured
         assertTrue(result.realAvailable)
     }
 
@@ -115,7 +115,7 @@ class LpgAnalysisTest {
         assertEquals(7.5, result.lpg, 1e-9)
         assertEquals(gasolineBifuel.consumptionL100, result.primary)
         assertEquals(0.0, result.primaryInLpgMode)
-        assertTrue(result.fromRefuels)
+        assertTrue(result.lpgFromRefuels)
     }
 
     @Test
@@ -128,7 +128,7 @@ class LpgAnalysisTest {
 
         // THEN
         assertEquals(gasolineBifuel.consumptionL100, result.primary)
-        assertFalse(result.fromRefuels)
+        assertFalse(result.lpgFromRefuels)
         assertTrue(result.realAvailable)
     }
 

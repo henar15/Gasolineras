@@ -185,7 +185,7 @@ Sale de R6a (§4 filas 5, 6 y 9) y de R6 §7.
 - **Te toca**: confirmar que, para un bifuel, el límite duro es la autonomía total (recomendada) y no la del GLP; si el usuario prefiere avisar también de «sin GLP, llegas hasta X», es una línea extra en `RangeSection`.
 - **Skills**: `mobiai-mobile-tdd`.
 
-### - [ ] R6e · Arreglos pequeños del GLP — `fix/glp-flecos`
+### - [x] R6e · Arreglos pequeños del GLP — `fix/glp-flecos`
 
 Sale de R6a (§4 filas 10, 12, 15, 17). Mejor al final: los textos los reescribe R8; si R8 empieza antes, se absorbe allí.
 
@@ -193,6 +193,7 @@ Sale de R6a (§4 filas 10, 12, 15, 17). Mejor al final: los textos los reescribe
 - **Hecho cuando**: un test por cada cambio que tenga lógica (rango del deslizador, rango del consumo); los textos nuevos en `strings.xml`; tests ×3, detekt y puerta de iOS en verde.
 - **Depende de**: R6 y R6d en `master`.
 - **Te toca**: confirmar E4 (quitar la promesa de conversión) y E6 (rango del deslizador por combustible).
+- **Resultado (2026-10-24)**: plan `docs/plans/2026-10-24-glp-flecos.md`. (a) `FuelType.maxPriceScale` (gasolinas 1,00–2,50; GLP y AdBlue 0,50–1,50; GNC/GNL/biogás 1,00–3,00 €/kg; hidrógeno 5–30 €/kg) y `Filters.withFuel`, que solo conserva el máximo si los dos combustibles comparten escala; (b) `RangeUnknown` (sin GLP, combustible de kilo, consumo 0) con un texto por motivo, `RangeReport.isLpg` retirado y fin del `Infinity`; `lpg_origin_settings` → «datos del coche»; (c) `lpg_limit_bad` ya lo había arreglado R6f, `lpg_no_stations_text` se divide en dos; (d) promesa de conversión fuera (E4·A); (e) Garaje rotula «Gasolina real (con GLP)» en un bifuel (D3·A) y la nota del GLP dice de dónde sale cada cifra; (f) nota de capacidad nominal en el editor; (g) consumo con GLP 4,0..20,0; (h) emoji a recurso; (i) `litersPerKmRoundTrip` fuera; (k) `detail_average_*` con unidad; extra: `editor_bifuel_description`. (l) `typicalLiters` con combustibles de kilo se anota sin arreglar (D4). 541 tests en verde ×3, detekt, puerta iOS, `assembleDebug` y `compileKotlinWasmJs`. **Pendiente de confirmar por el usuario**: E4·A, E6·B, D1 (valores de la escala; AdBlue y biogás son [SUPUESTA]), D2, D3·A (frente a D3·B: mostrar el consumo real de GLP, propuesto para R8). No verificado: aspecto en emulador (deslizador con GLP e hidrógeno, nota de consumos, Garaje, ruta con GNC); iOS enlazado necesita Mac.
 - **Skills**: `mobiai-mobile-tdd`.
 
 ### - [x] R6f · Retirar el diésel dual-fuel — `refactor/retirar-dual-fuel`

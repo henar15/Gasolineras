@@ -24,8 +24,8 @@ import com.example.gasolineras.resources.lpg_edit_car
 import com.example.gasolineras.resources.lpg_limit_bad
 import com.example.gasolineras.resources.lpg_limit_ok
 import com.example.gasolineras.resources.lpg_mode_single
+import com.example.gasolineras.resources.lpg_origin_car
 import com.example.gasolineras.resources.lpg_origin_refuels
-import com.example.gasolineras.resources.lpg_origin_settings
 import com.example.gasolineras.resources.lpg_use_real
 import org.jetbrains.compose.resources.stringResource
 
@@ -90,13 +90,13 @@ private fun priceLimit(analysis: LpgAnalysis.Ready, primaryName: String, primary
 private fun consumptionsNote(consumptions: LpgConsumptions, primaryName: String): String {
     val lpgMode = stringResource(Res.string.lpg_mode_single, formatDecimal(consumptions.lpg, 1))
     val origin = stringResource(
-        if (consumptions.fromRefuels) Res.string.lpg_origin_refuels else Res.string.lpg_origin_settings
+        if (consumptions.lpgFromRefuels) Res.string.lpg_origin_refuels else Res.string.lpg_origin_car
     )
     return stringResource(
         Res.string.lpg_consumptions_note,
-        origin,
         formatDecimal(consumptions.primary, 1),
         primaryName,
-        lpgMode
+        lpgMode,
+        origin
     )
 }

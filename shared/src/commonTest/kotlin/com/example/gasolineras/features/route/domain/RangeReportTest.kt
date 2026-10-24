@@ -75,6 +75,7 @@ class RangeReportTest {
 
         // THEN
         assertFalse(report.known)
+        assertEquals(RangeUnknown.NO_LPG_ON_CAR, report.unknown)
         assertTrue(report.dangerous.isEmpty())
     }
 
@@ -140,6 +141,7 @@ class RangeReportTest {
 
                 // THEN
                 assertFalse(report.known)
+                assertEquals(RangeUnknown.SOLD_BY_KILO, report.unknown)
                 assertTrue(report.dangerous.isEmpty())
                 assertNull(report.lpgOnlyRangeKm)
             }
@@ -162,5 +164,42 @@ class RangeReportTest {
 
         // THEN
         assertEquals(300.0, report.longest.km, 1e-9)
+    }
+
+    @Test
+    fun `given a car with consumption 0 when reporting then the range is unknown and finite`() {
+        // GIVEN
+        val noConsumption = Vehicle(tankLiters = 50, consumptionL100 = 0.0)
+
+        // WHEN
+        val report = assertNotNull(rangeReport(legs(10.0, 400.0, totalKm = 450.0), FuelType.GASOLINE_95_E5, noConsumption))
+
+        // THEN
+        assertEquals(RangeUnknown.NO_CONSUMPTION, report.unknown)
+        assertEquals(0.0, report.drivingRangeKm)
+        assertEquals(emptyList(), report.dangerous)
+    }
+
+    @Test
+    fun `given a bifuel with LPG consumption 0 when reporting LPG then the range is unknown`() {
+        // GIVEN
+        val bifuel = Vehicle(tankLiters = 50, consumptionL100 = 6.0, bifuelLpg = true, lpgConsumptionL100 = 0.0)
+
+        // WHEN
+        val report = assertNotNull(rangeReport(legs(10.0, 400.0, totalKm = 450.0), FuelType.LPG, bifuel))
+
+        // THEN
+        assertEquals(RangeUnknown.NO_CONSUMPTION, report.unknown)
+        assertEquals(0.0, report.drivingRangeKm)
+        assertNull(report.lpgOnlyRangeKm)
+    }
+
+    @Test
+    fun `given a known range when reporting then there is no unknown reason`() {
+        // WHEN
+        val report = assertNotNull(rangeReport(legs(50.0, 120.0, totalKm = 400.0), FuelType.GASOLINE_95_E5, car))
+
+        // THEN
+        assertNull(report.unknown)
     }
 }

@@ -55,6 +55,7 @@
     <string name="garage_spend_amount">%1$s €</string>
     <string name="garage_spend_liters">%1$s L repostados</string>
     <string name="garage_consumption_label">Consumo real</string>
+    <string name="garage_consumption_label_lpg">Gasolina real (con GLP)</string>
     <string name="garage_consumption_value">%1$s L/100</string>
     <string name="garage_consumption_km">en %1$d km</string>
     <string name="garage_missing_data">Faltan datos</string>
@@ -62,7 +63,8 @@
     <string name="garage_cost_average">Coste medio acumulado: %1$s € / 100 km</string>
     <string name="garage_lpg_title">¿Me conviene el GLP?</string>
     <string name="garage_lpg_bifuel">Tu vehículo ya es Bifuel. Comprueba cuánto ahorras respecto a circular solo con gasolina.</string>
-    <string name="garage_lpg_convert">Calcula si te compensa adaptar tu vehículo a GLP según tus kilómetros anuales y consumo.</string>
+    <string name="garage_lpg_convert">¿Tu coche lleva GLP? Actívalo en Editar coche y compara lo que te cuesta cada combustible en tu zona.</string>
+    <string name="garage_lpg_icon">💡</string>
     <string-array name="month_names">
         <item>enero</item>
         <item>febrero</item>
@@ -124,9 +126,10 @@
     <string name="editor_consumption_base_title">Consumo solo con %1$s</string>
     <string name="editor_consumption_value">%1$s L/100 km</string>
     <string name="editor_bifuel_title">Coche bifuel (GLP)</string>
-    <string name="editor_bifuel_description">Activa la comparativa con GLP y la autonomía con GLP en las rutas.</string>
+    <string name="editor_bifuel_description">Activa la comparativa con GLP y la autonomía de los dos depósitos en las rutas.</string>
     <string name="editor_bifuel_base_fuel">Combustible principal</string>
     <string name="editor_lpg_tank_title">Depósito de GLP</string>
+    <string name="editor_lpg_tank_note">Capacidad nominal, la de la ficha técnica: al repostar solo entra hasta el 80 %.</string>
     <string name="editor_lpg_consumption_title">Consumo solo con GLP</string>
     <string name="editor_lpg_range_gasoline">Autonomía total: unos %1$d km con los dos depósitos (el de GLP se llena al 80 %). El consumo con gasolina es el de arriba.</string>
     <string name="editor_search_title">Al abrir la app</string>
@@ -156,7 +159,8 @@
     <string name="lpg_retry">Reintentar</string>
     <string name="lpg_no_lpg_title">No hay GLP a menos de %1$d km</string>
     <string name="lpg_no_base_title">No hay %1$s cerca</string>
-    <string name="lpg_no_stations_text">Prueba con un radio mayor. Hoy, sin una gasolinera de GLP a mano, toca %1$s.</string>
+    <string name="lpg_no_stations_text">Prueba con un radio mayor; mientras, tu coche sigue funcionando con %1$s.</string>
+    <string name="lpg_no_base_text">Prueba con un radio mayor: sin una gasolinera de %1$s cerca no hay con qué comparar el GLP.</string>
     <string name="lpg_lpg_name">GLP</string>
     <string name="lpg_euros">%1$s €</string>
     <string name="lpg_verdict_label">Hoy te conviene</string>
@@ -185,9 +189,9 @@
     <string name="lpg_trip_route_action">Ver las GLP de mi ruta</string>
     <string name="lpg_limit_ok">El GLP compensa mientras cueste menos de %1$s (con el %2$s a %3$s).</string>
     <string name="lpg_limit_bad">Con estos consumos el GLP no compensa: revisa los datos del coche.</string>
-    <string name="lpg_consumptions_note">Consumos (%1$s): %2$s L/100 km solo con %3$s; en modo GLP, %4$s.</string>
+    <string name="lpg_consumptions_note">Consumos: %1$s L/100 km solo con %2$s (datos del coche); en modo GLP, %3$s (%4$s).</string>
     <string name="lpg_origin_refuels">de tus repostajes</string>
-    <string name="lpg_origin_settings">de Ajustes</string>
+    <string name="lpg_origin_car">datos del coche</string>
     <string name="lpg_mode_single">%1$s L/100 km</string>
     <string name="lpg_use_real">Usar el consumo real de mis repostajes</string>
     <string name="lpg_edit_car">Editar datos del coche</string>
@@ -219,7 +223,9 @@
     <string name="route_range_longest">Tramo más largo sin ninguna: %1$d km.</string>
     <string name="route_range_longest_from">Tramo más largo sin ninguna: %1$d km (desde %2$s, km %3$d).</string>
     <string name="route_range_first_last">La primera está a %1$d km de la salida; desde la última quedan %2$d km hasta el destino.</string>
-    <string name="route_range_unknown">Activa «Coche bifuel (GLP)» en Ajustes para comprobar si te llega la autonomía.</string>
+    <string name="route_range_unknown">Activa «Coche bifuel (GLP)» en Mi Coche › Editar coche para comprobar si te llega la autonomía.</string>
+    <string name="route_range_sold_by_kilo">La autonomía no se calcula con gas natural, biogás ni hidrógeno: la app no guarda un depósito de esos combustibles.</string>
+    <string name="route_range_no_consumption">Indica el consumo del coche en Mi Coche › Editar coche para comprobar si te llega la autonomía.</string>
     <string name="route_range_ok">Con tu autonomía (unos %1$d km) llegas sin problema entre gasolineras.</string>
     <string name="route_range_danger">⚠ %1$d km sin ninguna: llena en %2$s (km %3$d). Tu autonomía es de unos %4$d km.</string>
     <string name="route_station_with_locality">%1$s (%2$s)</string>
@@ -243,8 +249,8 @@
     <string name="detail_cheaper_unit_no_distance">%1$s cuesta %2$s %3$s menos</string>
     <string name="detail_see">Ver</string>
     <string name="detail_average_same">En la media de %1$s</string>
-    <string name="detail_average_below">%1$s € menos que la media de %2$s</string>
-    <string name="detail_average_above">%1$s € más que la media de %2$s</string>
+    <string name="detail_average_below">%1$s menos que la media de %2$s</string>
+    <string name="detail_average_above">%1$s más que la media de %2$s</string>
     <string name="detail_average_info">Media %1$s · %2$d estaciones</string>
     <string name="detail_trend_title">Últimos 30 días</string>
     <string name="detail_trend_error">No se pudo cargar el histórico.</string>

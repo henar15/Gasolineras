@@ -21,10 +21,12 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.garage_lpg_bifuel
 import com.example.gasolineras.resources.garage_lpg_convert
+import com.example.gasolineras.resources.garage_lpg_icon
 import com.example.gasolineras.resources.garage_lpg_title
 import org.jetbrains.compose.resources.stringResource
 
@@ -52,7 +54,11 @@ internal fun LpgPromoCard(isBifuel: Boolean, onViewLpg: () -> Unit) {
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Text("💡", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            stringResource(Res.string.garage_lpg_icon),
+                            style = MaterialTheme.typography.titleMedium,
+                            modifier = Modifier.clearAndSetSemantics {}
+                        )
                     }
                 }
                 Spacer(Modifier.width(10.dp))

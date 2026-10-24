@@ -20,6 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.features.route.domain.RangeReport
+import com.example.gasolineras.features.route.domain.RangeUnknown
 import com.example.gasolineras.features.route.domain.RouteStation
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.route_gas_station
@@ -30,10 +31,13 @@ import com.example.gasolineras.resources.route_range_longest
 import com.example.gasolineras.resources.route_range_longest_from
 import com.example.gasolineras.resources.route_range_lpg_only
 import com.example.gasolineras.resources.route_range_lpg_title
+import com.example.gasolineras.resources.route_range_no_consumption
 import com.example.gasolineras.resources.route_range_none
 import com.example.gasolineras.resources.route_range_ok
+import com.example.gasolineras.resources.route_range_sold_by_kilo
 import com.example.gasolineras.resources.route_range_unknown
 import com.example.gasolineras.resources.route_station_with_locality
+import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -122,9 +126,10 @@ private fun RangeDetails(report: RangeReport) {
 @Composable
 private fun RangeVerdict(report: RangeReport) {
     val range = report.drivingRangeKm.roundToInt()
+    val unknown = report.unknown
     when {
-        !report.known ->
-            Text(stringResource(Res.string.route_range_unknown), style = MaterialTheme.typography.bodySmall)
+        unknown != null ->
+            Text(stringResource(unknownText(unknown)), style = MaterialTheme.typography.bodySmall)
         report.dangerous.isEmpty() ->
             Text(stringResource(Res.string.route_range_ok, range), style = MaterialTheme.typography.bodySmall)
         else -> report.dangerous.forEach { leg ->
@@ -149,4 +154,10 @@ fun stationName(station: RouteStation): String {
     val brand = station.station.brandLabel.ifBlank { stringResource(Res.string.route_gas_station) }
     val locality = station.station.locality.titleFormat()
     return if (locality.isBlank()) brand else stringResource(Res.string.route_station_with_locality, brand, locality)
+}
+
+private fun unknownText(reason: RangeUnknown): StringResource = when (reason) {
+    RangeUnknown.NO_LPG_ON_CAR -> Res.string.route_range_unknown
+    RangeUnknown.SOLD_BY_KILO -> Res.string.route_range_sold_by_kilo
+    RangeUnknown.NO_CONSUMPTION -> Res.string.route_range_no_consumption
 }

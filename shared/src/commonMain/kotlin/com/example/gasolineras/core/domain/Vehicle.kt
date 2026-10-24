@@ -19,9 +19,6 @@ data class Vehicle(
      */
     val lpgConsumptionL100: Double = 7.5
 ) {
-    /** Liters it costs to detour 1 km (round trip). */
-    val litersPerKmRoundTrip: Double get() = consumptionL100 / 100.0 * 2
-
     /** LPG per 100 km in LPG mode. */
     val lpgL100: Double get() = lpgConsumptionL100
 
@@ -37,8 +34,8 @@ data class Vehicle(
 
     val lpgRangeKm: Double get() = usableLpgLiters / lpgL100 * 100.0
 
-    /** Km the base tank gives on the base fuel alone. */
-    private val primaryRangeKm: Double
+    /** Km the base tank gives on the base fuel alone (0 without consumption). */
+    val primaryRangeKm: Double
         get() = if (consumptionL100 > 0.0) tankLiters / consumptionL100 * 100.0 else 0.0
 
     /**
@@ -66,7 +63,7 @@ data class Vehicle(
         val TANK_RANGE = 20..90
         val CONSUMPTION_RANGE = 3.0..12.0
         val LPG_TANK_RANGE = 20..100
-        val LPG_CONSUMPTION_RANGE = 4.0..16.0
+        val LPG_CONSUMPTION_RANGE = 4.0..20.0
 
         /**
          * Share of the LPG tank that can be filled: the automatic stop valve closes at 80 % (UNECE Regulation 67, with

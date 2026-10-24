@@ -269,6 +269,22 @@ class ExploreViewModelCharacterizationTest {
         }
 
     @Test
+    fun `given a maximum price when selecting a fuel whose scale does not reach it then the maximum price is cleared`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val vm = viewModel()
+            vm.onEvent(ExploreEvent.LocationResultReceived(LocationResult.PermissionDenied))
+            vm.onEvent(ExploreEvent.MaxPriceChanged(1.2))
+
+            // WHEN
+            vm.onEvent(ExploreEvent.FuelSelected(FuelType.HYDROGEN))
+            advanceUntilIdle()
+
+            // THEN
+            assertNull(vm.settled().filters.maxPrice)
+        }
+
+    @Test
     fun `given active filters when clearing them then fuel and order stay and the rest resets`() =
         runTest(main.testDispatcher) {
             val vm = viewModel()
