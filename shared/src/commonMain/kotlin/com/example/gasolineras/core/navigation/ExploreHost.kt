@@ -102,7 +102,8 @@ internal fun ExploreHost.TwoPanes() {
                         viewModel = koinViewModel<StationDetailViewModel>(key = id) { parametersOf(id, null) },
                         stationId = id,
                         onBack = null,
-                        onStationClick = { viewModel.onEvent(ExploreEvent.DetailOpened(it)) }
+                        onStationClick = { viewModel.onEvent(ExploreEvent.DetailOpened(it)) },
+                        showMap = showMap
                     )
                 }
             }

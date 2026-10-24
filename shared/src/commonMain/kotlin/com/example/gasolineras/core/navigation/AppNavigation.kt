@@ -128,7 +128,7 @@ fun AppNavigation(
                     animatedScopeDecorator
                 ),
                 entryProvider = entryProvider {
-                    exploreEntries(navigator, host, twoPanes)
+                    exploreEntries(navigator, host, twoPanes, features.stationMaps)
                     toolEntries(navigator, exploreViewModel, activeProfileId)
                     garageEntries(navigator)
                 }
@@ -159,7 +159,12 @@ internal class Navigator(private val backStack: NavBackStack<NavKey>) {
     }
 }
 
-private fun EntryProviderScope<NavKey>.exploreEntries(navigator: Navigator, host: ExploreHost, twoPanes: Boolean) {
+private fun EntryProviderScope<NavKey>.exploreEntries(
+    navigator: Navigator,
+    host: ExploreHost,
+    twoPanes: Boolean,
+    showMap: Boolean
+) {
     entry<Route.Explore> {
         if (twoPanes) {
             host.TwoPanes()
@@ -177,7 +182,8 @@ private fun EntryProviderScope<NavKey>.exploreEntries(navigator: Navigator, host
             },
             stationId = route.stationId,
             onBack = navigator::back,
-            onStationClick = { navigator.push(Route.Detail(it)) }
+            onStationClick = { navigator.push(Route.Detail(it)) },
+            showMap = showMap
         )
     }
 }
