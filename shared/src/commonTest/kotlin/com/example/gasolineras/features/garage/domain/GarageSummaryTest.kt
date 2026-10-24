@@ -9,7 +9,9 @@ import com.example.gasolineras.core.domain.VehicleType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
+import kotlin.test.assertFalse
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 
 class GarageSummaryTest {
 
@@ -97,5 +99,37 @@ class GarageSummaryTest {
         val summary = garageSummary(profile(fuel = FuelType.GASOLINE_95_E5), refuels)
 
         assertNotNull(summary.consumption)
+    }
+
+    @Test
+    fun `given a bifuel car with gasoline refuels when summarizing then the consumption is marked as burned with LPG`() {
+        // GIVEN
+        val bifuel = Vehicle(bifuelLpg = true, baseFuel = FuelType.GASOLINE_95_E5)
+        val refuels = listOf(
+            refuel(2, day = 10, FuelType.GASOLINE_95_E5, liters = 12.0, price = 1.6, km = 3000),
+            refuel(1, day = 0, FuelType.GASOLINE_95_E5, liters = 40.0, price = 1.6, km = 1000)
+        )
+
+        // WHEN
+        val summary = garageSummary(profile(bifuel), refuels)
+
+        // THEN
+        assertNotNull(summary.consumption)
+        assertTrue(summary.consumptionWithLpg)
+    }
+
+    @Test
+    fun `given a car without LPG when summarizing then the consumption is not marked as burned with LPG`() {
+        // GIVEN
+        val refuels = listOf(
+            refuel(2, day = 10, FuelType.GASOLINE_95_E5, liters = 35.0, price = 1.7, km = 1500),
+            refuel(1, day = 0, FuelType.GASOLINE_95_E5, liters = 40.0, price = 1.6, km = 1000)
+        )
+
+        // WHEN
+        val summary = garageSummary(profile(), refuels)
+
+        // THEN
+        assertFalse(summary.consumptionWithLpg)
     }
 }

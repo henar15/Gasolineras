@@ -510,7 +510,7 @@ y en `lpgConsumptions`, de momento, `lpgFromRefuels = real` (lo de hoy). En `Lpg
 
 **Files:** Modify `features/garage/domain/GarageSummary.kt`, `features/garage/ui/components/RefuelsSummaryCard.kt:127-131`, `strings.xml:57`; Test `features/garage/domain/GarageSummaryTest.kt`.
 
-- [ ] **5.1 Esqueleto.** En `GarageSummary` añadir, tras `consumption`:
+- [x] **5.1 Esqueleto.** En `GarageSummary` añadir, tras `consumption`:
 
 ```kotlin
     /** On a bifuel the consumption is the base fuel burned while driving on LPG (mostly cold starts), not alone. */
@@ -518,7 +518,7 @@ y en `lpgConsumptions`, de momento, `lpgFromRefuels = real` (lo de hoy). En `Lpg
 ```
 
 y en `garageSummary`, de momento, `consumptionWithLpg = false`.
-- [ ] **5.2 Tests que fallan** en `GarageSummaryTest.kt`:
+- [x] **5.2 Tests que fallan** en `GarageSummaryTest.kt`:
 
 ```kotlin
     @Test
@@ -555,10 +555,10 @@ y en `garageSummary`, de momento, `consumptionWithLpg = false`.
 ```
 
 (imports `kotlin.test.assertTrue`, `kotlin.test.assertFalse`).
-- [ ] **5.3 Rojo** (con candado, `--tests "com.example.gasolineras.features.garage.domain.GarageSummaryTest"`): falla por aserción el del bifuel.
-- [ ] **5.4 Implementación:** `consumptionWithLpg = vehicle.bifuelLpg`; añadir a la KDoc de `garageSummary` que en un bifuel la cifra es la gasolina gastada usando el GLP.
-- [ ] **5.5 Verde.**
-- [ ] **5.6 Texto y UI.** `strings.xml`, tras `garage_consumption_label` (`:57`):
+- [x] **5.3 Rojo** (con candado, `--tests "com.example.gasolineras.features.garage.domain.GarageSummaryTest"`): falla por aserción el del bifuel.
+- [x] **5.4 Implementación:** `consumptionWithLpg = vehicle.bifuelLpg`; añadir a la KDoc de `garageSummary` que en un bifuel la cifra es la gasolina gastada usando el GLP.
+- [x] **5.5 Verde.**
+- [x] **5.6 Texto y UI.** `strings.xml`, tras `garage_consumption_label` (`:57`):
 
 ```xml
     <string name="garage_consumption_label_lpg">Gasolina real (con GLP)</string>
@@ -577,7 +577,7 @@ y en `garageSummary`, de momento, `consumptionWithLpg = false`.
 ```
 
 (import `garage_consumption_label_lpg`). No se cambia qué se mide (D3·A); D3·B queda para R8.
-- [ ] **5.7 Commit:** `git add` de `GarageSummary.kt`, `RefuelsSummaryCard.kt`, `strings.xml`, `GarageSummaryTest.kt`; `git commit -m "fix: Garaje aclara que el consumo real de un bifuel es la gasolina usada con GLP"`.
+- [x] **5.7 Commit:** `git add` de `GarageSummary.kt`, `RefuelsSummaryCard.kt`, `strings.xml`, `GarageSummaryTest.kt`; `git commit -m "fix: Garaje aclara que el consumo real de un bifuel es la gasolina usada con GLP"`.
 
 ### Tarea 6: Textos de la pantalla del GLP sin estaciones y diferencia con la media con unidad (Haiku, sin lógica)
 

@@ -55,6 +55,7 @@
     <string name="garage_spend_amount">%1$s €</string>
     <string name="garage_spend_liters">%1$s L repostados</string>
     <string name="garage_consumption_label">Consumo real</string>
+    <string name="garage_consumption_label_lpg">Gasolina real (con GLP)</string>
     <string name="garage_consumption_value">%1$s L/100</string>
     <string name="garage_consumption_km">en %1$d km</string>
     <string name="garage_missing_data">Faltan datos</string>
