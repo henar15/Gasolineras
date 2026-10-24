@@ -6,7 +6,7 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class Vehicle(
     val tankLiters: Int = 50,
-    /** Consumption with the primary fuel only (gasoline or diesel). */
+    /** Consumption with the primary fuel only (gasoline or diesel; an LPG car always has a gasoline). */
     val consumptionL100: Double = 6.0,
     /** Car with LPG: enables the calculator and the LPG range on a route. */
     val bifuelLpg: Boolean = false,
@@ -14,8 +14,8 @@ data class Vehicle(
     val baseFuel: FuelType = FuelType.GASOLINE_95_E5,
     val lpgTankLiters: Int = 40,
     /**
-     * Gasoline bifuel only: what it burns when running on LPG (10-29 % more liters than on gasoline, see
-     * [LPG_TO_GASOLINE_CONSUMPTION_RATIO]).
+     * What the car burns when running on LPG: 10-29 % more liters than on gasoline (Repsol +10-20 %, Autofacil +20 %,
+     * Dacia Hybrid-G 150: 5.5 on gasoline, 7.1 on LPG). It depends on the engine: the user adjusts it.
      */
     val lpgConsumptionL100: Double = 7.5
 ) {
@@ -56,7 +56,7 @@ data class Vehicle(
     /** Changes the base fuel (the LPG consumption is not touched: the user adjusts it). */
     fun withBaseFuel(fresh: FuelType): Vehicle = copy(baseFuel = fresh)
 
-    /** Switches the LPG on or off. A bifuel only admits a gasoline, so a diesel car moves to [FuelType.GASOLINE_95_E5]. */
+    /** Switches the LPG on or off. A bifuel only admits a gasoline: a diesel car moves to [FuelType.GASOLINE_95_E5]. */
     fun withBifuel(enabled: Boolean): Vehicle =
         if (enabled && baseFuel.isDiesel) copy(bifuelLpg = true, baseFuel = FuelType.GASOLINE_95_E5)
         else copy(bifuelLpg = enabled)
@@ -73,12 +73,6 @@ data class Vehicle(
          * the tank, which is what the spec sheets give.
          */
         const val USABLE_LPG_FILL = 0.8
-
-        /**
-         * Liters of LPG that burn on LPG alone per liter of gasoline for the same km. Published figures: +10-20 % (Repsol), +20 % (Autofacil), +29 % (Dacia
-         * Hybrid-G 150: 5.5 on gasoline, 7.1 on LPG). It depends on the engine: the user adjusts it.
-         */
-        const val LPG_TO_GASOLINE_CONSUMPTION_RATIO = 1.2
 
         /** Possible primary fuels in an LPG car. */
         val BASE_LPG_FUELS = listOf(

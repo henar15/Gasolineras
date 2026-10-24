@@ -46,8 +46,8 @@ data class BifuelComparison(
 enum class BifuelFuel { PRIMARY, LPG }
 
 /**
- * Compares using only the primary fuel or LPG mode. The detour to each station (round trip by road, [ROAD_FACTOR]) is spread over the km the
- * tank gives: a far LPG station penalizes, but little if the tank lasts 500 km.
+ * Compares using only the primary fuel or LPG mode. The detour to each station (round trip by road, [ROAD_FACTOR]) is
+ * spread over the km the tank gives: a far LPG station penalizes, but little if the tank lasts 500 km.
  *
  * Gasoline bifuel: in LPG mode the engine runs on LPG only ([primaryConsumptionInLpgMode] = 0 by default), so the LPG
  * mode costs [lpgConsumption] liters of LPG plus, if any, [primaryConsumptionInLpgMode] liters of gasoline per 100 km
