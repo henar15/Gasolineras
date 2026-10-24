@@ -711,3 +711,25 @@ Repetir la comprobación (¿publica wasm-js MapLibre Compose?) y elegir entonces
 ### Files
 - docs/refactor/20-evaluacion-plataforma.md
 - docs/hoja-de-ruta.md
+
+## R5-D3: ubicación web solo con navigator.geolocation; Compass anotado
+
+- id: r5-d3-ubicaci-n-web-solo-con-navigator-geolocation-compass-a-20261024-122015
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: web
+- date: 2026-10-24
+
+### Decisión (usuario, 2026-10-24)
+La ubicación en web (R7) se escribe solo como el actual de web con navigator.geolocation. Android (Play Services) e iOS (CLLocationManager) no cambian. Sin dependencia nueva.
+
+### Por qué
+Android e iOS ya cumplen el contrato. Compass 4.0.x (MIT, 459 estrellas, activa, publica wasm-js) quitó Play Services en Android y con minSdk 24 daría primeras posiciones más lentas salvo añadir geolocation-android-gms.
+
+### Para otros proyectos
+Compass (jordond/compass) es la biblioteca KMP de ubicación con más estrellas hallada; moko-geo está parada desde 2025-08. Primer candidato a evaluar en una app nueva.
+
+### Files
+- docs/refactor/20-evaluacion-plataforma.md
+- docs/hoja-de-ruta.md
