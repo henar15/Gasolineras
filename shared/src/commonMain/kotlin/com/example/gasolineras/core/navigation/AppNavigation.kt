@@ -129,7 +129,7 @@ fun AppNavigation(
                 ),
                 entryProvider = entryProvider {
                     exploreEntries(navigator, host, twoPanes, features.stationMaps)
-                    toolEntries(navigator, exploreViewModel, activeProfileId)
+                    toolEntries(navigator, exploreViewModel, activeProfileId, features.stationMaps)
                     garageEntries(navigator)
                 }
             )
@@ -191,13 +191,15 @@ private fun EntryProviderScope<NavKey>.exploreEntries(
 private fun EntryProviderScope<NavKey>.toolEntries(
     navigator: Navigator,
     exploreViewModel: ExploreViewModel,
-    activeProfileId: String?
+    activeProfileId: String?,
+    showMap: Boolean
 ) {
     entry<Route.RoutePlanner> { route ->
         RouteScreen(
             viewModel = koinViewModel<RouteViewModel> { parametersOf(route.fuel) },
             onStationClick = { id, fuel -> navigator.push(Route.Detail(id, fuel)) },
-            onBack = navigator::back
+            onBack = navigator::back,
+            showMap = showMap
         )
     }
     entry<Route.Lpg> {

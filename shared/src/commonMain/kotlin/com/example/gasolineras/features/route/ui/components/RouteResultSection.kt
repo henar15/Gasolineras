@@ -48,7 +48,8 @@ fun RouteResultSection(
     route: ComputedRoute,
     position: GeoCoordinate?,
     onStationClick: (String) -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    showMap: Boolean = true
 ) {
     val bands = state.priceBands
     var selection by rememberSaveable(route) { mutableStateOf<String?>(null) }
@@ -61,15 +62,17 @@ fun RouteResultSection(
     BoxWithConstraints(modifier.fillMaxSize().padding(top = 8.dp)) {
         val mapHeight = maxHeight * MAP_HEIGHT_SHARE
         Column {
-            StationsMap(
-                points = points,
-                user = position?.let { it.lat to it.lon },
-                route = route.points,
-                selectedItem = selection,
-                onPointClick = { selection = it },
-                framingKey = route,
-                modifier = Modifier.fillMaxWidth().height(mapHeight)
-            )
+            if (showMap) {
+                StationsMap(
+                    points = points,
+                    user = position?.let { it.lat to it.lon },
+                    route = route.points,
+                    selectedItem = selection,
+                    onPointClick = { selection = it },
+                    framingKey = route,
+                    modifier = Modifier.fillMaxWidth().height(mapHeight)
+                )
+            }
             LazyColumn(
                 state = listState,
                 contentPadding = PaddingValues(16.dp),
