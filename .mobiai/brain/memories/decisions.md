@@ -733,3 +733,14 @@ Compass (jordond/compass) es la biblioteca KMP de ubicación con más estrellas 
 ### Files
 - docs/refactor/20-evaluacion-plataforma.md
 - docs/hoja-de-ruta.md
+
+## R7: la web se construye; fuera la prohibición 14 de AGENTS.md
+
+- id: r7-la-web-se-construye-fuera-la-prohibici-n-14-de-agents-md-20261024-134614
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: web
+- date: 2026-10-24
+
+2026-10-24. R7 empieza con el plan docs/plans/2026-10-24-web-primera-version.md. Se retira la prohibición 14 (no tocar la web fuera de sus bloques). Decisiones fijas que el plan aplica: D6, D7, D8 (Web Locks), D10 (spike de navigationevent con parada), D12, R5-D2, R5-D3, R5-D6. Abiertas: P1-P7 del plan (D9 y D11 entre ellas).
