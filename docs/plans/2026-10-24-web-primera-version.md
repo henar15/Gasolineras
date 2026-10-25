@@ -1435,12 +1435,13 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
   - Herramientas:
     - Inspeccionar el historial: `browser_evaluate` con `() => [history.length, JSON.stringify(history.state), location.href]`.
     - Atrás: `browser_navigate_back`.
-    - Adelante: `browser_run_code_unsafe` con `async (page) => { await page.evaluate(() => history.forward()); await page.waitForFunction(() => history.state === null); }`.
-  - **Invariante sin recargas:** `history.length` nunca pasa de 3 (`about:blank`, la entrada de la app y un centinela) y, con nada abierto, `history.state` es `null`.
+    - **Esperar a que se retire el centinela** (la retirada es asíncrona: nunca una lectura única ni una espera fija): `browser_run_code_unsafe` con `async (page) => { await page.waitForFunction(() => history.state === null, null, { timeout: 5000 }); }`. En adelante, «`history.state` pasa a `null`» significa esta espera.
+    - Adelante: ver 22b.8.
+  - **Invariante sin recargas:** justo al cargar la lista se anota `L0 = history.length`. Las entradas de recorridos anteriores se quedan detrás, así que el valor absoluto no sirve. Desde ahí, `history.length` nunca pasa de `L0 + 1` (un solo centinela) y, con nada abierto, `history.state` pasa a `null`.
   - Se apuntan los valores de cada paso para el informe (22b.11).
 - [ ] **22b.5 (Sonnet) CA1 y CA4 a 412×915.** Explorar → Mi coche → Editar coche, sin cambios.
   - Al abrir Mi coche, `history.state` es `{"gasolinerasBack":true}`. Al abrir el editor, `history.length` **no** sube (un solo centinela).
-  - Atrás → Mi coche (**no** Explorar: CA4). Atrás → Explorar, con `history.state` a `null` poco después. Atrás → `about:blank`.
+  - Atrás → Mi coche (**no** Explorar: CA4). Atrás → Explorar, y `history.state` pasa a `null` (la espera de 22b.4). Atrás → `about:blank`.
   - Exactamente **3** «atrás». Captura `r7-atras-editor-412.png`, en Mi coche tras el primer «atrás».
 - [ ] **22b.6 (Sonnet) CA2 a 412×915 y a 1440×900.** Cada caso empieza en Explorar con nada abierto:
   - (a) Panel de sugerencias («Mad» escrito): atrás lo cierra, el texto se queda y `history.state` vuelve a `null`.
@@ -1450,7 +1451,16 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
   - Capturas `r7-atras-ficha-412.png` y `r7-atras-ficha-1440.png`, en la lista tras cerrar la ficha con «atrás».
   - Escape, ya probado en 21.3, ahora también retira el centinela: con la ficha abierta, Escape la cierra, `history.state` pasa a `null` y un solo atrás sale.
 - [ ] **22b.7 (Sonnet) CA5 a 412×915.** En el editor, con un cambio: atrás muestra «¿Descartar cambios?» y `history.state` sigue marcado. Pulsar «Descartar» lleva a Mi coche. Atrás lleva a Explorar y otro atrás sale. Captura `r7-atras-editor-descartar-412.png` con el diálogo.
-- [ ] **22b.8 (Sonnet) «Adelante».** Tras cerrar la ficha con atrás (`history.state` `null`), ir adelante:
+- [ ] **22b.8 (Sonnet) «Adelante».** Tras cerrar la ficha con atrás (y con `history.state` ya en `null`), ir adelante contando los `popstate`. Esperar solo a `history.state === null` no prueba nada, porque ya era `null` antes de que llegue la navegación:
+
+  ```js
+  async (page) => {
+    await page.evaluate(() => { window.__pops = 0; addEventListener('popstate', () => window.__pops++); history.forward(); });
+    await page.waitForFunction(() => window.__pops >= 2 && history.state === null, null, { timeout: 5000 });
+  }
+  ```
+
+  Son dos `popstate`: el de llegar al centinela y el de su retirada.
   - La ficha **no** se reabre y `history.state` vuelve a `null`.
   - Un atrás sale a `about:blank`, sin entradas muertas.
 - [ ] **22b.9 (Sonnet) CA6, recarga a 412×915.**
