@@ -113,3 +113,25 @@ Condiciones para llevarlo a R7:
 - Cadena de `BackStep` exacta con B en 1440 px y con el panel de sugerencias dentro de otras pantallas.
 - CA5 y CA6 con A, CA7 con A.
 - La pestaña extra de Playwright mostró el aviso «No se pudieron leer tus datos guardados» (OPFS de una sola pestaña, `19-spike-web.md` §0.2): no es del spike.
+
+## 9. Resultado en PR4 (P1 = B, sin retraso fijo)
+
+Build de producción (`:shared:wasmJsBrowserDistribution`) servido con `tools/serve-web.py` en el puerto 8770 y probado con Chromium (Playwright), `page.goBack()` y `history.forward()`. `L0` es `history.length` al cargar; nunca se superó `L0 + 1` (un solo centinela). Las entradas son `history.length` / `history.state`. Etiqueta: VERIFICADO en Chromium; el botón real de Chrome y los demás navegadores quedan sin verificar (ver abajo).
+
+| Caso | 412×915 | 1440×900 |
+|---|---|---|
+| CA1 Mi coche → Editar coche | Al abrir «Mi coche» (hoja «Tus coches»): `3 / {"gasolinerasBack":true}`; al abrir el editor sigue `3 / marcado` (un solo centinela). VERIFICADO | no probado |
+| CA4 «atrás» desde el editor | **Desviación del plan**: un «atrás» lleva a **Explorar** (no a «Mi coche») y `history.state` pasa a `null`; el siguiente sale a `about:blank`. Son **2** «atrás», no 3. La flecha de la propia pantalla da el mismo resultado (Explorar sin la hoja), así que no es un doble paso del puente: la hoja «Tus coches» no se restaura al volver del editor. Captura `r7-atras-editor-412.png` (Explorar). VERIFICADO | no probado |
+| CA2a panel de sugerencias («Mad») | «atrás» lo cierra, el texto «Mad» se queda, `null`. VERIFICADO | igual. VERIFICADO |
+| CA2b herramientas (hoja «Filtros») | «atrás» la cierra, `null`. VERIFICADO | igual. VERIFICADO |
+| CA2c ficha abierta desde la lista | «atrás» la cierra y quita la selección, `null`; otro «atrás» sale a `about:blank`. Captura `r7-atras-ficha-412.png`. VERIFICADO | igual, ficha en el panel derecho (queda el aviso «Elige una gasolinera…»). Captura `r7-atras-ficha-1440.png`; otro «atrás» sale a `about:blank`. VERIFICADO |
+| CA5 editor con cambios | Con «Moto» marcado, «atrás» muestra «¿Descartar cambios?» y `history.state` sigue marcado. «Descartar» lleva a Explorar (no a «Mi coche», mismo motivo que CA4) y `null`; otro «atrás» sale a `about:blank`. Captura `r7-atras-editor-descartar-412.png`. VERIFICADO | no probado |
+| Escape retira el centinela | Con la ficha abierta, Escape la cierra, `history.state` pasa a `null` y un solo «atrás» sale a `about:blank`. VERIFICADO | no probado |
+| «Adelante» | Tras cerrar la ficha con «atrás» (`null`), `history.forward()` produce 2 `popstate` (llegar al centinela y retirarlo), la ficha no se reabre, `null`, y un «atrás» sale a `about:blank`. VERIFICADO | no probado |
+| CA6 recarga con la ficha abierta | Tras recargar: Explorar sin ficha, misma URL, `history.state` `null`. Al abrir la ficha y pulsar «atrás» se cierra **sin recargar la página** (marcador en `window` intacto). Captura `r7-atras-recarga-412.png`. VERIFICADO | no probado |
+
+**SUPUESTO del diseño 4 (entrada anterior tras recargar).** No se cumplió en Chromium con Playwright: con la marca `window.__r7 = 1` puesta tras la recarga, el «atrás» siguiente a la ficha cerrada **no recargó** la app: el marcador siguió y el contador de `popstate` subió (3 en total), es decir, fue un `popstate` del mismo documento a una entrada con `state` `null`, que el reductor ignora (fase `IDLE`, sin acciones). Hizo falta **1 «atrás» de más** antes de `about:blank`, como se esperaba, pero sin recarga. Es una diferencia de comportamiento respecto a la especificación que se suponía; con el botón real de Chrome puede ser distinto.
+
+**Consola.** Sin excepciones nuevas (nada de «This input is not added to any dispatcher»). Solo los avisos conocidos: WebGL `WEBGL_debug_renderer_info`, `memory via wasmExports is deprecated` y geolocalización bloqueada.
+
+**Sin verificar.** El botón real de «atrás» de Chrome y Alt+← (la regla de Chrome que se salta las entradas añadidas sin activación del usuario; `page.goBack()` probablemente no la aplica: 23.1, a cargo del usuario), Firefox y Safari (PR5), el gesto de «atrás» en móviles, y CA1/CA4/CA5/Escape/«Adelante»/CA6 a 1440 px.
