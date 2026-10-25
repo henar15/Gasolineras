@@ -976,7 +976,7 @@ Nada que hacer: con B no se sube ni se declara ninguna dependencia. La casilla 2
 
 *Sin test de unidad: solo engancha una API, y la cadena de pasos ya está probada en `ExploreBackTest`. Se comprueba con Escape en el navegador.*
 
-- [ ] **21.1 (Sonnet)** Sustituir el contenido del fichero por:
+- [x] **21.1 (Sonnet)** Sustituir el contenido del fichero por:
 
 ```kotlin
 package com.example.gasolineras.core.platform
@@ -998,8 +998,8 @@ actual fun HandleBack(active: Boolean, onBack: () -> Unit) {
 }
 ```
 
-- [ ] **21.2 (Sonnet)** Con candado, cada una en su invocación: `./gradlew :shared:compileKotlinWasmJs` y `./gradlew :shared:detekt` → verde. Si no compila por los imports de `androidx.navigationevent`, se aplica la **PARADA** de la cabecera del anexo.
-- [ ] **21.3 (Sonnet) Escape en Chromium** (CA3; CA4 y CA5 con Escape):
+- [x] **21.2 (Sonnet)** Con candado, cada una en su invocación: `./gradlew :shared:compileKotlinWasmJs` y `./gradlew :shared:detekt` → verde. Si no compila por los imports de `androidx.navigationevent`, se aplica la **PARADA** de la cabecera del anexo.
+- [x] **21.3 (Sonnet) Escape en Chromium** (CA3; CA4 y CA5 con Escape):
   - Preparación: `./gradlew :shared:wasmJsBrowserDistribution` (con candado, sola), servidor y Chromium según §3.
   - Escape solo llega a Compose si el lienzo tiene el foco. Antes de cada caso, clic en una zona neutra: la cabecera de la lista, nunca una tarjeta.
   - A **412×915**:
@@ -1013,13 +1013,13 @@ actual fun HandleBack(active: Boolean, onBack: () -> Unit) {
     - Con un cambio: Escape muestra el diálogo de descartar (CA5).
   - Capturas del estado final: `docs/refactor/spikes/r7-atras-escape-ficha-412.png` y `r7-atras-escape-ficha-1440.png`.
   - El «atrás» del navegador **aún sale de la app**: es la Tarea 22 y aquí no se comprueba.
-- [ ] **21.4 (Sonnet) Commit:** `git add shared/src/wasmJsMain/kotlin/com/example/gasolineras/core/platform/BackHandler.wasmJs.kt docs/refactor/spikes/r7-atras-escape-ficha-412.png docs/refactor/spikes/r7-atras-escape-ficha-1440.png` y `git commit -m "feat: HandleBack en web (Escape cierra la ficha)"`.
+- [x] **21.4 (Sonnet) Commit:** `git add shared/src/wasmJsMain/kotlin/com/example/gasolineras/core/platform/BackHandler.wasmJs.kt docs/refactor/spikes/r7-atras-escape-ficha-412.png docs/refactor/spikes/r7-atras-escape-ficha-1440.png` y `git commit -m "feat: HandleBack en web (Escape cierra la ficha)"`.
 
 #### Tarea 22a (anexo): máquina del centinela, pura y probada (Sonnet, TDD)
 
 **Files:** Create `shared/src/commonMain/kotlin/com/example/gasolineras/core/navigation/BackSentinel.kt`; Test `shared/src/commonTest/kotlin/com/example/gasolineras/core/navigation/BackSentinelTest.kt`.
 
-- [ ] **22a.1 (Sonnet) Esqueleto.** Los tipos van completos; `reduceSentinel` todavía no cambia nada:
+- [x] **22a.1 (Sonnet) Esqueleto.** Los tipos van completos; `reduceSentinel` todavía no cambia nada:
 
 ```kotlin
 // shared/src/commonMain/kotlin/com/example/gasolineras/core/navigation/BackSentinel.kt
@@ -1091,7 +1091,7 @@ internal data class SentinelTransition(
 internal fun reduceSentinel(state: SentinelState, event: SentinelEvent): SentinelTransition = SentinelTransition(state)
 ```
 
-- [ ] **22a.2 (Sonnet) Tests que fallan:**
+- [x] **22a.2 (Sonnet) Tests que fallan:**
 
 ```kotlin
 // shared/src/commonTest/kotlin/com/example/gasolineras/core/navigation/BackSentinelTest.kt
@@ -1291,8 +1291,8 @@ class BackSentinelTest {
 }
 ```
 
-- [ ] **22a.3 (Sonnet) Rojo** (con candado): `./gradlew :shared:testAndroidHostTest --tests "com.example.gasolineras.core.navigation.BackSentinelTest"`. Esperado: 11 de 13 fallan por aserción. Pasan los dos que esperan que no cambie nada: «…enabled again then no other sentinel is pushed» y «given no sentinel when a popstate arrives…». Si alguno falla por compilación, se corrige el test o el esqueleto, nunca la aserción.
-- [ ] **22a.4 (Sonnet) Implementación.** Se sustituye `reduceSentinel` y se añaden dos funciones privadas al final del fichero:
+- [x] **22a.3 (Sonnet) Rojo** (con candado): `./gradlew :shared:testAndroidHostTest --tests "com.example.gasolineras.core.navigation.BackSentinelTest"`. Esperado: 11 de 13 fallan por aserción. Pasan los dos que esperan que no cambie nada: «…enabled again then no other sentinel is pushed» y «given no sentinel when a popstate arrives…». Si alguno falla por compilación, se corrige el test o el esqueleto, nunca la aserción.
+- [x] **22a.4 (Sonnet) Implementación.** Se sustituye `reduceSentinel` y se añaden dos funciones privadas al final del fichero:
 
 ```kotlin
 internal fun reduceSentinel(state: SentinelState, event: SentinelEvent): SentinelTransition = when (event) {
@@ -1334,8 +1334,8 @@ private fun settle(
 }
 ```
 
-- [ ] **22a.5 (Sonnet) Verde** (con candado, cada una en su invocación): `BackSentinelTest`, `--tests "com.example.gasolineras.ArchitectureTest"` y `./gradlew :shared:detekt`, todo en verde. Si detekt marca `CyclomaticComplexMethod` o similar en `settle`/`popState`, se parte la función; no se toca la línea base.
-- [ ] **22a.6 (Sonnet) Commit:** `git add` de los dos ficheros y `git commit -m "feat: lógica pura del centinela de «atrás» en web (D10)"`.
+- [x] **22a.5 (Sonnet) Verde** (con candado, cada una en su invocación): `BackSentinelTest`, `--tests "com.example.gasolineras.ArchitectureTest"` y `./gradlew :shared:detekt`, todo en verde. Si detekt marca `CyclomaticComplexMethod` o similar en `settle`/`popState`, se parte la función; no se toca la línea base.
+- [x] **22a.6 (Sonnet) Commit:** `git add` de los dos ficheros y `git commit -m "feat: lógica pura del centinela de «atrás» en web (D10)"`.
 
 #### Tarea 22b (anexo): puente con el navegador y comprobación (Sonnet; Opus si CA4 falla dos veces)
 
@@ -1343,7 +1343,7 @@ private fun settle(
 
 *Sin test de unidad: es una cáscara de `js()` y `kotlinx.browser` sin lógica (la lógica está en 22a). Se comprueba en Chromium.*
 
-- [ ] **22b.1 (Sonnet)** Crear `BrowserBackBridge.kt`:
+- [x] **22b.1 (Sonnet)** Crear `BrowserBackBridge.kt`:
 
 ```kotlin
 package com.example.gasolineras.core.navigation
@@ -1419,7 +1419,7 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
 ```
 
   Si el compilador pide `@OptIn(ExperimentalWasmJsInterop::class)` en la clase por `window` o `addEventListener` (el spike lo puso en su `BrowserBackInput`), se añade y nada más. **No se añade ningún `delay`, temporizador ni corrutina**: si algo no cuadra en el navegador, se para y se escala (22b.10).
-- [ ] **22b.2 (Sonnet)** `Main.kt`: solo cambia el bloque de `ComposeViewport`, más el import `com.example.gasolineras.core.navigation.BrowserBackBridge`:
+- [x] **22b.2 (Sonnet)** `Main.kt`: solo cambia el bloque de `ComposeViewport`, más el import `com.example.gasolineras.core.navigation.BrowserBackBridge`:
 
 ```kotlin
     ComposeViewport {
@@ -1429,8 +1429,8 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
     }
 ```
 
-- [ ] **22b.3 (Sonnet)** Con candado, cada una en su invocación: `:shared:compileKotlinWasmJs`, `:shared:detekt` y `--tests "com.example.gasolineras.ArchitectureTest"` → verde. Después, `:shared:wasmJsBrowserDistribution` (sola) y el servidor (§3).
-- [ ] **22b.4 (Sonnet) Preparación en Chromium** (Playwright):
+- [x] **22b.3 (Sonnet)** Con candado, cada una en su invocación: `:shared:compileKotlinWasmJs`, `:shared:detekt` y `--tests "com.example.gasolineras.ArchitectureTest"` → verde. Después, `:shared:wasmJsBrowserDistribution` (sola) y el servidor (§3).
+- [x] **22b.4 (Sonnet) Preparación en Chromium** (Playwright):
   - Por cada ancho, `browser_navigate` a `about:blank` y después a `http://127.0.0.1:8770/`, y esperar a la lista con `browser_wait_for`. Así «salir de la app» se ve como `about:blank`.
   - Herramientas:
     - Inspeccionar el historial: `browser_evaluate` con `() => [history.length, JSON.stringify(history.state), location.href]`.
@@ -1439,19 +1439,19 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
     - Adelante: ver 22b.8.
   - **Invariante sin recargas:** justo al cargar la lista se anota `L0 = history.length`. Las entradas de recorridos anteriores se quedan detrás, así que el valor absoluto no sirve. Desde ahí, `history.length` nunca pasa de `L0 + 1` (un solo centinela) y, con nada abierto, `history.state` pasa a `null`.
   - Se apuntan los valores de cada paso para el informe (22b.11).
-- [ ] **22b.5 (Sonnet) CA1 y CA4 a 412×915.** Explorar → Mi coche → Editar coche, sin cambios.
+- [x] **22b.5 (Sonnet) CA1 y CA4 a 412×915.** Explorar → Mi coche → Editar coche, sin cambios.
   - Al abrir Mi coche, `history.state` es `{"gasolinerasBack":true}`. Al abrir el editor, `history.length` **no** sube (un solo centinela).
   - Atrás → Mi coche (**no** Explorar: CA4). Atrás → Explorar, y `history.state` pasa a `null` (la espera de 22b.4). Atrás → `about:blank`.
   - Exactamente **3** «atrás». Captura `r7-atras-editor-412.png`, en Mi coche tras el primer «atrás».
-- [ ] **22b.6 (Sonnet) CA2 a 412×915 y a 1440×900.** Cada caso empieza en Explorar con nada abierto:
+- [x] **22b.6 (Sonnet) CA2 a 412×915 y a 1440×900.** Cada caso empieza en Explorar con nada abierto:
   - (a) Panel de sugerencias («Mad» escrito): atrás lo cierra, el texto se queda y `history.state` vuelve a `null`.
   - (b) Menú de herramientas: atrás lo cierra; `null`.
   - (c) Ficha abierta desde la lista (a 412 px en el sitio de la lista; a 1440 px en el panel derecho): atrás la cierra y quita la selección; `null`.
   - Al final de cada ancho, un atrás más sale a `about:blank`: **ninguna entrada muerta**.
   - Capturas `r7-atras-ficha-412.png` y `r7-atras-ficha-1440.png`, en la lista tras cerrar la ficha con «atrás».
   - Escape, ya probado en 21.3, ahora también retira el centinela: con la ficha abierta, Escape la cierra, `history.state` pasa a `null` y un solo atrás sale.
-- [ ] **22b.7 (Sonnet) CA5 a 412×915.** En el editor, con un cambio: atrás muestra «¿Descartar cambios?» y `history.state` sigue marcado. Pulsar «Descartar» lleva a Mi coche. Atrás lleva a Explorar y otro atrás sale. Captura `r7-atras-editor-descartar-412.png` con el diálogo.
-- [ ] **22b.8 (Sonnet) «Adelante».** Tras cerrar la ficha con atrás (y con `history.state` ya en `null`), ir adelante contando los `popstate`. Esperar solo a `history.state === null` no prueba nada, porque ya era `null` antes de que llegue la navegación:
+- [x] **22b.7 (Sonnet) CA5 a 412×915.** En el editor, con un cambio: atrás muestra «¿Descartar cambios?» y `history.state` sigue marcado. Pulsar «Descartar» lleva a Mi coche. Atrás lleva a Explorar y otro atrás sale. Captura `r7-atras-editor-descartar-412.png` con el diálogo.
+- [x] **22b.8 (Sonnet) «Adelante».** Tras cerrar la ficha con atrás (y con `history.state` ya en `null`), ir adelante contando los `popstate`. Esperar solo a `history.state === null` no prueba nada, porque ya era `null` antes de que llegue la navegación:
 
   ```js
   async (page) => {
@@ -1463,7 +1463,7 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
   Son dos `popstate`: el de llegar al centinela y el de su retirada.
   - La ficha **no** se reabre y `history.state` vuelve a `null`.
   - Un atrás sale a `about:blank`, sin entradas muertas.
-- [ ] **22b.9 (Sonnet) CA6, recarga a 412×915.**
+- [x] **22b.9 (Sonnet) CA6, recarga a 412×915.**
   - Abrir la ficha (`history.state` marcado) y recargar con `browser_run_code_unsafe`: `async (page) => { await page.reload(); }`. Esperar a la lista.
   - Se ve Explorar sin la ficha, la URL no cambia y `history.state` es `null` (se le quitó la marca).
   - Abrir otra vez la ficha y pulsar atrás: **la ficha se cierra sin recargar la página** (es la comprobación clave de que el diseño 4 no reutiliza el centinela). Captura `r7-atras-recarga-412.png`.
@@ -1471,15 +1471,15 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
     - `browser_evaluate` con `() => { window.__r7 = 1; }`, atrás, esperar a la lista y leer `window.__r7`.
     - Si vale `undefined`, la entrada del documento anterior recargó la app (lo esperado). Si vale `1`, fue un `popstate` del mismo documento.
     - Se anota cuántos «atrás» hacen falta hasta `about:blank` (esperado: 1 de más).
-- [ ] **22b.10 (Sonnet) Consola y fallos.**
+- [x] **22b.10 (Sonnet) Consola y fallos.**
   - `browser_console_messages` no muestra excepciones nuevas (por ejemplo, «This input is not added to any dispatcher»). El aviso de una segunda pestaña de Playwright no cuenta (informe §8).
   - Si falla un CA, **no** se prueban retrasos ni parches a ciegas: se anota lo observado y se para. Si es CA4 (doble paso o paso perdido) por segunda vez, se escala a Opus (high), con la alternativa de los dos `withFrameNanos` del diseño 1 como primera hipótesis.
-- [ ] **22b.11 (Sonnet) Informe.** Añadir al final de `docs/refactor/spikes/r7-atras.md` la sección `## 9. Resultado en PR4 (P1 = B, sin retraso fijo)`:
+- [x] **22b.11 (Sonnet) Informe.** Añadir al final de `docs/refactor/spikes/r7-atras.md` la sección `## 9. Resultado en PR4 (P1 = B, sin retraso fijo)`:
   - Una tabla CA1–CA6, más «Escape retira el centinela» y «Adelante», con lo observado a 412 y 1440 px y la etiqueta VERIFICADO.
   - Los valores de `history.length` y `history.state`.
   - El resultado del SUPUESTO de 22b.9.
   - Lo que queda sin verificar: el botón real del navegador (23.1), Firefox y Safari (PR5) y el gesto de «atrás» en móviles.
-- [ ] **22b.12 (Sonnet) Commit:** `git add shared/src/wasmJsMain/kotlin/com/example/gasolineras/core/navigation/BrowserBackBridge.kt shared/src/wasmJsMain/kotlin/com/example/gasolineras/Main.kt docs/refactor/spikes/r7-atras.md docs/refactor/spikes/r7-atras-editor-412.png docs/refactor/spikes/r7-atras-ficha-412.png docs/refactor/spikes/r7-atras-ficha-1440.png docs/refactor/spikes/r7-atras-editor-descartar-412.png docs/refactor/spikes/r7-atras-recarga-412.png` y `git commit -m "feat: el «atrás» del navegador recorre la app (D10)"`. Parar el servidor.
+- [x] **22b.12 (Sonnet) Commit:** `git add shared/src/wasmJsMain/kotlin/com/example/gasolineras/core/navigation/BrowserBackBridge.kt shared/src/wasmJsMain/kotlin/com/example/gasolineras/Main.kt docs/refactor/spikes/r7-atras.md docs/refactor/spikes/r7-atras-editor-412.png docs/refactor/spikes/r7-atras-ficha-412.png docs/refactor/spikes/r7-atras-ficha-1440.png docs/refactor/spikes/r7-atras-editor-descartar-412.png docs/refactor/spikes/r7-atras-recarga-412.png` y `git commit -m "feat: el «atrás» del navegador recorre la app (D10)"`. Parar el servidor.
 
 #### Tarea 23 (anexo): cierre de PR4 (sesión principal; pasos mecánicos en Haiku)
 
@@ -1489,17 +1489,17 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
     - (b) Mi coche → Editar coche: atrás ×3 lleva a Mi coche, luego a Explorar y luego fuera.
   - **Si sale de la app antes de tiempo, es una PARADA:** se escala a Opus (high) y se pregunta al usuario con opciones. Candidatas: rearmar en la siguiente activación del usuario (`pointerdown`/`keydown`), a cambio de que un segundo «atrás» sin tocar la página salga; o `CloseWatcher` donde exista. No se integra el PR sin esa respuesta.
   - El resultado se anota en `r7-atras.md` §9.
-- [ ] **23.2 (Haiku) Puerta completa de §3, sin ×3**: la lógica es pura y la cáscara no tiene corrutinas.
+- [x] **23.2 (Haiku) Puerta completa de §3, sin ×3**: la lógica es pura y la cáscara no tiene corrutinas.
   - Esperado en host: **553 + 13 = 566** tests (la línea base de PR3 más `BackSentinelTest`). En el navegador: **497 + 13 = 510**. Si la suma no cuadra, se explica la diferencia en el traspaso.
   - CA7: `:androidApp:assembleDebug` y `:shared:testAndroidHostTest` en verde, y Android sin cambios (no se ha tocado `androidMain`).
-- [ ] **23.3 (Haiku) `AGENTS.md` §6, «Navegación»** (línea 120). Al final del punto, tras «…sustituyen al panel dividido hecho a mano.», añadir: « En web, Escape y el «atrás» del navegador pasan por el despachador de `navigationevent` (D10, opción B): el `actual` web de `HandleBack` usa `NavigationBackHandler`, y `BrowserBackBridge` (`wasmJsMain/…/core/navigation/`) mantiene una sola entrada centinela, marcada en `history.state`, mientras haya algún manejador activo (lógica pura `reduceSentinel` en `commonMain`, probada en `commonTest`); sin URLs profundas; «adelante» no reabre nada.» En §2, la línea base de tests pasa a la cifra medida en 23.2.
-- [ ] **23.4 (Haiku) Brain:** `mobiai brain save decision --title "R7: «atrás» del navegador con puente propio (P1 = B)" --platform kmp --area web --status active --body "2026-10-25. P1 = B: sin dependencia nueva; navigationevent 1.1.1 transitiva de navigation3-ui. HandleBack web = NavigationBackHandler (Escape). BrowserBackBridge: un centinela marcado en history.state mientras haya manejadores; rearmado inmediato tras popstate y retirada al aviso de false del despachador (sin retraso fijo); al arrancar sobre un centinela se desmarca (replaceState), no se reutiliza. Adelante no reabre nada. Reabrir A (BrowserInput 1.2.x) cuando salga de experimental. Resultado del botón real de Chrome: <23.1>."`
+- [x] **23.3 (Haiku) `AGENTS.md` §6, «Navegación»** (línea 120). Al final del punto, tras «…sustituyen al panel dividido hecho a mano.», añadir: « En web, Escape y el «atrás» del navegador pasan por el despachador de `navigationevent` (D10, opción B): el `actual` web de `HandleBack` usa `NavigationBackHandler`, y `BrowserBackBridge` (`wasmJsMain/…/core/navigation/`) mantiene una sola entrada centinela, marcada en `history.state`, mientras haya algún manejador activo (lógica pura `reduceSentinel` en `commonMain`, probada en `commonTest`); sin URLs profundas; «adelante» no reabre nada.» En §2, la línea base de tests pasa a la cifra medida en 23.2.
+- [x] **23.4 (Haiku) Brain:** `mobiai brain save decision --title "R7: «atrás» del navegador con puente propio (P1 = B)" --platform kmp --area web --status active --body "2026-10-25. P1 = B: sin dependencia nueva; navigationevent 1.1.1 transitiva de navigation3-ui. HandleBack web = NavigationBackHandler (Escape). BrowserBackBridge: un centinela marcado en history.state mientras haya manejadores; rearmado inmediato tras popstate y retirada al aviso de false del despachador (sin retraso fijo); al arrancar sobre un centinela se desmarca (replaceState), no se reutiliza. Adelante no reabre nada. Reabrir A (BrowserInput 1.2.x) cuando salga de experimental. Resultado del botón real de Chrome: <23.1>."`
 - [ ] **23.5 (sesión principal) Rama del spike:** se pregunta al usuario si se borra `spike/web-atras` (`git branch -D spike/web-atras`). Es local y no se integra, pero el código del spike solo vive ahí; el informe cita `c787ea3`. Si prefiere conservarla, no se borra.
-- [ ] **23.6 (Haiku) Casillas, traspaso y commit.**
+- [x] **23.6 (Haiku) Casillas, traspaso y commit.**
   - Casillas: marcar las de este anexo y, arriba, 20.1 («no aplica (P1 = B)»), 21.1, las dos 22.1 (la de A como «no aplica»), 22.2 y 23.1, cada una con «(ver Anexo P1)», y 4.7 (P1 respondida).
   - Traspaso `docs/handoff/<AAAA-MM-DD>-web-r7-pr4.md`, con la fecha del cierre y el formato de `/handoff`: estado, commits por hash, cifras de tests, resultado de 23.1, SUPUESTO de 22b.9, problemas abiertos (gesto de «atrás» en móviles; Firefox y Safari en PR5) y siguiente paso (PR5, `feat/web-pagina`, con P5).
   - `git add` de `docs/plans/2026-10-24-web-primera-version.md`, `AGENTS.md`, `.mobiai/brain/memories/decisions.md` y el traspaso; `git commit -m "docs: R7 PR4 hecho"`.
-- [ ] **23.7 (sesión principal)** Proponer al usuario el PR de `feat/web-atras`. Sin `push` ni PR sin su orden (`mobiai-create-pr` y `mobiai-mobile-finishing-branch`).
+- [x] **23.7 (sesión principal)** Proponer al usuario el PR de `feat/web-atras`. Sin `push` ni PR sin su orden (`mobiai-create-pr` y `mobiai-mobile-finishing-branch`).
 
 ---
 

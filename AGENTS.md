@@ -58,14 +58,14 @@ Nunca importar paquetes de plataforma (`android.*`, `platform.*`, y de navegador
 
 | Qué | Comando |
 |---|---|
-| Tests (línea base: 553 en verde) | `./gradlew :shared:testAndroidHostTest` |
+| Tests (línea base: 566 en verde) | `./gradlew :shared:testAndroidHostTest` |
 | Análisis estático (solo hallazgos nuevos) | `./gradlew :shared:detekt` |
 | APK debug | `./gradlew :androidApp:assembleDebug` |
 | iOS (puerta en Windows) | `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 :shared:compileIosMainKotlinMetadata :shared:compileTestKotlinIosSimulatorArm64` (en verde desde la Fase 2) |
 | Web (compilación) | `./gradlew :shared:compileKotlinWasmJs` |
 | Web (distribución para servir) | `./gradlew :shared:wasmJsBrowserDistribution` (producción, en `shared/build/dist/wasmJs/productionExecutable`) o `:shared:wasmJsBrowserDevelopmentExecutableDistribution`; se sirve con un servidor estático por HTTPS o `localhost` (OPFS exige contexto seguro) y `.wasm` como `application/wasm` |
 
-Con el target `wasmJs`, `check`, `build` y `allTests` incluyen `wasmJsBrowserTest` (los tests de `commonTest` en un navegador con Karma); por eso la verificación usa las tareas concretas de esta tabla. A 2026-10-24 `wasmJsBrowserTest` pasa (497 tests) y `check`/`build` quedan en verde, pero necesitan Chrome sin cabeza (`docs/refactor/19-spike-web.md` §1).
+Con el target `wasmJs`, `check`, `build` y `allTests` incluyen `wasmJsBrowserTest` (los tests de `commonTest` en un navegador con Karma); por eso la verificación usa las tareas concretas de esta tabla. A 2026-10-24 `wasmJsBrowserTest` pasa (510 tests) y `check`/`build` quedan en verde, pero necesitan Chrome sin cabeza (`docs/refactor/19-spike-web.md` §1).
 
 Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS, `.ipa` sin firmar, instalación con Sideloadly), como en `IoTInventoryApp`. Los workflows son locales hasta que el usuario pida el `push`.
 
@@ -117,7 +117,7 @@ Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS
 
 ## 6. UI, diseño e i18n
 
-- **Navegación**: Navigation 3 con rutas `@Serializable : NavKey`; un ViewModel por entrada (con los *decorators* de entrada). Las escenas adaptativas sustituyen al panel dividido hecho a mano.
+- **Navegación**: Navigation 3 con rutas `@Serializable : NavKey`; un ViewModel por entrada (con los *decorators* de entrada). Las escenas adaptativas sustituyen al panel dividido hecho a mano. En web, Escape y el «atrás» del navegador pasan por el despachador de `navigationevent` (D10, opción B): el `actual` web de `HandleBack` usa `NavigationBackHandler`, y `BrowserBackBridge` (`wasmJsMain/…/core/navigation/`) mantiene una sola entrada centinela, marcada en `history.state`, mientras haya algún manejador activo (lógica pura `reduceSentinel` en `commonMain`, probada en `commonTest`); sin URLs profundas; «adelante» no reabre nada.
 - **Componentes en tres niveles**: `core/theme/components` (design system: primitivas visuales sin dominio, tema, hápticos), `core/ui/components` (componentes compartidos con significado de dominio, usados por **2 o más** funcionalidades) y `features/<f>/ui/components` (locales). Un componente sube de nivel cuando lo usa una segunda funcionalidad. Los modelos de dominio que comparten varias funcionalidades (estación, combustible, coche…) viven en `core/domain`, para que `core/ui/components` no dependa de ninguna funcionalidad concreta. Los componentes son **sin estado** y reciben solo datos y callbacks, **nunca un ViewModel ni un repositorio**. `@Preview` en los públicos cuando sea posible. Tope orientativo: ~300 líneas por fichero y ~100 por composable.
 - **Tema y movimiento**: `MaterialTheme.colorScheme`, `typography` y `shapes`; movimiento con `MaterialTheme.motionScheme` (nunca `spring(...)` suelto); sin `fontWeight` ni `.sp` a mano. Criterio de animación y hápticos: skill `compose-ui-feel`.
 - **Accesibilidad**: objetivos táctiles de al menos 48 dp, `contentDescription` en todo icono con significado, filas conmutables con `toggleable(role = Role.Switch)`.
