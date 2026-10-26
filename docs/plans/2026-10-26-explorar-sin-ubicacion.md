@@ -28,6 +28,7 @@ Rutas desde `shared/src/commonMain/kotlin/com/example/gasolineras/`.
 | Hoja con mapa en `EXPANDED` | `topBarHeight = layout.headerBorder + 8.dp` (`ExploreSheet.kt:49`), la misma altura que la barra; la hoja se dibuja después: **SUPUESTO** que la barra queda tapada (no superpuesta) | Se comprueba en la Tarea 1 |
 | Posición de la lista | `center = effectiveCenter(location, area)` (`ExploreViewModel.kt:202`; `features/explore/domain/SearchCenter.kt:11`) alimenta `computeDistances`, `explore` (orden, radio y coste real) y `computeLoadArea`: **un sitio de Photon (`PlaceSuggestionPicked` → `searchAround` → `area`) ya cuenta como posición en el dominio** | Sin cambios en el dominio |
 | `location` en el estado | `ExploreViewModel.kt:236` sustituye `location` por la ubicación real del usuario (para pintarlo en su sitio en el mapa) | Se mantiene; se añade `hasSearchPosition` |
+| Distancia en la ficha | `snapshotOf` (`ExploreViewModel.kt:389-397`) publica ese `location` real: con un sitio elegido y sin GPS, las filas de la lista dicen «X km» (desde el sitio) y la ficha no da distancia. **Ya pasa hoy** con la búsqueda por zona del mapa | Fuera de alcance; no es una regresión. Se anota como problema abierto en el traspaso |
 | Selector de orden | `withLocation = state.location is LocationState.Available` y `enabled = { withLocation \|\| it == SortOrder.PRICE }` (`StationsSheetContent.kt:161-168`): con un sitio elegido y sin GPS solo deja «Barata», aunque la lista ya esté ordenada desde el sitio | Tarea 2 |
 | Otros usos de la misma condición | Radio de Filtros: `locationAvailable = state.location is LocationState.Available` (`ExploreScreenContent.kt:508`, `FiltersSheet.kt:61, 90, 101`); `PagedList resetKey` (`StationsSheetContent.kt:190`) | Tarea 2 |
 | Orden sin posición | `sortResults(results, if (position == null) SortOrder.PRICE else filters.sortOrder, …)` (`features/explore/domain/Exploration.kt:78`): se ordena por precio, pero el selector enseña el orden del perfil (BEST por defecto, `core/domain/Profile.kt:12`) deshabilitado. Al pulsar «Barata», `filters.sortOrder` pasa a PRICE, `profileModified` sale a `true` y aparece la barra; «Mejor» no se puede volver a elegir | Tarea 2 (`shownSortOrder`) |
@@ -416,7 +417,7 @@ fun placePrompt(location: LocationState, area: GeoCoordinate?, memory: PickerMem
 }
 ```
 
-- [ ] **4.3 Tests que fallan** (ViewModel), `ExploreViewModelPlacePickerTest.kt`, con la misma preparación que `ExploreViewModelCharacterizationTest` (`MainDispatcherHelper`, `created` cancelado en `@AfterTest`, `SeededRepository`, `LocationRepositoryImpl` real, `FakeClock` a mediodía) y una función `createViewModel(planner: FakeRoutePlanner = FakeRoutePlanner(places = listOf(toledoPlace)))` que envía `ScreenOpened`. Datos: `toledoPlace = Place("Toledo", "Castilla-La Mancha", GeoCoordinate(39.8628, -4.0273))` y dos estaciones, `"T"` en Toledo (precio 1.60) y `"M"` en Madrid (precio 1.50), ambas 24 h:
+- [ ] **4.3 Tests que fallan** (ViewModel), `ExploreViewModelPlacePickerTest.kt`, con la misma preparación que `ExploreViewModelCharacterizationTest` (`MainDispatcherHelper`, `created` cancelado en `@AfterTest`, `SeededRepository`, `LocationRepositoryImpl` real, `FakeClock` a mediodía) y dos ayudas copiadas de `ExploreViewModelProfileEventsTest.kt:51-69`: `private fun TestScope.createViewModel(planner: FakeRoutePlanner = FakeRoutePlanner(places = listOf(toledoPlace))): ExploreViewModel`, que hace `keepHot(it.uiState)` (`testing/TestScopeHelpers.kt:11`) **antes** de enviar `ScreenOpened`, y `private fun TestScope.state(vm: ExploreViewModel): ExploreUiState { advanceUntilIdle(); return vm.uiState.value }`. **No se lee `vm.uiState.value` sin `keepHot`:** `uiState` es un `stateIn(…, WhileSubscribed)` que nadie recoge dentro del ViewModel, así que sin suscriptor devuelve siempre el estado inicial (`placePicker` en `NONE`, `Filters()`) y los tests fallarían o pasarían en vacío hiciera lo que hiciera la implementación. Datos: `toledoPlace = Place("Toledo", "Castilla-La Mancha", GeoCoordinate(39.8628, -4.0273))` y dos estaciones, `"T"` en Toledo (precio 1.60) y `"M"` en Madrid (precio 1.50), ambas 24 h:
 
 ```kotlin
     @Test
@@ -443,8 +444,10 @@ fun placePrompt(location: LocationState, area: GeoCoordinate?, memory: PickerMem
             vm.onEvent(ExploreEvent.LocationRequested)
             advanceUntilIdle()
 
-            // THEN
-            assertEquals(PlacePrompt.NONE, vm.uiState.value.placePicker.prompt)
+            // THEN: read from a live emission (the state is kept hot), not from the initial value
+            val requesting = state(vm)
+            assertEquals(LocationState.Requesting, requesting.location)
+            assertEquals(PlacePrompt.NONE, requesting.placePicker.prompt)
         }
 
     @Test
@@ -459,7 +462,7 @@ fun placePrompt(location: LocationState, area: GeoCoordinate?, memory: PickerMem
             advanceUntilIdle()
 
             // THEN
-            assertEquals(PlacePrompt.CHIP, vm.uiState.value.placePicker.prompt)
+            assertEquals(PlacePrompt.CHIP, state(vm).placePicker.prompt)
         }
 
     @Test
@@ -475,7 +478,7 @@ fun placePrompt(location: LocationState, area: GeoCoordinate?, memory: PickerMem
             advanceUntilIdle()
 
             // THEN
-            assertEquals(PlacePrompt.DIALOG, vm.uiState.value.placePicker.prompt)
+            assertEquals(PlacePrompt.DIALOG, state(vm).placePicker.prompt)
         }
 
     @Test
@@ -526,7 +529,7 @@ fun placePrompt(location: LocationState, area: GeoCoordinate?, memory: PickerMem
             advanceUntilIdle()
 
             // THEN
-            assertEquals(25, vm.uiState.value.filters.radiusKm)
+            assertEquals(25, state(vm).filters.radiusKm)
         }
 ```
 
@@ -582,7 +585,7 @@ data class PlacePickerUiState(
             advanceUntilIdle()
 
             // THEN
-            assertEquals(PlacePrompt.CHIP, vm.uiState.value.placePicker.prompt)
+            assertEquals(PlacePrompt.CHIP, state(vm).placePicker.prompt)
         }
 ```
 
@@ -625,12 +628,12 @@ data class PlacePickerUiState(
             // WHEN
             vm.onEvent(ExploreEvent.ProfileRestored)
             advanceUntilIdle()
-            val state = vm.uiState.first { it.filters.radiusKm == DEFAULT_RADIUS_KM }
+            val restored = state(vm)
 
             // THEN
-            assertEquals(toledoPlace.point, state.area)
-            assertEquals(PlacePrompt.NONE, state.placePicker.prompt)
-            assertEquals(false, state.profileModified)
+            assertEquals(toledoPlace.point, restored.area)
+            assertEquals(PlacePrompt.NONE, restored.placePicker.prompt)
+            assertEquals(false, restored.profileModified)
         }
 
     @Test
@@ -646,7 +649,7 @@ data class PlacePickerUiState(
             advanceUntilIdle()
 
             // THEN
-            assertNull(vm.uiState.first { it.resetCount == 2 }.area)
+            assertNull(state(vm).area)
         }
 ```
 
