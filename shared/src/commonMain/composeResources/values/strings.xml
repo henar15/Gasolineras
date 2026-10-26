@@ -351,6 +351,13 @@
     <string name="search_clear">Borrar búsqueda</string>
     <string name="location_searching_description">Buscando tu ubicación</string>
     <string name="location_center">Centrar en mi ubicación</string>
+    <string name="place_picker_title">¿Dónde buscas gasolineras?</string>
+    <string name="place_picker_text">No tenemos tu ubicación. Elige una ciudad o una calle y la distancia máxima.</string>
+    <string name="place_picker_field">Ciudad o calle</string>
+    <string name="place_picker_placeholder">Por ejemplo, Toledo</string>
+    <string name="place_picker_later">Ahora no</string>
+    <string name="no_location_chip">Sin ubicación, elegir sitio</string>
+    <string name="location_search_near_me">Buscar cerca de mí</string>
     <string name="area_searching">Buscando en esta zona</string>
     <string name="area_search">Buscar en esta zona</string>
     <string name="suggestions_only_brand">Solo %1$s</string>

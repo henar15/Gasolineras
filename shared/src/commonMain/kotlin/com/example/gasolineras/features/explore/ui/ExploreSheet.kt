@@ -114,6 +114,7 @@ internal fun ExploreSheetBody(
                         onViewAll = { actions.onEvent(ExploreEvent.RadiusSelected(null)) },
                         onClearFilters = { actions.onEvent(ExploreEvent.FiltersCleared) },
                         onRetry = { actions.onEvent(ExploreEvent.ReloadRequested(force = true)) },
+                        onNoLocationChip = { actions.onEvent(ExploreEvent.NoLocationChipClicked) },
                         onCardHeight = { screen.selectionCardHeight = it },
                         onSummaryHeight = { screen.summaryHeight = maxOf(SUMMARY_HEIGHT, it) },
                         navInset = layout.navInset + bottomClearance

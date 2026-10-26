@@ -81,7 +81,9 @@ import com.example.gasolineras.core.ui.components.ProfileChangesBar
 import com.example.gasolineras.core.ui.components.ProfileSelectorSheet
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.explore.domain.effectiveCenter
+import com.example.gasolineras.features.explore.domain.PlacePrompt
 import com.example.gasolineras.features.explore.domain.isNewArea
+import com.example.gasolineras.features.explore.ui.components.PlacePickerDialog
 import com.example.gasolineras.features.explore.ui.components.SearchAreaPill
 import com.example.gasolineras.features.explore.ui.components.SearchWithPanel
 import com.example.gasolineras.features.explore.ui.components.blockTouches
@@ -89,6 +91,7 @@ import com.example.gasolineras.features.explore.ui.components.loadIconCrossfade
 import com.example.gasolineras.features.explore.ui.components.rememberLoadVisible
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.location_center
+import com.example.gasolineras.resources.location_search_near_me
 import com.example.gasolineras.resources.location_searching_description
 import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
@@ -162,7 +165,10 @@ internal fun ExploreScreenContent(
             requestingLocation = state.location is LocationState.Requesting,
             followSheet = showMap,
             // Without a map the detail fills the panel: the location button would float over its content.
-            showRecenter = showMap || selection.sheetDetailId(actions.detailInSheet) == null
+            showRecenter = recenterShown(
+                showMap, state.location, state.area,
+                detailFillsPanel = selection.sheetDetailId(actions.detailInSheet) != null
+            )
         )
     }
     ExploreDialogs(state, screen, actions, navigation)
@@ -454,7 +460,7 @@ private fun BoxScope.ExploreControls(
                 enter = motion.popIn(),
                 exit = fadeOut(motion.fastEffectsSpec())
             ) {
-                RecenterButton(loading = requestingLocation, onClick = actions::recenter)
+                RecenterButton(loading = requestingLocation, withMap = followSheet, onClick = actions::recenter)
             }
             ToolsMenu(screen, navigation)
         }
@@ -483,7 +489,7 @@ private fun BoxScope.ExploreControls(
 
 /** The location button: the icon becomes the indicator while the position is requested. */
 @Composable
-private fun RecenterButton(loading: Boolean, onClick: () -> Unit) {
+private fun RecenterButton(loading: Boolean, withMap: Boolean, onClick: () -> Unit) {
     val loadingLocation by rememberLoadVisible(loading)
     SmallFloatingActionButton(
         onClick = onClick,
@@ -506,7 +512,9 @@ private fun RecenterButton(loading: Boolean, onClick: () -> Unit) {
             if (isLoading) {
                 LoadingIndicator(Modifier.size(24.dp).semantics { contentDescription = searchingLocation })
             } else {
-                Icon(AppIcons.MyLocation, contentDescription = stringResource(Res.string.location_center))
+                // Without a map it does not center anything: it goes back to searching near the user.
+                val description = if (withMap) Res.string.location_center else Res.string.location_search_near_me
+                Icon(AppIcons.MyLocation, contentDescription = stringResource(description))
             }
         }
     }
@@ -562,6 +570,22 @@ private fun ExploreDialogs(
             },
             onClear = { actions.onEvent(ExploreEvent.FiltersCleared) },
             onClose = { screen.showFilters = false }
+        )
+    }
+    val picker = state.placePicker
+    if (picker.prompt == PlacePrompt.DIALOG) {
+        PlacePickerDialog(
+            query = picker.query,
+            places = picker.places,
+            searching = picker.searching,
+            radiusKm = state.filters.radiusKm,
+            onQueryChange = { actions.onEvent(ExploreEvent.PlaceQueryChanged(it)) },
+            onPick = actions::pickPlace,
+            onRadiusChange = {
+                haptics.selection()
+                actions.onEvent(ExploreEvent.RadiusSelected(it))
+            },
+            onDismiss = { actions.onEvent(ExploreEvent.PlacePickerDismissed) }
         )
     }
     val profiles = state.profiles

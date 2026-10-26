@@ -37,6 +37,7 @@ import com.example.gasolineras.core.domain.priceLevel
 import com.example.gasolineras.core.utils.SummaryScope
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.resultsSummary
+import com.example.gasolineras.features.explore.domain.PlacePrompt
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.PagedList
 import com.example.gasolineras.resources.Res
@@ -65,6 +66,7 @@ internal fun StationsSheetContent(
     onViewAll: () -> Unit,
     onClearFilters: () -> Unit,
     onRetry: () -> Unit,
+    onNoLocationChip: () -> Unit,
     onCardHeight: (Dp) -> Unit,
     onSummaryHeight: (Dp) -> Unit,
     navInset: Dp
@@ -134,6 +136,7 @@ internal fun StationsSheetContent(
                     .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                if (state.placePicker.prompt == PlacePrompt.CHIP) NoLocationChip(onNoLocationChip)
                 val scope = when {
                     // With text the search covers all Spain and has no radius: it is neither "near" nor "in this
                     // area".
