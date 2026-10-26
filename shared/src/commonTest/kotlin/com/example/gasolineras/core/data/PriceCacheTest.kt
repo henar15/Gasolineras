@@ -51,7 +51,7 @@ class PriceCacheTest {
     }
 
     @Test
-    fun `given no cache when reading and saving then it never stores anything and always counts as expired`() {
+    fun `given no cache when reading and saving then it never stores anything and always counts as expired`() = runTest {
         // GIVEN no cache
         NoPriceCache.save("todas", byteArrayOf(1, 2, 3))
 

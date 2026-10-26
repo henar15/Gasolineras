@@ -1608,9 +1608,9 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
 
 *Excepción de TDD (`AGENTS.md` §7): cambio de firma sin comportamiento nuevo; se verifica con los tests existentes.*
 
-- [ ] **30a.1** `read` y `save` pasan a `suspend fun` en `PriceCache`, `NoPriceCache`, `StationCache` (cuerpos iguales) y `FakePriceCache`; `expired` no cambia. `StationRepositoryImpl` ya los llama dentro de `withContext(Dispatchers.Default)` en un `flow`: compila sin más. Los tests que los llamen fuera de una corrutina pasan a `runTest`.
-- [ ] **30a.2** `testAndroidHostTest` entero, puerta de iOS y `compileKotlinWasmJs` (con candado) → verde, misma cifra de tests.
-- [ ] **30a.3 Commit:** `refactor: la caché de precios es suspend (prepara OPFS)`.
+- [x] **30a.1** `read` y `save` pasan a `suspend fun` en `PriceCache`, `NoPriceCache`, `StationCache` (cuerpos iguales) y `FakePriceCache`; `expired` no cambia. `StationRepositoryImpl` ya los llama dentro de `withContext(Dispatchers.Default)` en un `flow`: compila sin más. Los tests que los llamen fuera de una corrutina pasan a `runTest`.
+- [x] **30a.2** `testAndroidHostTest` entero, puerta de iOS y `compileKotlinWasmJs` (con candado) → verde, misma cifra de tests.
+- [x] **30a.3 Commit:** `refactor: la caché de precios es suspend (prepara OPFS)`.
 
 #### Tarea 30b: Formato de texto de una entrada (Sonnet, TDD)
 
@@ -1618,7 +1618,7 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
 
 En OPFS se guarda texto (una línea con la marca de tiempo y otra con los bytes en Base64 de la biblioteca estándar) para que por la interoperabilidad solo pasen `String`.
 
-- [ ] **30b.1 Esqueleto:**
+- [x] **30b.1 Esqueleto:**
 
 ```kotlin
 package com.example.gasolineras.core.data
@@ -1634,7 +1634,7 @@ internal object PriceCacheText {
 }
 ```
 
-- [ ] **30b.2 Tests que fallan:**
+- [x] **30b.2 Tests que fallan:**
 
 ```kotlin
 package com.example.gasolineras.core.data
@@ -1673,8 +1673,8 @@ class PriceCacheTextTest {
 }
 ```
 
-- [ ] **30b.3 Rojo** (con candado, `--tests "com.example.gasolineras.core.data.PriceCacheTextTest"`): falla por aserción el primero (`decode` da `null`); pasan los otros dos.
-- [ ] **30b.4 Implementación:**
+- [x] **30b.3 Rojo** (con candado, `--tests "com.example.gasolineras.core.data.PriceCacheTextTest"`): falla por aserción el primero (`decode` da `null`); pasan los otros dos.
+- [x] **30b.4 Implementación:**
 
 ```kotlin
     fun encode(savedAtMs: Long, bytes: ByteArray): String = "$savedAtMs\n${Base64.encode(bytes)}"
@@ -1691,13 +1691,13 @@ class PriceCacheTextTest {
 ```
 
   (si `Base64` pide `@OptIn(ExperimentalEncodingApi::class)` en Kotlin 2.4.21, añadirlo).
-- [ ] **30b.5 Verde.** **Commit:** `feat: formato de texto de la caché de precios`.
+- [x] **30b.5 Verde.** **Commit:** `feat: formato de texto de la caché de precios`.
 
 #### Tarea 30c: `OpfsPriceCache` (Sonnet)
 
 **Files:** Create `wasmJsMain/…/core/data/OpfsPriceCache.kt`; Modify `Modules.wasmJs.kt`; Modify `PriceCache.kt` (KDoc: «OPFS on web»).
 
-- [ ] **30c.1** Implementación con la misma clave, versión y TTL que `StationCache` (`"$key-v3.txt"`, `StationCache.TTL_MS`) y el reloj inyectado (`get<Clock>()`):
+- [x] **30c.1** Implementación con la misma clave, versión y TTL que `StationCache` (`"$key-v3.txt"`, `StationCache.TTL_MS`) y el reloj inyectado (`get<Clock>()`):
 
 ```kotlin
 package com.example.gasolineras.core.data
@@ -1750,9 +1750,9 @@ private fun opfsWrite(name: String, text: String): Promise<JsAny?> = js(
 ```
 
   Los tipos de interoperabilidad (`JsString`, `Promise.await`) son los de Kotlin/Wasm en 2.4.21: si el compilador pide otros (`toJsString`, `kotlin.js.JsString`), ajustarlos sin cambiar el diseño; escalar a Opus si el mismo error sale dos veces.
-- [ ] **30c.2** `Modules.wasmJs.kt`: `single<PriceCache> { OpfsPriceCache(get()) }` (en lugar de `NoPriceCache`).
-- [ ] **30c.3 Navegador:** primera carga descarga el listado (≈12 MB en la pestaña de red); recargar antes de 30 min **no** vuelve a pedir `EstacionesTerrestres` a la vez que pinta (o lo pide en segundo plano después de pintar, según el *stale-while-revalidate* de `StationRepositoryImpl.stations`); medir el tiempo hasta la lista en las dos cargas (como `r3-mediciones.md` §2) y anotarlo. Segunda pestaña: la caché no rompe nada (dos pestañas pueden escribir el mismo fichero: SUPUESTO que `createWritable` lo admita; anotarlo).
-- [ ] **30c.4** Puerta completa de §3 con ×3. `AGENTS.md` §5 «Caché de precios»: «En web, `OpfsPriceCache` (texto con Base64 en OPFS, D9-B)». Brain. Traspaso `docs/handoff/2026-10-24-web-r7-pr6.md`. Commits `feat: caché de precios en OPFS para la web (D9)` y `docs: R7 PR6 hecho`.
+- [x] **30c.2** `Modules.wasmJs.kt`: `single<PriceCache> { OpfsPriceCache(get()) }` (en lugar de `NoPriceCache`).
+- [x] **30c.3 Navegador:** primera carga descarga el listado (≈12 MB en la pestaña de red); recargar antes de 30 min **no** vuelve a pedir `EstacionesTerrestres` a la vez que pinta (o lo pide en segundo plano después de pintar, según el *stale-while-revalidate* de `StationRepositoryImpl.stations`); medir el tiempo hasta la lista en las dos cargas (como `r3-mediciones.md` §2) y anotarlo. Segunda pestaña: la caché no rompe nada (dos pestañas pueden escribir el mismo fichero: SUPUESTO que `createWritable` lo admita; anotarlo).
+- [x] **30c.4** Puerta completa de §3 con ×3. `AGENTS.md` §5 «Caché de precios»: «En web, `OpfsPriceCache` (texto con Base64 en OPFS, D9-B)». Brain. Traspaso `docs/handoff/2026-10-24-web-r7-pr6.md`. Commits `feat: caché de precios en OPFS para la web (D9)` y `docs: R7 PR6 hecho`.
 
 ---
 

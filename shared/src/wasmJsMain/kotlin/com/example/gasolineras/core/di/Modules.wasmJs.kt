@@ -6,7 +6,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.PreferencesSerializer
 import androidx.room3.Room
 import androidx.sqlite.driver.web.WebWorkerSQLiteDriver
-import com.example.gasolineras.core.data.NoPriceCache
+import com.example.gasolineras.core.data.OpfsPriceCache
 import com.example.gasolineras.core.data.PriceCache
 import com.example.gasolineras.core.database.AppDatabase
 import com.example.gasolineras.core.database.AppDatabaseConstructor
@@ -23,12 +23,12 @@ import org.w3c.dom.Worker
 private const val DATABASE_FILE = "gasolineras.db"
 
 /**
- * Web: the preferences live in the browser's localStorage, there is no price cache (every start asks the network) and
+ * Web: the preferences live in the browser's localStorage, the price cache is a text file in OPFS and
  * Room talks to SQLite through a web worker. There are no directories to bind: nothing on web reads them.
  */
 actual val platformModule = module {
     single<Storage<Preferences>> { WebLocalStorage(serializer = PreferencesSerializer, name = PREFERENCES_FILE_NAME) }
-    single<PriceCache> { NoPriceCache }
+    single<PriceCache> { OpfsPriceCache(get()) }
     single<AdsController> { DisabledAdsController }
     single<StorageOwnership> { WebStorageOwnership() }
     single { PlatformFeatures(stationMaps = false) }

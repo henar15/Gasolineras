@@ -20,8 +20,8 @@ internal class SeededRepository(stations: List<Station>, date: String = "19/10/2
     init {
         val cache = FakePriceCache()
         val bytes = StationListing(date = date, stations = stations).toCacheBytes()
-        cache.save("todas", bytes)
-        for (n in 1..52) cache.save("prov-${n.toString().padStart(2, '0')}", bytes)
+        cache.put("todas", bytes)
+        for (n in 1..52) cache.put("prov-${n.toString().padStart(2, '0')}", bytes)
         repository = StationRepositoryImpl(api = StationApi(createHttpClient()), cache = cache)
     }
 }

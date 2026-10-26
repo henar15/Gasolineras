@@ -8,9 +8,12 @@ internal class FakePriceCache(var staleEntries: Boolean = false) : PriceCache {
 
     private val entries = mutableMapOf<String, CacheEntry>()
 
-    override fun read(key: String): CacheEntry? = entries[key]
+    override suspend fun read(key: String): CacheEntry? = entries[key]
 
-    override fun save(key: String, bytes: ByteArray) {
+    override suspend fun save(key: String, bytes: ByteArray) = put(key, bytes)
+
+    /** Non-suspending seeding for setup code outside a coroutine. */
+    fun put(key: String, bytes: ByteArray) {
         entries[key] = CacheEntry(bytes, savedAtMs = 0L)
     }
 
