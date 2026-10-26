@@ -71,6 +71,9 @@ sealed interface RouteEvent {
     data class DetourSelected(val km: Double) : RouteEvent
 
     data object RetryClicked : RouteEvent
+
+    /** Search the suggestions again after a failed search. */
+    data object SearchRetryClicked : RouteEvent
 }
 
 data class RouteUiState(
@@ -86,6 +89,8 @@ data class RouteUiState(
     val suggestions: List<Place> = emptyList(),
     val searching: Boolean = false,
     val computing: Boolean = false,
+    /** The destination search failed (network, CORS...); [error] is for the route calculation. */
+    val searchError: AppError? = null,
     val error: AppError? = null,
     val route: ComputedRoute? = null,
     val fuel: FuelType = FuelType.GASOLINE_95_E5,
@@ -122,6 +127,7 @@ class RouteViewModel(
     private var geo: RouteGeometry? = null
     private var allStations: List<Station> = emptyList()
     private var search: Job? = null
+    private var lastSearch: Pair<Endpoint, String>? = null
     private var calculation: Job? = null
 
     fun onEvent(event: RouteEvent) {
@@ -138,6 +144,7 @@ class RouteViewModel(
                 recomputeStations()
             }
             RouteEvent.RetryClicked -> compute()
+            RouteEvent.SearchRetryClicked -> lastSearch?.let { (endpoint, text) -> startSearch(endpoint, text) }
         }
     }
 
@@ -149,31 +156,41 @@ class RouteViewModel(
     private fun typeText(endpoint: Endpoint, text: String) {
         state.update {
             when (endpoint) {
-                Endpoint.ORIGIN -> it.copy(originText = text, editing = endpoint)
-                Endpoint.DESTINATION -> it.copy(destinationText = text, editing = endpoint)
+                Endpoint.ORIGIN -> it.copy(originText = text, editing = endpoint, searchError = null)
+                Endpoint.DESTINATION -> it.copy(destinationText = text, editing = endpoint, searchError = null)
             }
         }
         search?.cancel()
         if (text.trim().length < MIN_SEARCH_LENGTH) {
+            lastSearch = null
             state.update { it.copy(suggestions = emptyList(), searching = false) }
             return
         }
+        startSearch(endpoint, text.trim())
+    }
+
+    private fun startSearch(endpoint: Endpoint, text: String) {
+        search?.cancel()
+        lastSearch = endpoint to text
         search = viewModelScope.launch {
             delay(SEARCH_WAIT_MS)
-            state.update { it.copy(searching = true) }
-            val places = runSuspendCatching { planner.searchPlaces(text.trim(), userPosition()) }
-                .getOrDefault(emptyList())
-            state.update { it.copy(suggestions = places, searching = false) }
+            state.update { it.copy(searching = true, searchError = null) }
+            runSuspendCatching { planner.searchPlaces(text, userPosition()) }
+                .onSuccess { places -> state.update { it.copy(suggestions = places, searching = false) } }
+                .onFailure { e ->
+                    state.update { it.copy(suggestions = emptyList(), searching = false, searchError = e.toAppError()) }
+                }
         }
     }
 
     private fun pick(endpoint: Endpoint, place: Place?) {
         search?.cancel()
+        lastSearch = null
         state.update {
             when (endpoint) {
                 Endpoint.ORIGIN -> it.copy(origin = place, originText = place?.name.orEmpty())
                 Endpoint.DESTINATION -> it.copy(destination = place, destinationText = place?.name.orEmpty())
-            }.copy(editing = null, suggestions = emptyList(), searching = false)
+            }.copy(editing = null, suggestions = emptyList(), searching = false, searchError = null)
         }
         compute()
     }

@@ -93,4 +93,20 @@ class RoutesApiTest {
         assertEquals(2, seen.size)
         seen.forEach { assertNull(it) }
     }
+
+    @Test
+    fun `given a browser fetch failure when computing a route then it throws NetworkUnavailable`() = runTest {
+        // GIVEN: the Js engine reports a rejected fetch (CORS, offline) as a plain kotlin.Error, not an Exception
+        val api = createApi { throw Error("Fail to fetch") }
+
+        // WHEN & THEN
+        assertFailsWith<AppError.NetworkUnavailable> { api.route(origin, destination) }
+    }
+
+    @Test
+    fun `given a browser fetch failure when searching places then it throws NetworkUnavailable`() = runTest {
+        val api = createApi { throw Error("Fail to fetch") }
+
+        assertFailsWith<AppError.NetworkUnavailable> { api.searchPlaces("Avila", null) }
+    }
 }

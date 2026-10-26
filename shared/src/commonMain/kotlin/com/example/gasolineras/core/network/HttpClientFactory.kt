@@ -2,7 +2,10 @@ package com.example.gasolineras.core.network
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.HttpClientEngine
+import io.ktor.client.plugins.HttpSend
 import io.ktor.client.plugins.HttpTimeout
+import io.ktor.client.plugins.plugin
+import kotlinx.io.IOException
 
 /** Platform-specific HTTP engine (OkHttp on Android, Darwin on iOS). */
 expect fun platformEngine(): HttpClientEngine
@@ -18,3 +21,15 @@ fun createHttpClient(engine: HttpClientEngine = platformEngine()): HttpClient =
             socketTimeoutMillis = 90_000
         }
     }
+        .also { client ->
+            client.plugin(HttpSend).intercept { request ->
+                try {
+                    execute(request)
+                } catch (e: Error) {
+                    // The Js engine reports a rejected browser fetch (CORS, offline) as a plain kotlin.Error, which no
+                    // `catch (e: Exception)` sees: it would end the coroutine uncaught. Only that exact class is
+                    // translated; any other Error (out of memory...) keeps propagating.
+                    if (e::class == Error::class) throw IOException(e.message, e) else throw e
+                }
+            }
+        }
