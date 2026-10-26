@@ -2,6 +2,7 @@ package com.example.gasolineras.features.explore.ui
 
 import com.example.gasolineras.core.theme.components.SheetAnchor
 import com.example.gasolineras.core.theme.components.computeSheetAnchors
+import androidx.compose.ui.unit.dp
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
@@ -43,5 +44,37 @@ class ExploreLayoutTest {
 
         // THEN
         assertEquals(0f, covered)
+    }
+
+    @Test
+    fun `given neither the changes bar nor the update indicator when placing the list without a map then it starts under the header`() {
+        // GIVEN no overlay under the header
+        // WHEN
+        val top = listPanelTop(headerBorder = 100.dp, indicatorGap = 0.dp, barGap = 0.dp)
+
+        // THEN
+        assertEquals(108.dp, top)
+    }
+
+    @Test
+    fun `given the changes bar when placing the list without a map then the list starts under the bar`() {
+        // GIVEN a 48 dp bar plus its 8 dp gap
+        val barGap = 56.dp
+
+        // WHEN
+        val top = listPanelTop(headerBorder = 100.dp, indicatorGap = 0.dp, barGap = barGap)
+
+        // THEN
+        assertEquals(164.dp, top)
+    }
+
+    @Test
+    fun `given the update indicator and the changes bar when placing the list without a map then both gaps add up`() {
+        // GIVEN both overlays visible
+        // WHEN
+        val top = listPanelTop(headerBorder = 100.dp, indicatorGap = 8.dp, barGap = 56.dp)
+
+        // THEN
+        assertEquals(172.dp, top)
     }
 }

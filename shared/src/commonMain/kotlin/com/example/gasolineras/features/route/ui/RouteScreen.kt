@@ -26,8 +26,8 @@ import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.FuelChip
 import com.example.gasolineras.core.ui.components.FuelRow
-import com.example.gasolineras.features.route.ui.components.PlaceField
-import com.example.gasolineras.features.route.ui.components.PlaceSuggestions
+import com.example.gasolineras.core.ui.components.PlaceField
+import com.example.gasolineras.core.ui.components.PlaceSuggestions
 import com.example.gasolineras.features.route.ui.components.RouteComputing
 import com.example.gasolineras.features.route.ui.components.RouteError
 import com.example.gasolineras.features.route.ui.components.RouteIdle

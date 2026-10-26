@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -14,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -23,7 +21,6 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
-import androidx.compose.material3.ToggleButton
 import com.example.gasolineras.core.theme.components.rememberFullSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,11 +30,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.Filters
-import com.example.gasolineras.core.domain.RADII_KM
 import com.example.gasolineras.core.domain.maxPriceScale
 import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.symbol
+import com.example.gasolineras.features.explore.ui.components.RadiusSelector
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.filters_all
 import com.example.gasolineras.resources.filters_brand
@@ -58,7 +55,7 @@ import org.jetbrains.compose.resources.stringResource
 fun FiltersSheet(
     filters: Filters,
     availableBrands: List<String>,
-    locationAvailable: Boolean,
+    positionKnown: Boolean,
     onRadiusChange: (Int?) -> Unit,
     onMaxPriceChange: (Double?) -> Unit,
     onOnly24hChange: (Boolean) -> Unit,
@@ -87,33 +84,9 @@ fun FiltersSheet(
 
             Section(
                 title = stringResource(Res.string.filters_radius),
-                help = if (locationAvailable) null else stringResource(Res.string.filters_radius_help)
+                help = if (positionKnown) null else stringResource(Res.string.filters_radius_help)
             ) {
-                // Connected button group (M3 Expressive): a single choice among few options.
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween)
-                ) {
-                    RADII_KM.forEachIndexed { i, radius ->
-                        ToggleButton(
-                            checked = radius == filters.radiusKm,
-                            onCheckedChange = { onRadiusChange(radius) },
-                            enabled = locationAvailable,
-                            shapes = when (i) {
-                                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                RADII_KM.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                            },
-                            contentPadding = PaddingValues(horizontal = 4.dp),
-                            modifier = Modifier.weight(1f)
-                        ) {
-                            Text(
-                                if (radius == null) stringResource(Res.string.filters_all) else "$radius",
-                                maxLines = 1
-                            )
-                        }
-                    }
-                }
+                RadiusSelector(filters.radiusKm, positionKnown, onRadiusChange)
             }
 
             Section(

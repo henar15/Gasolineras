@@ -11,6 +11,8 @@ import com.example.gasolineras.core.domain.LocationResult
 import com.example.gasolineras.core.data.ExplorationRepositoryImpl
 import com.example.gasolineras.core.data.LocationRepositoryImpl
 import com.example.gasolineras.core.domain.Profiles
+import com.example.gasolineras.core.domain.Place
+import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.testing.FakeClock
 import com.example.gasolineras.testing.FakeProfilesRepository
@@ -113,6 +115,44 @@ class ExploreViewModelCharacterizationTest {
     ): ExploreUiState = uiState.first { !it.loading && !it.updating && it.date.isNotEmpty() && condition(it) }
 
     private fun ExploreUiState.ids(): List<String> = results.map { it.station.id }
+
+    @Test
+    fun `given the location is denied when a place is picked then the list is measured and sorted from the place`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val vm = viewModel()
+            vm.onEvent(ExploreEvent.LocationResultReceived(LocationResult.PermissionDenied))
+            advanceUntilIdle()
+            vm.onEvent(ExploreEvent.SortOrderSelected(SortOrder.DISTANCE))
+
+            // WHEN
+            vm.onEvent(ExploreEvent.PlaceSuggestionPicked(Place("Madrid", "Madrid", GeoCoordinate(40.4168, -3.7038))))
+            advanceUntilIdle()
+            val state = vm.settled { it.hasSearchPosition && it.results.isNotEmpty() }
+
+            // THEN
+            assertEquals(LocationState.Denied, state.location)
+            assertEquals(SortOrder.DISTANCE, state.shownSortOrder)
+            assertEquals(listOf("A", "F", "B", "C"), state.ids())
+        }
+
+    @Test
+    fun `given the location is denied when nothing is picked then price is shown and the profile order is untouched`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val vm = viewModel()
+
+            // WHEN
+            vm.onEvent(ExploreEvent.LocationResultReceived(LocationResult.PermissionDenied))
+            advanceUntilIdle()
+            val state = vm.settled { it.results.isNotEmpty() }
+
+            // THEN
+            assertEquals(false, state.hasSearchPosition)
+            assertEquals(SortOrder.PRICE, state.shownSortOrder)
+            assertEquals(SortOrder.BEST, state.filters.sortOrder)
+            assertEquals(false, state.profileModified)
+        }
 
     @Test
     fun `given a fresh cache when the location arrives then it lists the stations inside the default radius`() =

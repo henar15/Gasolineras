@@ -11,13 +11,13 @@ import androidx.compose.foundation.gestures.AnchoredDraggableState
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.theme.components.BottomSheet3Anclajes
@@ -114,6 +114,7 @@ internal fun ExploreSheetBody(
                         onViewAll = { actions.onEvent(ExploreEvent.RadiusSelected(null)) },
                         onClearFilters = { actions.onEvent(ExploreEvent.FiltersCleared) },
                         onRetry = { actions.onEvent(ExploreEvent.ReloadRequested(force = true)) },
+                        onNoLocationChip = { actions.onEvent(ExploreEvent.NoLocationChipClicked) },
                         onCardHeight = { screen.selectionCardHeight = it },
                         onSummaryHeight = { screen.summaryHeight = maxOf(SUMMARY_HEIGHT, it) },
                         navInset = layout.navInset + bottomClearance
@@ -131,9 +132,21 @@ internal fun ExploreListPanel(
     screen: ExploreScreenState,
     actions: ExploreActions,
     layout: ExploreLayout,
-    detail: StationDetailSlot
+    detail: StationDetailSlot,
+    top: () -> Dp = { listPanelTop(layout.headerBorder, indicatorGap = 0.dp, barGap = 0.dp) }
 ) {
-    Box(Modifier.fillMaxSize().padding(top = layout.headerBorder + 8.dp)) {
+    // The top is read in layout: the overlay animations do not recompose the list on every frame.
+    Box(
+        Modifier
+            .fillMaxSize()
+            .layout { measurable, constraints ->
+                val topPx = top().roundToPx().coerceIn(0, constraints.maxHeight)
+                val placeable = measurable.measure(
+                    constraints.copy(minHeight = 0, maxHeight = constraints.maxHeight - topPx)
+                )
+                layout(constraints.maxWidth, constraints.maxHeight) { placeable.place(0, topPx) }
+            }
+    ) {
         ExploreSheetBody(state, screen, actions, layout, detail, bottomClearance = CONTROLS_CLEARANCE)
     }
 }

@@ -778,6 +778,16 @@ Compass (jordond/compass) es la biblioteca KMP de ubicación con más estrellas 
 
 2026-10-26. P1=B: HandleBack web con NavigationBackHandler (navigationevent 1.1.1 transitiva, sin tocar el catalogo) y BrowserBackBridge con una entrada centinela marcada en history.state; logica pura reduceSentinel en commonMain (13 tests). Sin temporizador: se rearma en el acto y el despachador avisa al quedar sin manejadores. Escape y atras pasan por el mismo despachador. Pendiente de verificar con el boton real de Chrome (riesgo: Chrome salta entradas anadidas sin activacion del usuario). Cadena en web tras PR2: sugerencias, menu, ficha con su seleccion, salir. Hallazgos: Escape con foco en el buscador no cierra las sugerencias; al volver del editor de coche no se restaura la hoja Tus coches. Spike en rama local spike/web-atras.
 
+## Explorar sin ubicacion: popup de sitio, chip y orden aplicado (P1 A, P2 A, P3 A, P4 B, P5 A)
+
+- id: explorar-sin-ubicacion-popup-de-sitio-chip-y-orden-aplicado-20261026-095451
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: explore
+- date: 2026-10-26
+
+2026-10-26. Sin ubicacion, el sitio elegido (Photon) es la posicion: hasSearchPosition y shownSortOrder (precio sin posicion, sin escribir en filters). Popup una vez por sesion (memoria del ExploreViewModel) con placeQuery propio y selector de radio; si se cierra, chip fijo Sin ubicacion, elegir sitio. P1 A no persiste; P2 A la ubicacion tardia no mueve el sitio (boton Buscar cerca de mi); P3 A no vuelve el popup tras otra denegacion; P4 B applyProfile solo borra la zona con ubicacion propia; P5 A el radio del popup cuenta como cambio sin guardar. Causa del fallo de la barra: sin mapa la lista empezaba a headerBorder+8dp, igual que ProfileChangesBar (listPanelTop). Anomalia abierta: el arbol de accesibilidad web queda obsoleto tras cerrar el popup; Android sin verificar.
 ## R5-D1 mapa nativo, R6e confirmadas y anuncios aparcados
 
 - id: r5-d1-mapa-nativo-r6e-confirmadas-y-anuncios-aparcados-20261026-090554

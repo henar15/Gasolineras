@@ -34,8 +34,13 @@ data class Exploration(
     /** Lowest price among the results (the one announced in the header). */
     val minPrice: Double?,
     val provincialAverages: Map<String, ProvincialAverage>,
-    val locationOutsideSpain: Boolean
+    val locationOutsideSpain: Boolean,
+    /** The order really applied (see [shownSortOrder]). */
+    val sortOrder: SortOrder
 )
+
+/** Without a position there is no distance: whatever order was chosen, the list goes by price. */
+fun shownSortOrder(chosen: SortOrder, hasPosition: Boolean): SortOrder = if (hasPosition) chosen else SortOrder.PRICE
 
 /** Brands by number of stations, with "others" last. */
 fun computeBrands(stations: List<Station>): List<String> {
@@ -75,7 +80,8 @@ fun explore(
     val km = distances.km.takeIf { distances.position == position && it.size == stations.size }
     val results = matchingStations(stations, filters, position, km, typicalLiters, now)
     markSavings(results)
-    sortResults(results, if (position == null) SortOrder.PRICE else filters.sortOrder, filters.fuel)
+    val order = shownSortOrder(filters.sortOrder, position != null)
+    sortResults(results, order, filters.fuel)
     val bands = priceBands(results.map { it.price })
     return Exploration(
         results = results,
@@ -84,7 +90,8 @@ fun explore(
         expensivePrice = bands.expensive,
         minPrice = results.minOfOrNull { it.price },
         provincialAverages = provincialAverages(stations, filters),
-        locationOutsideSpain = position != null && !isInSpain(position.latitude, position.longitude)
+        locationOutsideSpain = position != null && !isInSpain(position.latitude, position.longitude),
+        sortOrder = order
     )
 }
 

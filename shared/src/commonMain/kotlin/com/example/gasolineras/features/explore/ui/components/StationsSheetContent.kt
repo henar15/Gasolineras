@@ -37,6 +37,7 @@ import com.example.gasolineras.core.domain.priceLevel
 import com.example.gasolineras.core.utils.SummaryScope
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.resultsSummary
+import com.example.gasolineras.features.explore.domain.PlacePrompt
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.PagedList
 import com.example.gasolineras.resources.Res
@@ -65,6 +66,7 @@ internal fun StationsSheetContent(
     onViewAll: () -> Unit,
     onClearFilters: () -> Unit,
     onRetry: () -> Unit,
+    onNoLocationChip: () -> Unit,
     onCardHeight: (Dp) -> Unit,
     onSummaryHeight: (Dp) -> Unit,
     navInset: Dp
@@ -134,6 +136,7 @@ internal fun StationsSheetContent(
                     .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
+                if (state.placePicker.prompt == PlacePrompt.CHIP) NoLocationChip(onNoLocationChip)
                 val scope = when {
                     // With text the search covers all Spain and has no radius: it is neither "near" nor "in this
                     // area".
@@ -157,15 +160,15 @@ internal fun StationsSheetContent(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-                // Without location only ordering by price makes sense: Best and Near need distance.
-                val withLocation = state.location is LocationState.Available
+                // Without a position (location or chosen place) only ordering by price makes sense: Best and Near need distance.
+                val withPosition = state.hasSearchPosition
                 ConnectedButtons(
                     options = SortOrder.entries,
-                    selected = state.filters.sortOrder,
+                    selected = state.shownSortOrder,
                     label = { it.label },
-                    onSelection = { if (it != state.filters.sortOrder) onSortOrderChange(it) },
-                    enabled = { withLocation || it == SortOrder.PRICE },
-                    disabledDescription = if (withLocation) null else stringResource(Res.string.sheet_enable_location)
+                    onSelection = { if (it != state.shownSortOrder) onSortOrderChange(it) },
+                    enabled = { withPosition || it == SortOrder.PRICE },
+                    disabledDescription = if (withPosition) null else stringResource(Res.string.sheet_enable_location)
                 )
             }
 
@@ -187,7 +190,7 @@ internal fun StationsSheetContent(
                 else -> PagedList(
                     results = state.results,
                     fuel = state.filters.fuel,
-                    resetKey = state.filters to (state.location is LocationState.Available),
+                    resetKey = state.filters to state.hasSearchPosition,
                     cheapPrice = state.cheapPrice,
                     expensivePrice = state.expensivePrice,
                     currentMinute = currentMinute,
