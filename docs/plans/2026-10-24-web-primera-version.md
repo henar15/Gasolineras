@@ -921,6 +921,586 @@ private fun shareOrCopy(text: String, onCopied: () -> Unit): Unit = js(
 
 - [ ] **23.1** Puerta completa de §3. `AGENTS.md` §6 «Navegación»: «En web, Escape y el «atrás» del navegador pasan por `navigationevent` (D10, `<A o B>`): `HandleBack` y la pila de `NavDisplay`; sin URLs profundas.» Borrar la rama local `spike/web-atras` (`git branch -D spike/web-atras`: es local y no se integra; si el usuario prefiere conservarla, no se borra). `mobiai brain save decision` con P1. Traspaso `docs/handoff/2026-10-24-web-r7-pr4.md`. Commit `docs: R7 PR4 hecho`.
 
+### Anexo P1 · PR4 con P1 = B (puente propio, sin dependencia nueva)
+
+> **Respuesta del usuario a P1: B.** Es el puente propio con `history.pushState`/`popstate` sobre el despachador de `navigationevent` **1.1.1, que ya se resuelve**. Este anexo **sustituye** a las Tareas 20–23 de arriba, que se dejan como estaban por historia; sus casillas se marcan desde aquí, en 23.6. Se ejecuta en la rama `feat/web-atras`, un subagente por tarea. Entradas: `docs/refactor/spikes/r7-atras.md` y el commit del spike `c787ea3` (rama local `spike/web-atras`; se lee con `git show c787ea3:<ruta>`, sin cambiar de rama). El código de este anexo ya incorpora lo que hace falta del spike.
+>
+> **Dependencias: ninguna.** No se tocan `gradle/libs.versions.toml` ni `shared/build.gradle.kts`. Llegan como transitivas de `navigation3-ui` y compilan sin declararlas (VERIFICADO en el spike, §3 y §5): `NavigationBackHandler`, `rememberNavigationEventState`, `NavigationEventInfo`, `NavigationEventInput`, `NavigationEventDispatcher` y `LocalNavigationEventDispatcherOwner`.
+> - **PARADA condicional:** si alguna tarea no compila porque el compilador deja de ver esas clases, nada de declararlas por cuenta propia. Se pregunta al usuario si declara `androidx.navigationevent:navigationevent` y `:navigationevent-compose` **1.1.1** en `wasmJsMain`, que sería una entrada nueva en el catálogo.
+> - Nota no bloqueante: al subir `navigation3`, la versión transitiva puede cambiar sin aviso. Se revisa entonces.
+
+**API comprobada** (DOCUMENTADO en `navigationevent-1.1.1-sources.jar` y `navigationevent-compose-1.1.1-sources.jar` de la caché de Gradle, `~/.gradle/caches/modules-2/files-2.1/androidx.navigationevent/`):
+- `rememberNavigationEventState(currentInfo: T, backInfo: List<T> = emptyList(), forwardInfo: List<T> = emptyList()): NavigationEventState<T>`, con `T : NavigationEventInfo`. `NavigationEventInfo.None` es un `object` público.
+- `NavigationBackHandler(state: NavigationEventState<out NavigationEventInfo>, isBackEnabled: Boolean = true, onBackCancelled: () -> Unit = {}, onBackCompleted: () -> Unit)`. Copia `isBackEnabled` y `onBackCompleted` al manejador en un `SideEffect`, en cada composición.
+- `NavigationEventInput`, abstracta y pública:
+  - `onAdded(dispatcher)`, `onRemoved()` y `onHasEnabledHandlersChanged(hasEnabledHandlers)` son protegidas y abiertas.
+  - `dispatchOnBackCompleted()` es protegida y final. Si no hay un gesto predictivo en curso, añade el `started` que exige el despachador.
+- `NavigationEventDispatcher.addInput(input)` llama en el acto, y en este orden, a `onAdded`, `onHistoryChanged` y `onHasEnabledHandlersChanged(<valor actual>)`. Sin prioridad, la entrada recibe «hay **algún** manejador activo» (de cualquier prioridad).
+- El setter de `NavigationEventHandler.isBackEnabled` llama **de forma síncrona** a `refreshEnabledHandlers()`, que avisa a las entradas **solo cuando cambia** el agregado. Consecuencias:
+  - Al recomponer, si el último manejador se desactiva, la entrada lo sabe dentro del mismo `SideEffect`.
+  - Si tras un paso quedan manejadores activos, **no llega ningún aviso**. Por eso el spike tenía que volver a mirar al cabo de 60 ms.
+
+**Diseño.** Corrige los defectos del informe (§5 y §7):
+
+1. **Rearmado inmediato, sin la espera de 60 ms.**
+   - Cuando llega el `popstate` del centinela, se pone **en el acto** un centinela nuevo y después se despacha un «atrás». En ese momento los manejadores aún constan activos, porque la UI no se ha recompuesto.
+   - Si al recomponer ya no queda ningún manejador, el despachador avisa con `false` y el centinela se retira con `history.back()`.
+   - Siempre converge, sin temporizador ni corrutinas: donde había una espera arbitraria hay ahora un aviso que el despachador garantiza. Por eso la puerta va sin ×3.
+   - **Riesgo residual:**
+     - (a) Al cerrar el último paso hay un `pushState` seguido de un `back()`. No se ve, pero deja una entrada hacia «adelante» (punto 3).
+     - (b) Dos «atrás» dentro del mismo fotograma: el segundo llega a un manejador que aún consta activo y puede no hacer nada en vez de salir; el usuario tiene que volver a pulsar.
+   - **Alternativa** si en el navegador se ve parpadeo o se pierden pasos: rearmar tras dos `withFrameNanos` desde el `@Composable` del puente. Se escala a Opus antes de cambiarlo.
+2. **Centinela marcado.** Cada centinela lleva `{ gasolinerasBack: true }` en `history.state`. El `popstate` se interpreta por la entrada en la que se cae (con marca o sin ella), y no por un indicador de «ignorar el siguiente». Así no se confunden la retirada propia, el «atrás» del usuario y el «adelante». Una retirada pendiente bloquea los `pushState` hasta que llegue su `popstate`, para no apilar entradas a medias.
+3. **Botón «adelante» del navegador.** Nunca reabre nada: la app no tiene «adelante».
+   - Si cae en un centinela ya retirado, la app lo vuelve a retirar sin despachar nada. El usuario no ve ningún cambio, aunque el botón «adelante» puede seguir activo.
+   - Si en ese momento hay algún manejador activo, el centinela se adopta tal cual, sin añadir otra entrada.
+4. **Recarga (CA6).** Al arrancar, si la entrada actual lleva la marca (se recargó sobre un centinela), se le **quita** con `history.replaceState(null, "")` y pasa a ser la entrada base de la app.
+   - **No** se hace `back()` al arrancar ni se **reutiliza** como centinela (era la mejora que proponía el informe).
+   - Motivo: tras recargar, la entrada de debajo pertenece al documento anterior. Volver a ella es una navegación entre documentos: recarga la app y no hay `popstate` (SUPUESTO según la especificación de HTML; se comprueba en 22b.9).
+   - Si se reutilizara, el primer «atrás» con la ficha abierta recargaría la app en vez de cerrarla. Si se hiciera `back()` al arrancar, la app se cargaría dos veces.
+   - **Coste aceptado:** tras recargar sobre un centinela queda **un** «atrás» de más (la entrada del documento anterior, que recarga Explorar) antes de salir. En el spike eran unos 2. No se pueden quitar entradas del historial sin la Navigation API.
+5. **Lógica pura en `commonMain` y cáscara fina en web.**
+   - `reduceSentinel(estado, evento) -> (estado, acciones)` va en `commonMain/…/core/navigation/BackSentinel.kt`. Se prueba en `commonTest` comparando el valor completo; es una función pura y no necesita fakes.
+   - La cáscara (`BrowserBackInput` y `BrowserBackBridge`) va en `wasmJsMain/…/core/navigation/BrowserBackBridge.kt`: lee `history.state`, ejecuta las acciones y despacha.
+   - Va en `core/navigation` y **no** en `core/platform`, que es donde la puso el spike. `ArchitectureTest` trata `core/platform/` como código con texto de usuario, y los `js("…")` con espacios incumplirían la regla de literales.
+
+**La cadena de «atrás» real en web tras PR2.** Sin hoja, `sheetForBack` da `PEEK` y `closeDetailEvent(…, sheetEnabled = false)` da `SelectionCleared`, que cierra la ficha y la selección a la vez. La cadena queda así, igual a 412 y a 1440 px: panel de sugerencias → menú de herramientas → ficha (con su selección) → salir de la app. En web **no hay pasos de hoja ni de selección suelta**, a diferencia de los CA2 de la Tarea 4, medidos antes de PR2. Si apareciera un paso de selección sin ficha, se anota en el informe; no se persigue.
+
+#### Tarea 20 (anexo): dependencia — **no aplica** (P1 = B)
+
+Nada que hacer: con B no se sube ni se declara ninguna dependencia. La casilla 20.1 de arriba se marca como «no aplica (P1 = B)» en 23.6.
+
+#### Tarea 21 (anexo): `HandleBack` web con `NavigationBackHandler` (Sonnet)
+
+**Files:** Modify `shared/src/wasmJsMain/kotlin/com/example/gasolineras/core/platform/BackHandler.wasmJs.kt`.
+
+*Sin test de unidad: solo engancha una API, y la cadena de pasos ya está probada en `ExploreBackTest`. Se comprueba con Escape en el navegador.*
+
+- [x] **21.1 (Sonnet)** Sustituir el contenido del fichero por:
+
+```kotlin
+package com.example.gasolineras.core.platform
+
+import androidx.compose.runtime.Composable
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
+
+// Back goes through the navigationevent dispatcher that Navigation 3 uses: Escape (Compose's own input) and the
+// browser's back (BrowserBackBridge, core/navigation) reach the innermost enabled handler first.
+@Composable
+actual fun HandleBack(active: Boolean, onBack: () -> Unit) {
+    NavigationBackHandler(
+        state = rememberNavigationEventState(NavigationEventInfo.None),
+        isBackEnabled = active,
+        onBackCompleted = onBack,
+    )
+}
+```
+
+- [x] **21.2 (Sonnet)** Con candado, cada una en su invocación: `./gradlew :shared:compileKotlinWasmJs` y `./gradlew :shared:detekt` → verde. Si no compila por los imports de `androidx.navigationevent`, se aplica la **PARADA** de la cabecera del anexo.
+- [x] **21.3 (Sonnet) Escape en Chromium** (CA3; CA4 y CA5 con Escape):
+  - Preparación: `./gradlew :shared:wasmJsBrowserDistribution` (con candado, sola), servidor y Chromium según §3.
+  - Escape solo llega a Compose si el lienzo tiene el foco. Antes de cada caso, clic en una zona neutra: la cabecera de la lista, nunca una tarjeta.
+  - A **412×915**:
+    - (a) Foco en el buscador y «Mad» escrito (panel de sugerencias abierto): Escape lo cierra y el texto se queda. Si Escape, con el foco en el campo, no cierra el panel, se anota como hallazgo y no se arregla aquí.
+    - (b) Menú de herramientas abierto: Escape lo cierra.
+    - (c) Ficha abierta desde la lista: Escape vuelve a la lista.
+    - (d) Nada abierto: Escape no hace nada; la pantalla y la URL no cambian.
+  - A **1440×900**: con la ficha en el panel derecho, Escape la cierra (y quita la selección). Otro Escape no hace nada.
+  - Editar coche (Mi coche → Editar):
+    - Sin cambios: Escape vuelve a Mi coche, que es un solo paso (CA4).
+    - Con un cambio: Escape muestra el diálogo de descartar (CA5).
+  - Capturas del estado final: `docs/refactor/spikes/r7-atras-escape-ficha-412.png` y `r7-atras-escape-ficha-1440.png`.
+  - El «atrás» del navegador **aún sale de la app**: es la Tarea 22 y aquí no se comprueba.
+- [x] **21.4 (Sonnet) Commit:** `git add shared/src/wasmJsMain/kotlin/com/example/gasolineras/core/platform/BackHandler.wasmJs.kt docs/refactor/spikes/r7-atras-escape-ficha-412.png docs/refactor/spikes/r7-atras-escape-ficha-1440.png` y `git commit -m "feat: HandleBack en web (Escape cierra la ficha)"`.
+
+#### Tarea 22a (anexo): máquina del centinela, pura y probada (Sonnet, TDD)
+
+**Files:** Create `shared/src/commonMain/kotlin/com/example/gasolineras/core/navigation/BackSentinel.kt`; Test `shared/src/commonTest/kotlin/com/example/gasolineras/core/navigation/BackSentinelTest.kt`.
+
+- [x] **22a.1 (Sonnet) Esqueleto.** Los tipos van completos; `reduceSentinel` todavía no cambia nada:
+
+```kotlin
+// shared/src/commonMain/kotlin/com/example/gasolineras/core/navigation/BackSentinel.kt
+package com.example.gasolineras.core.navigation
+
+/** Where the browser history stands for the web back bridge (D10, option B). */
+internal enum class SentinelPhase {
+    /** No sentinel: the current entry is the app's plain entry. */
+    IDLE,
+
+    /** The current entry is the sentinel: the browser's back pops it, and that pop is one back step. */
+    ARMED,
+
+    /** `history.back()` was asked to drop the sentinel and its `popstate` has not arrived yet: nothing is pushed. */
+    RETIRING
+}
+
+/**
+ * @param handlersEnabled whether the navigationevent dispatcher has any enabled back handler (last value it sent).
+ * @param started whether the bridge is attached to the dispatcher; before and after, the history is left alone.
+ */
+internal data class SentinelState(
+    val phase: SentinelPhase = SentinelPhase.IDLE,
+    val handlersEnabled: Boolean = false,
+    val started: Boolean = false
+)
+
+/** What reaches the bridge. `onSentinel` is read from `history.state` when the event happens. */
+internal sealed interface SentinelEvent {
+    /** The bridge was added to the dispatcher (page load or reload). */
+    data class Started(val onSentinel: Boolean) : SentinelEvent
+
+    /** The bridge was removed from the dispatcher. */
+    data object Stopped : SentinelEvent
+
+    /** The dispatcher reports whether any back handler is enabled; it only reports changes. */
+    data class HandlersChanged(val enabled: Boolean) : SentinelEvent
+
+    /** The browser fired `popstate` (back or forward inside the app's document); the current entry already changed. */
+    data class PopState(val onSentinel: Boolean) : SentinelEvent
+}
+
+/** What the bridge must do, in order. */
+internal enum class HistoryAction {
+    /** `history.pushState(marker, "")`: a sentinel on top of the current entry, no URL. */
+    PUSH_SENTINEL,
+
+    /** `history.replaceState(null, "")`: the current entry stops being a sentinel. */
+    UNMARK_CURRENT,
+
+    /** `history.back()`: asynchronous, a `popstate` follows. */
+    GO_BACK,
+
+    /** One "back completed" through the navigationevent dispatcher. */
+    DISPATCH_BACK
+}
+
+internal data class SentinelTransition(
+    val state: SentinelState,
+    val actions: List<HistoryAction> = emptyList()
+)
+
+/**
+ * Keeps the browser's back button in step with the app's back handlers (D10, option B): while any handler is enabled
+ * there is exactly one sentinel entry on top of the app's entry; the browser's back pops it and that pop is one "back
+ * completed"; when no handler is left the sentinel is retired, so the next back leaves the app. Forward never reopens
+ * anything. Pure: the web input (BrowserBackBridge.kt, wasmJsMain) feeds it events and carries out the actions.
+ */
+internal fun reduceSentinel(state: SentinelState, event: SentinelEvent): SentinelTransition = SentinelTransition(state)
+```
+
+- [x] **22a.2 (Sonnet) Tests que fallan:**
+
+```kotlin
+// shared/src/commonTest/kotlin/com/example/gasolineras/core/navigation/BackSentinelTest.kt
+package com.example.gasolineras.core.navigation
+
+import com.example.gasolineras.core.navigation.HistoryAction.DISPATCH_BACK
+import com.example.gasolineras.core.navigation.HistoryAction.GO_BACK
+import com.example.gasolineras.core.navigation.HistoryAction.PUSH_SENTINEL
+import com.example.gasolineras.core.navigation.HistoryAction.UNMARK_CURRENT
+import com.example.gasolineras.core.navigation.SentinelPhase.ARMED
+import com.example.gasolineras.core.navigation.SentinelPhase.IDLE
+import com.example.gasolineras.core.navigation.SentinelPhase.RETIRING
+import kotlin.test.Test
+import kotlin.test.assertEquals
+
+class BackSentinelTest {
+
+    @Test
+    fun `given a plain entry and nothing open when the bridge starts then the history is left alone`() {
+        // GIVEN
+        val state = SentinelState()
+
+        // WHEN
+        val result = reduceSentinel(state, SentinelEvent.Started(onSentinel = false))
+
+        // THEN
+        assertEquals(SentinelTransition(running(IDLE, handlersEnabled = false)), result)
+    }
+
+    @Test
+    fun `given a reload on a sentinel when the bridge starts then the entry is unmarked without going back`() {
+        // GIVEN: the entry below belongs to the previous document; going back to it would load the app again
+        val state = SentinelState()
+
+        // WHEN
+        val result = reduceSentinel(state, SentinelEvent.Started(onSentinel = true))
+
+        // THEN
+        assertEquals(SentinelTransition(running(IDLE, handlersEnabled = false), listOf(UNMARK_CURRENT)), result)
+    }
+
+    @Test
+    fun `given nothing open when a back handler is enabled then one sentinel is pushed`() {
+        // GIVEN
+        val state = running(IDLE, handlersEnabled = false)
+
+        // WHEN
+        val result = reduceSentinel(state, SentinelEvent.HandlersChanged(enabled = true))
+
+        // THEN
+        assertEquals(SentinelTransition(running(ARMED, handlersEnabled = true), listOf(PUSH_SENTINEL)), result)
+    }
+
+    @Test
+    fun `given an armed sentinel when the handlers are reported enabled again then no other sentinel is pushed`() {
+        // GIVEN
+        val state = running(ARMED, handlersEnabled = true)
+
+        // WHEN
+        val result = reduceSentinel(state, SentinelEvent.HandlersChanged(enabled = true))
+
+        // THEN
+        assertEquals(SentinelTransition(state), result)
+    }
+
+    @Test
+    fun `given steps left when the user pops the sentinel then a new one is pushed and one step is dispatched`() {
+        // GIVEN: the UI has not recomposed yet, so the dispatcher still reports enabled handlers
+        val state = running(ARMED, handlersEnabled = true)
+
+        // WHEN
+        val result = reduceSentinel(state, SentinelEvent.PopState(onSentinel = false))
+
+        // THEN: pushed first, so a handler that turns off while dispatching retires a sentinel that exists
+        assertEquals(
+            SentinelTransition(running(ARMED, handlersEnabled = true), listOf(PUSH_SENTINEL, DISPATCH_BACK)),
+            result
+        )
+    }
+
+    @Test
+    fun `given an armed sentinel when the last handler turns off then the sentinel is retired`() {
+        // GIVEN: back or Escape closed the last step and the UI recomposed
+        val state = running(ARMED, handlersEnabled = true)
+
+        // WHEN
+        val result = reduceSentinel(state, SentinelEvent.HandlersChanged(enabled = false))
+
+        // THEN
+        assertEquals(SentinelTransition(running(RETIRING, handlersEnabled = false), listOf(GO_BACK)), result)
+    }
+
+    @Test
+    fun `given the sentinel is retiring when its popstate arrives then nothing is dispatched`() {
+        // GIVEN
+        val state = running(RETIRING, handlersEnabled = false)
+
+        // WHEN
+        val result = reduceSentinel(state, SentinelEvent.PopState(onSentinel = false))
+
+        // THEN
+        assertEquals(SentinelTransition(running(IDLE, handlersEnabled = false)), result)
+    }
+
+    @Test
+    fun `given the sentinel is retiring when a handler is enabled then nothing is pushed until its popstate`() {
+        // GIVEN
+        val state = running(RETIRING, handlersEnabled = false)
+
+        // WHEN
+        val result = reduceSentinel(state, SentinelEvent.HandlersChanged(enabled = true))
+
+        // THEN
+        assertEquals(SentinelTransition(running(RETIRING, handlersEnabled = true)), result)
+    }
+
+    @Test
+    fun `given a handler enabled while retiring when the popstate arrives then a new sentinel is pushed`() {
+        // GIVEN
+        val state = running(RETIRING, handlersEnabled = true)
+
+        // WHEN
+        val result = reduceSentinel(state, SentinelEvent.PopState(onSentinel = false))
+
+        // THEN
+        assertEquals(SentinelTransition(running(ARMED, handlersEnabled = true), listOf(PUSH_SENTINEL)), result)
+    }
+
+    @Test
+    fun `given the sentinel was retired when the user goes forward onto it then it is retired again`() {
+        // GIVEN: nothing open and the old sentinel is the forward entry
+        val state = running(IDLE, handlersEnabled = false)
+
+        // WHEN
+        val result = reduceSentinel(state, SentinelEvent.PopState(onSentinel = true))
+
+        // THEN: forward reopens nothing
+        assertEquals(SentinelTransition(running(RETIRING, handlersEnabled = false), listOf(GO_BACK)), result)
+    }
+
+    @Test
+    fun `given no sentinel when a popstate arrives then nothing is dispatched`() {
+        // GIVEN
+        val state = running(IDLE, handlersEnabled = false)
+
+        // WHEN
+        val result = reduceSentinel(state, SentinelEvent.PopState(onSentinel = false))
+
+        // THEN
+        assertEquals(SentinelTransition(state), result)
+    }
+
+    @Test
+    fun `given the bridge is not attached when a handler is enabled then the history is left alone`() {
+        // GIVEN
+        val state = SentinelState()
+
+        // WHEN
+        val result = reduceSentinel(state, SentinelEvent.HandlersChanged(enabled = true))
+
+        // THEN
+        assertEquals(SentinelTransition(SentinelState(handlersEnabled = true)), result)
+    }
+
+    @Test
+    fun `given the editor over the garage when back is pressed twice then two steps close and the sentinel is retired`() {
+        // GIVEN: Explore, then My car, then the profile editor; the dispatcher reports handlers once they are composed
+        val events = listOf(
+            SentinelEvent.Started(onSentinel = false),
+            SentinelEvent.HandlersChanged(enabled = true),
+            // back (editor to My car; handlers stay enabled, no report), back (My car to Explore)
+            SentinelEvent.PopState(onSentinel = false),
+            SentinelEvent.PopState(onSentinel = false),
+            // Explore with nothing open: the last handler turns off and the retirement's popstate arrives
+            SentinelEvent.HandlersChanged(enabled = false),
+            SentinelEvent.PopState(onSentinel = false)
+        )
+
+        // WHEN
+        val result = events.fold(SentinelTransition(SentinelState())) { acc, event ->
+            val next = reduceSentinel(acc.state, event)
+            SentinelTransition(next.state, acc.actions + next.actions)
+        }
+
+        // THEN: two steps, no sentinel left, so a third back leaves the app
+        assertEquals(
+            SentinelTransition(
+                running(IDLE, handlersEnabled = false),
+                listOf(PUSH_SENTINEL, PUSH_SENTINEL, DISPATCH_BACK, PUSH_SENTINEL, DISPATCH_BACK, GO_BACK)
+            ),
+            result
+        )
+    }
+
+    private fun running(phase: SentinelPhase, handlersEnabled: Boolean) =
+        SentinelState(phase = phase, handlersEnabled = handlersEnabled, started = true)
+}
+```
+
+- [x] **22a.3 (Sonnet) Rojo** (con candado): `./gradlew :shared:testAndroidHostTest --tests "com.example.gasolineras.core.navigation.BackSentinelTest"`. Esperado: 11 de 13 fallan por aserción. Pasan los dos que esperan que no cambie nada: «…enabled again then no other sentinel is pushed» y «given no sentinel when a popstate arrives…». Si alguno falla por compilación, se corrige el test o el esqueleto, nunca la aserción.
+- [x] **22a.4 (Sonnet) Implementación.** Se sustituye `reduceSentinel` y se añaden dos funciones privadas al final del fichero:
+
+```kotlin
+internal fun reduceSentinel(state: SentinelState, event: SentinelEvent): SentinelTransition = when (event) {
+    is SentinelEvent.Started -> settle(
+        SentinelState(handlersEnabled = state.handlersEnabled, started = true),
+        before = if (event.onSentinel) listOf(HistoryAction.UNMARK_CURRENT) else emptyList()
+    )
+    SentinelEvent.Stopped -> SentinelTransition(SentinelState())
+    is SentinelEvent.HandlersChanged -> settle(state.copy(handlersEnabled = event.enabled))
+    is SentinelEvent.PopState -> popState(state, event.onSentinel)
+}
+
+private fun popState(state: SentinelState, onSentinel: Boolean): SentinelTransition = when {
+    !state.started -> SentinelTransition(state)
+    // Forward onto a sentinel this tab left behind: it is ours again (settle retires it if nothing is open).
+    onSentinel -> settle(state.copy(phase = SentinelPhase.ARMED))
+    // The user's back popped the armed sentinel: a new one goes on top at once, then one step back.
+    state.phase == SentinelPhase.ARMED ->
+        settle(state.copy(phase = SentinelPhase.IDLE), after = listOf(HistoryAction.DISPATCH_BACK))
+    // The sentinel's own retirement, or a pop the bridge did not arm: nothing to dispatch.
+    else -> settle(state.copy(phase = SentinelPhase.IDLE))
+}
+
+/** Puts the history where [state] says: one sentinel while a handler is enabled, none otherwise. */
+private fun settle(
+    state: SentinelState,
+    before: List<HistoryAction> = emptyList(),
+    after: List<HistoryAction> = emptyList()
+): SentinelTransition {
+    val (settled, moves) = when {
+        !state.started -> state to emptyList<HistoryAction>()
+        state.handlersEnabled && state.phase == SentinelPhase.IDLE ->
+            state.copy(phase = SentinelPhase.ARMED) to listOf(HistoryAction.PUSH_SENTINEL)
+        !state.handlersEnabled && state.phase == SentinelPhase.ARMED ->
+            state.copy(phase = SentinelPhase.RETIRING) to listOf(HistoryAction.GO_BACK)
+        else -> state to emptyList<HistoryAction>()
+    }
+    return SentinelTransition(settled, before + moves + after)
+}
+```
+
+- [x] **22a.5 (Sonnet) Verde** (con candado, cada una en su invocación): `BackSentinelTest`, `--tests "com.example.gasolineras.ArchitectureTest"` y `./gradlew :shared:detekt`, todo en verde. Si detekt marca `CyclomaticComplexMethod` o similar en `settle`/`popState`, se parte la función; no se toca la línea base.
+- [x] **22a.6 (Sonnet) Commit:** `git add` de los dos ficheros y `git commit -m "feat: lógica pura del centinela de «atrás» en web (D10)"`.
+
+#### Tarea 22b (anexo): puente con el navegador y comprobación (Sonnet; Opus si CA4 falla dos veces)
+
+**Files:** Create `shared/src/wasmJsMain/kotlin/com/example/gasolineras/core/navigation/BrowserBackBridge.kt`; Modify `shared/src/wasmJsMain/kotlin/com/example/gasolineras/Main.kt` y `docs/refactor/spikes/r7-atras.md` (sección nueva al final); Create las capturas `docs/refactor/spikes/r7-atras-*.png`.
+
+*Sin test de unidad: es una cáscara de `js()` y `kotlinx.browser` sin lógica (la lógica está en 22a). Se comprueba en Chromium.*
+
+- [x] **22b.1 (Sonnet)** Crear `BrowserBackBridge.kt`:
+
+```kotlin
+package com.example.gasolineras.core.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.navigationevent.NavigationEventDispatcher
+import androidx.navigationevent.NavigationEventInput
+import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
+import kotlinx.browser.window
+import org.w3c.dom.events.Event
+
+/**
+ * Connects the browser's back and forward buttons to the navigationevent dispatcher that Navigation 3 and HandleBack
+ * share (D10, option B; docs/refactor/spikes/r7-atras.md). Called once in Main.kt, inside ComposeViewport, before App.
+ */
+@Composable
+fun BrowserBackBridge() {
+    val dispatcher = LocalNavigationEventDispatcherOwner.current?.navigationEventDispatcher
+    DisposableEffect(dispatcher) {
+        val input = BrowserBackInput()
+        dispatcher?.addInput(input)
+        onDispose { dispatcher?.removeInput(input) }
+    }
+}
+
+/** The dispatcher's input for the browser: feeds [reduceSentinel] and carries out its actions. No URLs. */
+private class BrowserBackInput : NavigationEventInput() {
+    private var state = SentinelState()
+    private val onPopState: (Event) -> Unit = { handle(SentinelEvent.PopState(onSentinel = currentEntryIsSentinel())) }
+
+    override fun onAdded(dispatcher: NavigationEventDispatcher) {
+        window.addEventListener("popstate", onPopState)
+        handle(SentinelEvent.Started(onSentinel = currentEntryIsSentinel()))
+    }
+
+    override fun onRemoved() {
+        window.removeEventListener("popstate", onPopState)
+        handle(SentinelEvent.Stopped)
+    }
+
+    override fun onHasEnabledHandlersChanged(hasEnabledHandlers: Boolean) {
+        handle(SentinelEvent.HandlersChanged(hasEnabledHandlers))
+    }
+
+    // The state is stored before acting: if an action makes the dispatcher call back, it finds the new state.
+    private fun handle(event: SentinelEvent) {
+        val transition = reduceSentinel(state, event)
+        state = transition.state
+        transition.actions.forEach(::perform)
+    }
+
+    private fun perform(action: HistoryAction) {
+        when (action) {
+            HistoryAction.PUSH_SENTINEL -> pushSentinelEntry()
+            HistoryAction.UNMARK_CURRENT -> unmarkCurrentEntry()
+            HistoryAction.GO_BACK -> window.history.back()
+            HistoryAction.DISPATCH_BACK -> dispatchOnBackCompleted()
+        }
+    }
+}
+
+// The marker in history.state tells this app's sentinel entries apart, also after a reload.
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun currentEntryIsSentinel(): Boolean =
+    js("window.history.state != null && window.history.state.gasolinerasBack === true")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun pushSentinelEntry(): Unit = js("window.history.pushState({ gasolinerasBack: true }, '')")
+
+@OptIn(ExperimentalWasmJsInterop::class)
+private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '')")
+```
+
+  Si el compilador pide `@OptIn(ExperimentalWasmJsInterop::class)` en la clase por `window` o `addEventListener` (el spike lo puso en su `BrowserBackInput`), se añade y nada más. **No se añade ningún `delay`, temporizador ni corrutina**: si algo no cuadra en el navegador, se para y se escala (22b.10).
+- [x] **22b.2 (Sonnet)** `Main.kt`: solo cambia el bloque de `ComposeViewport`, más el import `com.example.gasolineras.core.navigation.BrowserBackBridge`:
+
+```kotlin
+    ComposeViewport {
+        // The browser's back and forward buttons go through the same dispatcher as Escape and Navigation 3 (D10).
+        BrowserBackBridge()
+        App()
+    }
+```
+
+- [x] **22b.3 (Sonnet)** Con candado, cada una en su invocación: `:shared:compileKotlinWasmJs`, `:shared:detekt` y `--tests "com.example.gasolineras.ArchitectureTest"` → verde. Después, `:shared:wasmJsBrowserDistribution` (sola) y el servidor (§3).
+- [x] **22b.4 (Sonnet) Preparación en Chromium** (Playwright):
+  - Por cada ancho, `browser_navigate` a `about:blank` y después a `http://127.0.0.1:8770/`, y esperar a la lista con `browser_wait_for`. Así «salir de la app» se ve como `about:blank`.
+  - Herramientas:
+    - Inspeccionar el historial: `browser_evaluate` con `() => [history.length, JSON.stringify(history.state), location.href]`.
+    - Atrás: `browser_navigate_back`.
+    - **Esperar a que se retire el centinela** (la retirada es asíncrona: nunca una lectura única ni una espera fija): `browser_run_code_unsafe` con `async (page) => { await page.waitForFunction(() => history.state === null, null, { timeout: 5000 }); }`. En adelante, «`history.state` pasa a `null`» significa esta espera.
+    - Adelante: ver 22b.8.
+  - **Invariante sin recargas:** justo al cargar la lista se anota `L0 = history.length`. Las entradas de recorridos anteriores se quedan detrás, así que el valor absoluto no sirve. Desde ahí, `history.length` nunca pasa de `L0 + 1` (un solo centinela) y, con nada abierto, `history.state` pasa a `null`.
+  - Se apuntan los valores de cada paso para el informe (22b.11).
+- [x] **22b.5 (Sonnet) CA1 y CA4 a 412×915.** Explorar → Mi coche → Editar coche, sin cambios.
+  - Al abrir Mi coche, `history.state` es `{"gasolinerasBack":true}`. Al abrir el editor, `history.length` **no** sube (un solo centinela).
+  - Atrás → Mi coche (**no** Explorar: CA4). Atrás → Explorar, y `history.state` pasa a `null` (la espera de 22b.4). Atrás → `about:blank`.
+  - Exactamente **3** «atrás». Captura `r7-atras-editor-412.png`, en Mi coche tras el primer «atrás».
+- [x] **22b.6 (Sonnet) CA2 a 412×915 y a 1440×900.** Cada caso empieza en Explorar con nada abierto:
+  - (a) Panel de sugerencias («Mad» escrito): atrás lo cierra, el texto se queda y `history.state` vuelve a `null`.
+  - (b) Menú de herramientas: atrás lo cierra; `null`.
+  - (c) Ficha abierta desde la lista (a 412 px en el sitio de la lista; a 1440 px en el panel derecho): atrás la cierra y quita la selección; `null`.
+  - Al final de cada ancho, un atrás más sale a `about:blank`: **ninguna entrada muerta**.
+  - Capturas `r7-atras-ficha-412.png` y `r7-atras-ficha-1440.png`, en la lista tras cerrar la ficha con «atrás».
+  - Escape, ya probado en 21.3, ahora también retira el centinela: con la ficha abierta, Escape la cierra, `history.state` pasa a `null` y un solo atrás sale.
+- [x] **22b.7 (Sonnet) CA5 a 412×915.** En el editor, con un cambio: atrás muestra «¿Descartar cambios?» y `history.state` sigue marcado. Pulsar «Descartar» lleva a Mi coche. Atrás lleva a Explorar y otro atrás sale. Captura `r7-atras-editor-descartar-412.png` con el diálogo.
+- [x] **22b.8 (Sonnet) «Adelante».** Tras cerrar la ficha con atrás (y con `history.state` ya en `null`), ir adelante contando los `popstate`. Esperar solo a `history.state === null` no prueba nada, porque ya era `null` antes de que llegue la navegación:
+
+  ```js
+  async (page) => {
+    await page.evaluate(() => { window.__pops = 0; addEventListener('popstate', () => window.__pops++); history.forward(); });
+    await page.waitForFunction(() => window.__pops >= 2 && history.state === null, null, { timeout: 5000 });
+  }
+  ```
+
+  Son dos `popstate`: el de llegar al centinela y el de su retirada.
+  - La ficha **no** se reabre y `history.state` vuelve a `null`.
+  - Un atrás sale a `about:blank`, sin entradas muertas.
+- [x] **22b.9 (Sonnet) CA6, recarga a 412×915.**
+  - Abrir la ficha (`history.state` marcado) y recargar con `browser_run_code_unsafe`: `async (page) => { await page.reload(); }`. Esperar a la lista.
+  - Se ve Explorar sin la ficha, la URL no cambia y `history.state` es `null` (se le quitó la marca).
+  - Abrir otra vez la ficha y pulsar atrás: **la ficha se cierra sin recargar la página** (es la comprobación clave de que el diseño 4 no reutiliza el centinela). Captura `r7-atras-recarga-412.png`.
+  - Comprobar el SUPUESTO del diseño 4:
+    - `browser_evaluate` con `() => { window.__r7 = 1; }`, atrás, esperar a la lista y leer `window.__r7`.
+    - Si vale `undefined`, la entrada del documento anterior recargó la app (lo esperado). Si vale `1`, fue un `popstate` del mismo documento.
+    - Se anota cuántos «atrás» hacen falta hasta `about:blank` (esperado: 1 de más).
+- [x] **22b.10 (Sonnet) Consola y fallos.**
+  - `browser_console_messages` no muestra excepciones nuevas (por ejemplo, «This input is not added to any dispatcher»). El aviso de una segunda pestaña de Playwright no cuenta (informe §8).
+  - Si falla un CA, **no** se prueban retrasos ni parches a ciegas: se anota lo observado y se para. Si es CA4 (doble paso o paso perdido) por segunda vez, se escala a Opus (high), con la alternativa de los dos `withFrameNanos` del diseño 1 como primera hipótesis.
+- [x] **22b.11 (Sonnet) Informe.** Añadir al final de `docs/refactor/spikes/r7-atras.md` la sección `## 9. Resultado en PR4 (P1 = B, sin retraso fijo)`:
+  - Una tabla CA1–CA6, más «Escape retira el centinela» y «Adelante», con lo observado a 412 y 1440 px y la etiqueta VERIFICADO.
+  - Los valores de `history.length` y `history.state`.
+  - El resultado del SUPUESTO de 22b.9.
+  - Lo que queda sin verificar: el botón real del navegador (23.1), Firefox y Safari (PR5) y el gesto de «atrás» en móviles.
+- [x] **22b.12 (Sonnet) Commit:** `git add shared/src/wasmJsMain/kotlin/com/example/gasolineras/core/navigation/BrowserBackBridge.kt shared/src/wasmJsMain/kotlin/com/example/gasolineras/Main.kt docs/refactor/spikes/r7-atras.md docs/refactor/spikes/r7-atras-editor-412.png docs/refactor/spikes/r7-atras-ficha-412.png docs/refactor/spikes/r7-atras-ficha-1440.png docs/refactor/spikes/r7-atras-editor-descartar-412.png docs/refactor/spikes/r7-atras-recarga-412.png` y `git commit -m "feat: el «atrás» del navegador recorre la app (D10)"`. Parar el servidor.
+
+#### Tarea 23 (anexo): cierre de PR4 (sesión principal; pasos mecánicos en Haiku)
+
+- [ ] **23.1 (sesión principal) Botón real del navegador: lo comprueba el usuario.** **Riesgo SUPUESTO:** Chrome se salta, con su botón de «atrás», las entradas que una página añade sin activación del usuario, y el centinela rearmado en `popstate` no la tiene. `page.goBack()` de Playwright probablemente no aplica esa regla, así que 22b no la cubre.
+  - Con el servidor en marcha, se pide al usuario que, en su Chrome, abra una pestaña con cualquier página y después `http://127.0.0.1:8770/`. Luego hace dos pruebas, **sin hacer clic entre un «atrás» y el siguiente**, con el botón «atrás», con Alt+← y, si tiene, con el botón lateral del ratón:
+    - (a) Ficha abierta: atrás la cierra; otro atrás sale.
+    - (b) Mi coche → Editar coche: atrás ×3 lleva a Mi coche, luego a Explorar y luego fuera.
+  - **Si sale de la app antes de tiempo, es una PARADA:** se escala a Opus (high) y se pregunta al usuario con opciones. Candidatas: rearmar en la siguiente activación del usuario (`pointerdown`/`keydown`), a cambio de que un segundo «atrás» sin tocar la página salga; o `CloseWatcher` donde exista. No se integra el PR sin esa respuesta.
+  - El resultado se anota en `r7-atras.md` §9.
+- [x] **23.2 (Haiku) Puerta completa de §3, sin ×3**: la lógica es pura y la cáscara no tiene corrutinas.
+  - Esperado en host: **553 + 13 = 566** tests (la línea base de PR3 más `BackSentinelTest`). En el navegador: **497 + 13 = 510**. Si la suma no cuadra, se explica la diferencia en el traspaso.
+  - CA7: `:androidApp:assembleDebug` y `:shared:testAndroidHostTest` en verde, y Android sin cambios (no se ha tocado `androidMain`).
+- [x] **23.3 (Haiku) `AGENTS.md` §6, «Navegación»** (línea 120). Al final del punto, tras «…sustituyen al panel dividido hecho a mano.», añadir: « En web, Escape y el «atrás» del navegador pasan por el despachador de `navigationevent` (D10, opción B): el `actual` web de `HandleBack` usa `NavigationBackHandler`, y `BrowserBackBridge` (`wasmJsMain/…/core/navigation/`) mantiene una sola entrada centinela, marcada en `history.state`, mientras haya algún manejador activo (lógica pura `reduceSentinel` en `commonMain`, probada en `commonTest`); sin URLs profundas; «adelante» no reabre nada.» En §2, la línea base de tests pasa a la cifra medida en 23.2.
+- [x] **23.4 (Haiku) Brain:** `mobiai brain save decision --title "R7: «atrás» del navegador con puente propio (P1 = B)" --platform kmp --area web --status active --body "2026-10-25. P1 = B: sin dependencia nueva; navigationevent 1.1.1 transitiva de navigation3-ui. HandleBack web = NavigationBackHandler (Escape). BrowserBackBridge: un centinela marcado en history.state mientras haya manejadores; rearmado inmediato tras popstate y retirada al aviso de false del despachador (sin retraso fijo); al arrancar sobre un centinela se desmarca (replaceState), no se reutiliza. Adelante no reabre nada. Reabrir A (BrowserInput 1.2.x) cuando salga de experimental. Resultado del botón real de Chrome: <23.1>."`
+- [ ] **23.5 (sesión principal) Rama del spike:** se pregunta al usuario si se borra `spike/web-atras` (`git branch -D spike/web-atras`). Es local y no se integra, pero el código del spike solo vive ahí; el informe cita `c787ea3`. Si prefiere conservarla, no se borra.
+- [x] **23.6 (Haiku) Casillas, traspaso y commit.**
+  - Casillas: marcar las de este anexo y, arriba, 20.1 («no aplica (P1 = B)»), 21.1, las dos 22.1 (la de A como «no aplica»), 22.2 y 23.1, cada una con «(ver Anexo P1)», y 4.7 (P1 respondida).
+  - Traspaso `docs/handoff/<AAAA-MM-DD>-web-r7-pr4.md`, con la fecha del cierre y el formato de `/handoff`: estado, commits por hash, cifras de tests, resultado de 23.1, SUPUESTO de 22b.9, problemas abiertos (gesto de «atrás» en móviles; Firefox y Safari en PR5) y siguiente paso (PR5, `feat/web-pagina`, con P5).
+  - `git add` de `docs/plans/2026-10-24-web-primera-version.md`, `AGENTS.md`, `.mobiai/brain/memories/decisions.md` y el traspaso; `git commit -m "docs: R7 PR4 hecho"`.
+- [x] **23.7 (sesión principal)** Proponer al usuario el PR de `feat/web-atras`. Sin `push` ni PR sin su orden (`mobiai-create-pr` y `mobiai-mobile-finishing-branch`).
+
 ---
 
 ### PR5 · `feat/web-pagina` — página de entrada, accesibilidad y otros navegadores
