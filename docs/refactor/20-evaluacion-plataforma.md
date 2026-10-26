@@ -225,25 +225,25 @@ Numeradas **R5-D1…** para no chocar con D6–D12 del informe 19 ni con D1–D9
 - C) **Compass solo en web** (`geolocation-browser`). A favor: no se escribe interoperabilidad JS. En contra: dependencia nueva para una función pequeña; dos modelos distintos de ubicación en el mismo proyecto.
 - **Recomendada: B.** Razón: Android e iOS ya cumplen el contrato y cambiarlos solo trae riesgo (Play Services, `minSdk` 24); el hueco es web, y ahí `navigator.geolocation` basta sin pedir una dependencia.
 
-**R5-D4. Alertas en iOS y notificaciones.** *Bloquea R10.*
+**R5-D4. Alertas en iOS y notificaciones.** *Decidida por el usuario el 2026-10-26: B (puente propio con `BGTaskScheduler` + `UNUserNotificationCenter`, comparando `kmpworkmanager` en el spike).*
 - A) **Spike de `BGTaskScheduler` propio + KMPNotifier** para mostrar la notificación y el permiso en iOS (y quizá en Android). A favor: KMPNotifier activa (v2.0.2 del 2026-10-22, Apache-2.0) y quita el código de mostrar y pedir permiso. En contra: dependencia nueva para la parte pequeña del problema; no ejecuta la tarea periódica, que sigue siendo propia; sin API de repetición; en iOS `onAction` solo en primer plano.
 - B) **Puente propio** en iOS (`BGTaskScheduler` + `UNUserNotificationCenter` desde `iosMain` o Swift) detrás del mismo `AlertsControl`, comparando en el spike `kmpworkmanager`. A favor: sin dependencia de partida; mismo contrato; la lógica de decidir (favoritas y umbral) ya es común. En contra: código Swift o de interoperabilidad que solo se prueba en Mac o CI; iOS decide cuándo corre la tarea, así que el «cada 6 h» no está garantizado (SUPUESTO).
 - C) **No hacer alertas en iOS.** A favor: cero trabajo. En contra: iOS sin una función que Android tiene; la hoja de ruta la prevé en R10.
 - **Recomendada: B.** Razón: lo difícil es la tarea en segundo plano, que ninguna biblioteca evaluada resuelve; KMPNotifier solo entraría si el spike muestra que ahorra código real, y `kmpworkmanager` se compara allí en vez de decidirlo a ciegas.
 
-**R5-D5. Anuncios.** *Confirma R10-ios-anuncios; no bloquea R7.*
+**R5-D5. Anuncios.** *Aparcada por el usuario el 2026-10-26 con el resto de los anuncios hasta el final del desarrollo; se pregunta al empezar R10-ios-anuncios.*
 - A) **Mantener el contrato propio y el puente Swift (D7-A).** A favor: es la recomendada de la revisión de anuncios y el bloque R10-ios-anuncios ya está escrito sobre ella; contrato y lógica comunes desde R12b; cumple la política con la plantilla propia; puerta de Windows intacta. En contra: Swift solo compila en macOS (varias ejecuciones de CI).
 - B) **Biblioteca de terceros** (`admob-cmp`, MultiAds, `admob-compose-multiplatform`). A favor: menos Swift. En contra: proyectos pequeños, ninguno de Google (MultiAds con 1 estrella); sin web; habría que adaptarla al contrato y a la plantilla nativa; la revisión de anuncios ya desaconsejó esta vía (D7-B, con Basic-Ads y AdMob CMP, probablemente el mismo `admob-cmp`).
 - C) **Sin anuncios en iOS.** A favor: cero trabajo. En contra: deja iOS sin ingresos si se publica; es la C de D7 («aplazar hasta decidir App Store») llevada al extremo.
 - **Recomendada: A**, a confirmar cuando se pregunte D7 al empezar R10-ios-anuncios. Razón: lo hallado hoy no da motivo para cambiar la recomendación de D7-A; las bibliotecas no aportan web ni madurez.
 
-**R5-D6. Abrir enlaces y compartir.** *Toca R7 con un cambio pequeño.*
+**R5-D6. Abrir enlaces y compartir.** *Aplicada: A (con la parada P4 de R7, el usuario eligió copiar al portapapeles y avisar, `rememberShare(onCopy)`; PR3 de R7).*
 - A) **Mantener los dos `expect` y añadir en web el respaldo de portapapeles** para compartir cuando no hay `navigator.share`. A favor: sin dependencia; Android e iOS no cambian; la URL por plataforma sigue donde está. En contra: un poco más de código de web.
 - B) **Migrar a `LocalUriHandler` + `LocalClipboard`** de Compose. A favor: menos `expect`. En contra: la URL se seguiría construyendo por plataforma (§2.6); el respaldo a OSM de Android pasa a depender de capturar una excepción; soporte en `wasmJs` de ambos **sin verificar**.
 - C) **Mantener tal cual**, sin respaldo. A favor: cero trabajo. En contra: en navegadores sin Web Share, «compartir» no hace nada.
 - **Recomendada: A**, y **antes de escribirlo, comprobar en el código fuente de Compose Multiplatform 1.12 si `LocalClipboard` funciona en `wasmJs`**: si funciona, el respaldo lo usa; si no, `navigator.clipboard.writeText` en el `actual`. Razón: B no ahorra lógica y añade incertidumbre; C deja una función muda.
 
-**R5-D7. Ficheros y widget.** *No bloquea nada.*
+**R5-D7. Ficheros y widget.** *Decidida por el usuario el 2026-10-26: ficheros A (sin cambios, nada de FileKit de momento) y widget A (Android sigue como está; el widget de iOS se reabre cuando exista cuenta de desarrollador de Apple: WidgetKit en Swift con App Group; con cuenta gratuita y Sideloadly hay un tope de 10 identificadores de app por semana y los App Groups pueden fallar, SUPUESTO de fuentes de terceros).*
 - A) **Sin cambios.** A favor: no hay caso de uso (ni importar ni exportar; nadie pidió widget en iOS). En contra: ninguno hoy.
 - B) **Evaluar FileKit ya** (versión, licencia, diálogos en las tres plataformas). A favor: la decisión estaría lista si llega una exportación. En contra: sin función que lo pida; la evaluación caducaría.
 - C) **Planificar ya un widget de iOS con WidgetKit** como bloque propio (Swift + App Group). A favor: paridad con Android. En contra: nadie lo ha pedido; Swift solo compila en Mac/CI; el enfoque está sin verificar (§2.4).
