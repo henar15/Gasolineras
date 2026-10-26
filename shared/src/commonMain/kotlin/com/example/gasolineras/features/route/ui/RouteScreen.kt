@@ -81,7 +81,10 @@ internal fun RouteScreenContent(
             val searchError = state.searchError
             if (editing != null && searchError != null) {
                 RouteError(searchError, onRetry = { onEvent(RouteEvent.SearchRetryClicked) })
-            } else if (editing != null && (state.suggestions.isNotEmpty() || state.searching || editing == Endpoint.ORIGIN)) {
+            } else if (
+                editing != null &&
+                (state.suggestions.isNotEmpty() || state.searching || editing == Endpoint.ORIGIN)
+            ) {
                 PlaceSuggestions(
                     suggestions = state.suggestions,
                     searching = state.searching,

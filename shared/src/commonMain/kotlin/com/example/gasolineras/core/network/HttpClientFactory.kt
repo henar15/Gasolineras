@@ -10,6 +10,7 @@ import kotlinx.io.IOException
 /** Platform-specific HTTP engine (OkHttp on Android, Darwin on iOS). */
 expect fun platformEngine(): HttpClientEngine
 
+@Suppress("TooGenericExceptionCaught")
 fun createHttpClient(engine: HttpClientEngine = platformEngine()): HttpClient =
     HttpClient(engine) {
         // A 5xx must not end up parsed (or stored in the cache) as if it were the listing.
