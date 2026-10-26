@@ -24,7 +24,7 @@ class StationCache(private val directoryPath: String, private val clock: Clock) 
     private fun brand(key: String) = Path(directoryPath, "$key-v3.ts")
 
     /** null if there is no entry or it cannot be read (the cache is disposable: a damaged file is just a miss). */
-    override fun read(key: String): CacheEntry? {
+    override suspend fun read(key: String): CacheEntry? {
         val data = data(key)
         val brand = brand(key)
         if (!SystemFileSystem.exists(data) || !SystemFileSystem.exists(brand)) return null
@@ -39,7 +39,7 @@ class StationCache(private val directoryPath: String, private val clock: Clock) 
         }
     }
 
-    override fun save(key: String, bytes: ByteArray) {
+    override suspend fun save(key: String, bytes: ByteArray) {
         val brand = brand(key)
         // The mark is written afterwards: if it is cut halfway, the entry stays incomplete and is ignored.
         SystemFileSystem.delete(brand, mustExist = false)

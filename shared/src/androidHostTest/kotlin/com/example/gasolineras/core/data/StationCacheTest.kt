@@ -4,6 +4,7 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationListing
 import com.example.gasolineras.testing.FakeClock
+import kotlinx.coroutines.test.runTest
 import kotlinx.io.files.Path
 import kotlinx.io.files.SystemFileSystem
 import kotlinx.io.files.SystemTemporaryDirectory
@@ -31,12 +32,12 @@ class StationCacheTest {
     }
 
     @Test
-    fun `given no files when reading the cache then it returns null`() {
+    fun `given no files when reading the cache then it returns null`() = runTest {
         assertNull(cache.read("prov-28"))
     }
 
     @Test
-    fun `given saved bytes when reading them back then they are identical`() {
+    fun `given saved bytes when reading them back then they are identical`() = runTest {
         cache.save("prov-28", byteArrayOf(1, 2, 3))
         val entry = cache.read("prov-28")!!
         assertContentEquals(byteArrayOf(1, 2, 3), entry.data)
@@ -44,7 +45,7 @@ class StationCacheTest {
     }
 
     @Test
-    fun `given an entry older than 30 minutes when reading then it is expired`() {
+    fun `given an entry older than 30 minutes when reading then it is expired`() = runTest {
         cache.save("prov-28", byteArrayOf(0))
         val entry = cache.read("prov-28")!!
         clock.advance(29 * 60 * 1000L)
