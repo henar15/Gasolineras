@@ -1,0 +1,13 @@
+- text: Mi coche Gasolina 95 E5 50 L depósito · 6,0 L/100 km
+- button "Editar Mi coche"
+- text: Autonomía estimada ~833 km Teórica con depósito lleno según tu consumo configurado Mis coches
+- button "Mi coche Gasolina 95 E5 · 50 L · 6,0 L/100 Editar Mi coche":
+  - text: Mi coche Gasolina 95 E5 · 50 L · 6,0 L/100
+  - button "Editar Mi coche"
+- button "Añadir coche"
+- button "Mis Repostajes Apunta tus repostajes con los km para calcular tu consumo real L/100 y coste/km. Registrar primer repostaje":
+  - text: Mis Repostajes Apunta tus repostajes con los km para calcular tu consumo real L/100 y coste/km.
+  - button "Registrar primer repostaje"
+- button "¿Me conviene el GLP? ¿Tu coche lleva GLP? Actívalo en Editar coche y compara lo que te cuesta cada combustible en tu zona."
+- button "Atrás"
+- text: Mi Coche

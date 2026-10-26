@@ -1,0 +1,4 @@
+- text: Configura tu coche con GLP Para comparar necesito saber cuánto gasta tu bifuel con cada combustible y el tamaño del depósito de GLP.
+- button "Configurar coche con GLP"
+- button "Atrás"
+- text: ¿GLP o gasolina?
