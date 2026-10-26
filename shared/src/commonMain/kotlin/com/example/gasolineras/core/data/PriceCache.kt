@@ -2,7 +2,7 @@ package com.example.gasolineras.core.data
 
 /**
  * Where already processed listings are kept between runs, one per key ("todas", "prov-05"...). The repository only
- * knows this contract: files on Android and iOS ([StationCache]), nothing on web ([NoPriceCache]).
+ * knows this contract: files on Android and iOS ([StationCache]), OPFS text files on web (OpfsPriceCache).
  */
 interface PriceCache {
     /** null if there is no entry or it cannot be read. */
