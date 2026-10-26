@@ -2,6 +2,7 @@ package com.example.gasolineras.features.explore.ui
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 
 /** The sizes the layers of the screen agree on. */
 @Immutable
@@ -23,3 +24,11 @@ internal class ExploreLayout(
  */
 internal fun coveredHeightPx(totalHeightPx: Float, anchorPositionPx: Float): Float =
     if (anchorPositionPx.isNaN()) 0f else (totalHeightPx - anchorPositionPx).coerceAtLeast(0f)
+
+/**
+ * Top of the list when there is no map. The "Unsaved changes" bar and the update indicator are overlays laid out
+ * under the header (they float over the map); without a map the list must start below them, or they cover its first
+ * row (the order buttons).
+ */
+internal fun listPanelTop(headerBorder: Dp, indicatorGap: Dp, barGap: Dp): Dp =
+    headerBorder + 8.dp + indicatorGap + barGap

@@ -41,6 +41,9 @@ import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -59,6 +62,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
@@ -143,11 +147,15 @@ internal fun ExploreScreenContent(
 
         if (showMap) ExploreMapLayer(state, screen, actions, layout)
         ExploreHeader(state, screen, actions, panelOpen)
-        ExploreOverlays(state, screen, actions, layout, panelOpen, areaLoadVisible)
+        val gaps = rememberOverlayGaps(state, screen, panelOpen)
+        ExploreOverlays(state, screen, actions, layout, panelOpen, areaLoadVisible, gaps)
         if (showMap) {
             ExploreSheet(state, screen, sheetState, actions, layout, detail)
         } else {
-            ExploreListPanel(state, screen, actions, layout, detail)
+            ExploreListPanel(
+                state, screen, actions, layout, detail,
+                top = { listPanelTop(layout.headerBorder, gaps.pillMargin, gaps.barGap) }
+            )
         }
         ExploreControls(
             screen, sheetState, actions, navigation, layout,
@@ -295,6 +303,40 @@ private fun BoxScope.ExploreHeader(
 }
 
 /**
+ * The space the overlays under the header take: the update indicator pushes them down ([pillMargin]) and the
+ * "Unsaved changes" bar pushes the pill down ([barGap]). The animated values are read lazily (in layout), so a frame
+ * of the animation does not recompose the screen.
+ */
+@Stable
+internal class OverlayGaps(
+    private val pillMarginState: State<Dp>,
+    private val barGapState: State<Dp>,
+    val barVisible: Boolean,
+    private val barHeightState: MutableState<Dp>
+) {
+    val pillMargin: Dp get() = pillMarginState.value
+    val barGap: Dp get() = barGapState.value
+    var barHeight: Dp
+        get() = barHeightState.value
+        set(value) {
+            barHeightState.value = value
+        }
+}
+
+@Composable
+private fun rememberOverlayGaps(state: ExploreUiState, screen: ExploreScreenState, panelOpen: Boolean): OverlayGaps {
+    val motion = MaterialTheme.motionScheme
+    val pillMargin = animateDpAsState(
+        if (state.updating && !screen.searchingArea && !panelOpen) 8.dp else 0.dp,
+        motion.fastSpatialSpec()
+    )
+    val barVisible = state.profiles != null && state.profileModified && !panelOpen
+    val barHeight = remember { mutableStateOf(48.dp) }
+    val barGap = animateDpAsState(if (barVisible) barHeight.value + 8.dp else 0.dp, motion.fastSpatialSpec())
+    return OverlayGaps(pillMargin, barGap, barVisible, barHeight)
+}
+
+/**
  * "Unsaved changes" bar and "Search this area" pill: overlays outside the measured header so as not to alter its height.
  * If they coincide, the bar goes on top and the pill drops by its height plus 8 dp.
  */
@@ -305,21 +347,15 @@ private fun BoxScope.ExploreOverlays(
     actions: ExploreActions,
     layout: ExploreLayout,
     panelOpen: Boolean,
-    areaLoadVisible: Boolean
+    areaLoadVisible: Boolean,
+    gaps: OverlayGaps
 ) {
-    val density = LocalDensity.current
     val motion = MaterialTheme.motionScheme
+    val density = LocalDensity.current
     val profiles = state.profiles
-    val pillMargin by animateDpAsState(
-        if (state.updating && !screen.searchingArea && !panelOpen) 8.dp else 0.dp,
-        motion.fastSpatialSpec()
-    )
-    val barVisible = profiles != null && state.profileModified && !panelOpen
-    var barHeight by remember { mutableStateOf(48.dp) }
-    val barGap by animateDpAsState(if (barVisible) barHeight + 8.dp else 0.dp, motion.fastSpatialSpec())
     if (profiles != null) {
         ProfileChangesBar(
-            visible = barVisible,
+            visible = gaps.barVisible,
             active = profiles.active,
             others = profiles.items.filter { it.id != profiles.activeId },
             // The active profile does not change: it is enough to apply it again (without writing to disk).
@@ -329,9 +365,11 @@ private fun BoxScope.ExploreOverlays(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .padding(top = layout.headerBorder + 8.dp)
-                .offset { IntOffset(0, pillMargin.roundToPx()) }
+                .offset { IntOffset(0, gaps.pillMargin.roundToPx()) }
                 // Hidden it only measures the accessibility notice (1 dp): it does not count as the bar height.
-                .onSizeChanged { if (barVisible && it.height > 0) barHeight = with(density) { it.height.toDp() } }
+                .onSizeChanged {
+                    if (gaps.barVisible && it.height > 0) gaps.barHeight = with(density) { it.height.toDp() }
+                }
         )
     }
     AnimatedVisibility(
@@ -342,7 +380,7 @@ private fun BoxScope.ExploreOverlays(
             .align(Alignment.TopCenter)
             .padding(top = layout.headerBorder + 8.dp)
             // Read in layout: the animated gap does not recompose the screen.
-            .offset { IntOffset(0, (pillMargin + barGap).roundToPx()) }
+            .offset { IntOffset(0, (gaps.pillMargin + gaps.barGap).roundToPx()) }
     ) {
         SearchAreaPill(
             // Without a pending area the pill can only be leaving: it goes compact, without unfolding the text again
