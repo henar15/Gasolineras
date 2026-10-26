@@ -67,6 +67,8 @@ Rutas desde `shared/src/commonMain/kotlin/com/example/gasolineras/`.
    - `location_search_near_me`: «Buscar cerca de mí»
    - Cambian: `sheet_enable_location` «Activa la ubicación» → «Activa la ubicación o elige un sitio»; `filters_radius_help` «Necesita tu ubicación.» → «Necesita tu ubicación o un sitio elegido.»
 
+
+> **Respondidas por el usuario (2026-10-26): P1 = A, P2 = A, P3 = A, P4 = B, P5 = A** (todas las recomendadas).
 ### 1.3 Puntos de parada: preguntas al usuario
 
 Se hacen **de una en una**, con estas opciones. Nada que dependa de una respuesta se implementa antes de tenerla. La sesión principal puede hacerlas todas al presentar el plan, porque ninguna necesita la implementación, y así la Tarea 4 no espera.
@@ -125,10 +127,10 @@ Un PR en `feat/explorar-sin-ubicacion`. **Orden:** Tarea 1 (fallo visible, indep
 
 **Hipótesis de partida H1:** sin mapa, `ExploreListPanel` empieza a `headerBorder + 8.dp` (`ExploreSheet.kt:136`), la **misma** altura a la que `ExploreOverlays` coloca `ProfileChangesBar` (`ExploreScreenContent.kt:331`). La barra es una capa flotante pensada para el hueco entre la cabecera y la hoja (sobre el mapa); sin mapa nadie empuja la lista hacia abajo, y la lista (sin fondo, dibujada después) pinta su resumen y los botones Mejor/Barata/Cerca **encima** de la barra. Por la misma causa, el indicador de actualización (`ExploreScreenContent.kt:291`), que queda fuera de `headerHeight`, cae sobre el resumen mientras `updating`. **Con mapa** no se superpone: en `PEEK`/`HALF` la barra flota sobre el mapa y en `EXPANDED` la hoja la tapa (SUPUESTO; se comprueba en 1.2).
 
-- [ ] **1.1 Reproducir en web** (sin tocar código): distribución de producción (puerta, último paso; con candado y sola), servidor y Chromium con **ubicación denegada**. Para que salga la barra, cambiar de combustible con los chips (`FuelSelected`: `profileModified` pasa a `true`). Capturas a 412, 820, 865 (oscuro) y 1440: `r7-sin-ubicacion-barra-antes-<ancho>-<tema>.png`. Anotar si la barra queda debajo o encima de los botones (con H1, la lista va **encima**) y si los botones de la barra responden al pulsarlos.
-- [ ] **1.2 Comprobar el lado Android** (con mapa): si hay un emulador o un dispositivo (`android` CLI o `mobiai-android-device`), `:androidApp:assembleDebug`, instalar, cambiar de combustible y capturar la hoja en `PEEK`, `HALF` y `EXPANDED`. Si no hay ninguno, anotar «SIN VERIFICAR en Android» y seguir: el arreglo solo toca la rama sin mapa. Si en `EXPANDED` la barra queda tapada por la hoja, se anota como problema abierto en el traspaso (es otro fallo, fuera de este plan).
-- [ ] **1.3 Confirmar o descartar H1** leyendo el árbol en tiempo de ejecución si hace falta (`browser_snapshot` muestra la semántica de Compose: «Cambios sin guardar» y los botones de orden). **Si H1 no se confirma, parar y escalar a Opus** con las capturas; no probar parches a ciegas.
-- [ ] **1.4 Test que falla** en `ExploreLayoutTest.kt` (no existe `listPanelTop`, no compila):
+- [x] **1.1 Reproducir en web** (sin tocar código): distribución de producción (puerta, último paso; con candado y sola), servidor y Chromium con **ubicación denegada**. Para que salga la barra, cambiar de combustible con los chips (`FuelSelected`: `profileModified` pasa a `true`). Capturas a 412, 820, 865 (oscuro) y 1440: `r7-sin-ubicacion-barra-antes-<ancho>-<tema>.png`. Anotar si la barra queda debajo o encima de los botones (con H1, la lista va **encima**) y si los botones de la barra responden al pulsarlos.
+- [x] **1.2 Comprobar el lado Android** (con mapa): si hay un emulador o un dispositivo (`android` CLI o `mobiai-android-device`), `:androidApp:assembleDebug`, instalar, cambiar de combustible y capturar la hoja en `PEEK`, `HALF` y `EXPANDED`. Si no hay ninguno, anotar «SIN VERIFICAR en Android» y seguir: el arreglo solo toca la rama sin mapa. Si en `EXPANDED` la barra queda tapada por la hoja, se anota como problema abierto en el traspaso (es otro fallo, fuera de este plan).
+- [x] **1.3 Confirmar o descartar H1** leyendo el árbol en tiempo de ejecución si hace falta (`browser_snapshot` muestra la semántica de Compose: «Cambios sin guardar» y los botones de orden). **Si H1 no se confirma, parar y escalar a Opus** con las capturas; no probar parches a ciegas.
+- [x] **1.4 Test que falla** en `ExploreLayoutTest.kt` (no existe `listPanelTop`, no compila):
 
 ```kotlin
     @Test
@@ -162,7 +164,7 @@ Un PR en `feat/explorar-sin-ubicacion`. **Orden:** Tarea 1 (fallo visible, indep
     }
 ```
 
-- [ ] **1.5 Implementación** en `ExploreLayout.kt`:
+- [x] **1.5 Implementación** en `ExploreLayout.kt`:
 
 ```kotlin
 /**
@@ -192,14 +194,14 @@ internal fun listPanelTop(headerBorder: Dp, indicatorGap: Dp, barGap: Dp): Dp = 
 ```
 
   La rama con mapa (`ExploreSheet`) no cambia.
-- [ ] **1.6 Verificación:** `ExploreLayoutTest` en verde, `:shared:testAndroidHostTest`, `:shared:detekt`, `:shared:compileKotlinWasmJs` y distribución; repetir 1.1 y guardar `r7-sin-ubicacion-barra-despues-<ancho>-<tema>.png`: la barra queda entre los chips y el resumen, la lista baja con la animación de la barra al aparecer y sube al desaparecer, y los tres botones de la barra responden. Con «Actualizando» (forzar recarga), el indicador tampoco tapa el resumen.
-- [ ] **1.7 Commit:** `git add` de los cuatro ficheros y de las capturas, y `git commit -m "fix: sin mapa, la barra de cambios sin guardar ya no tapa el orden"`.
+- [x] **1.6 Verificación:** `ExploreLayoutTest` en verde, `:shared:testAndroidHostTest`, `:shared:detekt`, `:shared:compileKotlinWasmJs` y distribución; repetir 1.1 y guardar `r7-sin-ubicacion-barra-despues-<ancho>-<tema>.png`: la barra queda entre los chips y el resumen, la lista baja con la animación de la barra al aparecer y sube al desaparecer, y los tres botones de la barra responden. Con «Actualizando» (forzar recarga), el indicador tampoco tapa el resumen.
+- [x] **1.7 Commit:** `git add` de los cuatro ficheros y de las capturas, y `git commit -m "fix: sin mapa, la barra de cambios sin guardar ya no tapa el orden"`.
 
 ### Tarea 2: Un sitio elegido cuenta como posición; el orden mostrado es el aplicado (Sonnet, TDD)
 
 **Files:** Modify `features/explore/domain/Exploration.kt`, `features/explore/ui/ExploreUiState.kt`, `features/explore/ui/ExploreViewModel.kt` (`buildUiState`), `features/explore/ui/components/StationsSheetContent.kt`, `features/explore/ui/ExploreScreenContent.kt` (`ExploreDialogs`), `composeResources/values/strings.xml`; Create `shared/src/commonTest/kotlin/com/example/gasolineras/features/explore/domain/ShownSortOrderTest.kt`; Test `…/features/explore/ui/BuildUiStateTest.kt`, `…/features/explore/ui/ExploreViewModelCharacterizationTest.kt`.
 
-- [ ] **2.1 Tests que fallan** (dominio), `ShownSortOrderTest.kt`:
+- [x] **2.1 Tests que fallan** (dominio), `ShownSortOrderTest.kt`:
 
 ```kotlin
 class ShownSortOrderTest {
@@ -224,7 +226,7 @@ class ShownSortOrderTest {
 }
 ```
 
-- [ ] **2.2 Tests que fallan** (`BuildUiStateTest.kt`, mismos datos `data`, `sun`, `LITERS` y `NOW` del fichero):
+- [x] **2.2 Tests que fallan** (`BuildUiStateTest.kt`, mismos datos `data`, `sun`, `LITERS` y `NOW` del fichero):
 
 ```kotlin
     @Test
@@ -249,7 +251,7 @@ class ShownSortOrderTest {
     }
 ```
 
-- [ ] **2.3 Tests que fallan** (`ExploreViewModelCharacterizationTest.kt`, con su `viewModel()`, `settled` e `ids()`; importar `Place` y `GeoCoordinate`):
+- [x] **2.3 Tests que fallan** (`ExploreViewModelCharacterizationTest.kt`, con su `viewModel()`, `settled` e `ids()`; importar `Place` y `GeoCoordinate`):
 
 ```kotlin
     @Test
@@ -291,7 +293,7 @@ class ShownSortOrderTest {
         }
 ```
 
-- [ ] **2.4 Implementación.** `Exploration.kt`:
+- [x] **2.4 Implementación.** `Exploration.kt`:
 
 ```kotlin
 /** Without a position there is no distance: whatever order was chosen, the list goes by price. */
@@ -308,8 +310,8 @@ fun shownSortOrder(chosen: SortOrder, hasPosition: Boolean): SortOrder = if (has
 ```
 
   `buildUiState` los rellena con `hasSearchPosition = u is LocationState.Available` (`u` ya es el centro efectivo) y `shownSortOrder = exploration.sortOrder`. En `StationsSheetContent.kt`: `val withPosition = state.hasSearchPosition`; `selected = state.shownSortOrder`; `onSelection = { if (it != state.shownSortOrder) onSortOrderChange(it) }`; `enabled = { withPosition || it == SortOrder.PRICE }`; `resetKey = state.filters to state.hasSearchPosition`. En `ExploreDialogs`: `locationAvailable = state.hasSearchPosition` (el parámetro de `FiltersSheet` se renombra a `positionKnown`). `strings.xml`: los dos textos que cambian (1.2.5).
-- [ ] **2.5 Verificación:** los 6 tests nuevos en verde y los de siempre también (en particular `given the location is denied when listing then the whole country loads sorted by price without distances`, que no cambia). Después `:shared:testAndroidHostTest`, `:shared:detekt` y `:shared:compileKotlinWasmJs`.
-- [ ] **2.6 Commit:** `git commit -m "fix: un sitio elegido cuenta como posición y el orden mostrado es el aplicado"` (con `git add` de los ficheros de **Files**).
+- [x] **2.5 Verificación:** los 6 tests nuevos en verde y los de siempre también (en particular `given the location is denied when listing then the whole country loads sorted by price without distances`, que no cambia). Después `:shared:testAndroidHostTest`, `:shared:detekt` y `:shared:compileKotlinWasmJs`.
+- [x] **2.6 Commit:** `git commit -m "fix: un sitio elegido cuenta como posición y el orden mostrado es el aplicado"` (con `git add` de los ficheros de **Files**).
 
 ### Tarea 3: Buscador de sitios y selector de radio reutilizables (Haiku, mecánica)
 
@@ -317,8 +319,8 @@ fun shownSortOrder(chosen: SortOrder, hasPosition: Boolean): SortOrder = if (has
 
 Excepción de `AGENTS.md` §7: es un movimiento sin cambio de comportamiento, así que no lleva test que falle; se verifica con los tests existentes en verde y las puertas de compilación.
 
-- [ ] **3.1** Mover los dos ficheros con `git mv`, cambiar su `package` y actualizar los `import` de la ruta. No cambia ni una línea de su cuerpo.
-- [ ] **3.2** Extraer de `FiltersSheet.kt:92-115` el `Row` de `ToggleButton` a:
+- [x] **3.1** Mover los dos ficheros con `git mv`, cambiar su `package` y actualizar los `import` de la ruta. No cambia ni una línea de su cuerpo.
+- [x] **3.2** Extraer de `FiltersSheet.kt:92-115` el `Row` de `ToggleButton` a:
 
 ```kotlin
 /** The maximum distance, one choice among [RADII_KM] (null = all Spain), as a connected button group. */
@@ -332,14 +334,14 @@ internal fun RadiusSelector(
 ```
 
   con el mismo cuerpo, y llamarlo desde `FiltersSheet` (`RadiusSelector(filters.radiusKm, positionKnown, onRadiusChange)`).
-- [ ] **3.3 Verificación:** `ArchitectureTest` en verde (ninguna funcionalidad importa otra), `:shared:testAndroidHostTest`, `:shared:detekt`, `:shared:compileKotlinWasmJs` y la puerta de iOS. En el navegador, Ruta sigue sugiriendo sitios (escribir «Toledo» en «Hasta»).
-- [ ] **3.4 Commit:** `git add` de los ficheros movidos, creados y modificados, y `git commit -m "refactor: buscador de sitios y selector de radio reutilizables"`.
+- [x] **3.3 Verificación:** `ArchitectureTest` en verde (ninguna funcionalidad importa otra), `:shared:testAndroidHostTest`, `:shared:detekt`, `:shared:compileKotlinWasmJs` y la puerta de iOS. En el navegador, Ruta sigue sugiriendo sitios (escribir «Toledo» en «Hasta»).
+- [x] **3.4 Commit:** `git add` de los ficheros movidos, creados y modificados, y `git commit -m "refactor: buscador de sitios y selector de radio reutilizables"`.
 
 ### Tarea 4: Estado del selector de sitio sin ubicación (Sonnet, TDD; **bloquea: P4** para el paso 4.8; P3 y P2 para los pasos 4.6 y 4.7)
 
 **Files:** Create `features/explore/domain/PlacePrompt.kt`, `shared/src/commonTest/kotlin/com/example/gasolineras/features/explore/domain/PlacePromptTest.kt`, `shared/src/commonTest/kotlin/com/example/gasolineras/features/explore/ui/ExploreViewModelPlacePickerTest.kt`; Modify `features/explore/ui/ExploreViewModel.kt`, `features/explore/ui/ExploreUiState.kt`.
 
-- [ ] **4.1 Tests que fallan** (dominio), `PlacePromptTest.kt`. Lugar de prueba: `private val toledo = GeoCoordinate(39.8628, -4.0273)`.
+- [x] **4.1 Tests que fallan** (dominio), `PlacePromptTest.kt`. Lugar de prueba: `private val toledo = GeoCoordinate(39.8628, -4.0273)`.
 
 ```kotlin
 class PlacePromptTest {
@@ -391,7 +393,7 @@ class PlacePromptTest {
 ```
 
   (Al escribirlos, cada test lleva sus comentarios `// GIVEN`, `// WHEN` y `// THEN` aunque sean de una línea, como pide `AGENTS.md` §7; aquí se abrevian. Igual en los de una línea de la Tarea 5.)
-- [ ] **4.2 Implementación** de `PlacePrompt.kt`:
+- [x] **4.2 Implementación** de `PlacePrompt.kt`:
 
 ```kotlin
 package com.example.gasolineras.features.explore.domain
@@ -417,7 +419,7 @@ fun placePrompt(location: LocationState, area: GeoCoordinate?, memory: PickerMem
 }
 ```
 
-- [ ] **4.3 Tests que fallan** (ViewModel), `ExploreViewModelPlacePickerTest.kt`, con la misma preparación que `ExploreViewModelCharacterizationTest` (`MainDispatcherHelper`, `created` cancelado en `@AfterTest`, `SeededRepository`, `LocationRepositoryImpl` real, `FakeClock` a mediodía) y dos ayudas copiadas de `ExploreViewModelProfileEventsTest.kt:51-69`: `private fun TestScope.createViewModel(planner: FakeRoutePlanner = FakeRoutePlanner(places = listOf(toledoPlace))): ExploreViewModel`, que hace `keepHot(it.uiState)` (`testing/TestScopeHelpers.kt:11`) **antes** de enviar `ScreenOpened`, y `private fun TestScope.state(vm: ExploreViewModel): ExploreUiState { advanceUntilIdle(); return vm.uiState.value }`. **No se lee `vm.uiState.value` sin `keepHot`:** `uiState` es un `stateIn(…, WhileSubscribed)` que nadie recoge dentro del ViewModel, así que sin suscriptor devuelve siempre el estado inicial (`placePicker` en `NONE`, `Filters()`) y los tests fallarían o pasarían en vacío hiciera lo que hiciera la implementación. Datos: `toledoPlace = Place("Toledo", "Castilla-La Mancha", GeoCoordinate(39.8628, -4.0273))` y dos estaciones, `"T"` en Toledo (precio 1.60) y `"M"` en Madrid (precio 1.50), ambas 24 h:
+- [x] **4.3 Tests que fallan** (ViewModel), `ExploreViewModelPlacePickerTest.kt`, con la misma preparación que `ExploreViewModelCharacterizationTest` (`MainDispatcherHelper`, `created` cancelado en `@AfterTest`, `SeededRepository`, `LocationRepositoryImpl` real, `FakeClock` a mediodía) y dos ayudas copiadas de `ExploreViewModelProfileEventsTest.kt:51-69`: `private fun TestScope.createViewModel(planner: FakeRoutePlanner = FakeRoutePlanner(places = listOf(toledoPlace))): ExploreViewModel`, que hace `keepHot(it.uiState)` (`testing/TestScopeHelpers.kt:11`) **antes** de enviar `ScreenOpened`, y `private fun TestScope.state(vm: ExploreViewModel): ExploreUiState { advanceUntilIdle(); return vm.uiState.value }`. **No se lee `vm.uiState.value` sin `keepHot`:** `uiState` es un `stateIn(…, WhileSubscribed)` que nadie recoge dentro del ViewModel, así que sin suscriptor devuelve siempre el estado inicial (`placePicker` en `NONE`, `Filters()`) y los tests fallarían o pasarían en vacío hiciera lo que hiciera la implementación. Datos: `toledoPlace = Place("Toledo", "Castilla-La Mancha", GeoCoordinate(39.8628, -4.0273))` y dos estaciones, `"T"` en Toledo (precio 1.60) y `"M"` en Madrid (precio 1.50), ambas 24 h:
 
 ```kotlin
     @Test
@@ -534,7 +536,7 @@ fun placePrompt(location: LocationState, area: GeoCoordinate?, memory: PickerMem
 ```
 
   (En el de «picked», «M» está a ~70 km de Toledo, fuera del radio por defecto de 10 km.)
-- [ ] **4.4 Implementación en el ViewModel.** Eventos nuevos en `ExploreEvent`:
+- [x] **4.4 Implementación en el ViewModel.** Eventos nuevos en `ExploreEvent`:
 
 ```kotlin
     /** The place picker offered when there is no location (and the chip that reopens it). */
@@ -567,8 +569,8 @@ data class PlacePickerUiState(
   - `onEvent`: `is ExploreEvent.PlacePicker -> onPlacePicker(event)`, y `PlaceSuggestionPicked -> pickPlace(event.place)`. Este hace `searchAround(event.place.point)`, `pickerMemory.value = PickerMemory(offered = true)` y `placeQuery.value = ""`, venga el sitio del popup o del buscador principal.
   - `onPlacePicker`: `PlaceQueryChanged -> placeQuery.value = event.text`; `PlacePickerDismissed -> { pickerMemory.value = PickerMemory(offered = true); placeQuery.value = "" }`; `NoLocationChipClicked -> pickerMemory.update { it.copy(reopened = true) }`.
   - Si `detekt` marca `TooManyFunctions` o `LargeClass` **nuevos** en `ExploreViewModel` (la línea base no se regenera para esto), se saca la parte del selector a una clase simple `PlacePickerFlow` en el mismo paquete (recibe `planner`, `location`, `area` y expone `state: Flow<PlacePickerUiState>` y `onEvent`), como `ExploreActions` saca la de la pantalla.
-- [ ] **4.5** Los 7 tests de 4.3 y los 8 de 4.1 en verde.
-- [ ] **4.6 Test de P3** (según la respuesta). Con **A** (recomendada):
+- [x] **4.5** Los 7 tests de 4.3 y los 8 de 4.1 en verde.
+- [x] **4.6 Test de P3** (según la respuesta). Con **A** (recomendada):
 
 ```kotlin
     @Test
@@ -590,7 +592,7 @@ data class PlacePickerUiState(
 ```
 
   Con **B**, el mismo test espera `DIALOG`, y en `onEvent`, `LocationResultReceived(PermissionDenied)` con `location.value is Requesting` pone `pickerMemory.value = PickerMemory()`. Con **C**, parar y replantear con la sesión principal (hace falta saber el origen de la petición).
-- [ ] **4.7 Test de P2** (según la respuesta). Con **A** (recomendada), ya pasa sin código:
+- [x] **4.7 Test de P2** (según la respuesta). Con **A** (recomendada), ya pasa sin código:
 
 ```kotlin
     @Test
@@ -613,7 +615,7 @@ data class PlacePickerUiState(
 ```
 
   Con **B**, espera `assertNull(state.area)` y se implementa en `LocationResultReceived`: si llega `Ok` y la ubicación anterior no era `Available`, `area.value = null`. Con **C**, parar y replantear.
-- [ ] **4.8 Regla de P4** (según la respuesta). Con **B** (recomendada), test que falla:
+- [x] **4.8 Regla de P4** (según la respuesta). Con **B** (recomendada), test que falla:
 
 ```kotlin
     @Test
@@ -654,14 +656,14 @@ data class PlacePickerUiState(
 ```
 
   Implementación: en `applyProfile`, `if (location.value is LocationState.Available) area.value = null` en lugar de `area.value = null`, con un KDoc que diga por qué («without the user's own location the picked place is the position, not a filter of the profile»). Con **A**, solo el segundo test, más uno que espere `PlacePrompt.CHIP` tras «Restaurar» sin ubicación; sin cambios en `applyProfile`. Con **C**, parar y replantear (hace falta distinguir el origen de `applyProfile`).
-- [ ] **4.9 Verificación:** los tests nuevos y los de siempre en verde (`ExploreViewModelProfileEventsTest` incluido), `:shared:testAndroidHostTest`, `:shared:detekt`, `:shared:compileKotlinWasmJs` y la puerta de iOS.
-- [ ] **4.10 Commit:** `git add` de los ficheros de **Files**, y `git commit -m "feat: estado del selector de sitio cuando no hay ubicación"`.
+- [x] **4.9 Verificación:** los tests nuevos y los de siempre en verde (`ExploreViewModelProfileEventsTest` incluido), `:shared:testAndroidHostTest`, `:shared:detekt`, `:shared:compileKotlinWasmJs` y la puerta de iOS.
+- [x] **4.10 Commit:** `git add` de los ficheros de **Files**, y `git commit -m "feat: estado del selector de sitio cuando no hay ubicación"`.
 
 ### Tarea 5: Popup, chip y botón de ubicación (Sonnet; TDD en la parte pura)
 
 **Files:** Create `features/explore/ui/components/PlacePickerDialog.kt`, `features/explore/ui/components/NoLocationChip.kt`, `features/explore/ui/Recenter.kt`, `shared/src/commonTest/kotlin/com/example/gasolineras/features/explore/ui/RecenterTest.kt`; Modify `features/explore/ui/ExploreScreenContent.kt`, `features/explore/ui/ExploreSheet.kt`, `features/explore/ui/components/StationsSheetContent.kt`, `composeResources/values/strings.xml`.
 
-- [ ] **5.1 Tests que fallan**, `RecenterTest.kt`:
+- [x] **5.1 Tests que fallan**, `RecenterTest.kt`:
 
 ```kotlin
 class RecenterTest {
@@ -702,7 +704,7 @@ class RecenterTest {
 }
 ```
 
-- [ ] **5.2 Implementación** de `Recenter.kt`:
+- [x] **5.2 Implementación** de `Recenter.kt`:
 
 ```kotlin
 /**
@@ -720,10 +722,10 @@ internal fun recenterShown(
 ```
 
   En `ExploreScreenContent.kt`, `showRecenter = recenterShown(showMap, state.location, state.area, detailFillsPanel = selection.sheetDetailId(actions.detailInSheet) != null)`, y `RecenterButton` recibe su descripción: `location_center` con mapa y `location_search_near_me` sin él. `recenter()` no cambia: sin mapa solo llega a la rama `BackToMyLocation`, porque la cámara no hace nada.
-- [ ] **5.3 Componentes sin estado** (con `@Preview` si el resto de `components/` lo usa):
+- [x] **5.3 Componentes sin estado** (con `@Preview` si el resto de `components/` lo usa):
   - `NoLocationChip(onClick: () -> Unit, modifier: Modifier = Modifier)`: `AssistChip` con `Icons.Filled.Place` (de `material-icons-core`, sin dependencia nueva), texto `no_location_chip`, mínimo 48 dp de alto táctil.
   - `PlacePickerDialog(query: String, places: List<Place>, searching: Boolean, radiusKm: Int?, onQueryChange: (String) -> Unit, onPick: (Place) -> Unit, onRadiusChange: (Int?) -> Unit, onDismiss: () -> Unit)`: `AlertDialog` con título `place_picker_title` y, en `text`, una `Column` con `place_picker_text`, `PlaceField(label = place_picker_field, text = query, empty = place_picker_placeholder, onText = onQueryChange, onFocus = {}, onDelete = { onQueryChange("") })`, `RadiusSelector(radiusKm, enabled = true, onRadiusChange)` y `PlaceSuggestions(places, searching, offerLocation = false, onPick = { it?.let(onPick) }, modifier = Modifier.heightIn(max = 240.dp))`. `dismissButton` con `place_picker_later` y `onDismissRequest = onDismiss` (atrás de Android, toque fuera y Escape en web). Sin `confirmButton`: se confirma eligiendo un sitio.
-- [ ] **5.4 Montaje.** En `ExploreDialogs`:
+- [x] **5.4 Montaje.** En `ExploreDialogs`:
 
 ```kotlin
     val picker = state.placePicker
@@ -745,23 +747,23 @@ internal fun recenterShown(
 ```
 
   En `StationsSheetContent`, parámetro nuevo `onNoLocationChip: () -> Unit`; dentro de la columna medida de la cabecera, antes del resumen: `if (state.placePicker.prompt == PlacePrompt.CHIP) NoLocationChip(onNoLocationChip)`. `ExploreSheetBody` lo pasa como `{ actions.onEvent(ExploreEvent.NoLocationChipClicked) }`. Si `detekt` marca un `LongParameterList` **nuevo** en `StationsSheetContent`, se agrupan los callbacks de la cabecera (`onSortOrderChange`, `onNoLocationChip`) en una clase `ListHeaderActions`; la línea base no se regenera.
-- [ ] **5.5 Textos:** los nuevos de 1.2.5 en `strings.xml`. `ArchitectureTest` (`no hardcoded user text`) en verde.
-- [ ] **5.6 Verificación:** los 5 tests de `RecenterTest`, `:shared:testAndroidHostTest`, `:shared:detekt`, la puerta de iOS, `:androidApp:assembleDebug` y `:shared:compileKotlinWasmJs`.
-- [ ] **5.7 Commit:** `git add` de los ficheros de **Files**, y `git commit -m "feat: elegir un sitio cuando no hay ubicación"`.
+- [x] **5.5 Textos:** los nuevos de 1.2.5 en `strings.xml`. `ArchitectureTest` (`no hardcoded user text`) en verde.
+- [x] **5.6 Verificación:** los 5 tests de `RecenterTest`, `:shared:testAndroidHostTest`, `:shared:detekt`, la puerta de iOS, `:androidApp:assembleDebug` y `:shared:compileKotlinWasmJs`.
+- [x] **5.7 Commit:** `git add` de los ficheros de **Files**, y `git commit -m "feat: elegir un sitio cuando no hay ubicación"`.
 
 ### Tarea 6: Puerta, comprobación en el navegador y cierre (Sonnet)
 
 **Files:** Create capturas `docs/refactor/spikes/r7-sin-ubicacion-*.png`, `docs/handoff/2026-10-26-explorar-sin-ubicacion.md`; Modify este plan (casillas), `docs/hoja-de-ruta.md` (si recoge el fleco de PR3 «Explorar no tiene aviso de permiso denegado»).
 
-- [ ] **6.1 Puerta completa** (§2), con `testAndroidHostTest` **×3 con `--rerun-tasks`**. Cifras esperadas: host 566 y navegador 510 más los tests nuevos (6 de la Tarea 2, 3 de la 1, 8 + 7 + los de las paradas de la 4 y 5 de la 5). Contar con el comando de R7 §3.
-- [ ] **6.2 Ubicación denegada** (cómo se pone y cómo se comprueba, §2), a 412, 820, 865 y 1440, en oscuro y en claro:
+- [x] **6.1 Puerta completa** (§2), con `testAndroidHostTest` **×3 con `--rerun-tasks`**. Cifras esperadas: host 566 y navegador 510 más los tests nuevos (6 de la Tarea 2, 3 de la 1, 8 + 7 + los de las paradas de la 4 y 5 de la 5). Contar con el comando de R7 §3.
+- [x] **6.2 Ubicación denegada** (cómo se pone y cómo se comprueba, §2), a 412, 820, 865 y 1440, en oscuro y en claro:
   - (a) Al cargar sale el popup **una vez**; la lista de detrás va por precio, con «Barata» marcada y «Mejor» y «Cerca» deshabilitadas.
   - (b) Escribir «Toledo»: salen sitios de Photon y la lista **no** se filtra por texto. Elegir radio 25 y después el sitio: el popup se cierra; la lista dice «… en esta zona»; «Mejor» marcada y activa; «Cerca» ordena por distancia desde Toledo. Sale la barra (radio distinto del perfil) **sin tapar** el orden.
   - (c) «Restaurar»: se comporta según P4.
   - (d) Recargar la página (sesión nueva): el popup vuelve a salir (según P1 = A). Cerrarlo con «Ahora no»: queda el chip **dentro de la cabecera de la lista**, sin tapar nada. El chip lo reabre. Escape lo cierra.
   - (e) Con el popup abierto, el «atrás» del navegador (centinela de PR4): anotar si cierra el popup, si cierra otra cosa o si sale de la app. Si no lo cierra, problema abierto en el traspaso, no se arregla aquí.
   - (f) El botón de ubicación no aparece.
-- [ ] **6.3 Ubicación concedida** (Madrid, §2), a 412 y 1440: no hay popup ni chip; el botón de ubicación no aparece sin zona. Elegir «Toledo» desde el buscador principal: aparece el botón con «Buscar cerca de mí»; pulsarlo devuelve la lista a Madrid y el botón desaparece.
-- [ ] **6.4 Android (con mapa)**, si hay emulador (como en 1.2): denegar el permiso al abrir y comprobar que sale el popup, que el chip se ve en la cabecera de la hoja en `PEEK` y que elegir un sitio mueve la cámara. Si no hay emulador, «SIN VERIFICAR en Android» en el traspaso.
-- [ ] **6.5 Cierre:** casillas al día; `docs/hoja-de-ruta.md`: si recoge el fleco de PR3, se marca resuelto citando este plan; `mobiai brain save decision --title "Explorar sin ubicación: popup una vez por sesión y chip" --platform kmp --area explore --status active --body "2026-10-26. Plan docs/plans/2026-10-26-explorar-sin-ubicacion.md. Sin ubicación: popup (Photon + radio) una vez por sesión, en memoria del ExploreViewModel; después, chip «Sin ubicación, elegir sitio». Un sitio elegido es posición (hasSearchPosition); el orden mostrado es el aplicado (shownSortOrder, PRICE sin posición, sin escribirlo en filters). Sin mapa, el botón de ubicación solo se ve con ubicación y zona elegida. Respuestas: P1=…, P2=…, P3=…, P4=…, P5=…"`; traspaso `docs/handoff/2026-10-26-explorar-sin-ubicacion.md` (formato de `/handoff`: estado, problemas abiertos, siguiente paso exacto, skills sugeridas; commits por hash).
-- [ ] **6.6 Commit:** `git add` de las capturas, el traspaso, este plan, `docs/hoja-de-ruta.md` (si cambió) y `.mobiai/brain/memories/decisions.md`, y `git commit -m "docs: Explorar sin ubicación verificado"`. Proponer el PR al usuario (`mobiai-create-pr` y `mobiai-mobile-finishing-branch` solo con su orden).
+- [x] **6.3 Ubicación concedida** (Madrid, §2), a 412 y 1440: no hay popup ni chip; el botón de ubicación no aparece sin zona. Elegir «Toledo» desde el buscador principal: aparece el botón con «Buscar cerca de mí»; pulsarlo devuelve la lista a Madrid y el botón desaparece.
+- [x] **6.4 Android (con mapa)**, si hay emulador (como en 1.2): denegar el permiso al abrir y comprobar que sale el popup, que el chip se ve en la cabecera de la hoja en `PEEK` y que elegir un sitio mueve la cámara. Si no hay emulador, «SIN VERIFICAR en Android» en el traspaso.
+- [x] **6.5 Cierre:** casillas al día; `docs/hoja-de-ruta.md`: si recoge el fleco de PR3, se marca resuelto citando este plan; `mobiai brain save decision --title "Explorar sin ubicación: popup una vez por sesión y chip" --platform kmp --area explore --status active --body "2026-10-26. Plan docs/plans/2026-10-26-explorar-sin-ubicacion.md. Sin ubicación: popup (Photon + radio) una vez por sesión, en memoria del ExploreViewModel; después, chip «Sin ubicación, elegir sitio». Un sitio elegido es posición (hasSearchPosition); el orden mostrado es el aplicado (shownSortOrder, PRICE sin posición, sin escribirlo en filters). Sin mapa, el botón de ubicación solo se ve con ubicación y zona elegida. Respuestas: P1=…, P2=…, P3=…, P4=…, P5=…"`; traspaso `docs/handoff/2026-10-26-explorar-sin-ubicacion.md` (formato de `/handoff`: estado, problemas abiertos, siguiente paso exacto, skills sugeridas; commits por hash).
+- [x] **6.6 Commit:** `git add` de las capturas, el traspaso, este plan, `docs/hoja-de-ruta.md` (si cambió) y `.mobiai/brain/memories/decisions.md`, y `git commit -m "docs: Explorar sin ubicación verificado"`. Proponer el PR al usuario (`mobiai-create-pr` y `mobiai-mobile-finishing-branch` solo con su orden).
