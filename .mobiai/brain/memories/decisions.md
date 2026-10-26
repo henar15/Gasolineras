@@ -846,3 +846,13 @@ Compass (jordond/compass) es la biblioteca KMP de ubicación con más estrellas 
 - date: 2026-10-26
 
 2026-10-26. PriceCache pasa a suspend; PriceCacheText (Base64 del ProtoBuf con sello) en commonMain y OpfsPriceCache en wasmJsMain sobre la API asincrona de OPFS en el hilo principal (createWritable), fichero clave-v3.txt, TTL 30 min, reloj inyectado. Cualquier fallo de OPFS se traga: sin cache y sin aviso. Medido en Chrome con un trozo (prov-28, 214 KB): sin cache 2049 ms, con cache 939 ms y 0 peticiones, caducada 1307 ms con refresco. WebKit de Playwright: createWritable deja el fichero a 0 bytes, la app va sin cache. Sin verificar: Safari real, cuota con el listado completo de 12 MB, dos pestanas escribiendo.
+## Ruta web: ClientIdentity por plataforma y kotlin.Error de fetch traducido a red
+
+- id: ruta-web-clientidentity-por-plataforma-y-kotlin-error-de-fet-20261026-133510
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: network
+- date: 2026-10-26
+
+2026-10-26. La ruta fallaba en Firefox y WebKit por dos causas: RoutesApi mandaba User-Agent y el preflight de CORS de OSRM no lo admite (solo X-Requested-With y Content-Type), y el motor Js de Ktor lanza kotlin.Error (Fail to fetch) que ningun catch de Exception ve, asi que la corrutina moria y la pantalla se quedaba en estado inicial. Arreglo: ClientIdentity(userAgent) enlazado en cada platformModule (nativo con valor, web null; nunca datos personales) y un interceptor de HttpSend que traduce exactamente kotlin.Error a IOException (-> AppError.NetworkUnavailable). RouteUiState.searchError y SearchRetryClicked muestran el error con Reintentar tambien en la busqueda de sitios.

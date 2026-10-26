@@ -11,6 +11,7 @@ import com.example.gasolineras.core.domain.StorageOwnership
 import com.example.gasolineras.core.platform.AdsController
 import com.example.gasolineras.core.platform.AppDirectories
 import com.example.gasolineras.core.platform.DisabledAdsController
+import com.example.gasolineras.core.network.ClientIdentity
 import com.example.gasolineras.core.platform.PlatformFeatures
 import com.example.gasolineras.core.settings.preferencesStorage
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +32,7 @@ actual val platformModule = module {
     single<AdsController> { DisabledAdsController }
     single<StorageOwnership> { SoleStorageOwner }
     single { PlatformFeatures(stationMaps = true) }
+    single { ClientIdentity(ClientIdentity.NATIVE_USER_AGENT) }
     single {
         Room.databaseBuilder<AppDatabase>(
             name = "${get<AppDirectories>().settings}/$DATABASE_FILE",

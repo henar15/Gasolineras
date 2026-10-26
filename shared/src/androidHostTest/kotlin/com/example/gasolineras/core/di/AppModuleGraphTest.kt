@@ -5,6 +5,7 @@ import androidx.room3.RoomDatabase
 import com.example.gasolineras.core.data.PriceCache
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.StorageOwnership
+import com.example.gasolineras.core.network.ClientIdentity
 import androidx.datastore.core.Storage
 import io.ktor.client.engine.HttpClientEngine
 import org.koin.core.annotation.KoinExperimentalAPI
@@ -29,6 +30,7 @@ class AppModuleGraphTest {
                 HttpClientEngine::class,
                 Storage::class,
                 PriceCache::class,
+                ClientIdentity::class,
                 StorageOwnership::class,
                 RoomDatabase.Builder::class
             )

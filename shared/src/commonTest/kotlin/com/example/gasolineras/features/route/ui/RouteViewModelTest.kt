@@ -125,6 +125,59 @@ class RouteViewModelTest {
         }
 
     @Test
+    fun `given the search fails when the wait passes then the error is kept and nothing is suggested`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            planner.failure = AppError.NetworkUnavailable()
+            val viewModel = createViewModel()
+
+            // WHEN
+            viewModel.onEvent(RouteEvent.TextChanged(Endpoint.DESTINATION, "Tol"))
+            advanceTimeBy(1_000)
+
+            // THEN
+            val state = viewModel.uiState.value
+            assertEquals(AppError.NetworkUnavailable(), state.searchError)
+            assertTrue(state.suggestions.isEmpty())
+            assertFalse(state.searching)
+        }
+
+    @Test
+    fun `given a failed search when retry is clicked then the same text is searched again`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            planner.failure = AppError.NetworkUnavailable()
+            val viewModel = createViewModel()
+            viewModel.onEvent(RouteEvent.TextChanged(Endpoint.DESTINATION, "Tol"))
+            advanceTimeBy(1_000)
+            planner.failure = null
+
+            // WHEN
+            viewModel.onEvent(RouteEvent.SearchRetryClicked)
+            advanceTimeBy(1_000)
+
+            // THEN
+            val state = viewModel.uiState.value
+            assertNull(state.searchError)
+            assertEquals(listOf(destination), state.suggestions)
+        }
+
+    @Test
+    fun `given a failed search when more text is typed then the error is cleared`() = runTest(main.testDispatcher) {
+        // GIVEN
+        planner.failure = AppError.NetworkUnavailable()
+        val viewModel = createViewModel()
+        viewModel.onEvent(RouteEvent.TextChanged(Endpoint.DESTINATION, "Tol"))
+        advanceTimeBy(1_000)
+
+        // WHEN
+        viewModel.onEvent(RouteEvent.TextChanged(Endpoint.DESTINATION, "To"))
+
+        // THEN
+        assertNull(viewModel.uiState.value.searchError)
+    }
+
+    @Test
     fun `given a destination and a known position when it is picked then the route and its stations are computed`() =
         runTest(main.testDispatcher) {
             // GIVEN

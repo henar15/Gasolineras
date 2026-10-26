@@ -14,6 +14,7 @@ import com.example.gasolineras.core.platform.AndroidAdsSdk
 import com.example.gasolineras.core.platform.AndroidNativeAds
 import com.example.gasolineras.core.platform.AppDirectories
 import com.example.gasolineras.core.platform.DefaultAdsController
+import com.example.gasolineras.core.network.ClientIdentity
 import com.example.gasolineras.core.platform.PlatformFeatures
 import com.example.gasolineras.core.settings.preferencesStorage
 import kotlinx.coroutines.CoroutineScope
@@ -50,4 +51,5 @@ actual val platformModule = module {
     single { AndroidNativeAds(get()) }
     single<StorageOwnership> { SoleStorageOwner }
     single { PlatformFeatures(stationMaps = true) }
+    single { ClientIdentity(ClientIdentity.NATIVE_USER_AGENT) }
 }

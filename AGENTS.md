@@ -58,14 +58,14 @@ Nunca importar paquetes de plataforma (`android.*`, `platform.*`, y de navegador
 
 | Qué | Comando |
 |---|---|
-| Tests (línea base: 602 en verde) | `./gradlew :shared:testAndroidHostTest` |
+| Tests (línea base: 609 en verde) | `./gradlew :shared:testAndroidHostTest` |
 | Análisis estático (solo hallazgos nuevos) | `./gradlew :shared:detekt` |
 | APK debug | `./gradlew :androidApp:assembleDebug` |
 | iOS (puerta en Windows) | `./gradlew :shared:compileKotlinIosSimulatorArm64 :shared:compileKotlinIosArm64 :shared:compileIosMainKotlinMetadata :shared:compileTestKotlinIosSimulatorArm64` (en verde desde la Fase 2) |
 | Web (compilación) | `./gradlew :shared:compileKotlinWasmJs` |
 | Web (distribución para servir) | `./gradlew :shared:wasmJsBrowserDistribution` (producción, en `shared/build/dist/wasmJs/productionExecutable`) o `:shared:wasmJsBrowserDevelopmentExecutableDistribution`; se sirve con un servidor estático por HTTPS o `localhost` (OPFS exige contexto seguro) y `.wasm` como `application/wasm` |
 
-Con el target `wasmJs`, `check`, `build` y `allTests` incluyen `wasmJsBrowserTest` (los tests de `commonTest` en un navegador con Karma); por eso la verificación usa las tareas concretas de esta tabla. A 2026-10-24 `wasmJsBrowserTest` pasa (546 tests) y `check`/`build` quedan en verde, pero necesitan Chrome sin cabeza (`docs/refactor/19-spike-web.md` §1).
+Con el target `wasmJs`, `check`, `build` y `allTests` incluyen `wasmJsBrowserTest` (los tests de `commonTest` en un navegador con Karma); por eso la verificación usa las tareas concretas de esta tabla. A 2026-10-24 `wasmJsBrowserTest` pasa (553 tests) y `check`/`build` quedan en verde, pero necesitan Chrome sin cabeza (`docs/refactor/19-spike-web.md` §1).
 
 Enlazar y ejecutar en iOS necesita Mac: se hace por CI (workflow manual de macOS, `.ipa` sin firmar, instalación con Sideloadly), como en `IoTInventoryApp`. Los workflows son locales hasta que el usuario pida el `push`.
 

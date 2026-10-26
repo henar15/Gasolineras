@@ -78,7 +78,13 @@ internal fun RouteScreenContent(
         Column(modifier.padding(padding).fillMaxSize()) {
             RouteFields(state, onEvent)
             val editing = state.editing
-            if (editing != null && (state.suggestions.isNotEmpty() || state.searching || editing == Endpoint.ORIGIN)) {
+            val searchError = state.searchError
+            if (editing != null && searchError != null) {
+                RouteError(searchError, onRetry = { onEvent(RouteEvent.SearchRetryClicked) })
+            } else if (
+                editing != null &&
+                (state.suggestions.isNotEmpty() || state.searching || editing == Endpoint.ORIGIN)
+            ) {
                 PlaceSuggestions(
                     suggestions = state.suggestions,
                     searching = state.searching,
