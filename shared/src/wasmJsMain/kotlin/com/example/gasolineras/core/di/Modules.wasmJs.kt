@@ -14,6 +14,7 @@ import com.example.gasolineras.core.database.WebStorageOwnership
 import com.example.gasolineras.core.domain.StorageOwnership
 import com.example.gasolineras.core.platform.AdsController
 import com.example.gasolineras.core.platform.DisabledAdsController
+import com.example.gasolineras.core.network.ClientIdentity
 import com.example.gasolineras.core.platform.PlatformFeatures
 import com.example.gasolineras.core.settings.PREFERENCES_FILE_NAME
 import org.koin.dsl.module
@@ -31,6 +32,7 @@ actual val platformModule = module {
     single<AdsController> { DisabledAdsController }
     single<StorageOwnership> { WebStorageOwnership() }
     single { PlatformFeatures(stationMaps = false) }
+    single { ClientIdentity(null) }
     single {
         // Claim the tab's lock before the worker opens the database, so the tab that owns the lock gets OPFS too.
         get<StorageOwnership>()
