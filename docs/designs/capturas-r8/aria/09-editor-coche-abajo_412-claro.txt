@@ -1,0 +1,30 @@
+- textbox "Nombre"
+- text: Tipo
+- button "Coche"
+- button "Moto"
+- button "Furgoneta"
+- text: Combustible habitual
+- button "Gasolina 95 E5"
+- button "Gasolina 95 E10"
+- button "Gasolina 98 E5"
+- button "Diésel A"
+- button "Diésel Premium"
+- button "GLP (Autogas)"
+- button "Otros"
+- text: Se usa para calcular el ahorro por depósito y el orden «Mejor». Depósito 50 L Consumo 6,0 L/100 km
+- button "Coche bifuel (GLP) Activa la comparativa con GLP y la autonomía de los dos depósitos en las rutas."
+- text: Al abrir la app Orden
+- button "Mejor"
+- button "Barata"
+- button "Cerca"
+- text: Distancia máxima
+- button "5 km"
+- button "10 km"
+- button "25 km"
+- button "50 km"
+- button "Todas"
+- button "Borrar este coche"
+- text: "Es tu único coche: siempre tiene que quedar uno."
+- button "Atrás"
+- text: Editar coche
+- button "Guardar"

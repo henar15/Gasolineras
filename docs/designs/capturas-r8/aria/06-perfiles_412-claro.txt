@@ -1,0 +1,7 @@
+- button "Cerrar hoja"
+- button "Controlador de arrastre"
+- text: Tus coches
+- button "Mi coche Gasolina 95 E5 · 50 L · 6,0 L/100 Editar Mi coche":
+  - text: Mi coche Gasolina 95 E5 · 50 L · 6,0 L/100
+  - button "Editar Mi coche"
+- button "Añadir coche"

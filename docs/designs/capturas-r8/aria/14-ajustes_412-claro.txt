@@ -1,0 +1,8 @@
+- button "Cerrar hoja"
+- button "Controlador de arrastre"
+- text: Ajustes Tema
+- button "Sistema"
+- button "Claro"
+- button "Oscuro"
+- button "Alto contraste Colores con más contraste y barras opacas en lugar de translúcidas."
+- text: "Créditos Logos de marcas: propiedad de sus titulares; se muestran solo para identificar cada gasolinera. Plenoil, Ballenoil, Petroprix y Agla: Wikimedia Commons, CC BY-SA 4.0. Repsol, Cepsa, Moeve, Galp, Q8, Avia, DISA, Eroski y Tamoil: Wikimedia Commons. Shell, Alcampo, Petronor y Plenergy: logo de su web oficial."

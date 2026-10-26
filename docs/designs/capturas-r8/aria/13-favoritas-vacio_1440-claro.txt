@@ -1,0 +1,4 @@
+- text: Aún no tienes favoritas Toca el corazón en la ficha de una gasolinera para seguir su precio y, si quieres, recibir un aviso cuando baje del precio que elijas.
+- button "Explorar gasolineras"
+- button "Atrás"
+- text: Favoritas y alertas

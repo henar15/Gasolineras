@@ -1,0 +1,11 @@
+import { open, snap, tap, shot } from './lib.mjs';
+const { browser, page } = await open(412, 900, 'light', 'granted');
+await tap(page, 'button', 'Herramientas'); await tap(page, 'button', 'Mi coche', { exact: true, wait: 2500 });
+await tap(page, 'button', 'Editar Mi coche', { wait: 2500 });
+await tap(page, 'button', 'Moto', { exact: true, wait: 1000 });
+await page.goBack(); await page.waitForTimeout(2500);
+await shot(page, 'b5-atras-editor-con-cambios_412-claro');
+console.log('[back con cambios]', (await snap(page)).split('\n').filter(l => /descart|Descart|cambios|Guardar|Editar coche|Mi Coche/i.test(l)).slice(0, 6).join(' | '));
+await page.keyboard.press('Escape'); await page.waitForTimeout(1500);
+console.log('[escape en editor con cambios]', (await snap(page)).split('\n').filter(l => /descart|Descart|cambios|Guardar|Editar coche|Mi Coche/i.test(l)).slice(0, 6).join(' | '));
+await browser.close();

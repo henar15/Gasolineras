@@ -1,0 +1,4 @@
+- list: Apunta cada repostaje con los km del cuentakilómetros y la app calculará tu consumo real (entre dos llenados completos) y lo que gastas al mes. En un bifuel, la comparativa con GLP usará esos consumos.
+- button "Atrás"
+- text: Mis repostajes
+- button "Añadir"

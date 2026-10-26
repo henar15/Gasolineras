@@ -1,0 +1,17 @@
+- textbox "Desde"
+- textbox "Hasta"
+- button "Gasolina 95 E5"
+- button "Gasolina 95 E10"
+- button "Gasolina 98 E5"
+- button "Diésel A"
+- button "Diésel Premium"
+- button "GLP (Autogas)"
+- button "Otros"
+- text: A menos de
+- button "1 km"
+- button "2 km"
+- button "5 km"
+- button "10 km"
+- text: Planifica tu ruta Elige el destino y te enseño las gasolineras del combustible que eches a lo largo del camino, dónde está la más barata y los tramos sin ninguna (útil con GLP).
+- button "Atrás"
+- text: Gasolineras en mi ruta
