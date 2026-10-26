@@ -20,11 +20,11 @@ import kotlinx.serialization.json.Json
  * but with reasonable use. If the app grows, switching the URLs to our own instance or a keyed service does not
  * affect the rest of the code.
  */
-class RoutesApi(private val client: HttpClient) : RoutePlanner {
+class RoutesApi(private val client: HttpClient, private val identity: ClientIdentity) : RoutePlanner {
 
     override suspend fun searchPlaces(text: String, near: GeoCoordinate?): List<Place> = translateNetworkErrors {
         val raw = client.get(PHOTON) {
-            header(HttpHeaders.UserAgent, USER_AGENT)
+            identity.userAgent?.let { header(HttpHeaders.UserAgent, it) }
             parameter("q", text)
             parameter("limit", 6)
             // Spain only: it is what the Ministry prices cover.
@@ -49,7 +49,7 @@ class RoutesApi(private val client: HttpClient) : RoutePlanner {
     override suspend fun route(origin: GeoCoordinate, destination: GeoCoordinate): ComputedRoute = translateNetworkErrors {
         val coordinatesList = "${origin.lon},${origin.lat};${destination.lon},${destination.lat}"
         val raw = client.get("$OSRM/$coordinatesList") {
-            header(HttpHeaders.UserAgent, USER_AGENT)
+            identity.userAgent?.let { header(HttpHeaders.UserAgent, it) }
             parameter("overview", "full")
             parameter("geometries", "polyline")
         }.bodyAsText()
@@ -61,7 +61,6 @@ class RoutesApi(private val client: HttpClient) : RoutePlanner {
     private companion object {
         const val PHOTON = "https://photon.komoot.io/api/"
         const val OSRM = "https://router.project-osrm.org/route/v1/driving"
-        const val USER_AGENT = "GasolinerasKMP/1.0 (com.example.gasolineras)"
         val json = Json { ignoreUnknownKeys = true }
     }
 }

@@ -26,6 +26,6 @@ val coreModule = module {
     single<LocationRepository> { LocationRepositoryImpl() }
     single<ExplorationRepository> { ExplorationRepositoryImpl() }
     single { StationApi(get()) }
-    single<RoutePlanner> { RoutesApi(get()) }
+    single<RoutePlanner> { RoutesApi(get(), get()) }
     single<StationRepository> { StationRepositoryImpl(get(), get()) }
 }
