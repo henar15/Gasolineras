@@ -835,3 +835,14 @@ Compass (jordond/compass) es la biblioteca KMP de ubicación con más estrellas 
 - date: 2026-10-26
 
 2026-10-26. P5=A: Firefox 157 y WebKit 27.2 (Playwright) probados; fallos: la ruta (OSRM) falla en Firefox y WebKit porque RoutesApi manda User-Agent y el preflight de CORS lo rechaza (decision de plataforma: no enviarlo en wasmJs); el WebKit de Playwright no abre OPFS (pendiente probar Safari real). P6=B: PriceCache sobre OPFS en un PR propio (PR6) antes de publicar. P7: el usuario propone probar un alojamiento facil tipo Vercel; el agente no publica; ojo, el plan Hobby de Vercel es no comercial (los anuncios futuros pedirian Pro); alternativas Netlify o Cloudflare Pages; dominio propio al final. Anuncios y tramite legal aparcados.
+
+## R7 PR6: cache de precios en OPFS (D9 = B) con degradacion a sin cache
+
+- id: r7-pr6-cache-de-precios-en-opfs-d9-b-con-degradacion-a-sin-c-20261026-140003
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: web
+- date: 2026-10-26
+
+2026-10-26. PriceCache pasa a suspend; PriceCacheText (Base64 del ProtoBuf con sello) en commonMain y OpfsPriceCache en wasmJsMain sobre la API asincrona de OPFS en el hilo principal (createWritable), fichero clave-v3.txt, TTL 30 min, reloj inyectado. Cualquier fallo de OPFS se traga: sin cache y sin aviso. Medido en Chrome con un trozo (prov-28, 214 KB): sin cache 2049 ms, con cache 939 ms y 0 peticiones, caducada 1307 ms con refresco. WebKit de Playwright: createWritable deja el fichero a 0 bytes, la app va sin cache. Sin verificar: Safari real, cuota con el listado completo de 12 MB, dos pestanas escribiendo.
