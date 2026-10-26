@@ -204,7 +204,7 @@ Coste: S = días, M = una o dos semanas, L = más (SUPUESTO, orden de magnitud).
 
 Numeradas **R5-D1…** para no chocar con D6–D12 del informe 19 ni con D1–D9 de la revisión de anuncios. En cada una, la recomendada va al final con su razón. **Ninguna aplicada**: este bloque es solo documento.
 
-**R5-D1. Mapa de Android e iOS.** *Bloquea R10.*
+**R5-D1. Mapa de Android e iOS.** *Decidida por el usuario el 2026-10-26: B (spike de MapLibre Compose en R10, con A como resultado si no cumple los criterios).*
 - A) **Mantener osmdroid + MapKit detrás del contrato** sin más. A favor: cero trabajo; Android funciona y tiene todo el contrato. En contra: osmdroid está archivado (sin arreglos desde 2024-11); iOS sigue sin colores por precio, ruta, toque ni cámara; dos implementaciones distintas que mantener, y una tercera cuando llegue web.
 - B) **Spike de MapLibre Compose en R10** (Android e iOS), con criterios de salida: WMTS del IGN, ~12.000 puntos con agrupación en un móvil real, píldoras con precio y logo. A favor: un único mapa nativo mantenido; agrupación, toque en capa y reescritura de peticiones documentados; mismo motor que `maplibre-gl` en web, así que estilo y capas se reutilizarían. En contra: dependencia nueva (a confirmar); API inestable entre versiones menores (DOCUMENTADO); no resuelve web hoy (sin `wasm-js`); rendimiento, WMTS y licencia del wrapper sin verificar; rehacer ~1200 líneas de Android.
 - C) **MapKit completo en iOS** y Android tal cual. A favor: sin dependencia; iOS alcanza el contrato con la API del sistema. En contra: no toca el problema de osmdroid; triplica el trabajo cuando llegue el mapa web; dos capas de «píldoras» escritas a mano.
