@@ -4,20 +4,29 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Gasolineras</title>
-    <!-- No icon yet: an empty one stops the browser from asking for /favicon.ico (a 404 in the console). -->
-    <link rel="icon" href="data:,">
+    <meta name="description" content="Precios de las gasolineras de España con los datos del Ministerio: la más barata cerca de ti, favoritas, coches, repostajes y rutas.">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <!-- Browser UI colour: the page background of each system theme (the same two colours as below). -->
+    <meta name="theme-color" content="#f9f9fc" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#111416" media="(prefers-color-scheme: dark)">
     <style>
         /* The first frame starts with the default settings (system theme): until Compose paints, the page shows the
            theme's surface colour so there is no white flash in dark mode. Both colours were sampled from the running
            app (light #f9f9fc, dark #111416); change them if the theme's surfaces change. */
         :root { color-scheme: light dark; }
         html, body { margin: 0; height: 100%; overflow: hidden; background: #f9f9fc; }
+        /* Shown while the ~18 MB of the first load arrive (informe 19 §5); Main.kt removes it on the first frame. */
+        #splash { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center;
+                  font: 16px system-ui, sans-serif; color: #44474e; }
         @media (prefers-color-scheme: dark) {
             html, body { background: #111416; }
+            #splash { color: #c4c6d0; }
         }
     </style>
 </head>
 <body>
+<div id="splash" role="status" aria-live="polite">Cargando gasolineras…</div>
+<noscript>Gasolineras necesita JavaScript activado.</noscript>
 <!-- At the end of the body: the viewport attaches to document.body, which must already exist. -->
 <script type="application/javascript" src="shared.js"></script>
 </body>
