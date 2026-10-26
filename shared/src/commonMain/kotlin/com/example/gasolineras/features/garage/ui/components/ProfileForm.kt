@@ -39,16 +39,19 @@ import com.example.gasolineras.resources.editor_radius_km
 import com.example.gasolineras.resources.editor_radius_title
 import com.example.gasolineras.resources.editor_search_title
 import com.example.gasolineras.resources.editor_type_title
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import org.jetbrains.compose.resources.stringResource
 
 /** The car name with its length counter; it is an error while blank. */
 @Composable
 fun ProfileNameField(name: String, valid: Boolean, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val nameLabel = stringResource(Res.string.editor_name_label)
     OutlinedTextField(
         value = name,
         onValueChange = onChange,
-        modifier = modifier.fillMaxWidth(),
-        label = { Text(stringResource(Res.string.editor_name_label)) },
+        modifier = modifier.fillMaxWidth().semantics { contentDescription = nameLabel },
+        label = { Text(nameLabel) },
         placeholder = { Text(stringResource(Res.string.editor_name_placeholder)) },
         singleLine = true,
         isError = !valid,

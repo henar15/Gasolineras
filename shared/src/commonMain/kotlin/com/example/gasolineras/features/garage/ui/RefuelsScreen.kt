@@ -30,6 +30,8 @@ import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.refuels_add
 import com.example.gasolineras.resources.refuels_empty
 import com.example.gasolineras.resources.refuels_title
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import org.jetbrains.compose.resources.stringResource
 
 /** The recorded refuels with their stats, and the form to record a new one. */
@@ -54,10 +56,12 @@ internal fun RefuelsScreenContent(
         onBack = onBack,
         snackbarHost = { SnackbarHost(snackbar) },
         floating = {
+            val addLabel = stringResource(Res.string.refuels_add)
             ExtendedFloatingActionButton(
                 onClick = { onEvent(RefuelsEvent.NewRefuelOpened) },
+                modifier = Modifier.semantics { contentDescription = addLabel },
                 icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text(stringResource(Res.string.refuels_add)) }
+                text = { Text(addLabel) }
             )
         }
     ) { padding ->
