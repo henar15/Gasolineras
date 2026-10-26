@@ -24,6 +24,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextOverflow
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.route_clear_description
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -94,5 +96,7 @@ fun PlaceField(
         modifier = modifier
             .fillMaxWidth()
             .onFocusChanged { if (it.isFocused) onFocus() }
+            // The web exposes the field with no name: the label is not passed on to the accessibility tree.
+            .semantics { contentDescription = label }
     )
 }
