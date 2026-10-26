@@ -788,3 +788,39 @@ Compass (jordond/compass) es la biblioteca KMP de ubicación con más estrellas 
 - date: 2026-10-26
 
 2026-10-26. Sin ubicacion, el sitio elegido (Photon) es la posicion: hasSearchPosition y shownSortOrder (precio sin posicion, sin escribir en filters). Popup una vez por sesion (memoria del ExploreViewModel) con placeQuery propio y selector de radio; si se cierra, chip fijo Sin ubicacion, elegir sitio. P1 A no persiste; P2 A la ubicacion tardia no mueve el sitio (boton Buscar cerca de mi); P3 A no vuelve el popup tras otra denegacion; P4 B applyProfile solo borra la zona con ubicacion propia; P5 A el radio del popup cuenta como cambio sin guardar. Causa del fallo de la barra: sin mapa la lista empezaba a headerBorder+8dp, igual que ProfileChangesBar (listPanelTop). Anomalia abierta: el arbol de accesibilidad web queda obsoleto tras cerrar el popup; Android sin verificar.
+## R5-D1 mapa nativo, R6e confirmadas y anuncios aparcados
+
+- id: r5-d1-mapa-nativo-r6e-confirmadas-y-anuncios-aparcados-20261026-090554
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: decisiones
+- date: 2026-10-26
+
+### Decisiones del usuario (2026-10-26)
+- R5-D1: B. Spike de MapLibre Compose en R10 (WMTS del IGN, ~12.000 puntos con agrupación en un móvil real, píldoras con precio y logo); si no cumple, se mantiene osmdroid + MapKit. Razón: osmdroid archivado desde 2024-11.
+- R6e confirmadas: E4·A (sin promesa de conversión), E6·B (escala del deslizador por combustible), D2·A (precio máximo solo entre combustibles con la misma escala), D3·A (rótulo Gasolina real con GLP). D1 (valores de la escala) se queda; AdBlue y biogás son supuestos.
+- Anuncios y trámite legal (R12a del usuario, R12c, R12d, R12e, R10-ios-anuncios, R12f) aparcados hasta el final del desarrollo; al llegar, explicarle todo para monetizar y publicar.
+
+### Files
+- docs/hoja-de-ruta.md
+- docs/refactor/20-evaluacion-plataforma.md
+
+## R5-D4 alertas iOS con puente propio; D6 y D7 resueltas
+
+- id: r5-d4-alertas-ios-con-puente-propio-d6-y-d7-resueltas-20261026-091910
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: decisiones
+- date: 2026-10-26
+
+### Decisiones del usuario (2026-10-26)
+- R5-D4: B. Alertas en iOS con puente propio (BGTaskScheduler + UNUserNotificationCenter) detrás de AlertsControl, comparando kmpworkmanager en el spike de R10; KMPNotifier solo si ahorra código real. iOS decide cuándo corre la tarea: el cada 6 h no está garantizado.
+- R5-D6: aplicada A (compartir con portapapeles y aviso, hecho en R7 PR3).
+- R5-D7: ficheros sin cambios (nada de FileKit); widget: Android como está y el de iOS se reabre cuando haya cuenta de desarrollador de Apple.
+- R5-D5 (anuncios) aparcada con el resto de anuncios.
+
+### Files
+- docs/refactor/20-evaluacion-plataforma.md
+- docs/hoja-de-ruta.md
