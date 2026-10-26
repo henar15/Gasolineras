@@ -1509,7 +1509,7 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
 
 **Files:** Modify `shared/src/wasmJsMain/resources/index.html`; Create `shared/src/wasmJsMain/resources/favicon.svg`.
 
-- [ ] **24.1** `favicon.svg` (surtidor de Material del icono de Android, `#B5F4F6` sobre `#00696D`):
+- [x] **24.1** `favicon.svg` (surtidor de Material del icono de Android, `#B5F4F6` sobre `#00696D`):
 
 ```svg
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
@@ -1518,7 +1518,7 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
 </svg>
 ```
 
-- [ ] **24.2** `index.html` entero:
+- [x] **24.2** `index.html` entero:
 
 ```html
 <!DOCTYPE html>
@@ -1557,15 +1557,15 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
 ```
 
   (Los dos colores del texto del aviso son SUPUESTOS: comprobar en la captura que se leen sobre los dos fondos; si no, ajustarlos.)
-- [ ] **24.3 Commit:** `git add` de los dos ficheros; `git commit -m "feat: icono, descripción, theme-color y aviso de carga en la página web"`.
+- [x] **24.3 Commit:** `git add` de los dos ficheros; `git commit -m "feat: icono, descripción, theme-color y aviso de carga en la página web"`.
 
 #### Tarea 25: Quitar el aviso de carga en el primer fotograma (Haiku)
 
 **Files:** Modify `shared/src/wasmJsMain/kotlin/com/example/gasolineras/Main.kt`.
 
-- [ ] **25.1** Dentro de `ComposeViewport { … }`, antes de `App()` (y después de `BrowserBackBridge()` si PR4 lo puso ahí): `LaunchedEffect(Unit) { document.getElementById("splash")?.remove() }` (imports `androidx.compose.runtime.LaunchedEffect`, `kotlinx.browser.document`).
-- [ ] **25.2** `:shared:compileKotlinWasmJs` y distribución (con candado, sola); en Chromium con la CPU ralentizada ×4 (`browser_run_code_unsafe` con una sesión CDP: `Emulation.setCPUThrottlingRate { rate: 4 }`) se ve «Cargando gasolineras…» y desaparece al pintar la app; sin destello blanco en oscuro. Captura `r7-carga-*`.
-- [ ] **25.3 Commit:** `git add` de `Main.kt`; `git commit -m "feat: la web quita el aviso de carga al pintar"`.
+- [x] **25.1** Dentro de `ComposeViewport { … }`, antes de `App()` (y después de `BrowserBackBridge()` si PR4 lo puso ahí): `LaunchedEffect(Unit) { document.getElementById("splash")?.remove() }` (imports `androidx.compose.runtime.LaunchedEffect`, `kotlinx.browser.document`).
+- [x] **25.2** `:shared:compileKotlinWasmJs` y distribución (con candado, sola); en Chromium con la CPU ralentizada ×4 (`browser_run_code_unsafe` con una sesión CDP: `Emulation.setCPUThrottlingRate { rate: 4 }`) se ve «Cargando gasolineras…» y desaparece al pintar la app; sin destello blanco en oscuro. Captura `r7-carga-*`.
+- [x] **25.3 Commit:** `git add` de `Main.kt`; `git commit -m "feat: la web quita el aviso de carga al pintar"`.
 
 #### Tarea 26: Accesibilidad básica comprobada (Sonnet)
 
@@ -1573,30 +1573,30 @@ private fun unmarkCurrentEntry(): Unit = js("window.history.replaceState(null, '
 
 *Solo se anota lo comprobado con Playwright (árbol de accesibilidad y teclado); ningún lector de pantalla real: no se promete más.*
 
-- [ ] **26.1** `browser_snapshot` en Explorar, ficha, Mi Coche, Editar coche, Repostajes, Favoritas y Ruta: botones con nombre, encabezados, el buscador con nombre (Tarea 6), los campos de Ruta y del editor con nombre. Lista de los que no lo tengan.
-- [ ] **26.2** Teclado: Tab recorre la lista con foco visible; Enter abre la ficha; Escape la cierra (PR4); Tab llega a «Cómo llegar», «Compartir» y «Favorita»; se escribe en los campos.
-- [ ] **26.3** Reproducir el fallo de la hoja de Ajustes (informe 19 §8: tras cerrarla con Escape quedan 8 nodos en el árbol) con CMP 1.12.2: si sigue, se anota; **no** se busca un rodeo propio (informe 19 §11.2).
-- [ ] **26.4** Informe con lo comprobado, lo que falla y lo no comprobable (lector real, táctil). Los fallos nuevos con nombre accesible que salgan de 26.1 se arreglan aquí **solo** si son de un recurso de texto como la Tarea 6 (uno por commit, `fix: nombre accesible de …`); el resto pasa a R8 o R11 en la hoja de ruta.
-- [ ] **26.5 Commit:** `git add docs/refactor/spikes/r7-accesibilidad.md` (y los arreglos, si los hay, en sus commits); `git commit -m "docs: accesibilidad de la web comprobada en Chromium"`.
+- [x] **26.1** `browser_snapshot` en Explorar, ficha, Mi Coche, Editar coche, Repostajes, Favoritas y Ruta: botones con nombre, encabezados, el buscador con nombre (Tarea 6), los campos de Ruta y del editor con nombre. Lista de los que no lo tengan.
+- [x] **26.2** Teclado: Tab recorre la lista con foco visible; Enter abre la ficha; Escape la cierra (PR4); Tab llega a «Cómo llegar», «Compartir» y «Favorita»; se escribe en los campos.
+- [x] **26.3** Reproducir el fallo de la hoja de Ajustes (informe 19 §8: tras cerrarla con Escape quedan 8 nodos en el árbol) con CMP 1.12.2: si sigue, se anota; **no** se busca un rodeo propio (informe 19 §11.2).
+- [x] **26.4** Informe con lo comprobado, lo que falla y lo no comprobable (lector real, táctil). Los fallos nuevos con nombre accesible que salgan de 26.1 se arreglan aquí **solo** si son de un recurso de texto como la Tarea 6 (uno por commit, `fix: nombre accesible de …`); el resto pasa a R8 o R11 en la hoja de ruta.
+- [x] **26.5 Commit:** `git add docs/refactor/spikes/r7-accesibilidad.md` (y los arreglos, si los hay, en sus commits); `git commit -m "docs: accesibilidad de la web comprobada en Chromium"`.
 
 #### Tarea 27: Firefox y WebKit (Sonnet) — **parada P5**
 
-- [ ] **27.1** Preguntar P5 (§1.2). Con A y el permiso del usuario: `npx playwright install firefox webkit` (fuera del repositorio; sin tocar `package.json`).
-- [ ] **27.2 Lista de comprobación** en cada navegador (412 y 1440 px): carga y lista; ficha; favorita que persiste al recargar (OPFS); tema oscuro que persiste (`localStorage`); segunda pestaña con aviso (Web Locks); ubicación concedida y denegada; «Cómo llegar» abre pestaña; «Compartir» (hoja o «Copiado»); Escape y «atrás»; ruta calculada. Resultado en `docs/refactor/spikes/r7-navegadores.md` (tabla navegador × punto, con VERIFICADO o el fallo).
-- [ ] **27.3** Fallos: si un navegador no arranca la app (Kotlin/Wasm), anotarlo y no seguir con él; los fallos concretos pasan a bloques nuevos en la hoja de ruta (no se arreglan en este PR salvo que sean de una línea y con test).
-- [ ] **27.4 Commit:** `git add docs/refactor/spikes/r7-navegadores.md`; `git commit -m "docs: la web en Firefox y WebKit"`.
+- [x] **27.1** Preguntar P5 (§1.2). Con A y el permiso del usuario: `npx playwright install firefox webkit` (fuera del repositorio; sin tocar `package.json`).
+- [x] **27.2 Lista de comprobación** en cada navegador (412 y 1440 px): carga y lista; ficha; favorita que persiste al recargar (OPFS); tema oscuro que persiste (`localStorage`); segunda pestaña con aviso (Web Locks); ubicación concedida y denegada; «Cómo llegar» abre pestaña; «Compartir» (hoja o «Copiado»); Escape y «atrás»; ruta calculada. Resultado en `docs/refactor/spikes/r7-navegadores.md` (tabla navegador × punto, con VERIFICADO o el fallo).
+- [x] **27.3** Fallos: si un navegador no arranca la app (Kotlin/Wasm), anotarlo y no seguir con él; los fallos concretos pasan a bloques nuevos en la hoja de ruta (no se arreglan en este PR salvo que sean de una línea y con test).
+- [x] **27.4 Commit:** `git add docs/refactor/spikes/r7-navegadores.md`; `git commit -m "docs: la web en Firefox y WebKit"`.
 
 #### Tarea 28: Verificación completa de PR5 (sesión principal)
 
-- [ ] **28.1** Puerta completa de §3 con `testAndroidHostTest` ×3 `--rerun-tasks`.
-- [ ] **28.2** Tamaño de la distribución de producción frente a R3 (`r3-mediciones.md` §1): `du -cb shared/build/dist/wasmJs/productionExecutable/* | tail -1` y, sin `.map`, `find shared/build/dist/wasmJs/productionExecutable -type f ! -name "*.map" -exec cat {} + | wc -c`; gzip y brotli como R3 si las herramientas están (`gzip -6 -c <f> | wc -c`). Anotar en el traspaso.
-- [ ] **28.3 Recorrido de R7** en Chromium (412 y 1440 px): lista, ficha, favoritas, coches (crear, editar, borrar), repostajes (añadir y borrar), ruta; todo persiste al recargar.
+- [x] **28.1** Puerta completa de §3 con `testAndroidHostTest` ×3 `--rerun-tasks`.
+- [x] **28.2** Tamaño de la distribución de producción frente a R3 (`r3-mediciones.md` §1): `du -cb shared/build/dist/wasmJs/productionExecutable/* | tail -1` y, sin `.map`, `find shared/build/dist/wasmJs/productionExecutable -type f ! -name "*.map" -exec cat {} + | wc -c`; gzip y brotli como R3 si las herramientas están (`gzip -6 -c <f> | wc -c`). Anotar en el traspaso.
+- [x] **28.3 Recorrido de R7** en Chromium (412 y 1440 px): lista, ficha, favoritas, coches (crear, editar, borrar), repostajes (añadir y borrar), ruta; todo persiste al recargar.
 
 #### Tarea 29: Paradas P6 (D9) y P7 (D11) (sesión principal)
 
-- [ ] **29.1** Preguntar P6 con los datos de 28.2 y el informe 19 §5. Anotar la respuesta en la hoja de ruta (R7) y en el brain.
-- [ ] **29.2** Preguntar P7 (proveedor y qué cuenta como «hecho»). Anotar la respuesta.
-- [ ] **29.3** Traspaso `docs/handoff/2026-10-24-web-r7-pr5.md` (con P6 y P7). Commit `docs: R7 PR5 hecho`. Proponer el PR.
+- [x] **29.1** Preguntar P6 con los datos de 28.2 y el informe 19 §5. Anotar la respuesta en la hoja de ruta (R7) y en el brain.
+- [x] **29.2** Preguntar P7 (proveedor y qué cuenta como «hecho»). Anotar la respuesta.
+- [x] **29.3** Traspaso `docs/handoff/2026-10-24-web-r7-pr5.md` (con P6 y P7). Commit `docs: R7 PR5 hecho`. Proponer el PR.
 
 ---
 

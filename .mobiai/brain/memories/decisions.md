@@ -824,3 +824,14 @@ Compass (jordond/compass) es la biblioteca KMP de ubicación con más estrellas 
 ### Files
 - docs/refactor/20-evaluacion-plataforma.md
 - docs/hoja-de-ruta.md
+
+## R7 PR5: P5 A, P6 B (cache OPFS en PR6), P7 subdominio de un proveedor facil (Vercel u otro)
+
+- id: r7-pr5-p5-a-p6-b-cache-opfs-en-pr6-p7-subdominio-de-un-prove-20261026-124450
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: web
+- date: 2026-10-26
+
+2026-10-26. P5=A: Firefox 157 y WebKit 27.2 (Playwright) probados; fallos: la ruta (OSRM) falla en Firefox y WebKit porque RoutesApi manda User-Agent y el preflight de CORS lo rechaza (decision de plataforma: no enviarlo en wasmJs); el WebKit de Playwright no abre OPFS (pendiente probar Safari real). P6=B: PriceCache sobre OPFS en un PR propio (PR6) antes de publicar. P7: el usuario propone probar un alojamiento facil tipo Vercel; el agente no publica; ojo, el plan Hobby de Vercel es no comercial (los anuncios futuros pedirian Pro); alternativas Netlify o Cloudflare Pages; dominio propio al final. Anuncios y tramite legal aparcados.
