@@ -543,7 +543,7 @@ private fun ExploreDialogs(
         FiltersSheet(
             filters = state.filters,
             availableBrands = state.availableBrands,
-            locationAvailable = state.location is LocationState.Available,
+            positionKnown = state.hasSearchPosition,
             onRadiusChange = {
                 haptics.selection()
                 actions.onEvent(ExploreEvent.RadiusSelected(it))

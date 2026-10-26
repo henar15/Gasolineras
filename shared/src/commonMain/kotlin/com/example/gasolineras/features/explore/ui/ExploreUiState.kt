@@ -4,6 +4,7 @@ import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.Profiles
 import com.example.gasolineras.core.domain.ProvincialAverage
+import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.utils.GeoCoordinate
@@ -42,5 +43,9 @@ data class ExploreUiState(
     val selection: StationSelection = StationSelection(),
     val profiles: Profiles? = null,
     /** The filters differ from what the active profile saves. */
-    val profileModified: Boolean = false
+    val profileModified: Boolean = false,
+    /** There is a point to measure distances from: the user's location or a chosen place or area. */
+    val hasSearchPosition: Boolean = false,
+    /** The order really applied: [Filters.sortOrder], or price when there is no position. */
+    val shownSortOrder: SortOrder = SortOrder.PRICE
 )

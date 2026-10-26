@@ -322,7 +322,7 @@
     <string name="explore_update_failed">No se pudieron actualizar los precios</string>
     <string name="filters_title">Filtros</string>
     <string name="filters_radius">Distancia máxima (km)</string>
-    <string name="filters_radius_help">Necesita tu ubicación.</string>
+    <string name="filters_radius_help">Necesita tu ubicación o un sitio elegido.</string>
     <string name="filters_all">Todas</string>
     <string name="filters_max_price">Precio máximo</string>
     <string name="filters_max_price_value">%1$s %2$s</string>
@@ -337,7 +337,7 @@
     <string name="sheet_close_selection">Cerrar selección</string>
     <string name="sheet_from_price"> · desde %1$s</string>
     <string name="sheet_searching">Buscando gasolineras…</string>
-    <string name="sheet_enable_location">Activa la ubicación</string>
+    <string name="sheet_enable_location">Activa la ubicación o elige un sitio</string>
     <string name="sheet_load_error">No se pudo descargar el listado</string>
     <string name="menu_lpg">¿Me conviene el GLP?</string>
     <string name="menu_garage">Mi coche</string>

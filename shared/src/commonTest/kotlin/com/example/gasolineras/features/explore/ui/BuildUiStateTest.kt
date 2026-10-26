@@ -36,6 +36,33 @@ class BuildUiStateTest {
     )
 
     @Test
+    fun `given no position when building the state then there is no search position and price is the shown order`() {
+        // GIVEN
+        val filters = Filters(sortOrder = SortOrder.BEST)
+
+        // WHEN
+        val state = buildUiState(data, filters, LocationState.Denied, typicalLiters = LITERS, now = NOW)
+
+        // THEN
+        assertEquals(false, state.hasSearchPosition)
+        assertEquals(SortOrder.PRICE, state.shownSortOrder)
+        assertEquals(SortOrder.BEST, state.filters.sortOrder)
+    }
+
+    @Test
+    fun `given a position when building the state then the shown order is the chosen one`() {
+        // GIVEN
+        val filters = Filters(sortOrder = SortOrder.DISTANCE)
+
+        // WHEN
+        val state = buildUiState(data, filters, sun, typicalLiters = LITERS, now = NOW)
+
+        // THEN
+        assertEquals(true, state.hasSearchPosition)
+        assertEquals(SortOrder.DISTANCE, state.shownSortOrder)
+    }
+
+    @Test
     fun `given a radius when building the state then farther stations are excluded`() {
         val state = buildUiState(data, Filters(radiusKm = 10), sun, typicalLiters = LITERS, now = NOW)
         assertEquals(listOf("media", "cerca-cara"), state.results.map { it.station.id })

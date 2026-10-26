@@ -58,7 +58,7 @@ import org.jetbrains.compose.resources.stringResource
 fun FiltersSheet(
     filters: Filters,
     availableBrands: List<String>,
-    locationAvailable: Boolean,
+    positionKnown: Boolean,
     onRadiusChange: (Int?) -> Unit,
     onMaxPriceChange: (Double?) -> Unit,
     onOnly24hChange: (Boolean) -> Unit,
@@ -87,7 +87,7 @@ fun FiltersSheet(
 
             Section(
                 title = stringResource(Res.string.filters_radius),
-                help = if (locationAvailable) null else stringResource(Res.string.filters_radius_help)
+                help = if (positionKnown) null else stringResource(Res.string.filters_radius_help)
             ) {
                 // Connected button group (M3 Expressive): a single choice among few options.
                 Row(
@@ -98,7 +98,7 @@ fun FiltersSheet(
                         ToggleButton(
                             checked = radius == filters.radiusKm,
                             onCheckedChange = { onRadiusChange(radius) },
-                            enabled = locationAvailable,
+                            enabled = positionKnown,
                             shapes = when (i) {
                                 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
                                 RADII_KM.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
