@@ -795,3 +795,22 @@ Compass (jordond/compass) es la biblioteca KMP de ubicación con más estrellas 
 ### Files
 - docs/hoja-de-ruta.md
 - docs/refactor/20-evaluacion-plataforma.md
+
+## R5-D4 alertas iOS con puente propio; D6 y D7 resueltas
+
+- id: r5-d4-alertas-ios-con-puente-propio-d6-y-d7-resueltas-20261026-091910
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: decisiones
+- date: 2026-10-26
+
+### Decisiones del usuario (2026-10-26)
+- R5-D4: B. Alertas en iOS con puente propio (BGTaskScheduler + UNUserNotificationCenter) detrás de AlertsControl, comparando kmpworkmanager en el spike de R10; KMPNotifier solo si ahorra código real. iOS decide cuándo corre la tarea: el cada 6 h no está garantizado.
+- R5-D6: aplicada A (compartir con portapapeles y aviso, hecho en R7 PR3).
+- R5-D7: ficheros sin cambios (nada de FileKit); widget: Android como está y el de iOS se reabre cuando haya cuenta de desarrollador de Apple.
+- R5-D5 (anuncios) aparcada con el resto de anuncios.
+
+### Files
+- docs/refactor/20-evaluacion-plataforma.md
+- docs/hoja-de-ruta.md
