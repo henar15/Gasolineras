@@ -1,0 +1,18 @@
+# Cabeceras para Cloudflare Pages (D11). Sintaxis: https://developers.cloudflare.com/pages/configuration/headers/
+# Cada regla: una ruta sin sangrar y, debajo, "Nombre: valor" con sangria. Limite: 100 reglas; una "*" por ruta.
+# Varias reglas que coinciden se SUMAN (las cabeceras repetidas se unen con comas), asi que ninguna ruta
+# debe caer en dos reglas con la misma cabecera. No se anade COOP/COEP: OPFS con opfs-sahpool no los necesita.
+# Esta lista es la unica comprobacion posible hasta publicar: ver docs/web-despliegue.md.
+
+# Los .wasm llevan el hash del contenido en el nombre (cambia en cada compilacion que los cambia).
+/*.wasm
+  Cache-Control: public, max-age=31536000, immutable
+
+# Sin hash en el nombre (shared.js, trozos numericos como 267.js) o con hash pero pequenos: se revalidan
+# siempre; Pages anade ETag y responde 304 si no han cambiado.
+/
+  Cache-Control: no-cache
+/*.js
+  Cache-Control: no-cache
+/composeResources/*
+  Cache-Control: no-cache
