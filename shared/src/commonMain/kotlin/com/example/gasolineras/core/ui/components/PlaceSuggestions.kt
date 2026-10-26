@@ -1,4 +1,4 @@
-package com.example.gasolineras.features.route.ui.components
+package com.example.gasolineras.core.ui.components
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
