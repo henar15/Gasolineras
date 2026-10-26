@@ -835,3 +835,14 @@ Compass (jordond/compass) es la biblioteca KMP de ubicación con más estrellas 
 - date: 2026-10-26
 
 2026-10-26. P5=A: Firefox 157 y WebKit 27.2 (Playwright) probados; fallos: la ruta (OSRM) falla en Firefox y WebKit porque RoutesApi manda User-Agent y el preflight de CORS lo rechaza (decision de plataforma: no enviarlo en wasmJs); el WebKit de Playwright no abre OPFS (pendiente probar Safari real). P6=B: PriceCache sobre OPFS en un PR propio (PR6) antes de publicar. P7: el usuario propone probar un alojamiento facil tipo Vercel; el agente no publica; ojo, el plan Hobby de Vercel es no comercial (los anuncios futuros pedirian Pro); alternativas Netlify o Cloudflare Pages; dominio propio al final. Anuncios y tramite legal aparcados.
+
+## Ruta web: ClientIdentity por plataforma y kotlin.Error de fetch traducido a red
+
+- id: ruta-web-clientidentity-por-plataforma-y-kotlin-error-de-fet-20261026-133510
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: network
+- date: 2026-10-26
+
+2026-10-26. La ruta fallaba en Firefox y WebKit por dos causas: RoutesApi mandaba User-Agent y el preflight de CORS de OSRM no lo admite (solo X-Requested-With y Content-Type), y el motor Js de Ktor lanza kotlin.Error (Fail to fetch) que ningun catch de Exception ve, asi que la corrutina moria y la pantalla se quedaba en estado inicial. Arreglo: ClientIdentity(userAgent) enlazado en cada platformModule (nativo con valor, web null; nunca datos personales) y un interceptor de HttpSend que traduce exactamente kotlin.Error a IOException (-> AppError.NetworkUnavailable). RouteUiState.searchError y SearchRetryClicked muestran el error con Reintentar tambien en la busqueda de sitios.
