@@ -3,12 +3,14 @@ package com.example.gasolineras.features.explore.ui
 import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.Profiles
+import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.features.explore.domain.AreaDescription
+import com.example.gasolineras.features.explore.domain.PlacePrompt
 import com.example.gasolineras.features.explore.domain.StationSelection
 import com.example.gasolineras.features.explore.domain.Suggestions
 
@@ -47,5 +49,14 @@ data class ExploreUiState(
     /** There is a point to measure distances from: the user's location or a chosen place or area. */
     val hasSearchPosition: Boolean = false,
     /** The order really applied: [Filters.sortOrder], or price when there is no position. */
-    val shownSortOrder: SortOrder = SortOrder.PRICE
+    val shownSortOrder: SortOrder = SortOrder.PRICE,
+    val placePicker: PlacePickerUiState = PlacePickerUiState()
+)
+
+/** The place picker: what it offers, the text typed in it and the places found for that text. */
+data class PlacePickerUiState(
+    val prompt: PlacePrompt = PlacePrompt.NONE,
+    val query: String = "",
+    val places: List<Place> = emptyList(),
+    val searching: Boolean = false
 )

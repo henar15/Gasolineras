@@ -34,7 +34,9 @@ import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.features.explore.domain.Distances
 import com.example.gasolineras.features.explore.domain.MIN_PLACE_CHARS
 import com.example.gasolineras.features.explore.domain.MIN_SUGGESTION_CHARS
+import com.example.gasolineras.features.explore.domain.PickerMemory
 import com.example.gasolineras.features.explore.domain.PendingSave
+import com.example.gasolineras.features.explore.domain.placePrompt
 import com.example.gasolineras.features.explore.domain.ProfileChange
 import com.example.gasolineras.features.explore.domain.StationSelection
 import com.example.gasolineras.features.explore.domain.Suggestions
@@ -51,6 +53,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -104,6 +107,16 @@ sealed interface ExploreEvent {
     data class PlaceSuggestionPicked(val place: Place) : ExploreEvent
 
     data object FiltersCleared : Filter
+
+    /** The place picker offered when there is no location (and the chip that reopens it). */
+    sealed interface PlacePicker : ExploreEvent
+
+    /** Text typed in the picker; it searches places only, it never filters the list. */
+    data class PlaceQueryChanged(val text: String) : PlacePicker
+
+    data object PlacePickerDismissed : PlacePicker
+
+    data object NoLocationChipClicked : PlacePicker
 
     /** Searches around a point on the map instead of around the user. */
     data class AreaSearched(val point: GeoCoordinate) : ExploreEvent
@@ -241,19 +254,18 @@ class ExploreViewModel(
      * Photon places for the current text. Emits immediately (with [SearchedPlaces.searching]) so that the combine of
      * [suggestions] does not hold back the local sections; each keystroke cancels the previous one.
      */
-    private val places = search.map { it.trim() }.distinctUntilChanged().transformLatest { q ->
-        if (q.length < MIN_PLACE_CHARS) {
-            emit(SearchedPlaces())
-            return@transformLatest
-        }
-        emit(SearchedPlaces(searching = true))
-        delay(PLACES_WAIT_MS)
-        val activeCenter = effectiveCenter(location.value, area.value) as? LocationState.Available
-        // No network or Photon down: the section stays empty, without notice (the user did not ask for it).
-        val found = runSuspendCatching {
-            planner.searchPlaces(q, activeCenter?.let { GeoCoordinate(it.latitude, it.longitude) })
-        }.getOrDefault(emptyList())
-        emit(SearchedPlaces(found.take(MAX_PLACES)))
+    private val places = photonPlaces(search)
+
+    /** Text typed in the place picker: a different flow from [search], which would also filter the list. */
+    private val placeQuery = MutableStateFlow("")
+
+    /** What the session remembers about the place picker (memory only, nothing is persisted). */
+    private val pickerMemory = MutableStateFlow(PickerMemory())
+
+    private val placePicker = combine(
+        location, area, pickerMemory, placeQuery, photonPlaces(placeQuery)
+    ) { l, a, memory, query, found ->
+        PlacePickerUiState(placePrompt(l, a, memory), query, found.places, found.searching)
     }
 
     /** Brands and stations come instantly from what is loaded; places are added when they arrive. */
@@ -301,13 +313,14 @@ class ExploreViewModel(
     private var exitMs: Long? = null
 
     val uiState: StateFlow<ExploreUiState> = combine(
-        results, suggestions, search, combine(resetCount, selection, ::Pair), profiles.profiles
-    ) { s, sg, text, (resets, chosen), all ->
+        results, suggestions, search, combine(resetCount, selection, placePicker, ::Triple), profiles.profiles
+    ) { s, sg, text, (resets, chosen, picker), all ->
         s.copy(
             search = text,
             suggestions = sg,
             resetCount = resets,
             selection = chosen,
+            placePicker = picker,
             profiles = all,
             profileModified = isModified(all.active, s.filters)
         )
@@ -321,10 +334,11 @@ class ExploreViewModel(
             is ExploreEvent.LocationResultReceived -> locationRepository.onResult(event.result)
             ExploreEvent.LocationRequested -> locationRepository.onRequested()
             is ExploreEvent.MinuteChanged -> minute.value = event.now
-            is ExploreEvent.PlaceSuggestionPicked -> searchAround(event.place.point)
+            is ExploreEvent.PlaceSuggestionPicked -> pickPlace(event.place)
             is ExploreEvent.AreaSearched -> area.value = event.point
             ExploreEvent.BackToMyLocation -> area.value = null
             is ExploreEvent.Filter -> onFilter(event)
+            is ExploreEvent.PlacePicker -> onPlacePicker(event)
             is ExploreEvent.Profile -> onProfile(event)
             is ExploreEvent.Selection -> onSelection(event)
         }
@@ -338,6 +352,14 @@ class ExploreViewModel(
                 ExploreEvent.DetailClosed -> current.detailClosed()
                 ExploreEvent.SelectionCleared -> current.cleared()
             }
+        }
+    }
+
+    private fun onPlacePicker(event: ExploreEvent.PlacePicker) {
+        when (event) {
+            is ExploreEvent.PlaceQueryChanged -> placeQuery.value = event.text
+            ExploreEvent.PlacePickerDismissed -> closePicker()
+            ExploreEvent.NoLocationChipClicked -> pickerMemory.update { it.copy(reopened = true) }
         }
     }
 
@@ -367,6 +389,26 @@ class ExploreViewModel(
     }
 
     // ------------------------------------------------------------------ data
+
+    /**
+     * Photon places for the text in [query]. Emits immediately (with [SearchedPlaces.searching]) so that the combines
+     * do not hold back the rest; each keystroke cancels the previous search.
+     */
+    private fun photonPlaces(query: Flow<String>): Flow<SearchedPlaces> =
+        query.map { it.trim() }.distinctUntilChanged().transformLatest { q ->
+            if (q.length < MIN_PLACE_CHARS) {
+                emit(SearchedPlaces())
+                return@transformLatest
+            }
+            emit(SearchedPlaces(searching = true))
+            delay(PLACES_WAIT_MS)
+            val activeCenter = effectiveCenter(location.value, area.value) as? LocationState.Available
+            // No network or Photon down: the section stays empty, without notice (the user did not ask for it).
+            val found = runSuspendCatching {
+                planner.searchPlaces(q, activeCenter?.let { GeoCoordinate(it.latitude, it.longitude) })
+            }.getOrDefault(emptyList())
+            emit(SearchedPlaces(found.take(MAX_PLACES)))
+        }
 
     /** Follows the profile and loads the area. The work lives as long as the ViewModel; it starts only once. */
     private fun start() {
@@ -438,6 +480,18 @@ class ExploreViewModel(
         area.value = point
     }
 
+    /** A Photon place, from the main search field or from the picker: the list is measured from it. */
+    private fun pickPlace(place: Place) {
+        searchAround(place.point)
+        closePicker()
+    }
+
+    /** The picker is closed for the rest of the session (a chip offers it again) and its text is forgotten. */
+    private fun closePicker() {
+        pickerMemory.value = PickerMemory(offered = true)
+        placeQuery.value = ""
+    }
+
     /** Resets the filters, keeping fuel and order. */
     private fun clearFilters() {
         search.value = ""
@@ -446,14 +500,18 @@ class ExploreViewModel(
 
     // ---------------------------------------------------------------- profile
 
-    /** Goes back to the profile: default filters with its fuel, order, radius, brands and car; no text or area. */
+    /**
+     * Goes back to the profile: default filters with its fuel, order, radius, brands and car; no text, and no area
+     * unless the user has no location of their own (then the picked place is the position and stays).
+     */
     private fun applyProfile(profile: VehicleProfile) {
         appliedProfile = profile
         pendingSave = null
         resetCount.update { it + 1 }
         selection.value = StationSelection()
         search.value = ""
-        area.value = null
+        // Without the user's own location the picked place is the position, not a filter of the profile: it stays.
+        if (location.value is LocationState.Available) area.value = null
         filters.value = Filters(
             fuel = profile.search.fuel,
             sortOrder = profile.search.sortOrder,
