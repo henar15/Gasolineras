@@ -1,0 +1,96 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Ruta con tramos de precio</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #FEFCF8; color: #1E1B17; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px">
+
+<div style="position: absolute; left: 4px; top: 12px; right: 16px; height: 56px; display: flex; align-items: center; gap: 4px">
+<button type="button" aria-label="Volver" style="width: 48px; height: 48px; border: 0; background: transparent; color: #1E1B17; display: flex; align-items: center; justify-content: center; padding: 0">
+<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+</button>
+<div style="flex-grow: 1">
+<div style="font-size: 18px; line-height: 24px; font-weight: 500">Madrid → Toledo</div>
+<div style="font-size: 12px; line-height: 16px; color: #4D463B">72 km · 58 min · Gasolina 95</div>
+</div>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; top: 80px; box-sizing: border-box; border-radius: 24px; background: #1E1B17; color: #EAE1D4; padding: 14px 20px; display: flex; align-items: center; gap: 16px">
+<div style="flex-grow: 1">
+<div style="font-size: 12px; line-height: 16px; color: #EAE1D4">Repostar aquí te sale mejor</div>
+<div style="font-size: 15px; font-weight: 500; color: #FFFCF8">Repsol Illescas · km 38</div>
+<div style="font-size: 12px; line-height: 16px; color: #EAE1D4">+1,2 km de desvío</div>
+</div>
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 44px; line-height: 44px; color: #FDBB44; font-variant-numeric: tabular-nums">1,52<span style="font-size: 22px; vertical-align: top; position: relative; top: 3px">9</span></div>
+</div>
+
+<div style="position: absolute; left: 16px; top: 168px; font-size: 12px; line-height: 16px; color: #4D463B; font-weight: 500">Precio a lo largo de la ruta</div>
+
+<div style="position: absolute; left: 16px; top: 192px; width: 358px; height: 560px">
+<div style="position: absolute; left: 0; top: 0; width: 28px; height: 560px; border-radius: 14px; overflow: hidden; display: flex; flex-direction: column; background: #E5E2DD">
+<div style="height: 130px; background: #C0E8FF"></div>
+<div style="height: 200px; background: #5199BD"></div>
+<div style="height: 110px; background: #004C69"></div>
+<div style="height: 120px; background: #C0E8FF"></div>
+</div>
+
+<div style="position: absolute; left: 48px; top: 0; right: 0">
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-weight: 500">Km 0–24 · tramo barato</span><span style="font-size: 12px; color: #4D463B">desde 1,51</span></div>
+<div style="margin-top: 8px; height: 64px; box-sizing: border-box; border-radius: 16px; background: #F4F0EB; padding: 0 16px; display: flex; align-items: center; gap: 12px">
+<div style="flex-grow: 1"><div style="font-weight: 500; font-size: 14px">Ballenoil Pinto</div><div style="font-size: 12px; line-height: 16px; color: #4D463B">km 21 · +0,6 km</div></div>
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 26px; font-variant-numeric: tabular-nums">1,51<span style="font-size: 13px; vertical-align: top; position: relative; top: 2px">9</span></div>
+</div>
+</div>
+
+<div style="position: absolute; left: 48px; top: 140px; right: 0">
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-weight: 500">Km 24–58 · tramo medio</span><span style="font-size: 12px; color: #4D463B">desde 1,52</span></div>
+<div style="margin-top: 8px; height: 64px; box-sizing: border-box; border-radius: 16px; background: #1E1B17; color: #EAE1D4; padding: 0 16px; display: flex; align-items: center; gap: 12px">
+<div style="flex-grow: 1"><div style="font-weight: 500; font-size: 14px; color: #FFFCF8">Repsol Illescas</div><div style="font-size: 12px; line-height: 16px">km 38 · +1,2 km · la mejor</div></div>
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 26px; color: #FDBB44; font-variant-numeric: tabular-nums">1,52<span style="font-size: 13px; vertical-align: top; position: relative; top: 2px">9</span></div>
+</div>
+<div style="margin-top: 8px; height: 64px; box-sizing: border-box; border-radius: 16px; background: #F4F0EB; padding: 0 16px; display: flex; align-items: center; gap: 12px">
+<div style="flex-grow: 1"><div style="font-weight: 500; font-size: 14px">Cepsa Esquivias</div><div style="font-size: 12px; line-height: 16px; color: #4D463B">km 51 · en la ruta</div></div>
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 26px; font-variant-numeric: tabular-nums">1,56<span style="font-size: 13px; vertical-align: top; position: relative; top: 2px">9</span></div>
+</div>
+</div>
+
+<div style="position: absolute; left: 48px; top: 340px; right: 0">
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-weight: 500">Km 58–66 · tramo caro</span><span style="font-size: 12px; color: #4D463B">desde 1,67</span></div>
+<div style="margin-top: 8px; height: 64px; box-sizing: border-box; border-radius: 16px; background: #F4F0EB; padding: 0 16px; display: flex; align-items: center; gap: 12px">
+<div style="flex-grow: 1"><div style="font-weight: 500; font-size: 14px">Shell Olías</div><div style="font-size: 12px; line-height: 16px; color: #4D463B">km 62 · en la ruta</div></div>
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 26px; font-variant-numeric: tabular-nums">1,67<span style="font-size: 13px; vertical-align: top; position: relative; top: 2px">9</span></div>
+</div>
+</div>
+
+<div style="position: absolute; left: 48px; top: 470px; right: 0">
+<div style="display: flex; align-items: baseline; gap: 8px"><span style="font-weight: 500">Km 66–72 · llegada</span><span style="font-size: 12px; color: #4D463B">sin gasolineras de más</span></div>
+</div>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; bottom: 28px; display: flex; gap: 14px; align-items: center; font-size: 12px; line-height: 16px; color: #4D463B">
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 6px; background: #C0E8FF; border: 1px solid #7D766A"></span>barato</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 6px; background: #5199BD"></span>medio</span>
+<span style="display: inline-flex; align-items: center; gap: 6px"><span style="width: 12px; height: 12px; border-radius: 6px; background: #004C69"></span>caro</span>
+<span style="flex-grow: 1; text-align: right">El nombre del tramo repite el color</span>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

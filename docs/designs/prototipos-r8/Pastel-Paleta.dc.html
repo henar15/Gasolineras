@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Paleta pastel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 900px; height: 700px; box-sizing: border-box; background: #FEFCF8; color: #1F1B15; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; padding: 32px 36px">
+<div style="font-size: 22px; line-height: 30px; font-weight: 500">Paleta pastel, también por tono</div>
+<div style="font-size: 13px; line-height: 18px; color: #4E444D; margin-top: 4px; max-width: 760px">Seis semillas suaves: lila (acción), melocotón (gasolinas), cielo (gasóleos), menta (gases), rosa (favoritas) y crema con ciruela para las superficies. Los contenedores usan el tono 90 y el texto el tono 20 o 30 de la misma familia, así que el contraste sale de la diferencia de tono.</div>
+
+<div style="margin-top: 18px; display: flex; flex-direction: column; gap: 8px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 10px">
+<div style="width: 92px; font-size: 12px; line-height: 15px; font-weight: 500">{{row.name}}<div style="font-weight: 400; color: #4E444D">{{row.role}}</div></div>
+<div style="display: flex; border-radius: 10px; overflow: hidden; border: 1px solid #CBC6BE">
+<sc-for list="{{row.tones}}" as="t" hint-placeholder-count="13">
+<div style="width: 52px; height: 52px; box-sizing: border-box; padding: 4px 5px; display: flex; flex-direction: column; justify-content: space-between; font-size: 9px; line-height: 11px; background: {{t.hex}}; color: {{t.ink}}"><span>{{t.tone}}</span><span>{{t.hex}}</span></div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="margin-top: 18px; display: flex; flex-wrap: wrap; gap: 6px 28px">
+<sc-for list="{{pairs}}" as="p" hint-placeholder-count="6">
+<div style="width: 390px; display: flex; align-items: center; gap: 10px; height: 28px">
+<div style="width: 70px; height: 22px; box-sizing: border-box; border-radius: 11px; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 12px; background: {{p.bg}}; color: {{p.fg}}">Aa 1,47</div>
+<div style="flex-grow: 1; font-size: 12px">{{p.name}}</div>
+<div style="font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums">{{p.ratio}}:1</div>
+</div>
+</sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":900,"height":700}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tones = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100];
+    const pal = {
+      lilac: ['#000000','#28084A','#3D2162','#54397C','#6B5196','#846AB1','#9E84CD','#B99EEA','#D2BBFF','#E8DDFF','#F3EEFE','#FDFCFF','#FFFFFF'],
+      peach: ['#000000','#2F1500','#4E2600','#6E3901','#8E4E10','#A96730','#C5814A','#E29C65','#FEB781','#FEDCC4','#FEEEE2','#FEFCFA','#FFFFFF'],
+      sky: ['#000000','#011E2D','#02344B','#034C6B','#05658D','#2D7EA8','#4A99C3','#66B4E0','#81D0FD','#C2E8FF','#E2F3FE','#FAFDFE','#FFFFFF'],
+      mint: ['#000000','#002115','#023827','#035139','#036C4D','#2B8665','#49A07E','#65BB98','#81D7B3','#9DF4CE','#BCFFE1','#F4FFF9','#FFFFFF'],
+      rose: ['#000000','#3E0021','#5C1337','#762C4E','#914566','#AD5E7F','#CA7798','#E792B3','#FEB0CE','#FFD8E6','#FFECF2','#FFFBFC','#FFFFFF'],
+      cream: ['#000000','#1F1B15','#34302A','#4A4640','#625E57','#7B766F','#959089','#AFABA3','#CBC6BE','#E7E2DA','#F5F0E8','#FEFCF8','#FFFFFF']
+    };
+    const names = [['lilac','Lila','acción'],['peach','Melocotón','gasolinas'],['sky','Cielo','gasóleos'],['mint','Menta','gases'],['rose','Rosa','favoritas'],['cream','Crema','superficies']];
+    const rows = names.map(([k, name, role]) => ({
+      name, role,
+      tones: pal[k].map((hex, i) => ({ tone: tones[i], hex, ink: tones[i] <= 50 ? '#FFFFFF' : '#1F1B15' }))
+    }));
+    const pairs = [
+      { name: 'Cifras del panel (melocotón 20 sobre 90)', fg: '#4E2600', bg: '#FEDCC4', ratio: '10,2' },
+      { name: 'Gasóleo (cielo 20 sobre 90)', fg: '#02344B', bg: '#C2E8FF', ratio: '10,2' },
+      { name: 'Gas (menta 20 sobre 90)', fg: '#023827', bg: '#9DF4CE', ratio: '10,2' },
+      { name: 'Lila (tono 30 sobre 90)', fg: '#54397C', bg: '#E8DDFF', ratio: '7,2' },
+      { name: 'Botón principal (blanco sobre lila 40)', fg: '#FFFFFF', bg: '#6B5196', ratio: '6,5' },
+      { name: 'Texto sobre superficie crema', fg: '#1F1B15', bg: '#FEFCF8', ratio: '16,7' },
+      { name: 'Texto secundario (ciruela 30 sobre crema)', fg: '#4E444D', bg: '#FEFCF8', ratio: '9,1' },
+      { name: 'Favorita (rosa 30 sobre 90)', fg: '#762C4E', bg: '#FFD8E6', ratio: '7,2' }
+    ];
+    return { rows, pairs };
+  }
+}
+</script>
+</body>
+</html>

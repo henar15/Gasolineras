@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Explorar, tema claro</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 390px; height: 844px; box-sizing: border-box; position: relative; overflow: hidden; background: #FEFCF8; color: #1E1B17; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px">
+
+<div style="position: absolute; left: 16px; right: 16px; top: 20px; height: 56px; box-sizing: border-box; border-radius: 28px; background: #F4F0EB; display: flex; align-items: center; gap: 12px; padding: 0 8px 0 20px">
+<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4D463B" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"></circle><path d="M20 20l-4-4"></path></svg>
+<span style="flex-grow: 1; color: #4D463B; font-size: 16px">Buscar gasolinera o ciudad</span>
+<button type="button" aria-label="Mi coche" style="width: 40px; height: 40px; border: 0; border-radius: 20px; background: #FFDEAC; color: #281901; display: flex; align-items: center; justify-content: center; padding: 0">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16l1.5-5.5A2 2 0 0 1 8.4 9h7.2a2 2 0 0 1 1.9 1.5L19 16"></path><path d="M4 16h16v3H4z"></path><circle cx="8" cy="17.5" r="0.5"></circle><circle cx="16" cy="17.5" r="0.5"></circle></svg>
+</button>
+</div>
+
+<div style="position: absolute; left: 0; right: 0; top: 92px; height: 40px; display: flex; gap: 8px; padding: 0 16px; overflow: hidden">
+<div style="height: 40px; box-sizing: border-box; border-radius: 12px; background: #FFDEAC; color: #281901; display: flex; align-items: center; gap: 8px; padding: 0 14px; font-weight: 500; white-space: nowrap">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle></svg>
+Gasolina 95
+</div>
+<div style="height: 40px; box-sizing: border-box; border-radius: 12px; border: 1px solid #7D766A; display: flex; align-items: center; gap: 8px; padding: 0 14px; white-space: nowrap">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect></svg>
+Diésel A
+</div>
+<div style="height: 40px; box-sizing: border-box; border-radius: 12px; border: 1px solid #7D766A; display: flex; align-items: center; gap: 8px; padding: 0 14px; white-space: nowrap">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>
+GLP
+</div>
+<div style="height: 40px; box-sizing: border-box; border-radius: 12px; border: 1px solid #7D766A; display: flex; align-items: center; gap: 8px; padding: 0 14px; white-space: nowrap">
+<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle></svg>
+Gasolina 98
+</div>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; top: 144px; height: 40px; display: flex; gap: 2px">
+<div style="flex: 1; box-sizing: border-box; height: 40px; border-radius: 20px 6px 6px 20px; background: #F4F0EB; color: #4D463B; display: flex; align-items: center; justify-content: center; font-weight: 500">Mejor</div>
+<div style="flex: 1; box-sizing: border-box; height: 40px; border-radius: 20px; background: #7E5704; color: #FFFFFF; display: flex; align-items: center; justify-content: center; gap: 6px; font-weight: 500">
+<svg width="16" height="16" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"></path></svg>Barata</div>
+<div style="flex: 1; box-sizing: border-box; height: 40px; border-radius: 6px 20px 20px 6px; background: #F4F0EB; color: #4D463B; display: flex; align-items: center; justify-content: center; font-weight: 500">Cerca</div>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; top: 200px; box-sizing: border-box; border-radius: 28px; background: #1E1B17; color: #EAE1D4; padding: 18px 20px 18px 20px; overflow: hidden">
+<div style="display: flex; align-items: center; gap: 8px; color: #EAE1D4; font-size: 13px">
+<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="color: #FDBB44"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle></svg>
+La más barata cerca · Gasolina 95
+</div>
+<div style="display: flex; align-items: flex-end; gap: 10px; margin-top: 6px">
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 76px; line-height: 76px; color: #FDBB44; letter-spacing: -1px; font-variant-numeric: tabular-nums">1,47<span style="font-size: 38px; vertical-align: top; position: relative; top: 4px; margin-left: 2px">9</span></div>
+<div style="padding-bottom: 12px; font-size: 14px; color: #EAE1D4">€/L</div>
+</div>
+<div style="margin-top: 10px; font-size: 16px; line-height: 22px; color: #FEFCF8; font-weight: 500">Ballenoil Tres Cantos</div>
+<div style="margin-top: 2px; font-size: 13px; color: #EAE1D4">2,3 km · Abierta, cierra a las 22:00</div>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; top: 400px; height: 44px; display: flex; align-items: center; gap: 10px">
+<div style="flex-grow: 1">
+<div style="font-weight: 500; font-size: 15px">Empatadas a 1,599</div>
+<div style="font-size: 12px; line-height: 16px; color: #4D463B">9 gasolineras · por distancia</div>
+</div>
+<svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="#4D463B" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 14l6-6 6 6"></path></svg>
+</div>
+
+<div style="position: absolute; left: 16px; right: 16px; top: 452px; display: flex; flex-direction: column; gap: 0">
+<div style="height: 72px; box-sizing: border-box; border-bottom: 1px solid #E5E2DD; display: flex; align-items: center; gap: 14px">
+<div style="width: 40px; height: 40px; border-radius: 12px; background: #F4F0EB; display: flex; align-items: center; justify-content: center; font-weight: 500; color: #4D463B">R</div>
+<div style="flex-grow: 1">
+<div style="font-weight: 500; font-size: 15px">Repsol Colmenar Viejo</div>
+<div style="font-size: 12px; color: #4D463B">4,1 km · cierra a las 23:00</div>
+</div>
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 28px; line-height: 28px; font-variant-numeric: tabular-nums">1,59<span style="font-size: 15px; vertical-align: top; position: relative; top: 2px; margin-left: 1px">9</span></div>
+</div>
+<div style="height: 72px; box-sizing: border-box; border-bottom: 1px solid #E5E2DD; display: flex; align-items: center; gap: 14px">
+<div style="width: 40px; height: 40px; border-radius: 12px; background: #F4F0EB; display: flex; align-items: center; justify-content: center; font-weight: 500; color: #4D463B">C</div>
+<div style="flex-grow: 1">
+<div style="font-weight: 500; font-size: 15px">Cepsa Tres Cantos</div>
+<div style="font-size: 12px; color: #4D463B">4,6 km · 24 horas</div>
+</div>
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 28px; line-height: 28px; font-variant-numeric: tabular-nums">1,59<span style="font-size: 15px; vertical-align: top; position: relative; top: 2px; margin-left: 1px">9</span></div>
+</div>
+<div style="height: 72px; box-sizing: border-box; border-bottom: 1px solid #E5E2DD; display: flex; align-items: center; gap: 14px">
+<div style="width: 40px; height: 40px; border-radius: 12px; background: #F4F0EB; display: flex; align-items: center; justify-content: center; font-weight: 500; color: #4D463B">P</div>
+<div style="flex-grow: 1">
+<div style="font-weight: 500; font-size: 15px">Plenergy Alcobendas</div>
+<div style="font-size: 12px; color: #4D463B">6,8 km · cierra a las 22:00</div>
+</div>
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 28px; line-height: 28px; font-variant-numeric: tabular-nums">1,59<span style="font-size: 15px; vertical-align: top; position: relative; top: 2px; margin-left: 1px">9</span></div>
+</div>
+<div style="height: 56px; display: flex; align-items: center; color: #4D463B; font-size: 13px; gap: 6px">
+<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+6 más empatadas
+</div>
+</div>
+
+<div style="position: absolute; right: 16px; bottom: 24px; display: flex; flex-direction: column; gap: 12px; align-items: flex-end">
+<button type="button" style="height: 56px; box-sizing: border-box; border: 0; border-radius: 28px; padding: 0 20px 0 16px; background: #FFDEAC; color: #281901; display: flex; align-items: center; gap: 10px; font-family: Roboto, sans-serif; font-size: 15px; font-weight: 500">
+<svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3.5"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg>
+Cerca de mí
+</button>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

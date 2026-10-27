@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Comparación de tipografía de las cifras</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Overpass:wght@600;700&family=Roboto:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1500px; height: 800px; box-sizing: border-box; background: #FEFCF8; color: #1F1B15; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; padding: 36px 44px; display: flex; flex-direction: column; gap: 22px">
+
+<div>
+<div style="font-size: 24px; line-height: 32px; font-weight: 500">Tres opciones para las cifras del precio</div>
+<div style="font-size: 13px; line-height: 18px; color: #4E444D; max-width: 980px">Mismos datos, mismo panel intermedio y cifras tabulares activadas en las tres. La opción A es la fuente del sistema (aquí Roboto, como en Android; en iOS sería San Francisco). La columna de la derecha de cada una enseña si las cifras se alinean en una lista.</div>
+</div>
+
+<div style="display: flex; gap: 28px">
+
+<div style="width: 440px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 16px; font-weight: 500">A · Sistema (sin fuente nueva)</div>
+<div style="height: 180px; box-sizing: border-box; border-radius: 28px; background: linear-gradient(135deg, #FEB781 0%, #FEB0CE 55%, #D2BBFF 100%); color: #4E2600; padding: 16px 20px; overflow: hidden">
+<div style="font-size: 13px">La más barata cerca · Gasolina 95</div>
+<div style="display: flex; align-items: flex-end; gap: 10px; margin-top: 4px">
+<div style="font-family: Roboto, system-ui, sans-serif; font-weight: 700; font-size: 84px; line-height: 88px; color: #2F1500; letter-spacing: -3px; font-variant-numeric: tabular-nums">1,47<span style="font-size: 42px; vertical-align: top; position: relative; top: 4px; margin-left: 2px">9</span></div>
+<div style="padding-bottom: 14px; font-size: 14px">€/L</div>
+</div>
+<div style="font-size: 14px; font-weight: 500; color: #2F1500">Ballenoil Tres Cantos · 2,3 km</div>
+</div>
+<div style="display: flex; gap: 16px; align-items: flex-start">
+<div style="flex-grow: 1">
+<div style="font-size: 12px; color: #4E444D; margin-bottom: 2px">Lista (28 px, alineada a la derecha)</div>
+<div style="font-family: Roboto, system-ui, sans-serif; font-weight: 500; font-size: 28px; line-height: 34px; text-align: right; font-variant-numeric: tabular-nums; width: 150px">1,59<span style="font-size: 15px; vertical-align: top; position: relative; top: 2px">9</span><br>0,89<span style="font-size: 15px; vertical-align: top; position: relative; top: 2px">9</span><br>1,63<span style="font-size: 15px; vertical-align: top; position: relative; top: 2px">9</span><br>1,38<span style="font-size: 15px; vertical-align: top; position: relative; top: 2px">9</span></div>
+</div>
+<div>
+<div style="font-size: 12px; color: #4E444D; margin-bottom: 2px">Cifras</div>
+<div style="font-family: Roboto, system-ui, sans-serif; font-weight: 500; font-size: 28px; line-height: 34px; letter-spacing: 1px; font-variant-numeric: tabular-nums">0123456789</div>
+</div>
+</div>
+</div>
+
+<div style="width: 440px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 16px; font-weight: 500">B · Barlow Semi Condensed (la de los prototipos)</div>
+<div style="height: 180px; box-sizing: border-box; border-radius: 28px; background: linear-gradient(135deg, #FEB781 0%, #FEB0CE 55%, #D2BBFF 100%); color: #4E2600; padding: 16px 20px; overflow: hidden">
+<div style="font-size: 13px">La más barata cerca · Gasolina 95</div>
+<div style="display: flex; align-items: flex-end; gap: 10px; margin-top: 4px">
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 96px; line-height: 88px; color: #2F1500; letter-spacing: -1px; font-variant-numeric: tabular-nums">1,47<span style="font-size: 48px; vertical-align: top; position: relative; top: 4px; margin-left: 2px">9</span></div>
+<div style="padding-bottom: 14px; font-size: 14px">€/L</div>
+</div>
+<div style="font-size: 14px; font-weight: 500; color: #2F1500">Ballenoil Tres Cantos · 2,3 km</div>
+</div>
+<div style="display: flex; gap: 16px; align-items: flex-start">
+<div style="flex-grow: 1">
+<div style="font-size: 12px; color: #4E444D; margin-bottom: 2px">Lista (28 px, alineada a la derecha)</div>
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 30px; line-height: 34px; text-align: right; font-variant-numeric: tabular-nums; width: 150px">1,59<span style="font-size: 16px; vertical-align: top; position: relative; top: 2px">9</span><br>0,89<span style="font-size: 16px; vertical-align: top; position: relative; top: 2px">9</span><br>1,63<span style="font-size: 16px; vertical-align: top; position: relative; top: 2px">9</span><br>1,38<span style="font-size: 16px; vertical-align: top; position: relative; top: 2px">9</span></div>
+</div>
+<div>
+<div style="font-size: 12px; color: #4E444D; margin-bottom: 2px">Cifras</div>
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 30px; line-height: 34px; letter-spacing: 1px; font-variant-numeric: tabular-nums">0123456789</div>
+</div>
+</div>
+</div>
+
+<div style="width: 440px; display: flex; flex-direction: column; gap: 12px">
+<div style="font-size: 16px; font-weight: 500">C · Overpass (estilo Highway Gothic)</div>
+<div style="height: 180px; box-sizing: border-box; border-radius: 28px; background: linear-gradient(135deg, #FEB781 0%, #FEB0CE 55%, #D2BBFF 100%); color: #4E2600; padding: 16px 20px; overflow: hidden">
+<div style="font-size: 13px">La más barata cerca · Gasolina 95</div>
+<div style="display: flex; align-items: flex-end; gap: 10px; margin-top: 4px">
+<div style="font-family: Overpass, Roboto, sans-serif; font-weight: 700; font-size: 80px; line-height: 88px; color: #2F1500; letter-spacing: -2px; font-variant-numeric: tabular-nums">1,47<span style="font-size: 40px; vertical-align: top; position: relative; top: 4px; margin-left: 2px">9</span></div>
+<div style="padding-bottom: 14px; font-size: 14px">€/L</div>
+</div>
+<div style="font-size: 14px; font-weight: 500; color: #2F1500">Ballenoil Tres Cantos · 2,3 km</div>
+</div>
+<div style="display: flex; gap: 16px; align-items: flex-start">
+<div style="flex-grow: 1">
+<div style="font-size: 12px; color: #4E444D; margin-bottom: 2px">Lista (28 px, alineada a la derecha)</div>
+<div style="font-family: Overpass, Roboto, sans-serif; font-weight: 600; font-size: 26px; line-height: 34px; text-align: right; font-variant-numeric: tabular-nums; width: 150px">1,59<span style="font-size: 14px; vertical-align: top; position: relative; top: 2px">9</span><br>0,89<span style="font-size: 14px; vertical-align: top; position: relative; top: 2px">9</span><br>1,63<span style="font-size: 14px; vertical-align: top; position: relative; top: 2px">9</span><br>1,38<span style="font-size: 14px; vertical-align: top; position: relative; top: 2px">9</span></div>
+</div>
+<div>
+<div style="font-size: 12px; color: #4E444D; margin-bottom: 2px">Cifras</div>
+<div style="font-family: Overpass, Roboto, sans-serif; font-weight: 600; font-size: 26px; line-height: 34px; letter-spacing: 1px; font-variant-numeric: tabular-nums">0123456789</div>
+</div>
+</div>
+</div>
+
+</div>
+
+<div style="display: flex; gap: 28px; font-size: 13px; line-height: 19px">
+<div style="width: 440px; box-sizing: border-box; border-radius: 16px; background: #F5F0E8; padding: 12px 16px">
+<div style="font-weight: 500">A · Sistema</div>
+Sin descarga ni licencia, igual en las tres plataformas salvo el diseño de la fuente (Roboto, San Francisco, system-ui). Cifras más anchas: a 412 dp el panel pide un tamaño algo menor. Cifras tabulares: compatibles con la plataforma; en wasm, por comprobar.
+</div>
+<div style="width: 440px; box-sizing: border-box; border-radius: 16px; background: #F5F0E8; padding: 12px 16px">
+<div style="font-weight: 500">B · Barlow Semi Condensed</div>
+Cifras estrechas de señalética: caben más grandes y leen como un panel. Licencia OFL. Añade un recurso a la app y a la web (peso por medir; supuesto: decenas de KB por peso). Cifras tabulares: hay que comprobar que el fichero las trae.
+</div>
+<div style="width: 440px; box-sizing: border-box; border-radius: 16px; background: #F5F0E8; padding: 12px 16px">
+<div style="font-weight: 500">C · Overpass</div>
+Más redonda y abierta, con aire de señal de carretera. Licencia OFL con partes LGPL. También añade un recurso. El estilo se asocia a las señales de EE. UU. y no a las españolas.
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1500,"height":800}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

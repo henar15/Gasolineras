@@ -818,6 +818,23 @@ Los días son relativos (un día = una rama pequeña con tests y capturas), no e
 
 ## 11. Decisiones para el usuario
 
+> **RESPONDIDAS por el usuario el 2026-10-27** (el texto de cada decisión, más abajo, queda como razonamiento):
+>
+> | Decisión | Respuesta |
+> |---|---|
+> | **D1** dirección visual | **Intermedia: pastel con degradados** (prototipos `Mix-*` en `docs/designs/prototipos-r8/`). Base crema, acción en lila, familias en melocotón (gasolinas), cielo (gasóleos) y menta (gases), degradados en panel, chips, botones y widget; panel de precio colorido con cifras oscuras (tono 10). **Ninguna paleta está fijada**: la semilla es provisional y los roles salen de HCT por tono, que asegura el contraste (`ThemeTest` con los pares). Pendiente: la pantalla de Ruta en esta dirección. |
+> | **D2** GLP | **E1-B integrar, con un asterisco**: se integra en el coche, Explorar, ficha y ruta, pero **marcada como provisional**, por si se quita hasta poder revisarla; hay que construirla **desmontable** (un único punto de entrada y de retirada, sin que el resto dependa de ella). **E4-A** sin calculadora (ya aplicada en R6e). **E5-B** ajuste «Abrir Explorar en GLP» en el editor del coche, apagado por defecto. |
+> | **D3** Adaptive de Navigation 3 | **B tras un spike** (`ListDetailSceneStrategy`, dependencia nueva: se confirma tras el spike; la salida es C, estrategia propia). |
+> | **D4** motion y glass | **A: las cinco ideas de §9** (fundido del botón con la barra de la ficha, cifras que ruedan, morph de familia, selección que se desplaza en dos paneles y cabecera con desenfoque de Haze). Los degradados forman parte de los tokens de D1. |
+> | **D5** orden de las ramas | **A**: el de §10. |
+> | **D6** tipografía | **A**: fuente del sistema con cifras tabulares; Barlow Semi Condensed u Overpass se pueden añadir después por roles (comparación en `Tipo.dc.html`). |
+> | **D7** texto en la forma | **A**: forma sola y el nombre al lado. **La B (código de la norma dentro) se guarda como alternativa** por si al verlo entero no convence (comparación en `Forma.dc.html`). |
+> | **D8** umbral de dos paneles | **B**: unos 720 dp (lo que permita la biblioteca si D3 = B). |
+> | **D9** empates | **A**: cabecera de grupo «Empatadas a 1,599 · 9 gasolineras». |
+>
+> Prototipos (lienzo de Claude): https://claude.ai/artifact/LSKWR5D97cHSbgAxMXhsSR; fuentes en `docs/designs/prototipos-r8/` (ficheros `.dc.html`, necesitan el visor del lienzo).
+
+
 **D1 · Dirección visual.**
 - **A «Tótem».**
   - *Pros*: identidad clara en el objeto que más se mira; colorida y cálida; coste medio; funciona sin mapa.
