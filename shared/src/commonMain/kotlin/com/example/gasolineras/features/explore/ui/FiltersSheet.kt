@@ -18,9 +18,9 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.example.gasolineras.core.theme.components.AccessibleSlider
 import com.example.gasolineras.core.theme.components.rememberFullSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -89,21 +89,24 @@ fun FiltersSheet(
                 RadiusSelector(filters.radiusKm, positionKnown, onRadiusChange)
             }
 
-            Section(
-                title = stringResource(Res.string.filters_max_price),
-                help = filters.maxPrice
-                    ?.let { stringResource(
-                            Res.string.filters_max_price_value,
-                            formatDecimal(it, 2),
-                            filters.fuel.priceUnit.symbol
-                        ) }
-                    ?: stringResource(Res.string.filters_no_limit)
-            ) {
+            val maxPriceTitle = stringResource(Res.string.filters_max_price)
+            val maxPriceValue = filters.maxPrice
+                ?.let {
+                    stringResource(
+                        Res.string.filters_max_price_value,
+                        formatDecimal(it, 2),
+                        filters.fuel.priceUnit.symbol
+                    )
+                }
+                ?: stringResource(Res.string.filters_no_limit)
+            Section(title = maxPriceTitle, help = maxPriceValue) {
                 val scale = filters.fuel.maxPriceScale
-                Slider(
+                AccessibleSlider(
                     value = (filters.maxPrice ?: scale.max).toFloat(),
                     onValueChange = { v -> onMaxPriceChange(scale.limitAt(v.toDouble())) },
                     valueRange = scale.min.toFloat()..scale.max.toFloat(),
+                    label = maxPriceTitle,
+                    valueText = maxPriceValue,
                     steps = scale.steps
                 )
             }
