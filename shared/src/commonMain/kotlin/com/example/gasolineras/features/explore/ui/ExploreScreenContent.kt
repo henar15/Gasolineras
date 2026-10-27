@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -168,7 +169,8 @@ internal fun ExploreScreenContent(
             showRecenter = recenterShown(
                 showMap, state.location, state.area,
                 detailFillsPanel = selection.sheetDetailId(actions.detailInSheet) != null
-            )
+            ),
+            showTools = toolsMenuShown(selection, actions.detailInSheet)
         )
     }
     ExploreDialogs(state, screen, actions, navigation)
@@ -409,7 +411,8 @@ private fun BoxScope.ExploreControls(
     layout: ExploreLayout,
     requestingLocation: Boolean,
     followSheet: Boolean,
-    showRecenter: Boolean
+    showRecenter: Boolean,
+    showTools: Boolean
 ) {
     val density = LocalDensity.current
     val motion = MaterialTheme.motionScheme
@@ -462,7 +465,16 @@ private fun BoxScope.ExploreControls(
             ) {
                 RecenterButton(loading = requestingLocation, withMap = followSheet, onClick = actions::recenter)
             }
-            ToolsMenu(screen, navigation)
+            // With the detail in the sheet or the single panel the FAB would cover its action bar (A-01). It leaves with
+            // scale and alpha; the menu, if open, keeps it (the detail cannot open under the scrim).
+            AnimatedVisibility(
+                visible = showTools || screen.fabMenuExpanded,
+                enter = motion.popIn(),
+                exit = fadeOut(motion.fastEffectsSpec()) +
+                    scaleOut(targetScale = 0.92f, animationSpec = motion.fastSpatialSpec())
+            ) {
+                ToolsMenu(screen, navigation)
+            }
         }
     }
 
