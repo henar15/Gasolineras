@@ -1,15 +1,51 @@
 {
-  "hooks": {
-    "PostToolUse": [
-      {
-        "matcher": "Edit|Write",
-        "hooks": [
-          {
-            "type": "command",
-            "command": "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/kotlin-quick-check.ps1\""
-          }
-        ]
-      }
-    ]
-  }
+    "hooks":  {
+                  "PostToolUse":  [
+                                      {
+                                          "matcher":  "Edit|Write",
+                                          "hooks":  [
+                                                        {
+                                                            "type":  "command",
+                                                            "command":  "powershell -NoProfile -ExecutionPolicy Bypass -File \"$CLAUDE_PROJECT_DIR/.claude/hooks/kotlin-quick-check.ps1\""
+                                                        }
+                                                    ]
+                                      }
+                                  ]
+              },
+    "skillOverrides":  {
+                           "mobiai-analyze-crash":  "on",
+                           "mobiai-android-architecture":  "on",
+                           "mobiai-android-build":  "on",
+                           "mobiai-android-device":  "on",
+                           "mobiai-android-testing":  "on",
+                           "mobiai-brain":  "on",
+                           "mobiai-crashlytics":  "on",
+                           "mobiai-create-pr":  "on",
+                           "mobiai-kmp":  "on",
+                           "mobiai-reproduce-bug":  "on",
+                           "mobiai-review-code":  "on",
+                           "mobiai-write-tests":  "on",
+                           "mobiai-ios-architecture":  "on",
+                           "mobiai-ios-build":  "on",
+                           "mobiai-ios-device":  "on",
+                           "mobiai-ios-testing":  "on",
+                           "adaptive":  "on",
+                           "agp-9-upgrade":  "on",
+                           "android-cli":  "on",
+                           "android-intent-security":  "on",
+                           "android-permissions-security":  "on",
+                           "android-profiler":  "on",
+                           "edge-to-edge":  "on",
+                           "glance-canonical-layouts":  "on",
+                           "jetpack-compose-performance":  "on",
+                           "migrate-xml-views-to-jetpack-compose":  "on",
+                           "mobile-android-design":  "on",
+                           "navigation-3":  "on",
+                           "navigation-event":  "on",
+                           "perfetto-sql":  "on",
+                           "perfetto-trace-analysis":  "on",
+                           "r8-analyzer":  "on",
+                           "styles":  "on",
+                           "testing-setup":  "on"
+                       }
 }
