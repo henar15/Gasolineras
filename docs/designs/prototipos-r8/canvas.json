@@ -1,0 +1,39 @@
+{
+  "v": 3,
+  "createdOnFiles": { "v": 1, "at": "2026-10-26T17:30:00Z" },
+  "title": "R8 combinación recomendada",
+  "launch": { "view": "canvas" },
+  "pages": [],
+  "boards": {
+    "Main.dc.html": { "x": 0, "y": 0, "w": 390, "h": 844, "title": "Explorar · claro" },
+    "Explorar-oscuro.dc.html": { "x": 470, "y": 0, "w": 390, "h": 844, "title": "Explorar · oscuro" },
+    "Ficha.dc.html": { "x": 940, "y": 0, "w": 390, "h": 844, "title": "Ficha de estación" },
+    "Ruta.dc.html": { "x": 1410, "y": 0, "w": 390, "h": 844, "title": "Ruta con tramos" },
+    "Widget.dc.html": { "x": 1880, "y": 0, "w": 420, "h": 560, "title": "Widget" },
+    "Paleta.dc.html": { "x": 0, "y": 964, "w": 1800, "h": 760, "title": "Paleta HCT, formas, tipo y movimiento" },
+    "Color-Explorar.dc.html": { "x": 0, "y": 2060, "w": 390, "h": 844, "title": "Más color · Explorar" },
+    "Color-Ficha.dc.html": { "x": 470, "y": 2060, "w": 390, "h": 844, "title": "Más color · Ficha" },
+    "Color-Widget.dc.html": { "x": 940, "y": 2060, "w": 420, "h": 560, "title": "Más color · Widget" },
+    "Pastel-Explorar.dc.html": { "x": 0, "y": 3200, "w": 390, "h": 844, "title": "Pastel · Explorar" },
+    "Pastel-Ficha.dc.html": { "x": 470, "y": 3200, "w": 390, "h": 844, "title": "Pastel · Ficha" },
+    "Pastel-Widget.dc.html": { "x": 940, "y": 3200, "w": 420, "h": 560, "title": "Pastel · Widget" },
+    "Pastel-Paleta.dc.html": { "x": 1440, "y": 3200, "w": 900, "h": 700, "title": "Pastel · paleta" },
+    "Mix-Explorar.dc.html": { "x": 0, "y": 4300, "w": 390, "h": 844, "title": "Intermedia · Explorar claro" },
+    "Mix-Oscuro.dc.html": { "x": 470, "y": 4300, "w": 390, "h": 844, "title": "Intermedia · Explorar oscuro" },
+    "Mix-Ficha.dc.html": { "x": 940, "y": 4300, "w": 390, "h": 844, "title": "Intermedia · Ficha" },
+    "Mix-Widget.dc.html": { "x": 1410, "y": 4300, "w": 420, "h": 560, "title": "Intermedia · Widget" },
+    "Tipo.dc.html": { "x": 0, "y": 5460, "w": 1500, "h": 800, "title": "Tipografía de las cifras" },
+    "Forma.dc.html": { "x": 0, "y": 6560, "w": 1500, "h": 820, "title": "Texto dentro de la forma" }
+  },
+  "order": ["Main.dc.html", "Explorar-oscuro.dc.html", "Ficha.dc.html", "Ruta.dc.html", "Widget.dc.html", "Paleta.dc.html", "Color-Explorar.dc.html", "Color-Ficha.dc.html", "Color-Widget.dc.html", "Pastel-Explorar.dc.html", "Pastel-Ficha.dc.html", "Pastel-Widget.dc.html", "Pastel-Paleta.dc.html", "Mix-Explorar.dc.html", "Mix-Oscuro.dc.html", "Mix-Ficha.dc.html", "Mix-Widget.dc.html", "Tipo.dc.html", "Forma.dc.html"],
+  "notes": {
+    "titulo": { "x": 0, "y": -260, "text": "Combinación recomendada de R8", "kind": "title1", "maxW": 2300 },
+    "aviso": { "x": 0, "y": -140, "w": 520, "text": "Datos de ejemplo. Los colores son provisionales: ninguna paleta está fijada. Se generan por tono (el tono de HCT es la luminosidad L*), de modo que el contraste está garantizado por construcción y se comprueba en la última pantalla.", "size": "s", "fill": "orange" },
+    "titulo-color": { "x": 0, "y": 1800, "text": "Variante: combinación + más color", "kind": "title1", "maxW": 1360 },
+    "titulo-pastel": { "x": 0, "y": 2940, "text": "Variante alternativa: pastel", "kind": "title1", "maxW": 2340 },
+    "titulo-mix": { "x": 0, "y": 4040, "text": "Punto intermedio: pastel con degradados", "kind": "title1", "maxW": 1830 },
+    "titulo-tipo": { "x": 0, "y": 5200, "text": "Decisión D6: tipografía de las cifras", "kind": "title1", "maxW": 1500 },
+    "titulo-forma": { "x": 0, "y": 6300, "text": "Decisión D7: texto dentro de la forma", "kind": "title1", "maxW": 1500 }
+  },
+  "designSystems": []
+}

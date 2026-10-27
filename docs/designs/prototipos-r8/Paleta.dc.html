@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Paleta, formas, tipo y movimiento</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 1800px; height: 760px; box-sizing: border-box; background: #FEFCF8; color: #1E1B17; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; padding: 40px 48px; display: flex; gap: 56px">
+
+<div style="width: 1130px; flex-shrink: 0">
+<div style="font-size: 24px; line-height: 32px; font-weight: 500">Paleta provisional, generada por tono</div>
+<div style="font-size: 13px; line-height: 18px; color: #4D463B; margin-top: 4px; max-width: 900px">Semilla ámbar. El tono es la luminosidad L* de HCT: una diferencia de 50 tonos asegura al menos 4,5:1 y de 40, 3:1. El matiz y el croma de este boceto son de OKLCH; en la app los generará HCT (MaterialKolor) con la misma semilla.</div>
+
+<div style="margin-top: 22px; display: flex; flex-direction: column; gap: 10px">
+<sc-for list="{{rows}}" as="row" hint-placeholder-count="6">
+<div style="display: flex; align-items: center; gap: 12px">
+<div style="width: 96px; font-size: 13px; line-height: 16px; font-weight: 500">{{row.name}}<div style="font-weight: 400; color: #4D463B">{{row.role}}</div></div>
+<div style="display: flex; gap: 0; border-radius: 12px; overflow: hidden; border: 1px solid #CEC5B8">
+<sc-for list="{{row.tones}}" as="t" hint-placeholder-count="13">
+<div style="width: 76px; height: 70px; box-sizing: border-box; padding: 6px 8px; display: flex; flex-direction: column; justify-content: space-between; font-size: 11px; line-height: 14px; background: {{t.hex}}; color: {{t.ink}}"><span>{{t.tone}}</span><span>{{t.hex}}</span></div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+</div>
+
+<div style="margin-top: 22px; display: flex; gap: 40px">
+<div style="width: 520px">
+<div style="font-size: 16px; font-weight: 500; margin-bottom: 8px">Pares de uso y su contraste</div>
+<sc-for list="{{pairs}}" as="p" hint-placeholder-count="8">
+<div style="display: flex; align-items: center; gap: 10px; height: 30px">
+<div style="width: 64px; height: 24px; box-sizing: border-box; border-radius: 6px; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 12px; border: 1px solid #CEC5B8; background: {{p.bg}}; color: {{p.fg}}">Aa 1,47</div>
+<div style="flex-grow: 1; font-size: 12px">{{p.name}}</div>
+<div style="font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums">{{p.ratio}}:1</div>
+</div>
+</sc-for>
+</div>
+<div style="width: 520px">
+<div style="font-size: 16px; font-weight: 500; margin-bottom: 8px">Qué se calcula con HCT y qué no</div>
+<div style="font-size: 13px; line-height: 19px; color: #4D463B">
+Los roles (primario, contenedor, panel, superficies) salen de tonos fijos de la paleta; no hay ningún hex fijado en la app. Cambiar la semilla regenera todo y los pares siguen cumpliendo, porque el contraste depende del tono y no del color.<br><br>
+El panel del precio es el único objeto oscuro del tema claro: tono 10 de neutro con cifras en tono 80 de ámbar. En el tema oscuro se invierte a contenedor ámbar de tono 20 con las mismas cifras.<br><br>
+Los tramos de la ruta no se distinguen solo por el matiz: cada uno cambia de tono (80, 60 y 30) y lleva su nombre escrito.
+</div>
+</div>
+</div>
+</div>
+
+<div style="width: 520px; display: flex; flex-direction: column; gap: 28px">
+<div>
+<div style="font-size: 16px; font-weight: 500; margin-bottom: 10px">Forma de familia (etiquetado europeo)</div>
+<div style="display: flex; gap: 22px">
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 140px"><svg width="56" height="56" viewBox="0 0 16 16" aria-hidden="true" style="color: #7E5704"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="1.6"></circle></svg><span style="font-size: 12px; line-height: 16px; text-align: center">Círculo · gasolinas</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 140px"><svg width="56" height="56" viewBox="0 0 16 16" aria-hidden="true" style="color: #7E5704"><rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"></rect></svg><span style="font-size: 12px; line-height: 16px; text-align: center">Cuadrado · gasóleos</span></div>
+<div style="display: flex; flex-direction: column; align-items: center; gap: 6px; width: 140px"><svg width="56" height="56" viewBox="0 0 16 16" aria-hidden="true" style="color: #7E5704"><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"></path></svg><span style="font-size: 12px; line-height: 16px; text-align: center">Rombo · gases (GLP, GNC)</span></div>
+</div>
+</div>
+
+<div>
+<div style="font-size: 16px; font-weight: 500; margin-bottom: 8px">Tipo: cifras tabulares con milésima</div>
+<div style="display: flex; align-items: flex-end; gap: 28px">
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 84px; line-height: 80px; font-variant-numeric: tabular-nums">1,47<span style="font-size: 42px; vertical-align: top; position: relative; top: 4px">9</span></div>
+<div style="font-size: 12px; line-height: 17px; color: #4D463B; max-width: 220px">Barlow Semi Condensed para cifras (opcional, decisión D6) y Roboto para el resto. Sin <code>tnum</code> las columnas bailan.</div>
+</div>
+</div>
+
+<div>
+<div style="font-size: 16px; font-weight: 500; margin-bottom: 8px">Movimiento (sin dependencias nuevas)</div>
+<ul style="margin: 0; padding-left: 18px; font-size: 13px; line-height: 19px; color: #4D463B">
+<li>Chip de combustible: la forma pasa de contorno a relleno y de rectángulo a píldora con <code>MotionScheme.expressive()</code> (espacial).</li>
+<li>Panel del precio: al cambiar de combustible o de estación, cada dígito se desliza con <code>AnimatedContent</code>; el color y la opacidad usan efectos, sin rebote.</li>
+<li>Selector Mejor, Barata, Cerca: la esquina exterior se redondea y la interior se hace recta al elegir.</li>
+<li>Con «quitar animaciones», todo se reduce a un fundido corto.</li>
+</ul>
+</div>
+</div>
+
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1800,"height":760}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tones = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 95, 99, 100];
+    const pal = {
+      primary: ['#000000','#281901','#422C01','#5F4102','#7E5704','#9E6E05','#BF8608','#E09F1B','#FDBB44','#FFDEAC','#FFEFD7','#FFFCF8','#FFFFFF'],
+      secondary: ['#000000','#2A1701','#412C12','#594329','#715A40','#8B7357','#A68C70','#C1A78A','#DDC2A5','#F9DEC0','#FFEEDC','#FFFCF8','#FFFFFF'],
+      tertiary: ['#000000','#011E2C','#013449','#004C69','#156587','#357FA1','#5199BD','#6CB4D9','#87D0F5','#C0E8FF','#E0F4FF','#FAFDFE','#FFFFFF'],
+      neutral: ['#000000','#1E1B17','#33302C','#494642','#615E59','#7A7772','#93908B','#AEABA6','#C9C6C1','#E5E2DD','#F4F0EB','#FEFCF8','#FFFFFF'],
+      nv: ['#000000','#211B11','#363025','#4D463B','#645D52','#7D766A','#979083','#B2AA9E','#CEC5B8','#EAE1D4','#F8F0E2','#FEFCF8','#FFFFFF'],
+      error: ['#000000','#410002','#680106','#93000C','#B12C28','#CF4942','#ED655B','#FF8A7E','#FEB4AB','#FEDBD6','#FFEDEA','#FEFCFB','#FFFFFF']
+    };
+    const names = [['primary','Primario','ámbar'],['secondary','Secundario','arena'],['tertiary','Terciario','tramos de ruta'],['neutral','Neutro','superficies'],['nv','Neutro variante','contornos'],['error','Error','avisos']];
+    const rows = names.map(([k, name, role]) => ({
+      name, role,
+      tones: pal[k].map((hex, i) => ({ tone: tones[i], hex, ink: tones[i] <= 50 ? '#FFFFFF' : '#1E1B17' }))
+    }));
+    const pairs = [
+      { name: 'Texto sobre superficie (claro)', fg: '#1E1B17', bg: '#FEFCF8', ratio: '16,7' },
+      { name: 'Texto secundario sobre superficie', fg: '#4D463B', bg: '#FEFCF8', ratio: '9,1' },
+      { name: 'Cifras del panel (ámbar 80 sobre neutro 10)', fg: '#FDBB44', bg: '#1E1B17', ratio: '10,1' },
+      { name: 'Texto del panel (neutro variante 90 sobre 10)', fg: '#EAE1D4', bg: '#1E1B17', ratio: '13,3' },
+      { name: 'Sobre el primario (blanco sobre ámbar 40)', fg: '#FFFFFF', bg: '#7E5704', ratio: '6,5' },
+      { name: 'Contenedor ámbar (tono 10 sobre 90)', fg: '#281901', bg: '#FFDEAC', ratio: '13,3' },
+      { name: 'Oscuro: cifras sobre contenedor ámbar 20', fg: '#FDBB44', bg: '#422C01', ratio: '7,8' },
+      { name: 'Contorno de campo (variante 50, solo borde: 3:1)', fg: '#7D766A', bg: '#FEFCF8', ratio: '4,4' }
+    ];
+    return { rows, pairs };
+  }
+}
+</script>
+</body>
+</html>

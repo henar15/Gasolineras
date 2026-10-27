@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Widget, pastel</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 420px; height: 560px; box-sizing: border-box; background: #F5F0E8; padding: 28px 30px; display: flex; flex-direction: column; gap: 22px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #1F1B15">
+
+<div style="font-size: 12px; line-height: 16px; color: #4E444D; font-weight: 500">Melocotón a rosa, gasolina</div>
+<div style="width: 360px; height: 140px; box-sizing: border-box; border-radius: 28px; background: linear-gradient(135deg, #FEDCC4 0%, #FFD8E6 100%); color: #4E2600; padding: 16px 20px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px; font-weight: 500">
+<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle></svg>
+Más barata · Gasolina 95
+</div>
+<div style="display: flex; align-items: flex-end; gap: 8px">
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 60px; line-height: 56px; font-variant-numeric: tabular-nums">1,47<span style="font-size: 30px; vertical-align: top; position: relative; top: 3px">9</span></div>
+<div style="padding-bottom: 6px; font-size: 13px">€/L</div>
+</div>
+<div style="font-size: 13px; line-height: 16px; font-weight: 500">Ballenoil Tres Cantos · 2,3 km</div>
+</div>
+
+<div style="font-size: 12px; line-height: 16px; color: #4E444D; font-weight: 500">Por familia: diésel y GLP</div>
+<div style="display: flex; gap: 14px">
+<div style="width: 173px; height: 120px; box-sizing: border-box; border-radius: 24px; background: linear-gradient(135deg, #C2E8FF 0%, #E8DDFF 100%); color: #02344B; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><rect x="2" y="2" width="12" height="12" rx="2" fill="none" stroke="currentColor" stroke-width="2"></rect></svg>Diésel A</div>
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 44px; line-height: 44px; font-variant-numeric: tabular-nums">1,39<span style="font-size: 22px; vertical-align: top; position: relative; top: 2px">9</span></div>
+<div style="font-size: 12px; line-height: 16px">Repsol Pinto · 3,1 km</div>
+</div>
+<div style="width: 173px; height: 120px; box-sizing: border-box; border-radius: 24px; background: linear-gradient(135deg, #9DF4CE 0%, #C2E8FF 100%); color: #023827; padding: 14px 16px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 500"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1.5L14.5 8L8 14.5L1.5 8Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path></svg>GLP</div>
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 44px; line-height: 44px; font-variant-numeric: tabular-nums">0,89<span style="font-size: 22px; vertical-align: top; position: relative; top: 2px">9</span></div>
+<div style="font-size: 12px; line-height: 16px">Cepsa Alcobendas · 5,4 km</div>
+</div>
+</div>
+
+<div style="font-size: 11px; line-height: 15px; color: #4E444D">En el tema oscuro, cada contenedor pasa a su tono 30 con cifras en tono 90 de la misma familia.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":420,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

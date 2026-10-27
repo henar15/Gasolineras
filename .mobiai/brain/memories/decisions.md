@@ -856,3 +856,19 @@ Compass (jordond/compass) es la biblioteca KMP de ubicación con más estrellas 
 - date: 2026-10-26
 
 2026-10-26. La ruta fallaba en Firefox y WebKit por dos causas: RoutesApi mandaba User-Agent y el preflight de CORS de OSRM no lo admite (solo X-Requested-With y Content-Type), y el motor Js de Ktor lanza kotlin.Error (Fail to fetch) que ningun catch de Exception ve, asi que la corrutina moria y la pantalla se quedaba en estado inicial. Arreglo: ClientIdentity(userAgent) enlazado en cada platformModule (nativo con valor, web null; nunca datos personales) y un interceptor de HttpSend que traduce exactamente kotlin.Error a IOException (-> AppError.NetworkUnavailable). RouteUiState.searchError y SearchRetryClicked muestran el error con Reintentar tambien en la busqueda de sitios.
+
+## R8: dirección visual intermedia (pastel con degradados) y decisiones D1 a D9
+
+- id: r8-direcci-n-visual-intermedia-pastel-con-degradados-y-decis-20261027-084824
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: ui
+- date: 2026-10-27
+
+### Decisiones del usuario (2026-10-27)
+D1 intermedia (pastel con degradados; ninguna paleta fijada, HCT por tono para el contraste); D2 GLP integrada con asterisco y desmontable, sin calculadora, ajuste en el editor para abrir en GLP; D3 Adaptive por spike (dependencia a confirmar tras el spike); D4 las cinco ideas de motion; D5 orden de §10; D6 fuente del sistema con cifras tabulares; D7 forma sola, B (código dentro) guardada como alternativa; D8 dos paneles a ~720 dp; D9 cabecera de grupo para empates. Prototipos en docs/designs/prototipos-r8/.
+
+### Files
+- docs/designs/2026-10-26-r8-direccion-visual.md
+- docs/hoja-de-ruta.md

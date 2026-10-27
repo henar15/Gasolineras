@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Widget de la más barata</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Semi+Condensed:wght@500;600&family=Roboto:wght@400;500&display=swap" rel="stylesheet">
+<style>
+body{margin:0}
+</style>
+</helmet>
+<div style="width: 420px; height: 560px; box-sizing: border-box; background: #E5E2DD; padding: 28px 30px; display: flex; flex-direction: column; gap: 22px; font-family: Roboto, system-ui, sans-serif; font-size: 14px; line-height: 20px; color: #1E1B17">
+
+<div style="font-size: 12px; line-height: 16px; color: #4D463B; font-weight: 500">Plano, contenedor ámbar claro</div>
+<div style="width: 360px; height: 140px; box-sizing: border-box; border-radius: 28px; background: #FFDEAC; color: #281901; padding: 16px 20px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px">
+<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle></svg>
+Más barata · Gasolina 95
+</div>
+<div style="display: flex; align-items: flex-end; gap: 8px">
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 60px; line-height: 56px; font-variant-numeric: tabular-nums">1,47<span style="font-size: 30px; vertical-align: top; position: relative; top: 3px">9</span></div>
+<div style="padding-bottom: 6px; font-size: 13px">€/L</div>
+</div>
+<div style="font-size: 13px; line-height: 16px; font-weight: 500">Ballenoil Tres Cantos · 2,3 km</div>
+</div>
+
+<div style="font-size: 12px; line-height: 16px; color: #4D463B; font-weight: 500">Panel oscuro con degradado suave</div>
+<div style="width: 360px; height: 140px; box-sizing: border-box; border-radius: 28px; background: linear-gradient(135deg, #422C01 0%, #1E1B17 80%); color: #EAE1D4; padding: 16px 20px; display: flex; flex-direction: column; justify-content: space-between">
+<div style="display: flex; align-items: center; gap: 8px; font-size: 12px; line-height: 16px">
+<svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true" style="color: #FDBB44"><circle cx="8" cy="8" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle></svg>
+Más barata · Gasolina 95
+</div>
+<div style="display: flex; align-items: flex-end; gap: 8px">
+<div style="font-family: 'Barlow Semi Condensed', Roboto, sans-serif; font-weight: 600; font-size: 60px; line-height: 56px; color: #FDBB44; font-variant-numeric: tabular-nums">1,47<span style="font-size: 30px; vertical-align: top; position: relative; top: 3px">9</span></div>
+<div style="padding-bottom: 6px; font-size: 13px">€/L</div>
+</div>
+<div style="font-size: 13px; line-height: 16px; font-weight: 500; color: #FFFCF8">Ballenoil Tres Cantos · 2,3 km</div>
+</div>
+
+<div style="font-size: 11px; line-height: 15px; color: #4D463B">El widget de Android usa Glance: el degradado se declara como fondo de recurso y no hay desenfoque real. La variante «glass» no es posible en Glance; aquí solo hay relleno y degradado.</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":420,"height":560}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>
