@@ -457,25 +457,15 @@ private fun BoxScope.ExploreControls(
             // No own padding: FloatingActionButtonMenu already leaves 16 dp on the right and under the FAB.
             .onSizeChanged { controlsHeightPx = it.height }
     ) {
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AnimatedVisibility(
-                visible = !screen.fabMenuExpanded && showRecenter,
-                enter = motion.popIn(),
-                exit = fadeOut(motion.fastEffectsSpec())
-            ) {
-                RecenterButton(loading = requestingLocation, withMap = followSheet, onClick = actions::recenter)
-            }
-            // With the detail in the sheet or the single panel the FAB would cover its action bar (A-01). It leaves with
-            // scale and alpha; the menu, if open, keeps it (the detail cannot open under the scrim).
-            AnimatedVisibility(
-                visible = showTools || screen.fabMenuExpanded,
-                enter = motion.popIn(),
-                exit = fadeOut(motion.fastEffectsSpec()) +
-                    scaleOut(targetScale = 0.92f, animationSpec = motion.fastSpatialSpec())
-            ) {
-                ToolsMenu(screen, navigation)
-            }
-        }
+        ControlsColumn(
+            screen = screen,
+            actions = actions,
+            navigation = navigation,
+            requestingLocation = requestingLocation,
+            followSheet = followSheet,
+            showRecenter = showRecenter,
+            showTools = showTools
+        )
     }
 
     // Follows the sheet edge above the controls; with them hidden (sheet above HALF) it drops to the foot of the screen,
@@ -497,6 +487,39 @@ private fun BoxScope.ExploreControls(
             }
             .padding(bottom = 8.dp)
     )
+}
+
+/** Location button and tools menu stacked above the sheet edge. */
+@Composable
+private fun ControlsColumn(
+    screen: ExploreScreenState,
+    actions: ExploreActions,
+    navigation: ExploreNavigation,
+    requestingLocation: Boolean,
+    followSheet: Boolean,
+    showRecenter: Boolean,
+    showTools: Boolean
+) {
+    val motion = MaterialTheme.motionScheme
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AnimatedVisibility(
+            visible = !screen.fabMenuExpanded && showRecenter,
+            enter = motion.popIn(),
+            exit = fadeOut(motion.fastEffectsSpec())
+        ) {
+            RecenterButton(loading = requestingLocation, withMap = followSheet, onClick = actions::recenter)
+        }
+        // With the detail in the sheet or the single panel the FAB would cover its action bar (A-01). It leaves with
+        // scale and alpha; the menu, if open, keeps it (the detail cannot open under the scrim).
+        AnimatedVisibility(
+            visible = showTools || screen.fabMenuExpanded,
+            enter = motion.popIn(),
+            exit = fadeOut(motion.fastEffectsSpec()) +
+                scaleOut(targetScale = 0.92f, animationSpec = motion.fastSpatialSpec())
+        ) {
+            ToolsMenu(screen, navigation)
+        }
+    }
 }
 
 /** The location button: the icon becomes the indicator while the position is requested. */
