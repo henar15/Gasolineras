@@ -32,6 +32,9 @@ import com.example.gasolineras.features.explore.ui.paneDetailId
 import com.example.gasolineras.features.stationdetail.ui.DetailScreen
 import com.example.gasolineras.features.stationdetail.ui.StationDetailScreen
 import com.example.gasolineras.features.stationdetail.ui.StationDetailViewModel
+import com.example.gasolineras.resources.Res
+import com.example.gasolineras.resources.explore_pick_station
+import org.jetbrains.compose.resources.stringResource
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
 
@@ -120,7 +123,7 @@ private fun NoStationSelected() {
     ) {
         Icon(AppIcons.Pump, contentDescription = null, modifier = Modifier.size(48.dp))
         Text(
-            "Elige una gasolinera de la lista para ver su ficha.",
+            stringResource(Res.string.explore_pick_station),
             style = MaterialTheme.typography.bodyLarge,
             textAlign = TextAlign.Center
         )

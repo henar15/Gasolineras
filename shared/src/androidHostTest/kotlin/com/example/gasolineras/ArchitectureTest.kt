@@ -167,7 +167,8 @@ class ArchitectureTest {
 
         /** Where the user's text is shown: it comes from `composeResources`, never from the code. */
         val isUserFacing: Boolean = path.substringAfterLast('/') !in NOT_TEXT_FILES &&
-            ("/ui/" in "/$path" || path.startsWith("core/theme/") || path.startsWith("core/platform/"))
+            ("/ui/" in "/$path" || path.startsWith("core/theme/") || path.startsWith("core/platform/") ||
+                path.startsWith("core/navigation/"))
         val feature: String? = segments.takeIf { it.firstOrNull() == "features" }?.getOrNull(1)
 
         val layer: Layer = when {

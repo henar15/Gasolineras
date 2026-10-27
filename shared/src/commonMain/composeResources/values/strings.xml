@@ -306,6 +306,7 @@
     </string-array>
     <string name="distance_spoken_meters">%1$d metros</string>
     <string name="distance_spoken_km">%1$s kilómetros</string>
+    <string name="explore_pick_station">Elige una gasolinera de la lista para ver su ficha.</string>
     <string name="explore_loading_location_title">Buscando tu ubicación…</string>
     <string name="explore_loading_location_text">Así solo descargamos los precios de tu zona.</string>
     <string name="explore_loading_area_title">Descargando precios de tu zona…</string>
