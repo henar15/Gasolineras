@@ -7,7 +7,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FavoriteBorder
-import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -47,7 +47,7 @@ internal fun NoFavorites(onExplore: () -> Unit, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
         )
-        FilledTonalButton(onClick = onExplore, modifier = Modifier.padding(top = 8.dp)) {
+        Button(onClick = onExplore, modifier = Modifier.padding(top = 8.dp)) {
             Text(stringResource(Res.string.favorites_explore))
         }
     }
