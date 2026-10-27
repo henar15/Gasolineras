@@ -65,7 +65,6 @@
     <string name="garage_lpg_title">¿Me conviene el GLP?</string>
     <string name="garage_lpg_bifuel">Tu vehículo ya es bifuel. Comprueba cuánto ahorras respecto a circular solo con gasolina.</string>
     <string name="garage_lpg_convert">¿Tu coche lleva GLP? Actívalo en Editar coche y compara lo que te cuesta cada combustible en tu zona.</string>
-    <string name="garage_lpg_icon">💡</string>
     <string-array name="month_names">
         <item>enero</item>
         <item>febrero</item>
