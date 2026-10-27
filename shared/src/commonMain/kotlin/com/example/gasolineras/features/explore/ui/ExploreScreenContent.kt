@@ -282,6 +282,7 @@ private fun BoxScope.ExploreHeader(
                 onSearchChange = { actions.onEvent(ExploreEvent.SearchChanged(it)) },
                 onSearch = actions::searchWithKeyboard,
                 onFocus = { screen.focusedSearch = it },
+                onEscape = actions::clearFocus,
                 activeFilters = state.activeFilters,
                 onFilters = { screen.showFilters = true },
                 onRowHeight = { px ->
