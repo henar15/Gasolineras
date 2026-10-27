@@ -22,10 +22,11 @@
     "Mix-Oscuro.dc.html": { "x": 470, "y": 4300, "w": 390, "h": 844, "title": "Intermedia · Explorar oscuro" },
     "Mix-Ficha.dc.html": { "x": 940, "y": 4300, "w": 390, "h": 844, "title": "Intermedia · Ficha" },
     "Mix-Widget.dc.html": { "x": 1410, "y": 4300, "w": 420, "h": 560, "title": "Intermedia · Widget" },
+    "Mix-Ruta.dc.html": { "x": 1910, "y": 4300, "w": 390, "h": 844, "title": "Intermedia · Ruta con tramos" },
     "Tipo.dc.html": { "x": 0, "y": 5460, "w": 1500, "h": 800, "title": "Tipografía de las cifras" },
     "Forma.dc.html": { "x": 0, "y": 6560, "w": 1500, "h": 820, "title": "Texto dentro de la forma" }
   },
-  "order": ["Main.dc.html", "Explorar-oscuro.dc.html", "Ficha.dc.html", "Ruta.dc.html", "Widget.dc.html", "Paleta.dc.html", "Color-Explorar.dc.html", "Color-Ficha.dc.html", "Color-Widget.dc.html", "Pastel-Explorar.dc.html", "Pastel-Ficha.dc.html", "Pastel-Widget.dc.html", "Pastel-Paleta.dc.html", "Mix-Explorar.dc.html", "Mix-Oscuro.dc.html", "Mix-Ficha.dc.html", "Mix-Widget.dc.html", "Tipo.dc.html", "Forma.dc.html"],
+  "order": ["Main.dc.html", "Explorar-oscuro.dc.html", "Ficha.dc.html", "Ruta.dc.html", "Widget.dc.html", "Paleta.dc.html", "Color-Explorar.dc.html", "Color-Ficha.dc.html", "Color-Widget.dc.html", "Pastel-Explorar.dc.html", "Pastel-Ficha.dc.html", "Pastel-Widget.dc.html", "Pastel-Paleta.dc.html", "Mix-Explorar.dc.html", "Mix-Oscuro.dc.html", "Mix-Ficha.dc.html", "Mix-Widget.dc.html", "Mix-Ruta.dc.html", "Tipo.dc.html", "Forma.dc.html"],
   "notes": {
     "titulo": { "x": 0, "y": -260, "text": "Combinación recomendada de R8", "kind": "title1", "maxW": 2300 },
     "aviso": { "x": 0, "y": -140, "w": 520, "text": "Datos de ejemplo. Los colores son provisionales: ninguna paleta está fijada. Se generan por tono (el tono de HCT es la luminosidad L*), de modo que el contraste está garantizado por construcción y se comprueba en la última pantalla.", "size": "s", "fill": "orange" },
