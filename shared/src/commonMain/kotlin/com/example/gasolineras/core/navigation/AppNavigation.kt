@@ -194,6 +194,7 @@ internal class Navigator(private val backStack: NavBackStack<NavKey>) {
     }
 }
 
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 private fun EntryProviderScope<NavKey>.exploreEntries(
     navigator: Navigator,
     host: ExploreHost,
