@@ -112,7 +112,7 @@ internal fun ExploreHost.TwoPanes() {
 }
 
 @Composable
-private fun NoStationSelected() {
+internal fun NoStationSelected() {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,

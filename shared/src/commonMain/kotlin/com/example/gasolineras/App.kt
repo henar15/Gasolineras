@@ -49,7 +49,7 @@ import org.koin.compose.viewmodel.koinViewModel
 import kotlin.time.Clock
 
 /** From this width the list and the detail fit at the same time (tablet, unfolded foldable, landscape). */
-private val TWO_PANE_WIDTH = 840.dp
+private val TWO_PANE_WIDTH = 720.dp
 private val TWO_PANE_WIDTH_LANDSCAPE = 600.dp
 private val BANNER_MARGIN = 16.dp
 

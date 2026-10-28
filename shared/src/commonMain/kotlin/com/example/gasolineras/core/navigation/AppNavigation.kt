@@ -15,7 +15,12 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
+import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
+import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
+import androidx.compose.material3.adaptive.navigation3.ListDetailSceneStrategy
+import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneStrategy
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.navigation3.rememberViewModelStoreNavEntryDecorator
 import androidx.navigation3.runtime.EntryProviderScope
@@ -37,6 +42,7 @@ import com.example.gasolineras.core.theme.LocalSharedTransitionScope
 import com.example.gasolineras.features.explore.ui.ExploreEvent
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
 import com.example.gasolineras.features.explore.ui.Tool
+import com.example.gasolineras.features.explore.ui.paneDetailId
 import com.example.gasolineras.features.favorites.ui.FavoritesScreen
 import com.example.gasolineras.features.favorites.ui.FavoritesViewModel
 import com.example.gasolineras.features.garage.ui.GarageScreen
@@ -67,7 +73,11 @@ import org.koin.core.parameter.parametersOf
  * screens.
  * @param favoritesRequest each increment (price-drop notification) opens the favorites.
  */
-@OptIn(ExperimentalSerializationApi::class, ExperimentalSharedTransitionApi::class)
+@OptIn(
+    ExperimentalSerializationApi::class,
+    ExperimentalSharedTransitionApi::class,
+    ExperimentalMaterial3AdaptiveApi::class
+)
 @Composable
 fun AppNavigation(
     twoPanes: Boolean,
@@ -93,6 +103,14 @@ fun AppNavigation(
     LaunchedEffect(favoritesRequest) {
         if (favoritesRequest > 0) navigator.showOnlyOverExplore(Route.Favorites)
     }
+    // Spike: with two panes the selection in the ViewModel is mirrored on the back stack as the detail entry.
+    val paneId = exploreState.selection.paneDetailId(detailInSheet = false)
+    LaunchedEffect(twoPanes, paneId) {
+        if (twoPanes) navigator.syncPaneDetail(paneId)
+    }
+    val sceneStrategy = rememberListDetailSceneStrategy<NavKey>(
+        directive = remember(twoPanes) { paneDirective(twoPanes) }
+    )
 
     val animatedScopeDecorator = remember {
         NavEntryDecorator<NavKey> { entry ->
@@ -122,6 +140,14 @@ fun AppNavigation(
         CompositionLocalProvider(LocalSharedTransitionScope provides this) {
             NavDisplay(
                 backStack = backStack,
+                onBack = {
+                    val leaving = backStack.lastOrNull()
+                    navigator.back()
+                    if (twoPanes && leaving is Route.Detail && backStack.size == 1) {
+                        exploreViewModel.onEvent(ExploreEvent.SelectionCleared)
+                    }
+                },
+                sceneStrategies = listOf(sceneStrategy),
                 entryDecorators = listOf(
                     rememberSaveableStateHolderNavEntryDecorator(),
                     rememberViewModelStoreNavEntryDecorator(),
@@ -152,6 +178,15 @@ internal class Navigator(private val backStack: NavBackStack<NavKey>) {
         backStack.removeLastOrNull()
     }
 
+    /** Spike: keeps the detail of the pane (if any) as the only entry above Explore; other screens are left alone. */
+    fun syncPaneDetail(id: String?) {
+        val second = backStack.getOrNull(1)
+        if (backStack.size > 1 && second !is Route.Detail) return
+        if (backStack.size == 2 && id != null && (second as Route.Detail).stationId == id) return
+        while (backStack.size > 1) backStack.removeLastOrNull()
+        if (id != null) backStack.add(Route.Detail(id))
+    }
+
     /** Goes back to the start and puts [route] on top of it. */
     fun showOnlyOverExplore(route: Route) {
         while (backStack.size > 1) backStack.removeLastOrNull()
@@ -165,24 +200,28 @@ private fun EntryProviderScope<NavKey>.exploreEntries(
     twoPanes: Boolean,
     showMap: Boolean
 ) {
-    entry<Route.Explore> {
-        if (twoPanes) {
-            host.TwoPanes()
-        } else {
-            val animatedScope = LocalNavAnimatedContentScope.current
-            CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides animatedScope) {
-                host.ListPane(detailInSheet = true)
-            }
+    entry<Route.Explore>(
+        metadata = ListDetailSceneStrategy.listPane(detailPlaceholder = { NoStationSelected() })
+    ) {
+        val animatedScope = LocalNavAnimatedContentScope.current
+        CompositionLocalProvider(LocalNavAnimatedVisibilityScope provides animatedScope) {
+            host.ListPane(detailInSheet = !twoPanes)
         }
     }
-    entry<Route.Detail>(metadata = fastFade()) { route ->
+    entry<Route.Detail>(metadata = fastFade() + ListDetailSceneStrategy.detailPane()) { route ->
         DetailScreen(
             viewModel = koinViewModel<StationDetailViewModel>(key = "${route.stationId}/${route.fuel}") {
                 parametersOf(route.stationId, route.fuel)
             },
             stationId = route.stationId,
-            onBack = navigator::back,
-            onStationClick = { navigator.push(Route.Detail(it)) },
+            onBack = if (twoPanes) null else navigator::back,
+            onStationClick = {
+                if (twoPanes) {
+                    host.viewModel.onEvent(ExploreEvent.DetailOpened(it))
+                } else {
+                    navigator.push(Route.Detail(it))
+                }
+            },
             showMap = showMap
         )
     }
@@ -250,6 +289,20 @@ private fun EntryProviderScope<NavKey>.garageEntries(navigator: Navigator) {
         )
     }
 }
+
+/**
+ * Spike: our own threshold (App.kt decides [twoPanes]) instead of the library's size classes. PaneScaffoldDirective has
+ * no copy(), so it is built from scratch; the preferred width has to fit twice in 720 dp.
+ */
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
+private fun paneDirective(twoPanes: Boolean) = PaneScaffoldDirective(
+    maxHorizontalPartitions = if (twoPanes) 2 else 1,
+    horizontalPartitionSpacerSize = if (twoPanes) 16.dp else 0.dp,
+    maxVerticalPartitions = 1,
+    verticalPartitionSpacerSize = 0.dp,
+    defaultPanePreferredWidth = 300.dp,
+    excludedBounds = emptyList()
+)
 
 /** The detail fades quickly: it is a continuation of the list, not a new screen. */
 private fun fastFade(): Map<String, Any> {
