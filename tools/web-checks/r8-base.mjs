@@ -39,6 +39,8 @@ for (const w of [360, 412, 820, 1440]) {
   const panelOpen = !(await snap(page)).includes('button "Gasolina 95 E5"'); // the chips leave the tree under the panel
   await page.keyboard.press('Escape');
   await page.waitForTimeout(1500);
+  await page.screenshot(); // throwaway: headless Chromium only advances the canvas animation when a frame is requested
+  await page.waitForTimeout(1500);
   await shot(page, `b2-escape_412-${phase}`);
   const after = await snap(page);
   const chips = after.includes('button "Gasolina 95 E5"');
