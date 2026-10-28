@@ -872,3 +872,18 @@ D1 intermedia (pastel con degradados; ninguna paleta fijada, HCT por tono para e
 ### Files
 - docs/designs/2026-10-26-r8-direccion-visual.md
 - docs/hoja-de-ruta.md
+
+## R8: guiones de navegador como rojo/verde de lo visual
+
+- id: r8-guiones-de-navegador-como-rojo-verde-de-lo-visual-20261028-131134
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: ui
+- date: 2026-10-28
+
+Decisión (2026-10-28): hasta R11, lo visual de R8 se comprueba con tools/web-checks/ (Playwright contra la distribución wasm servida con tools/serve-web.py en 8770): se escribe la comprobación, se ve en rojo sobre la distribución anterior y en verde tras el arreglo. A-11 (P0): el destino del menú y el título se llaman 'Garaje'; el perfil por defecto sigue siendo 'Mi coche'. En web no llega keyup de Escape al campo de texto: actuar en keydown.
+
+### Files
+- tools/web-checks/r8-base.mjs
+- tools/web-checks/lib.mjs
