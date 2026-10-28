@@ -78,6 +78,15 @@ class StationRepositoryTest {
         assertEquals(listOf("42"), cache.read("todas")?.data?.toListing()?.stations?.map { it.id })
     }
 
+    @Test
+    fun `given an address with the street type repeated when loading then the station keeps it once`() = runTest {
+        val repository = createRepository { respond(REPEATED_PREFIX_RESPONSE) }
+
+        val listing = repository.load(LoadArea.All)
+
+        assertEquals("CALLE DE LADERA DE LOS ALMENDROS, 3", listing.stations.single().address)
+    }
+
     private fun sampleStation() = Station(
         id = "1", brandLabel = "X", brand = "OTRAS", address = "", postalCode = "", locality = "", municipality = "",
         province = "", provinceId = "05", municipalityId = "1", margin = "", schedule = "",
@@ -87,5 +96,7 @@ class StationRepositoryTest {
     private companion object {
         const val MINIMAL_RESPONSE =
             """{"Fecha":"13/10/2026 10:00:00","ListaEESSPrecio":[{"IDEESS":"42","IDMunicipio":"7","IDProvincia":"05","Rótulo":"REPSOL","Precio Gasolina 95 E5":"1,659"}],"ResultadoConsulta":"OK"}"""
+        const val REPEATED_PREFIX_RESPONSE =
+            """{"Fecha":"13/10/2026 10:00:00","ListaEESSPrecio":[{"IDEESS":"43","IDMunicipio":"7","IDProvincia":"28","Rótulo":"BALLENOIL","Dirección":"CALLE CALLE DE LADERA DE LOS ALMENDROS, 3","Precio Gasolina 95 E5":"1,599"}],"ResultadoConsulta":"OK"}"""
     }
 }
