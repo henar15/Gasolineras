@@ -82,6 +82,7 @@
     <string name="refuels_title">Mis repostajes</string>
     <string name="refuels_add">Añadir</string>
     <string name="refuels_empty">Apunta cada repostaje con los km del cuentakilómetros y la app calculará tu consumo real (entre dos llenados completos) y lo que gastas al mes. En un bifuel, la comparativa con GLP usará esos consumos.</string>
+    <string name="refuels_empty_title">Aún no hay repostajes</string>
     <string name="refuels_delete_description">Borrar repostaje</string>
     <string name="refuels_value_none">—</string>
     <string name="refuels_consumption_title">Consumo %1$s</string>

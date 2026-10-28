@@ -10,7 +10,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -24,11 +23,11 @@ import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.features.garage.ui.components.NewRefuelSheet
+import com.example.gasolineras.features.garage.ui.components.NoRefuels
 import com.example.gasolineras.features.garage.ui.components.RefuelRow
 import com.example.gasolineras.features.garage.ui.components.RefuelStatsSection
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.refuels_add
-import com.example.gasolineras.resources.refuels_empty
 import com.example.gasolineras.resources.refuels_title
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -51,18 +50,23 @@ internal fun RefuelsScreenContent(
     val haptics = rememberHaptics()
     val snackbar = remember { SnackbarHostState() }
     ErrorSnackbarEffect(state.error, snackbar) { onEvent(RefuelsEvent.ErrorDismissed) }
+    // Until the list is read, an empty list is not "no refuels".
+    val empty = state.refuels.isEmpty() && !state.loading
     ToolScreen(
         title = stringResource(Res.string.refuels_title),
         onBack = onBack,
         snackbarHost = { SnackbarHost(snackbar) },
         floating = {
-            val addLabel = stringResource(Res.string.refuels_add)
-            ExtendedFloatingActionButton(
-                onClick = { onEvent(RefuelsEvent.NewRefuelOpened) },
-                modifier = Modifier.semantics { contentDescription = addLabel },
-                icon = { Icon(Icons.Filled.Add, contentDescription = null) },
-                text = { Text(addLabel) }
-            )
+            // With the empty state on screen its own button is the only action.
+            if (!empty) {
+                val addLabel = stringResource(Res.string.refuels_add)
+                ExtendedFloatingActionButton(
+                    onClick = { onEvent(RefuelsEvent.NewRefuelOpened) },
+                    modifier = Modifier.semantics { contentDescription = addLabel },
+                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    text = { Text(addLabel) }
+                )
+            }
         }
     ) { padding ->
         LazyColumn(
@@ -71,14 +75,8 @@ internal fun RefuelsScreenContent(
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             item { RefuelStatsSection(state.stats) }
-            if (state.refuels.isEmpty() && !state.loading) {
-                item {
-                    Text(
-                        text = stringResource(Res.string.refuels_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
+            if (empty) {
+                item { NoRefuels(onAdd = { onEvent(RefuelsEvent.NewRefuelOpened) }) }
             }
             items(state.refuels, key = { it.id }) { refuel ->
                 RefuelRow(
