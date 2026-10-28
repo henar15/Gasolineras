@@ -8,21 +8,21 @@ import kotlin.test.assertEquals
 class SearchKeysTest {
 
     @Test
-    fun `given Escape pressed when the search field sees it then it is swallowed without acting yet`() {
+    fun `given Escape pressed when the search field sees it then it closes the panel`() {
         // GIVEN / WHEN
         val action = searchKeyAction(Key.Escape, KeyEventType.KeyDown)
 
         // THEN
-        assertEquals(SearchKeyAction.CONSUME, action)
+        assertEquals(SearchKeyAction.CLOSE, action)
     }
 
     @Test
-    fun `given Escape released when the search field sees it then it closes the panel`() {
+    fun `given Escape released when the search field sees it then it is swallowed without acting again`() {
         // GIVEN / WHEN
         val action = searchKeyAction(Key.Escape, KeyEventType.KeyUp)
 
         // THEN
-        assertEquals(SearchKeyAction.CLOSE, action)
+        assertEquals(SearchKeyAction.CONSUME, action)
     }
 
     @Test

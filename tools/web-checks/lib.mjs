@@ -43,7 +43,11 @@ export async function tap(page, role, name, { exact = false, wait = 1200 } = {})
   await page.waitForTimeout(wait);
 }
 
-export const box = (page, role, name, exact = true) => byRole(page, role, name, exact).boundingBox();
+/** Box of the element, or null when it is not in the tree (waiting for it would just time out). */
+export async function box(page, role, name, exact = true) {
+  const loc = byRole(page, role, name, exact);
+  return (await loc.count()) === 0 ? null : loc.boundingBox();
+}
 
 /** Overlapping area of two boxes in px² (0 if one is missing). */
 export function overlap(a, b) {

@@ -11,21 +11,21 @@ internal enum class SearchKeyAction {
     /** Not ours: typing, or the screen. */
     PASS,
 
-    /** Swallowed so it does not also reach "back" (Escape key down). */
+    /** Swallowed so it does not also reach "back" (Escape key up). */
     CONSUME,
 
-    /** Close the suggestions panel and drop the focus (Escape key up). */
+    /** Close the suggestions panel and drop the focus (Escape key down). */
     CLOSE
 }
 
 /**
- * Escape in the search field closes the suggestions and drops the focus, like the first "back" on Android. Both halves
- * of the key press are taken while the field has the focus: the one left over would reach the back dispatcher and also
- * close the detail behind.
+ * Escape in the search field closes the suggestions and drops the focus, like the first "back" on Android. It acts on
+ * the key down, because on the web the key up never reaches a focused text field (Compose Multiplatform 1.12.2); the
+ * key up is still swallowed in case it does arrive, so it does not reach the back dispatcher and close the detail.
  */
 internal fun searchKeyAction(key: Key, type: KeyEventType): SearchKeyAction = when {
     key != Key.Escape -> SearchKeyAction.PASS
-    type == KeyEventType.KeyUp -> SearchKeyAction.CLOSE
+    type == KeyEventType.KeyDown -> SearchKeyAction.CLOSE
     else -> SearchKeyAction.CONSUME
 }
 
