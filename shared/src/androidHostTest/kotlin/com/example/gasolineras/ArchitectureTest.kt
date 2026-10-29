@@ -265,8 +265,6 @@ class ArchitectureTest {
             "features/explore/ui/FiltersSheet.kt",
             "features/explore/ui/FiltersSheet.kt",
             "features/explore/ui/components/ExploreMessages.kt",
-            "features/explore/ui/components/StationCard.kt",
-            "features/explore/ui/components/StationsSheetContent.kt",
             "features/explore/ui/components/SuggestionsPanel.kt",
             "features/stationdetail/ui/BestDay.kt",
             "features/stationdetail/ui/PriceChart.kt",

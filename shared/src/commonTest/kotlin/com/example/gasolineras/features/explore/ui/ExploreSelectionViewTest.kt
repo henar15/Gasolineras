@@ -124,6 +124,16 @@ class ExploreSelectionViewTest {
     }
 
     @Test
+    fun `given a station selected when asking which row is marked then only two panes mark it`() {
+        // GIVEN
+        val selection = StationSelection().selected("shell")
+
+        // THEN
+        assertEquals("shell", selection.listSelectedId(TWO_PANES))
+        assertNull(selection.listSelectedId(PHONE))
+    }
+
+    @Test
     fun `given nothing selected when the layout changes then neither layout shows a station`() {
         // GIVEN
         val selection = StationSelection()

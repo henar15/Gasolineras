@@ -15,6 +15,9 @@ internal fun StationSelection.sheetDetailId(detailInSheet: Boolean): String? =
 /** The station whose detail is in the right pane: with two panes, the selected one, marked by a pin or opened from a row. */
 internal fun StationSelection.paneDetailId(detailInSheet: Boolean): String? = if (detailInSheet) null else id
 
+/** The row of the list that is marked: the station whose detail is in the other pane, so only with two panes. */
+internal fun StationSelection.listSelectedId(detailInSheet: Boolean): String? = paneDetailId(detailInSheet)
+
 /** The station whose card the sheet shows: the marked one, as long as its detail is not what the user asked for. */
 internal fun StationSelection.cardId(): String? = if (detailOpen) null else id
 

@@ -10,6 +10,7 @@ import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationItem
+import com.example.gasolineras.core.domain.Zone
 import com.example.gasolineras.core.domain.isSoldByLiter
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.domain.priceBands
@@ -33,6 +34,10 @@ data class Exploration(
     val expensivePrice: Double?,
     /** Lowest price among the results (the one announced in the header). */
     val minPrice: Double?,
+    /** The ties in [results], as they are sorted ([SortOrder.BEST] has none). */
+    val priceGroups: List<PriceGroup>,
+    /** Where each price stands among [results]; the rule the list and the detail share. */
+    val zone: Zone,
     val provincialAverages: Map<String, ProvincialAverage>,
     val locationOutsideSpain: Boolean,
     /** The order really applied (see [shownSortOrder]). */
@@ -89,6 +94,8 @@ fun explore(
         cheapPrice = bands.cheap,
         expensivePrice = bands.expensive,
         minPrice = results.minOfOrNull { it.price },
+        priceGroups = priceGroups(results, order),
+        zone = Zone(results.map { it.price }),
         provincialAverages = provincialAverages(stations, filters),
         locationOutsideSpain = position != null && !isInSpain(position.latitude, position.longitude),
         sortOrder = order

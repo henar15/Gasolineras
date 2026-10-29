@@ -615,6 +615,8 @@ internal fun buildUiState(
         cheapPrice = exploration.cheapPrice,
         expensivePrice = exploration.expensivePrice,
         minPrice = exploration.minPrice,
+        priceGroups = exploration.priceGroups,
+        zone = exploration.zone,
         provincialAverages = exploration.provincialAverages,
         hasSearchPosition = u is LocationState.Available,
         shownSortOrder = exploration.sortOrder

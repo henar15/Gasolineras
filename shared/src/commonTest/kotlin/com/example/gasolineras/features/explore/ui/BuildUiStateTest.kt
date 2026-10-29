@@ -3,7 +3,9 @@ package com.example.gasolineras.features.explore.ui
 import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.SortOrder
+import com.example.gasolineras.core.domain.PriceWord
 import com.example.gasolineras.core.domain.Station
+import com.example.gasolineras.features.explore.domain.PriceGroup
 import com.example.gasolineras.testing.testStation
 import kotlinx.datetime.LocalDateTime
 import kotlin.test.Test
@@ -108,6 +110,42 @@ class BuildUiStateTest {
     fun `given no results when building the state then there is no minimum price`() {
         val state = buildUiState(Data(stations = emptyList()), Filters(), sun, typicalLiters = LITERS, now = NOW)
         assertNull(state.minPrice)
+    }
+
+    @Test
+    fun `given tied prices when building the state by price then the ties are groups`() {
+        // GIVEN
+        val tied = Data(
+            stations = listOf(
+                station("a", 1.599, 0.01),
+                station("b", 1.599, 0.02),
+                station("c", 1.700, 0.03)
+            )
+        )
+
+        // WHEN
+        val state = buildUiState(
+            tied, Filters(radiusKm = null, sortOrder = SortOrder.PRICE), sun, typicalLiters = LITERS, now = NOW
+        )
+
+        // THEN
+        assertEquals(listOf(PriceGroup(from = 0, size = 2, price = 1.599)), state.priceGroups)
+    }
+
+    @Test
+    fun `given tied prices when building the state in the best order then there are no groups`() {
+        val tied = Data(stations = listOf(station("a", 1.599, 0.01), station("b", 1.599, 0.02)))
+        val state = buildUiState(
+            tied, Filters(radiusKm = null, sortOrder = SortOrder.BEST), sun, typicalLiters = LITERS, now = NOW
+        )
+        assertTrue(state.priceGroups.isEmpty())
+    }
+
+    @Test
+    fun `given results when building the state then the zone ranks their prices`() {
+        val state = buildUiState(data, Filters(radiusKm = null), sun, typicalLiters = LITERS, now = NOW)
+        assertEquals(PriceWord.CHEAPEST, state.zone.positionOf(1.50)?.word)
+        assertEquals(3, state.zone.positionOf(1.50)?.total)
     }
 
     @Test

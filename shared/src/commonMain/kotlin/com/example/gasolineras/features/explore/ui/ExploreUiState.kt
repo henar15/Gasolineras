@@ -7,10 +7,12 @@ import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.StationItem
+import com.example.gasolineras.core.domain.Zone
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.features.explore.domain.AreaDescription
 import com.example.gasolineras.features.explore.domain.PlacePrompt
+import com.example.gasolineras.features.explore.domain.PriceGroup
 import com.example.gasolineras.features.explore.domain.StationSelection
 import com.example.gasolineras.features.explore.domain.Suggestions
 
@@ -33,6 +35,10 @@ data class ExploreUiState(
     val expensivePrice: Double? = null,
     /** Lowest price among the results (the one announced in the header; cheapPrice is a percentile). */
     val minPrice: Double? = null,
+    /** The ties among [results] in the order shown; the list draws a header for each. */
+    val priceGroups: List<PriceGroup> = emptyList(),
+    /** Where each price stands among [results]. */
+    val zone: Zone = Zone(emptyList()),
     val provincialAverages: Map<String, ProvincialAverage> = emptyMap(),
     /** Center chosen with "Search this area"; null = around the user. */
     val area: GeoCoordinate? = null,

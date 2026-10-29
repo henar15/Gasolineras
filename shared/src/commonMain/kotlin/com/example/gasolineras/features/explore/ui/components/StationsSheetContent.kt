@@ -24,7 +24,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -33,7 +32,6 @@ import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.theme.components.ConnectedButtons
 import com.example.gasolineras.core.domain.fillLitersFor
-import com.example.gasolineras.core.domain.priceLevel
 import com.example.gasolineras.core.utils.SummaryScope
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.resultsSummary
@@ -57,6 +55,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun StationsSheetContent(
     state: ExploreUiState,
     selectedId: String?,
+    markedId: String?,
     currentMinute: LocalDateTime,
     onViewDetail: (String) -> Unit,
     onDirections: (Double, Double, String) -> Unit,
@@ -89,7 +88,7 @@ internal fun StationsSheetContent(
             StationCard(
                 item = selectedItem,
                 fuel = state.filters.fuel,
-                level = priceLevel(selectedItem.price, state.cheapPrice, state.expensivePrice),
+                word = state.zone.positionOf(selectedItem.price)?.word,
                 currentMinute = currentMinute,
                 tankLiters = state.filters.vehicle.fillLitersFor(state.filters.fuel),
                 onClick = { onViewDetail(selectedItem.station.id) }
@@ -156,7 +155,6 @@ internal fun StationsSheetContent(
                         resultsSummary(state.results.size, scope) + from
                     },
                     style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
@@ -191,8 +189,9 @@ internal fun StationsSheetContent(
                     results = state.results,
                     fuel = state.filters.fuel,
                     resetKey = state.filters to state.hasSearchPosition,
-                    cheapPrice = state.cheapPrice,
-                    expensivePrice = state.expensivePrice,
+                    zone = state.zone,
+                    priceGroups = state.priceGroups,
+                    selectedId = markedId,
                     currentMinute = currentMinute,
                     tankLiters = state.filters.vehicle.fillLitersFor(state.filters.fuel),
                     onStationClick = onStationClick,
