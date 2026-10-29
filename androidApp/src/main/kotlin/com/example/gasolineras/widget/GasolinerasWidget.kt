@@ -1,6 +1,7 @@
 package com.example.gasolineras.widget
 
 import android.content.Context
+import android.content.res.Configuration
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -11,6 +12,9 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
 import androidx.glance.GlanceTheme
+import androidx.glance.Image
+import androidx.glance.ImageProvider
+import androidx.glance.LocalContext
 import androidx.glance.action.actionStartActivity
 import androidx.glance.action.clickable
 import androidx.glance.appwidget.GlanceAppWidget
@@ -20,25 +24,37 @@ import androidx.glance.appwidget.cornerRadius
 import androidx.glance.appwidget.provideContent
 import androidx.glance.appwidget.state.updateAppWidgetState
 import androidx.glance.background
+import androidx.glance.color.ColorProvider
 import androidx.glance.currentState
 import androidx.glance.layout.Alignment
+import androidx.glance.layout.Box
 import androidx.glance.layout.Column
+import androidx.glance.layout.Row
+import androidx.glance.layout.Spacer
 import androidx.glance.layout.fillMaxSize
 import androidx.glance.layout.padding
+import androidx.glance.layout.size
+import androidx.glance.layout.width
 import androidx.glance.semantics.contentDescription
 import androidx.glance.semantics.semantics
 import androidx.glance.state.PreferencesGlanceStateDefinition
 import androidx.glance.text.FontWeight
 import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
+import androidx.glance.unit.ColorProvider
 import com.example.gasolineras.MainActivity
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.PriceUnit
+import com.example.gasolineras.core.domain.family
 import com.example.gasolineras.core.domain.priceUnit
+import com.example.gasolineras.core.theme.WidgetColors
+import com.example.gasolineras.core.theme.widgetColors
+import com.example.gasolineras.core.ui.components.shape
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
-import com.example.gasolineras.core.utils.formatPrice
+import com.example.gasolineras.core.utils.priceParts
 import com.example.gasolineras.features.explore.ui.ExploreUiState
+import kotlin.math.roundToInt
 
 /**
  * "Cheapest nearby" widget: shows the cheapest station of the last list the app computed (same fuel, radius and
@@ -61,11 +77,18 @@ class GasolinerasWidget : GlanceAppWidget() {
 
     @Composable
     private fun Content(data: WidgetData?) {
-        val colors = GlanceTheme.colors
-        Column(
+        val context = LocalContext.current
+        val dark = context.resources.configuration.uiMode and
+            Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
+        // The app's own cream background and texts (not the system's dynamic colors), day and night.
+        val day = widgetColors(dark = false, highContrast = false)
+        val night = widgetColors(dark = true, highContrast = false)
+        val text = ColorProvider(day.onSurface, night.onSurface)
+        val label = TextStyle(color = ColorProvider(day.onSurfaceVariant, night.onSurfaceVariant), fontSize = 12.sp)
+        Row(
             modifier = GlanceModifier
                 .fillMaxSize()
-                .background(colors.primaryContainer)
+                .background(ColorProvider(day.surface, night.surface))
                 .cornerRadius(24.dp)
                 // Compact: it has to fit in a single row of icons (3x1).
                 .padding(horizontal = 16.dp, vertical = 8.dp)
@@ -73,22 +96,70 @@ class GasolinerasWidget : GlanceAppWidget() {
                 .semantics { contentDescription = data?.description() ?: "Abrir Gasolineras" },
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val label = TextStyle(color = colors.onPrimaryContainer, fontSize = 12.sp)
             if (data == null) {
-                Text("Gasolineras", style = label.copy(fontWeight = FontWeight.Bold))
-                Text("Abre la app para ver la más barata cerca", style = label)
-                return@Column
+                Column {
+                    Text("Gasolineras", style = TextStyle(color = text, fontSize = 14.sp))
+                    Text("Abre la app para ver la más barata cerca", style = label)
+                }
+                return@Row
             }
-            Text("Más barata · ${data.fuel.label}", style = label, maxLines = 1)
-            Text(
-                formatPrice(data.price, data.fuel),
-                style = TextStyle(color = colors.onPrimaryContainer, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-            )
-            Text(
-                listOfNotNull(data.name, data.distanceKm?.let { formatDistance(it) }).joinToString(" · "),
-                style = label.copy(fontWeight = FontWeight.Medium),
-                maxLines = 1
-            )
+            val colors = if (dark) night else day
+            Column(modifier = GlanceModifier.defaultWeight()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    FamilyMark(data.fuel, colors, context.resources.displayMetrics.density)
+                    Text("Más barata · ${data.fuel.label}", style = label, maxLines = 1)
+                }
+                Text(
+                    listOfNotNull(data.name, data.distanceKm?.let { formatDistance(it) }).joinToString(" · "),
+                    style = TextStyle(color = text, fontSize = 14.sp),
+                    maxLines = 1
+                )
+            }
+            PricePanel(data, colors, context.resources.displayMetrics.density)
+        }
+    }
+
+    /** The family's label shape before the fuel name; a fuel without a family shape shows nothing. */
+    @Composable
+    private fun FamilyMark(fuel: FuelType, colors: WidgetColors, density: Float) {
+        val shape = fuel.family.shape ?: return
+        val family = colors.families[fuel.family]
+        val sizePx = (SHAPE_SIZE_DP * density).roundToInt()
+        Image(
+            provider = ImageProvider(familyShapeBitmap(shape, sizePx, family.panelStart, family.panelOutline, density)),
+            contentDescription = null,
+            modifier = GlanceModifier.size(SHAPE_SIZE_DP.dp)
+        )
+        Spacer(GlanceModifier.width(6.dp))
+    }
+
+    /**
+     * The price on the family's panel: "1,59" and the thousandth smaller and on top, as two texts in a row (Glance has
+     * no baseline shift). The panel itself is a bitmap with the gradient.
+     */
+    @Composable
+    private fun PricePanel(data: WidgetData, colors: WidgetColors, density: Float) {
+        val family = colors.families[data.fuel.family]
+        val panel = panelBitmap(
+            widthPx = (PANEL_WIDTH_DP * density).roundToInt(),
+            heightPx = (PANEL_HEIGHT_DP * density).roundToInt(),
+            radiusPx = PANEL_RADIUS_DP * density,
+            stops = colors.panelStops(data.fuel.family),
+            outline = family.panelOutline,
+            strokePx = 1.5f * density
+        )
+        val figures = ColorProvider(family.onPanel)
+        val parts = priceParts(data.price)
+        Box(
+            modifier = GlanceModifier
+                .size(PANEL_WIDTH_DP.dp, PANEL_HEIGHT_DP.dp)
+                .background(ImageProvider(panel)),
+            contentAlignment = Alignment.Center
+        ) {
+            Row(verticalAlignment = Alignment.Top) {
+                Text(parts.main, style = TextStyle(color = figures, fontSize = 22.sp, fontWeight = FontWeight.Medium))
+                Text(parts.thousandth.toString(), style = TextStyle(color = figures, fontSize = 14.sp))
+            }
         }
     }
 
@@ -112,6 +183,12 @@ class GasolinerasWidget : GlanceAppWidget() {
         }
     }
 }
+
+/** Size of the family shape and of the price panel, in dp. */
+private const val SHAPE_SIZE_DP = 12
+private const val PANEL_WIDTH_DP = 96
+private const val PANEL_HEIGHT_DP = 44
+private const val PANEL_RADIUS_DP = 12f
 
 class GasolinerasWidgetReceiver : GlanceAppWidgetReceiver() {
     override val glanceAppWidget: GlanceAppWidget = GasolinerasWidget()
