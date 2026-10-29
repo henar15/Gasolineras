@@ -14,6 +14,7 @@ import com.example.gasolineras.core.network.StationApi
 import com.example.gasolineras.core.network.StationDto
 import com.example.gasolineras.core.network.mapNetworkError
 import com.example.gasolineras.core.utils.runSuspendCatching
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -28,7 +29,9 @@ import kotlinx.serialization.json.Json
 
 class StationRepositoryImpl(
     private val api: StationApi,
-    private val cache: PriceCache
+    private val cache: PriceCache,
+    /** Where the ~12 MB of JSON are read and parsed. A test passes its own, so nothing keeps running after it ends. */
+    private val parsing: CoroutineDispatcher = Dispatchers.Default
 ) : StationRepository {
 
     /**
@@ -65,7 +68,7 @@ class StationRepositoryImpl(
             }
         }
 
-        val cached = withContext(Dispatchers.Default) {
+        val cached = withContext(parsing) {
             chunks.associateWith { t ->
                 cache.read(t.key)?.let { e ->
                     runSuspendCatching { e.data.toListing() }.getOrNull()?.let { it to cache.expired(e) }
@@ -85,7 +88,7 @@ class StationRepositoryImpl(
                     async {
                         val listing = parseValue(t.download())
                         // Only what was parsed correctly is stored: a broken response does not overwrite the cache.
-                        withContext(Dispatchers.Default) {
+                        withContext(parsing) {
                             runSuspendCatching { cache.save(t.key, listing.toCacheBytes()) }
                         }
                         t to listing
@@ -114,7 +117,7 @@ class StationRepositoryImpl(
             )
         }
 
-    private suspend fun parseValue(raw: String): StationListing = withContext(Dispatchers.Default) {
+    private suspend fun parseValue(raw: String): StationListing = withContext(parsing) {
         val response = json.decodeFromString<FuelPricesResponse>(raw)
         StationListing(
             date = response.date,

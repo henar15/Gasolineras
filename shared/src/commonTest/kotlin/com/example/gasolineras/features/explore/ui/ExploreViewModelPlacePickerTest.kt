@@ -68,7 +68,7 @@ class ExploreViewModelPlacePickerTest {
     private fun TestScope.createViewModel(
         planner: FakeRoutePlanner = FakeRoutePlanner(places = listOf(toledoPlace))
     ): ExploreViewModel = ExploreViewModel(
-        repository = SeededRepository(stations).repository,
+        repository = SeededRepository(stations, parsing = StandardTestDispatcher(main.scheduler)).repository,
         planner = planner,
         profiles = profiles,
         refuels = FakeRefuelsRepository(),

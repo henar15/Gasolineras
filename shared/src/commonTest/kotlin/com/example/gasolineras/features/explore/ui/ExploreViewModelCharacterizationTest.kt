@@ -94,7 +94,7 @@ class ExploreViewModelCharacterizationTest {
     private val profileRepository = FakeProfilesRepository(Profiles(listOf(initialProfile(Vehicle(), "p0")), "p0"))
 
     private fun TestScope.viewModel(data: List<Station> = stations): ExploreViewModel {
-        val repo = SeededRepository(data)
+        val repo = SeededRepository(data, parsing = StandardTestDispatcher(main.scheduler))
         return ExploreViewModel(
             repository = repo.repository,
             planner = FakeRoutePlanner(),

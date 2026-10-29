@@ -29,7 +29,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -54,22 +54,28 @@ enum class SheetAnchor {
     PEEK
 }
 
-/** Computes the Y coordinate values (offset in px from the top edge) for each anchor. */
+/**
+ * Computes the Y coordinate values (offset in px from the top edge) for each anchor. A measure that is not a finite,
+ * positive number (a frame while rotating, R1c) counts as zero, so every anchor is always a real position.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 fun computeSheetAnchors(
     totalHeight: Float,
     peekHeight: Float,
     topBarHeight: Float
 ): DraggableAnchors<SheetAnchor> {
-    val yPeek = (totalHeight - peekHeight).coerceAtLeast(0f)
-    val yExpanded = topBarHeight.coerceIn(0f, yPeek)
-    val yHalf = (totalHeight * 0.5f).coerceIn(yExpanded, yPeek)
+    val total = totalHeight.finiteOrZero()
+    val yPeek = (total - peekHeight.finiteOrZero()).coerceAtLeast(0f)
+    val yExpanded = topBarHeight.finiteOrZero().coerceIn(0f, yPeek)
+    val yHalf = (total * 0.5f).coerceIn(yExpanded, yPeek)
     return DraggableAnchors {
         SheetAnchor.EXPANDED at yExpanded
         SheetAnchor.HALF at yHalf
         SheetAnchor.PEEK at yPeek
     }
 }
+
+private fun Float.finiteOrZero(): Float = if (isFinite()) coerceAtLeast(0f) else 0f
 
 /**
  * The sheet measures (totalHeight - yExpanded) and sits flush at the bottom; the anchor offset is measured from the
@@ -125,23 +131,22 @@ private fun rememberSheetFling(
 fun BottomSheet3Anclajes(
     state: AnchoredDraggableState<SheetAnchor>,
     totalHeight: Dp,
-    peekHeight: Dp = 100.dp,
-    topBarHeight: Dp = 140.dp,
+    /** From [computeSheetAnchors], computed by the caller in the same composition as whatever depends on them. */
+    anchors: DraggableAnchors<SheetAnchor>,
     animationSpec: AnimationSpec<Float> = DefaultSheetSettleSpec,
     modifier: Modifier = Modifier,
     sheetContent: @Composable () -> Unit
 ) {
     val density = LocalDensity.current
     val totalPx = with(density) { totalHeight.toPx() }
-    val peekPx = with(density) { peekHeight.toPx() }
-    val topBarPx = with(density) { topBarHeight.toPx() }
 
     val fling = rememberSheetFling(state, animationSpec)
-    val sheetAnchors = remember(totalPx, peekPx, topBarPx) { computeSheetAnchors(totalPx, peekPx, topBarPx) }
+    val sheetAnchors = anchors
     val yExpanded = sheetAnchors.positionOf(SheetAnchor.EXPANDED)
+    // Applied after this composition and before the layout of the same frame (a LaunchedEffect would wait a frame).
     // Keep the destination: by default the nearest anchor is taken and an ongoing animation to PEEK (when tapping a
     // pin) would be redirected to HALF when the peek changes height.
-    LaunchedEffect(sheetAnchors) { state.updateAnchors(sheetAnchors, state.targetValue) }
+    SideEffect { if (state.anchors != sheetAnchors) state.updateAnchors(sheetAnchors, state.targetValue) }
 
     // Sheet drag through its two paths: the sheet itself (handle, header) and the nested list.
     val dragInteraction = remember { MutableInteractionSource() }

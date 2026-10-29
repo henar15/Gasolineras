@@ -45,8 +45,7 @@ internal fun BoxScope.ExploreSheet(
     BottomSheet3Anclajes(
         state = sheetState,
         totalHeight = layout.totalHeight,
-        peekHeight = layout.peekHeight,
-        topBarHeight = layout.headerBorder + 8.dp,
+        anchors = layout.sheetAnchors,
         animationSpec = motion.defaultSpatialSpec(),
         modifier = Modifier.align(Alignment.BottomCenter)
     ) {
@@ -86,7 +85,7 @@ internal fun ExploreSheetBody(
             val scope = remember(transitionValue, this) { SharedScope(transitionValue, this) }
             CompositionLocalProvider(LocalSheetAnimatedScope provides scope) {
                 if (view is SheetView.Detail) {
-                    val closeDetail = { actions.onEvent(closeDetailEvent(actions.detailInSheet, actions.sheetEnabled)) }
+                    val closeDetail = { actions.closeSelection(BackStep.CLOSE_DETAIL) }
                     detail(
                         view.id,
                         closeDetail,
@@ -107,7 +106,7 @@ internal fun ExploreSheetBody(
                         currentMinute = currentMinute,
                         onViewDetail = actions::openDetail,
                         onDirections = actions.openDirections,
-                        onUnmark = { actions.onEvent(ExploreEvent.SelectionCleared) },
+                        onUnmark = { actions.closeSelection(BackStep.CLEAR_SELECTION) },
                         onSortOrderChange = {
                             actions.haptics.selection()
                             actions.onEvent(ExploreEvent.SortOrderSelected(it))
