@@ -37,10 +37,6 @@ import com.example.gasolineras.features.explore.ui.components.StationCard
 /** How many stations are shown at once and how many are added each time. */
 const val PAGE_SIZE = 20
 
-/** Position of the first native ad and spacing between the following ones. */
-private const val FIRST_AD_POSITION = 5
-private const val AD_INTERVAL = 15
-
 /** The next page is requested when this number of items or fewer remain until the end. */
 private const val LOAD_THRESHOLD = 3
 
