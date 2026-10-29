@@ -887,3 +887,18 @@ Decisión (2026-10-28): hasta R11, lo visual de R8 se comprueba con tools/web-ch
 ### Files
 - tools/web-checks/r8-base.mjs
 - tools/web-checks/lib.mjs
+
+## R8 P1: adoptar adaptive-navigation3 1.3.0
+
+- id: r8-p1-adoptar-adaptive-navigation3-1-3-0-20261029-084451
+- type: architecture_decision
+- status: active
+- platform: kmp
+- area: navigation
+- date: 2026-10-29
+
+Decisión (2026-10-29), parada P1: A, adoptar org.jetbrains.compose.material3.adaptive:adaptive-navigation3 1.3.0 en la rama 5 (feat/r8-adaptive). El spike (rama spike/r8-adaptive, informe en docs/refactor/21-spike-adaptive.md) pasó CA1–CA7 salvo la animación predictiva, que probó el usuario a mano. Costes conocidos: @OptIn(ExperimentalMaterial3AdaptiveApi) en cada función que toca la estrategia, PaneScaffoldDirective sin copy() (se construye con su constructor), ancho de lista fijo en 300 dp, la selección sigue en el ViewModel y hay que moverla a la pila, y un aviso nuevo de KLIB (window-core) en iOS.
+
+### Files
+- docs/refactor/21-spike-adaptive.md
+- docs/plans/2026-10-27-r8-rediseno.md

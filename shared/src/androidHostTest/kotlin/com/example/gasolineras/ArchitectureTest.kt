@@ -136,6 +136,17 @@ class ArchitectureTest {
         assertEquals(emptyList(), inCode + inTexts)
     }
 
+    @Test
+    fun `given the ui code when it is read then font weights and sp sizes stay in the theme`() {
+        // GIVEN type decisions live in core/theme (PriceTypography and the Material typography)
+        val found = sources.filter { !it.path.startsWith("core/theme/") }.flatMap { file ->
+            file.codeLines.flatMap { line -> TYPE_OVERRIDE.findAll(line).map { file.path }.toList() }
+        }
+
+        // THEN only the known leftovers remain; each branch empties its files from KNOWN_TYPE_OVERRIDES
+        assertEquals(KNOWN_TYPE_OVERRIDES.sorted(), found.sorted())
+    }
+
     private fun assertKnown(rule: String, violations: List<String>) {
         assertEquals(KNOWN_VIOLATIONS.filter { it.startsWith("$rule:") }.sorted(), violations.sorted())
     }
@@ -239,6 +250,33 @@ class ArchitectureTest {
          */
         val KNOWN_LITERALS = listOf(
             "core/platform/Map.android.kt: IGNBase"
+        )
+
+        /** A hand-set font weight or an `.sp` size: type belongs to the theme's typography tokens (A-19). */
+        val TYPE_OVERRIDE = Regex("""fontWeight\s*=|[\w)]\.sp\b""")
+
+        /**
+         * One entry per occurrence outside `core/theme`, no line numbers so moving code does not break it. The list only
+         * shrinks: a branch that touches a file moves its text to a typography token and deletes its entries.
+         */
+        val KNOWN_TYPE_OVERRIDES = listOf(
+            "core/ui/components/BrandLogo.kt",
+            "core/ui/components/ProfileSelectorSheet.kt",
+            "features/explore/ui/FiltersSheet.kt",
+            "features/explore/ui/FiltersSheet.kt",
+            "features/explore/ui/components/ExploreMessages.kt",
+            "features/explore/ui/components/StationCard.kt",
+            "features/explore/ui/components/StationsSheetContent.kt",
+            "features/explore/ui/components/SuggestionsPanel.kt",
+            "features/stationdetail/ui/BestDay.kt",
+            "features/stationdetail/ui/PriceChart.kt",
+            "features/stationdetail/ui/StationDetailContent.kt",
+            "features/stationdetail/ui/StationDetailContent.kt",
+            "features/stationdetail/ui/StationDetailContent.kt",
+            "features/stationdetail/ui/StationDetailContent.kt",
+            "features/stationdetail/ui/StationDetailContent.kt",
+            "features/stationdetail/ui/StationDetailContent.kt",
+            "features/stationdetail/ui/StationDetailContent.kt"
         )
 
         // Exact list of today's violations (Phase 5 baseline). The `catch` ones are non-suspend file reads that disappear
