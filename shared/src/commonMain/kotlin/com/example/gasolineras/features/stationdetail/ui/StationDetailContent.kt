@@ -79,6 +79,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Station
+import com.example.gasolineras.core.domain.family
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.platform.BannerAd
@@ -91,6 +92,7 @@ import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.theme.components.sharedItem
 import com.example.gasolineras.core.theme.components.sharedLimits
 import com.example.gasolineras.core.ui.components.BrandLogo
+import com.example.gasolineras.core.ui.components.FuelFamilyShape
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.ui.components.levelColors
@@ -355,7 +357,10 @@ private fun PriceCard(fuel: FuelType, c: StationComparison, modifier: Modifier =
     val (background, text) = levelColors(c.level)
     Surface(color = background, contentColor = text, shape = MaterialTheme.shapes.large, modifier = modifier) {
         Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(fuel.label, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FuelFamilyShape(fuel.family, 14.dp)
+                Text(fuel.label, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+            }
             if (c.price == null) {
                 Text(stringResource(Res.string.detail_price_unavailable), style = MaterialTheme.typography.titleSmall)
                 return@Column

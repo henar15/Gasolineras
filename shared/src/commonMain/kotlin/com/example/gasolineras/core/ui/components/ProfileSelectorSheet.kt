@@ -52,12 +52,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.Profiles
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.VehicleType
+import com.example.gasolineras.core.domain.family
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.utils.formatDecimal
@@ -144,22 +144,9 @@ internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: ()
             Icon(iconOf(type), contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(6.dp))
-        AnimatedContent(
-            targetState = profile.name,
-            transitionSpec = {
-                (slideInVertically(expressive.fastSpatialSpec()) { it / 2 } + fadeIn(expressive.fastEffectsSpec())) togetherWith
-                    (slideOutVertically(expressive.fastSpatialSpec()) { -it / 2 } + fadeOut(expressive.fastEffectsSpec()))
-            }
-        ) { name ->
-            Text(
-                name,
-                style = MaterialTheme.typography.labelLarge,
-                color = scheme.onSecondaryContainer,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.widthIn(max = 96.dp)
-            )
-        }
+        ProfileName(profile.name, expressive)
+        // The family of the profile's fuel: it morphs when the new profile uses another family.
+        FuelFamilyShape(profile.search.fuel.family, 14.dp, Modifier.padding(start = 6.dp))
         AnimatedVisibility(
             visible = modified,
             enter = scaleIn(expressive.fastSpatialSpec(), initialScale = 0.6f) + fadeIn(expressive.fastEffectsSpec()),
@@ -170,6 +157,27 @@ internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: ()
                 Box(Modifier.size(6.dp).clip(CircleShape).background(scheme.primary))
             }
         }
+    }
+}
+
+/** The profile name; a new one slides in from below. */
+@Composable
+private fun ProfileName(name: String, expressive: MotionScheme) {
+    AnimatedContent(
+        targetState = name,
+        transitionSpec = {
+            (slideInVertically(expressive.fastSpatialSpec()) { it / 2 } + fadeIn(expressive.fastEffectsSpec())) togetherWith
+                (slideOutVertically(expressive.fastSpatialSpec()) { -it / 2 } + fadeOut(expressive.fastEffectsSpec()))
+        }
+    ) { shown ->
+        Text(
+            shown,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.onSecondaryContainer,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.widthIn(max = 96.dp)
+        )
     }
 }
 
@@ -207,7 +215,6 @@ fun ProfileSelectorSheet(
             Text(
                 stringResource(Res.string.profile_your_cars),
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
             )
             Column(Modifier.selectableGroup()) {

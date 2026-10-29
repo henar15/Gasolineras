@@ -38,6 +38,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.example.gasolineras.core.domain.FuelFamily
 import com.example.gasolineras.core.theme.LocalDarkTheme
 import com.example.gasolineras.core.theme.LocalHighContrast
 import com.example.gasolineras.core.theme.glassAlpha
@@ -54,6 +55,9 @@ import kotlinx.coroutines.launch
  * without animating and it forces Role.Checkbox ("checked box" in TalkBack). Everything uses animate*AsState
  * (interruptible) and depends only on [selected]: with "Remove animations" it jumps straight to the final state
  * (fill, check and shape). Haptics are supplied by the caller (only when something really changes).
+ *
+ * [family]: a fuel chip shows its family's label shape before the name (D7-A); other chips (distance, vehicle type)
+ * leave it null.
  */
 @Composable
 internal fun FuelChip(
@@ -63,7 +67,8 @@ internal fun FuelChip(
     role: Role = Role.RadioButton,
     overMap: Boolean = true,
     /** false in rows that do not scroll (FlowRow): otherwise bringIntoView would move the screen scroll. */
-    followWhenMarked: Boolean = true
+    followWhenMarked: Boolean = true,
+    family: FuelFamily? = null
 ) {
     val expressive = remember { MotionScheme.expressive() }
     val scheme = MaterialTheme.colorScheme
@@ -130,9 +135,11 @@ internal fun FuelChip(
                     modifier = Modifier.padding(end = 6.dp).size(18.dp)
                 )
             }
+            if (family != null) FuelFamilyShape(family, FamilyShapeSize, Modifier.padding(end = 6.dp))
             Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }
 }
 
 private val ChipHeight = 36.dp
+private val FamilyShapeSize = 16.dp

@@ -22,6 +22,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.family
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.fuel_row_other
 import org.jetbrains.compose.resources.stringResource
@@ -49,6 +50,7 @@ internal fun FuelRow(
                 text = fuel.label,
                 selectedItem = fuel == selectedItem,
                 overMap = overMap,
+                family = fuel.family,
                 // Repeating the chosen one changes nothing: neither reload nor haptic.
                 onClick = { if (fuel != selectedItem) onChange(fuel) }
             )
@@ -60,6 +62,7 @@ internal fun FuelRow(
                 selectedItem = !selectedItem.primary,
                 role = Role.DropdownList,
                 overMap = overMap,
+                family = selectedItem.family.takeUnless { selectedItem.primary },
                 onClick = { menuOpen = true }
             )
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {

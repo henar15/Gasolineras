@@ -10,6 +10,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.Vehicle
+import com.example.gasolineras.core.domain.family
 import com.example.gasolineras.core.ui.components.FuelChip
 import com.example.gasolineras.core.ui.components.SwitchRow
 import com.example.gasolineras.core.utils.formatDecimal
@@ -53,6 +54,7 @@ private fun BifuelDetails(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
                     selectedItem = vehicle.baseFuel == fuel,
                     overMap = false,
                     followWhenMarked = false,
+                    family = fuel.family,
                     onClick = { if (vehicle.baseFuel != fuel) onChange(vehicle.withBaseFuel(fuel)) }
                 )
             }
