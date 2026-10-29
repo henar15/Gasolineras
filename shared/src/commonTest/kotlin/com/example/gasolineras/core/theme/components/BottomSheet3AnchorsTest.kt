@@ -45,4 +45,28 @@ class BottomSheetAnclajesTest {
         assertEquals(350, visualOffset(anchorOffset = 500f, yExpanded = 150f))
         assertEquals(0, visualOffset(anchorOffset = 100f, yExpanded = 150f))
     }
+
+    // R1c: while rotating, a frame can measure a height that is not a number yet or is negative.
+    @Test
+    fun `given a height that is not a number when computing anchors then every anchor is a finite position`() {
+        listOf(Float.NaN, Float.POSITIVE_INFINITY, Float.NEGATIVE_INFINITY, -300f).forEach { height ->
+            // WHEN
+            val anchors = computeSheetAnchors(height, peekHeight = 120f, topBarHeight = 150f)
+
+            // THEN
+            SheetAnchor.entries.forEach { anchor ->
+                val y = anchors.positionOf(anchor)
+                assertTrue(y.isFinite() && y >= 0f, "$height -> $anchor = $y")
+            }
+        }
+    }
+
+    @Test
+    fun `given a peek or top bar that is not a number when computing anchors then they count as zero`() {
+        val anchors = computeSheetAnchors(1000f, peekHeight = Float.NaN, topBarHeight = Float.NaN)
+
+        assertEquals(0f, anchors.positionOf(SheetAnchor.EXPANDED))
+        assertEquals(500f, anchors.positionOf(SheetAnchor.HALF))
+        assertEquals(1000f, anchors.positionOf(SheetAnchor.PEEK))
+    }
 }

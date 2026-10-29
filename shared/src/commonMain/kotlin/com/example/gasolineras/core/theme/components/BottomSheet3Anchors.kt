@@ -54,22 +54,28 @@ enum class SheetAnchor {
     PEEK
 }
 
-/** Computes the Y coordinate values (offset in px from the top edge) for each anchor. */
+/**
+ * Computes the Y coordinate values (offset in px from the top edge) for each anchor. A measure that is not a finite,
+ * positive number (a frame while rotating, R1c) counts as zero, so every anchor is always a real position.
+ */
 @OptIn(ExperimentalFoundationApi::class)
 fun computeSheetAnchors(
     totalHeight: Float,
     peekHeight: Float,
     topBarHeight: Float
 ): DraggableAnchors<SheetAnchor> {
-    val yPeek = (totalHeight - peekHeight).coerceAtLeast(0f)
-    val yExpanded = topBarHeight.coerceIn(0f, yPeek)
-    val yHalf = (totalHeight * 0.5f).coerceIn(yExpanded, yPeek)
+    val total = totalHeight.finiteOrZero()
+    val yPeek = (total - peekHeight.finiteOrZero()).coerceAtLeast(0f)
+    val yExpanded = topBarHeight.finiteOrZero().coerceIn(0f, yPeek)
+    val yHalf = (total * 0.5f).coerceIn(yExpanded, yPeek)
     return DraggableAnchors {
         SheetAnchor.EXPANDED at yExpanded
         SheetAnchor.HALF at yHalf
         SheetAnchor.PEEK at yPeek
     }
 }
+
+private fun Float.finiteOrZero(): Float = if (isFinite()) coerceAtLeast(0f) else 0f
 
 /**
  * The sheet measures (totalHeight - yExpanded) and sits flush at the bottom; the anchor offset is measured from the
