@@ -8,6 +8,7 @@ import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -142,8 +143,9 @@ val PriceWord.spoken: String?
 
 /**
  * The price as a panel painted with the gradient of the fuel family: tabular figures, the thousandth smaller and
- * raised, the unit, and under them the [word] that says where it stands (so the level never rests on color alone).
- * A screen reader gets the whole price ("1,599") and the word, not the pieces.
+ * raised, the unit on the same line, and under them the word that says where it stands (so the level never rests on
+ * color alone). A screen reader gets the whole price ("1,599") and [word], not the pieces; on screen the word is
+ * [shownWord], which a list leaves out where its order already says it.
  *
  * With [animate] the digits that change roll vertically; with "reduce motion" they cut straight to the new value.
  */
@@ -153,6 +155,7 @@ fun PriceTag(
     fuel: FuelType,
     word: PriceWord?,
     modifier: Modifier = Modifier,
+    shownWord: PriceWord? = word,
     style: TextStyle = LocalPriceTypography.current.panelMedium,
     animate: Boolean = false
 ) {
@@ -167,16 +170,36 @@ fun PriceTag(
             .clearAndSetSemantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
-        PriceFigures(priceParts(price), style, colors.onPanel, roll = animate && !rememberReduceMotion())
-        Text(fuel.priceUnit.symbol, style = MaterialTheme.typography.labelSmall, color = colors.onPanel)
-        word?.label?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = colors.onPanel) }
+        // The unit beside the figures, on their baseline: the panel is one line lower than with it underneath.
+        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+            PriceFigures(
+                priceParts(price),
+                style,
+                colors.onPanel,
+                roll = animate && !rememberReduceMotion(),
+                modifier = Modifier.alignByBaseline()
+            )
+            Text(
+                fuel.priceUnit.symbol,
+                style = MaterialTheme.typography.labelSmall,
+                color = colors.onPanel,
+                modifier = Modifier.alignByBaseline()
+            )
+        }
+        shownWord?.label?.let { Text(it, style = MaterialTheme.typography.labelSmall, color = colors.onPanel) }
     }
 }
 
 private val PANEL_OUTLINE_WIDTH = 1.dp
 
 @Composable
-private fun PriceFigures(parts: PriceParts, style: TextStyle, color: Color, roll: Boolean) {
+private fun PriceFigures(
+    parts: PriceParts,
+    style: TextStyle,
+    color: Color,
+    roll: Boolean,
+    modifier: Modifier = Modifier
+) {
     val typography = LocalPriceTypography.current
     val thousandth = SpanStyle(fontSize = typography.thousandthScale, baselineShift = typography.thousandthShift)
     if (!roll) {
@@ -184,9 +207,9 @@ private fun PriceFigures(parts: PriceParts, style: TextStyle, color: Color, roll
             append(parts.main)
             withStyle(thousandth) { append(parts.thousandth) }
         }
-        Text(text, style = style, color = color)
+        Text(text, style = style, color = color, modifier = modifier)
     } else {
-        Row {
+        Row(modifier) {
             parts.main.forEachIndexed { index, digit ->
                 key(index) { RollingDigit(digit) { Text(it.toString(), style = style, color = color) } }
             }

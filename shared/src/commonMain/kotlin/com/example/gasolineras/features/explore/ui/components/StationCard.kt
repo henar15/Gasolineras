@@ -48,6 +48,7 @@ import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.shortOpeningText
 import com.example.gasolineras.core.utils.titleFormat
+import com.example.gasolineras.features.explore.domain.RowLabels
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.card_fill
 import com.example.gasolineras.resources.card_nearest
@@ -77,7 +78,8 @@ private val Hidden = Modifier.clearAndSetSemantics { }
 /**
  * One station row. It is a segment of a segmented list: [segmentIndex] of [segmentCount] says where it sits in its
  * block (a group of tied prices, or the loose rows between groups and ads), which sets which corners are rounded.
- * [selected] marks the station shown in the other pane. [word] says where its price stands in the zone.
+ * [selected] marks the station shown in the other pane. [word] says where its price stands in the zone; [labels] says
+ * which position labels are written on screen (the screen reader always hears them all).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -91,7 +93,8 @@ internal fun StationCard(
     tankLiters: Int = 0,
     selected: Boolean = false,
     segmentIndex: Int = 0,
-    segmentCount: Int = 1
+    segmentCount: Int = 1,
+    labels: RowLabels = RowLabels.ALL
 ) {
     val g = item.station
     val name = g.brandLabel.ifBlank { stringResource(Res.string.station_generic_name) }
@@ -127,9 +130,10 @@ internal fun StationCard(
                 modifier = Hidden.alpha(contentAlpha).sharedItem("logo-${g.id}", sheetScope)
             )
         },
-        trailingContent = { CardPrice(item, fuel, word, cost, selected, sheetScope) },
+        trailingContent = { CardPrice(item, fuel, word, labels.shownWord(word), cost, selected, sheetScope) },
         supportingContent = {
-            CardDetails(item, if (locality.isNotBlank()) "$address · $locality" else address, opening, contentAlpha)
+            val place = if (locality.isNotBlank()) "$address · $locality" else address
+            CardDetails(item, place, opening, contentAlpha, showNearest = labels.nearest)
         }
     ) {
         Text(
@@ -145,6 +149,7 @@ private fun CardPrice(
     item: StationItem,
     fuel: FuelType,
     word: PriceWord?,
+    shownWord: PriceWord?,
     cost: Double?,
     selected: Boolean,
     sheetScope: SharedScope?
@@ -154,6 +159,7 @@ private fun CardPrice(
             price = item.price,
             fuel = fuel,
             word = word,
+            shownWord = shownWord,
             animate = selected,
             modifier = Modifier.sharedLimits("precio-${item.station.id}", sheetScope, MaterialTheme.shapes.small)
         )
@@ -169,8 +175,14 @@ private fun CardPrice(
 
 /** Address, and under it distance, opening and savings, which flow onto more lines with a large font. */
 @Composable
-private fun CardDetails(item: StationItem, address: String, opening: OpeningInfo, contentAlpha: Float) {
-    val savings = savingsText(item)
+private fun CardDetails(
+    item: StationItem,
+    address: String,
+    opening: OpeningInfo,
+    contentAlpha: Float,
+    showNearest: Boolean
+) {
+    val savings = savingsText(item, showNearest)
     Column(Hidden.alpha(contentAlpha), verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(
@@ -236,12 +248,15 @@ private fun closesSoon(status: OpeningStatus.Open, now: LocalDateTime): Boolean 
     return remaining in 1..CLOSING_SOON_MINUTES
 }
 
-/** What the row says about the saving against the nearest open one (the reference); null if it is not worth it. */
+/**
+ * What the row says about the saving against the nearest open one (the reference); null if it is not worth it. The
+ * reference says "nearest" unless [showNearest] is off (by distance it is already the first row).
+ */
 @Composable
-private fun savingsText(item: StationItem): String? {
+private fun savingsText(item: StationItem, showNearest: Boolean): String? {
     val savings = item.savings
     return when {
-        item.isReference -> stringResource(Res.string.card_nearest)
+        item.isReference -> if (showNearest) stringResource(Res.string.card_nearest) else null
         savings == null -> null
         savings > 0 -> stringResource(Res.string.card_savings, formatDecimal(savings, 2))
         savings < 0 -> "+${formatDecimal(-savings, 2)} €"
