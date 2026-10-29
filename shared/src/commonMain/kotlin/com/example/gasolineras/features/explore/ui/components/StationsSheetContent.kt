@@ -56,6 +56,7 @@ import org.jetbrains.compose.resources.stringResource
 internal fun StationsSheetContent(
     state: ExploreUiState,
     selectedId: String?,
+    markedId: String?,
     currentMinute: LocalDateTime,
     onViewDetail: (String) -> Unit,
     onDirections: (Double, Double, String) -> Unit,
@@ -191,6 +192,8 @@ internal fun StationsSheetContent(
                     fuel = state.filters.fuel,
                     resetKey = state.filters to state.hasSearchPosition,
                     zone = state.zone,
+                    priceGroups = state.priceGroups,
+                    selectedId = markedId,
                     currentMinute = currentMinute,
                     tankLiters = state.filters.vehicle.fillLitersFor(state.filters.fuel),
                     onStationClick = onStationClick,

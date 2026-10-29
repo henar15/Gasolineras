@@ -102,6 +102,8 @@ internal fun ExploreSheetBody(
                         // Its own destination's, even if null: reading the selection live would let the outgoing
                         // list change while it leaves.
                         selectedId = (view as? SheetView.StationList)?.selection,
+                        // The row marked in the list: with two panes, the station shown in the other pane.
+                        markedId = selection.listSelectedId(actions.detailInSheet),
                         currentMinute = currentMinute,
                         onViewDetail = actions::openDetail,
                         onDirections = actions.openDirections,
