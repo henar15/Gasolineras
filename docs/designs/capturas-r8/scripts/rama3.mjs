@@ -1,10 +1,16 @@
 // Capturas de la rama 3 (empates, PriceTag, selección que se desplaza, reducir movimiento).
 // Uso: node rama3.mjs <url> <carpeta de salida>; Playwright y Chromium los pone el entorno.
-import { chromium } from 'playwright';
+import { createRequire } from 'module';
 import fs from 'fs';
 
+// Playwright viene instalado globalmente (NODE_PATH); los módulos ES no leen NODE_PATH.
+const { chromium } = createRequire(import.meta.url)('playwright');
+
 const [url = 'http://127.0.0.1:8770/', out = '.'] = process.argv.slice(2);
-const proxy = process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined;
+// El servidor local no debe pasar por el proxy de salida, si lo hay.
+const proxy = process.env.HTTPS_PROXY
+  ? { server: process.env.HTTPS_PROXY, bypass: '127.0.0.1,localhost' }
+  : undefined;
 const madrid = { latitude: 40.4168, longitude: -3.7038 };
 
 async function open(w, h, scheme, extra = {}) {
