@@ -1,31 +1,31 @@
 package com.example.gasolineras.features.explore.ui.components
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedListItem
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
+import com.example.gasolineras.core.domain.PriceWord
 import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.domain.tankCost
@@ -36,16 +36,16 @@ import com.example.gasolineras.core.theme.components.sharedItem
 import com.example.gasolineras.core.theme.components.sharedLimits
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
-import com.example.gasolineras.core.domain.PriceLevel
-import com.example.gasolineras.core.ui.components.PricePill
+import com.example.gasolineras.core.ui.components.PriceTag
+import com.example.gasolineras.core.ui.components.spokenDistance
+import com.example.gasolineras.core.ui.components.spokenPrice
+import com.example.gasolineras.core.ui.components.spoken
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.formatEuros
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.shortOpeningText
-import com.example.gasolineras.core.ui.components.spokenDistance
-import com.example.gasolineras.core.ui.components.spokenPrice
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.card_fill
@@ -60,18 +60,26 @@ import com.example.gasolineras.resources.card_spoken_savings
 import com.example.gasolineras.resources.opening_open_24h
 import com.example.gasolineras.resources.station_generic_name
 import kotlinx.datetime.LocalDateTime
-import com.example.gasolineras.core.ui.components.spoken
 import org.jetbrains.compose.resources.stringResource
 
 // --------------------------------------------------------------- card
 
+/**
+ * One station row. It is a segment of a segmented list: [segmentIndex] of [segmentCount] says where it sits in its
+ * block (a group of tied prices, or the loose rows between groups and ads), which sets which corners are rounded.
+ * [selected] marks the station shown in the other pane. [word] says where its price stands in the zone.
+ */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun StationCard(
     item: StationItem,
     fuel: FuelType,
-    level: PriceLevel,
+    word: PriceWord?,
     currentMinute: LocalDateTime = LocalClock.current.localNow(),
     tankLiters: Int = 0,
+    selected: Boolean = false,
+    segmentIndex: Int = 0,
+    segmentCount: Int = 1,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -102,7 +110,7 @@ internal fun StationCard(
     val description = buildList {
         add(name)
         add(spokenPrice(item.price, fuel))
-        level.spoken?.let(::add)
+        word?.spoken?.let(::add)
         item.distanceKm?.let { add(stringResource(Res.string.card_spoken_distance, spokenDistance(it))) }
         if (locality.isNotBlank()) add(locality)
         spokenOpening?.let(::add)
@@ -138,69 +146,41 @@ internal fun StationCard(
     val sheetScope = LocalSheetAnimatedScope.current
     val scope = sheetScope ?: navigationScope()
 
-    Card(
+    // Closed: the content is dimmed, not the price tag (the price can still be read).
+    val contentAlpha = if (item.closed) CLOSED_ALPHA else 1f
+    val shapes = ListItemDefaults.segmentedShapes(index = segmentIndex, count = segmentCount)
+    // The row is read as one sentence: the headline carries it and the other slots are hidden from the reader.
+    val hidden = Modifier.clearAndSetSemantics { }
+
+    SegmentedListItem(
+        selected = selected,
         onClick = onClick,
-        modifier = modifier.fillMaxWidth().sharedLimits("card-${g.id}", scope, MaterialTheme.shapes.medium),
-        shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
-    ) {
-        Row(
-            modifier = Modifier
-                .padding(horizontal = 12.dp, vertical = 8.dp)
-                .clearAndSetSemantics { contentDescription = description },
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            // Closed: the content is dimmed, not the price pill (the price can still be read).
-            val contentAlpha = if (item.closed) CLOSED_ALPHA else 1f
+        shapes = shapes,
+        modifier = modifier.fillMaxWidth().sharedLimits("card-${g.id}", scope, shapes.shape),
+        colors = ListItemDefaults.segmentedColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+            selectedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            selectedSupportingContentColor = MaterialTheme.colorScheme.onSecondaryContainer
+        ),
+        leadingContent = {
             BrandLogo(
                 brandLabel = g.brandLabel,
                 size = 36.dp,
-                modifier = Modifier.alpha(contentAlpha).sharedItem("logo-${g.id}", sheetScope)
+                modifier = hidden.alpha(contentAlpha).sharedItem("logo-${g.id}", sheetScope)
             )
-            Column(Modifier.weight(1f).alpha(contentAlpha), verticalArrangement = Arrangement.spacedBy(1.dp)) {
-                Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Text(
-                    if (locality.isNotBlank()) "$address · $locality" else address,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-                // Distance and opening inline; the colored dot carries the opening status.
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    item.distanceKm?.let {
-                        Text(formatDistance(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (item.distanceKm != null && opening != null) {
-                        Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
-                    if (opening != null) {
-                        if (dotColor != null) Box(Modifier.size(6.dp).background(dotColor, CircleShape))
-                        Text(opening, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
-                    }
-                    // It goes last; if it does not fit the savings are clipped (with ellipsis), never the opening.
-                    if (savingsText != null) {
-                        if (item.distanceKm != null || opening != null) {
-                            Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                        Text(
-                            savingsText,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = if (savings != null && savings > 0 && !item.isReference) priceColors.cheap else MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f, fill = false)
-                        )
-                    }
-                }
-            }
-            Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                PricePill(
+        },
+        trailingContent = {
+            Column(
+                modifier = hidden,
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                PriceTag(
                     price = item.price,
                     fuel = fuel,
-                    level = level,
-                    online = true,
+                    word = word,
+                    animate = selected,
                     modifier = Modifier.sharedLimits("precio-${g.id}", sheetScope, MaterialTheme.shapes.small)
                 )
                 if (cost != null) {
@@ -211,8 +191,52 @@ internal fun StationCard(
                     )
                 }
             }
+        },
+        supportingContent = {
+            Column(hidden.alpha(contentAlpha), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    if (locality.isNotBlank()) "$address · $locality" else address,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                // Distance, opening and savings flow onto more lines when the font is large instead of being cut.
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                ) {
+                    item.distanceKm?.let { Detail(formatDistance(it)) }
+                    if (opening != null) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            if (dotColor != null) Box(Modifier.size(6.dp).background(dotColor, CircleShape))
+                            Detail(opening)
+                        }
+                    }
+                    if (savingsText != null) {
+                        val savingsColor = if (savings != null && savings > 0 && !item.isReference) {
+                            priceColors.cheap
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                        Detail(savingsText, savingsColor)
+                    }
+                }
+            }
         }
+    ) {
+        Text(
+            name,
+            style = MaterialTheme.typography.titleSmall,
+            modifier = Modifier.alpha(contentAlpha).clearAndSetSemantics { contentDescription = description }
+        )
     }
+}
+
+@Composable
+private fun Detail(text: String, color: Color = MaterialTheme.colorScheme.onSurfaceVariant) {
+    Text(text, style = MaterialTheme.typography.labelMedium, color = color)
 }
 
 /** Content alpha of a card that is closed right now. */
