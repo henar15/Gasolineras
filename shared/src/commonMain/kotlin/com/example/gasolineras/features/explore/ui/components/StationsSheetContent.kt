@@ -29,13 +29,14 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.SortOrder
+import com.example.gasolineras.core.domain.fillLitersFor
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.theme.components.ConnectedButtons
-import com.example.gasolineras.core.domain.fillLitersFor
 import com.example.gasolineras.core.utils.SummaryScope
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.resultsSummary
 import com.example.gasolineras.features.explore.domain.PlacePrompt
+import com.example.gasolineras.features.explore.domain.rowLabelsFor
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.PagedList
 import com.example.gasolineras.resources.Res
@@ -191,6 +192,7 @@ internal fun StationsSheetContent(
                     resetKey = state.filters to state.hasSearchPosition,
                     zone = state.zone,
                     priceGroups = state.priceGroups,
+                    labels = rowLabelsFor(state.shownSortOrder),
                     selectedId = markedId,
                     currentMinute = currentMinute,
                     tankLiters = state.filters.vehicle.fillLitersFor(state.filters.fuel),

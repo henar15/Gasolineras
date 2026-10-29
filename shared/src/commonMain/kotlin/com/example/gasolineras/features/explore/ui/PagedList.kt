@@ -40,6 +40,7 @@ import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.symbol
 import com.example.gasolineras.features.explore.domain.PriceGroup
+import com.example.gasolineras.features.explore.domain.RowLabels
 import com.example.gasolineras.features.explore.ui.components.StationCard
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.price_group_header
@@ -73,6 +74,8 @@ fun PagedList(
     resetKey: Any,
     zone: Zone,
     priceGroups: List<PriceGroup>,
+    /** Which position labels the rows write, from the order shown ([rowLabelsFor]). */
+    labels: RowLabels,
     selectedId: String?,
     currentMinute: LocalDateTime = LocalClock.current.localNow(),
     tankLiters: Int,
@@ -110,6 +113,7 @@ fun PagedList(
                                 item = item,
                                 fuel = fuel,
                                 word = zone.positionOf(item.price)?.word,
+                                labels = labels,
                                 currentMinute = currentMinute,
                                 tankLiters = tankLiters,
                                 selected = item.station.id == selectedId,
