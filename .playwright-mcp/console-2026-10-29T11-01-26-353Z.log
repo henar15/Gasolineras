@@ -1,0 +1,3 @@
+[     380ms] [WARNING] WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled @ http://localhost:8099/shared.js:1
+[     380ms] [WARNING] WebGL: INVALID_ENUM: getParameter: invalid parameter name, WEBGL_debug_renderer_info not enabled @ http://localhost:8099/shared.js:1
+[     764ms] [ERROR] Accessing `memory` via `wasmExports` is deprecated. Use `kotlin.wasm.unsafe.wasmMemory` or update dependencies. Read more: https://kotl.in/vr3szr @ http://localhost:8099/shared.js:1

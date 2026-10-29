@@ -1,0 +1,31 @@
+- generic [ref=e4]:
+  - generic:
+    - generic:
+      - generic:
+        - generic:
+          - generic:
+            - generic:
+              - generic:
+                - button "Gasolina 95 E5"
+                - button "Gasolina 95 E10"
+                - button "Gasolina 98 E5"
+                - button "Diésel A"
+                - button "Diésel Premium"
+                - button "GLP (Autogas)"
+                - button "Otros"
+            - generic:
+              - 'button "Perfil: Mi coche"'
+              - textbox "Buscar gasolinera o ciudad"
+              - button "Filtros"
+            - generic:
+              - generic: Buscando gasolineras…
+              - generic:
+                - button "Mejor"
+                - button "Barata"
+                - button "Cerca"
+              - generic:
+                - generic: Buscando tu ubicación…
+                - generic: Así solo descargamos los precios de tu zona.
+            - generic:
+              - generic:
+                - button "Herramientas"
