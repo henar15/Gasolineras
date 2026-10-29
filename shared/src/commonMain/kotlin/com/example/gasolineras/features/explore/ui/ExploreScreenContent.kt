@@ -76,6 +76,7 @@ import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.components.ExpressiveFabMenu
 import com.example.gasolineras.core.theme.components.MenuScrim
 import com.example.gasolineras.core.theme.components.SheetAnchor
+import com.example.gasolineras.core.theme.components.computeSheetAnchors
 import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.core.ui.components.FuelRow
 import com.example.gasolineras.core.ui.components.ProfileChangesBar
@@ -133,21 +134,21 @@ internal fun ExploreScreenContent(
 
     BoxWithConstraints(modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface)) {
         val totalHeightPx = with(density) { maxHeight.toPx() }
-        // Gap covered by the sheet at the anchor it is heading to (changes per anchor, not per frame). EXPANDED
-        // counts as HALF: it leaves almost no map and would take center and scale to the extreme.
-        val mapLower by remember(totalHeightPx, peekHeight) {
-            derivedStateOf {
-                val a = sheetState.anchors
-                val destination =
-                    if (sheetState.targetValue == SheetAnchor.EXPANDED) SheetAnchor.HALF else sheetState.targetValue
-                if (a.size == 0) {
-                    peekHeight
-                } else {
-                    with(density) { coveredHeightPx(totalHeightPx, a.positionOf(destination)).toDp() }
-                }
+        // The sheet's anchors, here and not inside the sheet: the map gap below uses these same ones in this same
+        // composition, never the ones the sheet still holds from the previous height (R1c, option B).
+        val sheetAnchors = remember(totalHeightPx, peekHeight, headerBorder) {
+            with(density) {
+                computeSheetAnchors(totalHeightPx, peekHeight.toPx(), (headerBorder + SHEET_TOP_GAP).toPx())
             }
         }
-        val layout = ExploreLayout(maxHeight, totalHeightPx, navInset, headerBorder, peekHeight, mapLower)
+        // Gap covered by the sheet at the anchor it is heading to (changes per anchor, not per frame).
+        val mapLower by remember(totalHeightPx, sheetAnchors) {
+            derivedStateOf {
+                val position = sheetAnchors.positionOf(mapGapAnchor(sheetState.targetValue))
+                with(density) { coveredHeightPx(totalHeightPx, position).toDp() }
+            }
+        }
+        val layout = ExploreLayout(maxHeight, totalHeightPx, navInset, headerBorder, peekHeight, sheetAnchors, mapLower)
 
         if (showMap) ExploreMapLayer(state, screen, actions, layout)
         ExploreHeader(state, screen, actions, panelOpen)

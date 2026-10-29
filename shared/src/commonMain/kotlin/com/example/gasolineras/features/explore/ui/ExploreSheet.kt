@@ -45,8 +45,7 @@ internal fun BoxScope.ExploreSheet(
     BottomSheet3Anclajes(
         state = sheetState,
         totalHeight = layout.totalHeight,
-        peekHeight = layout.peekHeight,
-        topBarHeight = layout.headerBorder + 8.dp,
+        anchors = layout.sheetAnchors,
         animationSpec = motion.defaultSpatialSpec(),
         modifier = Modifier.align(Alignment.BottomCenter)
     ) {
