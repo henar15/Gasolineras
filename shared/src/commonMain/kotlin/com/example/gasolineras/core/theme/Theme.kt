@@ -28,14 +28,33 @@ import com.materialkolor.ktx.toColor
 import com.materialkolor.ktx.toHct
 
 /**
- * Petrol blue seed: it only provides the accent (primary and family). Surfaces are forced to neutral (chroma 4) for a
- * sober look; MaterialKolor generates the rest of the palettes in HCT.
+ * The named hues of the palette (HCT degrees). Nothing in the code is a fixed hex: moving the palette is changing these
+ * numbers. The pure functions of this file take them as a parameter so tests can try any set.
  */
-private val SEED = Color(0xFF1F5F8B)
-internal val SEED_HUE: Double = SEED.toHct().hue
+internal data class ThemeHues(
+    /** The accent (lilac): the seed of MaterialKolor, so primary and its containers come from it. */
+    val action: Double,
+    /** The warm tint of the surfaces and their texts. */
+    val cream: Double,
+    val gasoline: Double,
+    val diesel: Double,
+    val gas: Double
+)
 
-/** Chroma of the surfaces and their texts: gray with a barely perceptible hue. */
+/** Provisional set read from the Mix prototypes (peach, sky, mint); P2 of R8 confirms or moves it. */
+internal val DEFAULT_HUES = ThemeHues(action = 300.0, cream = 85.0, gasoline = 57.0, diesel = 233.0, gas = 168.0)
+
+/** Chroma and tone of the seed: it only provides the accent hue; MaterialKolor generates the rest in HCT. */
+private const val SEED_CHROMA = 48.0
+private const val SEED_TONE = 40.0
+
+internal fun seedColor(hues: ThemeHues): Color = Hct.from(hues.action, SEED_CHROMA, SEED_TONE).toColor()
+
+/** Chroma of the texts and borders: gray with a barely perceptible hue. */
 private const val NEUTRAL_CHROMA = 4.0
+
+/** Chroma of the surfaces: the cream is faint (the prototypes' base is about 3.5 at tone 95). */
+private const val CREAM_CHROMA = 5.0
 
 /** More generous corners than base M3: the "Expressive" character. */
 private val SHAPES = Shapes(
@@ -89,7 +108,7 @@ fun GasolinerasTheme(
     }
     ApplySystemBars(dark)
     DynamicMaterialExpressiveTheme(
-        seedColor = SEED,
+        seedColor = seedColor(DEFAULT_HUES),
         isDark = dark,
         style = PaletteStyle.TonalSpot,
         // Contrast.High raises the HCT tone distance between each color and its "on": meets WCAG AAA.
@@ -103,8 +122,8 @@ fun GasolinerasTheme(
         // MaterialKolor already separates the rest of the "on" roles further.
         val base = MaterialTheme.colorScheme
         val scheme = remember(dark, base) {
-            val s = neutralSurfaces(SEED_HUE, dark)
-            val (onSurface, onSurfaceVariant) = textOnSurface(SEED_HUE, dark)
+            val s = neutralSurfaces(DEFAULT_HUES.cream, dark)
+            val (onSurface, onSurfaceVariant) = textOnSurface(DEFAULT_HUES.cream, dark)
             base.copy(
                 surface = s.getValue("surface"),
                 surfaceContainerLowest = s.getValue("surfaceContainerLowest"),
@@ -116,7 +135,7 @@ fun GasolinerasTheme(
                 surfaceDim = s.getValue("surfaceDim"),
                 background = s.getValue("background"),
                 surfaceVariant = s.getValue("surfaceVariant"),
-                outlineVariant = neutralOutlineVariant(SEED_HUE, dark),
+                outlineVariant = neutralOutlineVariant(DEFAULT_HUES.cream, dark),
                 onSurface = onSurface,
                 onBackground = onSurface,
                 onSurfaceVariant = onSurfaceVariant
@@ -142,9 +161,10 @@ fun GasolinerasTheme(
     }
 }
 
-private fun neutral(hue: Double, toneValue: Double): Color = Hct.from(hue, NEUTRAL_CHROMA, toneValue).toColor()
+private fun neutral(hue: Double, toneValue: Double, chroma: Double = NEUTRAL_CHROMA): Color =
+    Hct.from(hue, chroma, toneValue).toColor()
 
-/** Surface roles with their HCT tones (light near white, dark graphite). */
+/** Surface roles with their HCT tones (light cream, dark warm graphite). */
 internal fun neutralSurfaces(hue: Double, dark: Boolean): Map<String, Color> {
     val tones = if (dark) {
         listOf(
@@ -159,7 +179,7 @@ internal fun neutralSurfaces(hue: Double, dark: Boolean): Map<String, Color> {
             "surfaceBright" to 98.0, "surfaceDim" to 87.0, "background" to 98.0, "surfaceVariant" to 90.0
         )
     }
-    return tones.associate { (role, t) -> role to neutral(hue, t) }
+    return tones.associate { (role, t) -> role to neutral(hue, t, CREAM_CHROMA) }
 }
 
 /** Stroke of dividers and thin borders: T86 in light, T30 in dark. */
