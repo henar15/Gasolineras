@@ -5,7 +5,7 @@ import kotlin.test.Test
 import kotlin.test.assertTrue
 
 /** A-27: far out, a map dot tells its price level by size and halo too, not only by color. */
-class MapMarkerStyleTest {
+class MarkerStyleTest {
     private val cheap = markerStyleFor(PriceLevel.CHEAP)
     private val normal = markerStyleFor(PriceLevel.NORMAL)
     private val expensive = markerStyleFor(PriceLevel.EXPENSIVE)

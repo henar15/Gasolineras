@@ -163,7 +163,7 @@ internal class ExploreActions(
 
     /** Stepped back handling Google Maps style: panel, menu, detail, then the sheet and the selection. */
     fun stepBack() {
-        val step = nextBackStep()
+        val step = nextBackStep
         closeSelection(step)
         when (step) {
             BackStep.CLOSE_SEARCH_PANEL -> focusManager.clearFocus()
@@ -175,13 +175,14 @@ internal class ExploreActions(
     }
 
     /** What back would do now; [BackStep.NONE] lets the system handle it (leave Explore). */
-    fun nextBackStep(): BackStep = backStep(
-        searchPanelOpen = screen.panelOpen(state.search),
-        menuOpen = screen.fabMenuExpanded,
-        detailShown = state.selection.detailShown(detailInSheet),
-        sheet = sheetForBack(sheetEnabled, sheetState.currentValue),
-        hasSelection = state.selection.id != null
-    )
+    val nextBackStep: BackStep
+        get() = backStep(
+            searchPanelOpen = screen.panelOpen(state.search),
+            menuOpen = screen.fabMenuExpanded,
+            detailShown = state.selection.detailShown(detailInSheet),
+            sheet = sheetForBack(sheetEnabled, sheetState.currentValue),
+            hasSelection = state.selection.id != null
+        )
 }
 
 /** Replaces the chips while typing; closes with empty text or without focus. */

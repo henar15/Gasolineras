@@ -69,6 +69,15 @@ internal const val LABELS_ZOOM = 12
  * Tells user gestures apart from movements made by code (which also emit scroll/zoom). [byUser] is set when the map
  * is touched and cleared right before each movement by code; after a gesture it stays on so long flings count too.
  */
+/** The dots of one price level: [indexes] are their positions in the full list of points. */
+private class LevelLayer(val indexes: List<Int>, val halo: SimpleFastPointOverlay, val dots: SimpleFastPointOverlay)
+
+/** Level layers from bottom to top: the cheap dots are drawn last, over the rest. */
+private val DRAW_ORDER = listOf(PriceLevel.EXPENSIVE, PriceLevel.NORMAL, PriceLevel.CHEAP)
+
+/** How much a selected dot grows over its level's radius, in dp. */
+private const val SELECTED_EXTRA_DP = 4.5f
+
 private class CameraControl {
     var byUser = false
 }
@@ -246,19 +255,19 @@ actual fun StationsMap(
     }
 
     // --- stations
-    val layers = remember { arrayOfNulls<SimpleFastPointOverlay>(2) }
-    // Pills with logo and price from LABELS_ZOOM; they go on top of pointsLayer.
+    val levelLayers = remember { mutableListOf<LevelLayer>() }
+    // Pills with logo and price from LABELS_ZOOM; they go on top of the dot layers.
     val pillsLayer = remember { arrayOfNulls<PillLayer>(1) }
     // Official logos already cropped in a circle, per brand: read once and reused.
     val pinLogosCache = remember { java.util.concurrent.ConcurrentHashMap<String, Bitmap>() }
     LaunchedEffect(points, cheapColor, expensiveColor, normalColor, haloColor, textColor, cheapPill, normalPill, expensivePill) {
         // Before removing the old layers: while the PNGs are read the map keeps showing points.
         val pinLogos = loadPinLogos(points.mapTo(HashSet()) { it.brand }, dp, pinLogosCache)
-        layers.forEach { mapView.overlays.remove(it) }
+        levelLayers.forEach { mapView.overlays.remove(it.halo); mapView.overlays.remove(it.dots) }
+        levelLayers.clear()
         // remove() does not call onDetach: it is called by hand so the layer cancels its animator.
         pillsLayer[0]?.let { mapView.overlays.remove(it); it.onDetach(mapView) }
         if (points.isEmpty()) {
-            layers.fill(null)
             pillsLayer[0] = null
             mapView.invalidate()
             return@LaunchedEffect
@@ -281,54 +290,62 @@ actual fun StationsMap(
             isAntiAlias = true
         }
         val halo = fill(haloColor)
-
-        val haloGeo = ArrayList<IGeoPoint>(points.size)
-        val geoPoints = ArrayList<IGeoPoint>(points.size)
-        points.forEach { p ->
-            haloGeo.add(StyledLabelledGeoPoint(p.lat, p.lon, null, halo, text))
-            geoPoints.add(StyledLabelledGeoPoint(p.lat, p.lon, p.label, paints.getValue(p.level), text))
-        }
         // With many points they are grouped by cells (faster); with few all are drawn.
         val algorithm = if (points.size > 3000) {
             SimpleFastPointOverlayOptions.RenderingAlgorithm.MAXIMUM_OPTIMIZATION
         } else {
             SimpleFastPointOverlayOptions.RenderingAlgorithm.MEDIUM_OPTIMIZATION
         }
-        val haloLayer = SimpleFastPointOverlay(
-            SimplePointTheme(haloGeo, false, true),
-            SimpleFastPointOverlayOptions.getDefaultStyle()
-                .setAlgorithm(algorithm)
-                .setRadius(9 * dp)
-                .setIsClickable(false)
-                .setSymbol(SimpleFastPointOverlayOptions.Shape.CIRCLE)
-        )
-        val pointsLayer = SimpleFastPointOverlay(
-            SimplePointTheme(geoPoints, true, true),
-            SimpleFastPointOverlayOptions.getDefaultStyle()
-                .setAlgorithm(algorithm)
-                .setRadius(6.5f * dp)
-                .setSelectedRadius(11 * dp)
-                .setSelectedPointStyle(
-                    Paint().apply {
-                        color = textColor
-                        style = Paint.Style.STROKE
-                        strokeWidth = 3 * dp
-                        isAntiAlias = true
-                    }
-                )
-                .setIsClickable(true)
-                .setSymbol(SimpleFastPointOverlayOptions.Shape.CIRCLE)
-                .setTextStyle(text)
-                // Prices are painted by PillsLayer: here they are never shown to avoid duplicating them.
-                .setMinZoomShowLabels(99)
-                .setLabelPolicy(SimpleFastPointOverlayOptions.LabelPolicy.DENSITY_THRESHOLD)
-                .setMaxNShownLabels(200)
-        )
-        pointsLayer.setOnClickListener { _, index ->
-            if (index != null) points.getOrNull(index)?.let { onTap(it.id) }
+        val selectedStyle = Paint().apply {
+            color = textColor
+            style = Paint.Style.STROKE
+            strokeWidth = 3 * dp
+            isAntiAlias = true
+        }
+        // One halo and one dot layer per level (A-27): far out the size and the ring tell the level apart, not only
+        // the color. The expensive ones go below and the cheap ones on top, the ones worth seeing.
+        val built = DRAW_ORDER.mapNotNull { level ->
+            val indexes = points.indices.filter { points[it].level == level }
+            if (indexes.isEmpty()) return@mapNotNull null
+            val style = markerStyleFor(level)
+            val haloGeo = ArrayList<IGeoPoint>(indexes.size)
+            val dotGeo = ArrayList<IGeoPoint>(indexes.size)
+            indexes.forEach { i ->
+                val p = points[i]
+                haloGeo.add(StyledLabelledGeoPoint(p.lat, p.lon, null, halo, text))
+                dotGeo.add(StyledLabelledGeoPoint(p.lat, p.lon, p.label, paints.getValue(level), text))
+            }
+            val haloLayer = SimpleFastPointOverlay(
+                SimplePointTheme(haloGeo, false, true),
+                SimpleFastPointOverlayOptions.getDefaultStyle()
+                    .setAlgorithm(algorithm)
+                    .setRadius((style.radiusDp + style.haloDp) * dp)
+                    .setIsClickable(false)
+                    .setSymbol(SimpleFastPointOverlayOptions.Shape.CIRCLE)
+            )
+            val dotLayer = SimpleFastPointOverlay(
+                SimplePointTheme(dotGeo, true, true),
+                SimpleFastPointOverlayOptions.getDefaultStyle()
+                    .setAlgorithm(algorithm)
+                    .setRadius(style.radiusDp * dp)
+                    .setSelectedRadius((style.radiusDp + SELECTED_EXTRA_DP) * dp)
+                    .setSelectedPointStyle(selectedStyle)
+                    .setIsClickable(true)
+                    .setSymbol(SimpleFastPointOverlayOptions.Shape.CIRCLE)
+                    .setTextStyle(text)
+                    // Prices are painted by PillsLayer: here they are never shown to avoid duplicating them.
+                    .setMinZoomShowLabels(99)
+                    .setLabelPolicy(SimpleFastPointOverlayOptions.LabelPolicy.DENSITY_THRESHOLD)
+                    .setMaxNShownLabels(200)
+            )
+            // The layer's index is the position in its own level: back to the station through [indexes].
+            dotLayer.setOnClickListener { _, index ->
+                if (index != null) indexes.getOrNull(index)?.let { onTap(points[it].id) }
+            }
+            LevelLayer(indexes, haloLayer, dotLayer)
         }
         // osmdroid dispatches touches from the top layer to the bottom one (overlaysReversed): the pills see it first
-        // and, if they miss, return false and it goes on to pointsLayer.
+        // and, if they miss, return false and it goes on to the dot layers.
         val pillPaints = mapOf(
             PriceLevel.CHEAP to fill(cheapPill),
             PriceLevel.NORMAL to fill(normalPill),
@@ -336,14 +353,13 @@ actual fun StationsMap(
         )
         val pills = PillLayer(points, pillPaints, textColor, dp, pinLogos) { onTap(it) }
         pills.select(currentSelected, mapView, animate = false)
-        layers[0] = haloLayer
-        layers[1] = pointsLayer
+        levelLayers.addAll(built)
         pillsLayer[0] = pills
-        // Above the route, below the user.
-        val base = if (line in mapView.overlays) 1 else 0
-        mapView.overlays.add(base, haloLayer)
-        mapView.overlays.add(base + 1, pointsLayer)
-        mapView.overlays.add(base + 2, pills)
+        // Above the route, below the user: every halo first, so no ring covers a dot of another level.
+        var at = if (line in mapView.overlays) 1 else 0
+        built.forEach { mapView.overlays.add(at++, it.halo) }
+        built.forEach { mapView.overlays.add(at++, it.dots) }
+        mapView.overlays.add(at, pills)
         mapView.invalidate()
     }
 
@@ -352,7 +368,7 @@ actual fun StationsMap(
     // the selection changes earlier, it is cancelled.
     LaunchedEffect(selectedItem, points.isNotEmpty()) {
         val index = points.indexOfFirst { it.id == selectedItem }
-        layers[1]?.setSelectedPoint(index.takeIf { it >= 0 })
+        levelLayers.forEach { it.dots.setSelectedPoint(it.indexes.indexOf(index).takeIf { i -> i >= 0 }) }
         pillsLayer[0]?.select(selectedItem, mapView)
         if (index < 0) {
             mapView.invalidate()
