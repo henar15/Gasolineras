@@ -86,7 +86,7 @@ internal fun ExploreSheetBody(
             val scope = remember(transitionValue, this) { SharedScope(transitionValue, this) }
             CompositionLocalProvider(LocalSheetAnimatedScope provides scope) {
                 if (view is SheetView.Detail) {
-                    val closeDetail = { actions.onEvent(closeDetailEvent(actions.detailInSheet, actions.sheetEnabled)) }
+                    val closeDetail = { actions.closeSelection(BackStep.CLOSE_DETAIL) }
                     detail(
                         view.id,
                         closeDetail,
@@ -107,7 +107,7 @@ internal fun ExploreSheetBody(
                         currentMinute = currentMinute,
                         onViewDetail = actions::openDetail,
                         onDirections = actions.openDirections,
-                        onUnmark = { actions.onEvent(ExploreEvent.SelectionCleared) },
+                        onUnmark = { actions.closeSelection(BackStep.CLEAR_SELECTION) },
                         onSortOrderChange = {
                             actions.haptics.selection()
                             actions.onEvent(ExploreEvent.SortOrderSelected(it))
