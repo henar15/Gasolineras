@@ -52,3 +52,16 @@ internal fun backStep(
     hasSelection -> BackStep.CLEAR_SELECTION
     else -> BackStep.NONE
 }
+
+/**
+ * Where the sheet goes after a closing [step] (A-24), or null if it stays. Closing the detail in the sheet leaves the
+ * station's card: the sheet sinks to its height (PEEK measures the card) instead of leaving half a sheet empty under
+ * it. Closing the card goes back to the list at half height. Without a sheet, or with the detail in the other pane,
+ * nothing moves.
+ */
+internal fun sheetAnchorAfter(step: BackStep, detailInSheet: Boolean, sheetEnabled: Boolean): SheetAnchor? = when {
+    !sheetEnabled -> null
+    step == BackStep.CLOSE_DETAIL && detailInSheet -> SheetAnchor.PEEK
+    step == BackStep.CLEAR_SELECTION -> SheetAnchor.HALF
+    else -> null
+}

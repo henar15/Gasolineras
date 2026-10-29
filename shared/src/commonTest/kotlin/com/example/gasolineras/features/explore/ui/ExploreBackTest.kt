@@ -126,4 +126,37 @@ class ExploreBackTest {
         )
         others.forEach { assertEquals(null, backSelectionEvent(it, detailInSheet = true, sheetEnabled = true), it.name) }
     }
+
+    // ---------------------------------------------------------------- where the sheet goes after closing (A-24)
+
+    private fun after(step: BackStep, detailInSheet: Boolean = true, sheetEnabled: Boolean = true) =
+        sheetAnchorAfter(step, detailInSheet, sheetEnabled)
+
+    @Test
+    fun `given the detail in the sheet when it is closed then the sheet sinks to the height of the card left`() {
+        assertEquals(SheetAnchor.PEEK, after(BackStep.CLOSE_DETAIL))
+    }
+
+    @Test
+    fun `given the card of a station when it is closed then the sheet shows the list at half height`() {
+        assertEquals(SheetAnchor.HALF, after(BackStep.CLEAR_SELECTION))
+        assertEquals(SheetAnchor.HALF, after(BackStep.CLEAR_SELECTION, detailInSheet = false))
+    }
+
+    @Test
+    fun `given the detail in the other pane when it is closed then the sheet stays where it is`() {
+        assertEquals(null, after(BackStep.CLOSE_DETAIL, detailInSheet = false))
+    }
+
+    @Test
+    fun `given no sheet when a selection is closed then nothing moves`() {
+        assertEquals(null, after(BackStep.CLOSE_DETAIL, sheetEnabled = false))
+        assertEquals(null, after(BackStep.CLEAR_SELECTION, sheetEnabled = false))
+    }
+
+    @Test
+    fun `given a step that is not a closing when asking where the sheet goes then it adds no movement`() {
+        val others = BackStep.entries - BackStep.CLOSE_DETAIL - BackStep.CLEAR_SELECTION
+        others.forEach { assertEquals(null, after(it), it.name) }
+    }
 }
