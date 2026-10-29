@@ -373,6 +373,10 @@
     <string name="card_spoken_fill">llenar el depósito, %1$s euros</string>
     <string name="price_level_cheap">de las más baratas</string>
     <string name="price_level_expensive">de las más caras</string>
+    <string name="price_word_cheapest">La más barata</string>
+    <string name="price_word_cheap">Barata</string>
+    <string name="price_word_expensive">Cara</string>
+    <string name="price_word_spoken_cheapest">la más barata de la zona</string>
     <string name="profile_changes_title">Cambios sin guardar</string>
     <string name="profile_restore">Restaurar</string>
     <string name="profile_save_choose">Elegir cómo guardar</string>
