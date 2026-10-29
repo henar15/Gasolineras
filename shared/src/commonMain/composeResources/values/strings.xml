@@ -39,7 +39,7 @@
     <string name="favorites_dialog_threshold">Avísame si baja de (%1$s)</string>
     <string name="favorites_dialog_note">Se comprueba unas 4 veces al día y avisa una vez por cada bajada.</string>
     <string name="favorites_dialog_remove">Quitar aviso</string>
-    <string name="garage_title">Mi Coche</string>
+    <string name="garage_title">Garaje</string>
     <string name="garage_edit_description">Editar %1$s</string>
     <string name="garage_hero_bifuel">%1$s + GLP</string>
     <string name="garage_hero_tank">%1$d L depósito · %2$s L/100 km</string>
@@ -49,7 +49,7 @@
     <string name="garage_range_note_bifuel">Teórica con los depósitos de GLP y de gasolina llenos</string>
     <string name="garage_profiles_title">Mis coches</string>
     <string name="garage_add_car">Añadir coche</string>
-    <string name="garage_refuels_title">Mis Repostajes</string>
+    <string name="garage_refuels_title">Mis repostajes</string>
     <string name="garage_refuels_empty">Apunta tus repostajes con los km para calcular tu consumo real L/100 y coste/km.</string>
     <string name="garage_refuels_first">Registrar primer repostaje</string>
     <string name="garage_spend_month">Gasto %1$s</string>
@@ -63,9 +63,8 @@
     <string name="garage_missing_two">Faltan dos llenados con km</string>
     <string name="garage_cost_average">Coste medio acumulado: %1$s € / 100 km</string>
     <string name="garage_lpg_title">¿Me conviene el GLP?</string>
-    <string name="garage_lpg_bifuel">Tu vehículo ya es Bifuel. Comprueba cuánto ahorras respecto a circular solo con gasolina.</string>
+    <string name="garage_lpg_bifuel">Tu vehículo ya es bifuel. Comprueba cuánto ahorras respecto a circular solo con gasolina.</string>
     <string name="garage_lpg_convert">¿Tu coche lleva GLP? Actívalo en Editar coche y compara lo que te cuesta cada combustible en tu zona.</string>
-    <string name="garage_lpg_icon">💡</string>
     <string-array name="month_names">
         <item>enero</item>
         <item>febrero</item>
@@ -83,6 +82,7 @@
     <string name="refuels_title">Mis repostajes</string>
     <string name="refuels_add">Añadir</string>
     <string name="refuels_empty">Apunta cada repostaje con los km del cuentakilómetros y la app calculará tu consumo real (entre dos llenados completos) y lo que gastas al mes. En un bifuel, la comparativa con GLP usará esos consumos.</string>
+    <string name="refuels_empty_title">Aún no hay repostajes</string>
     <string name="refuels_delete_description">Borrar repostaje</string>
     <string name="refuels_value_none">—</string>
     <string name="refuels_consumption_title">Consumo %1$s</string>
@@ -224,9 +224,9 @@
     <string name="route_range_longest">Tramo más largo sin ninguna: %1$d km.</string>
     <string name="route_range_longest_from">Tramo más largo sin ninguna: %1$d km (desde %2$s, km %3$d).</string>
     <string name="route_range_first_last">La primera está a %1$d km de la salida; desde la última quedan %2$d km hasta el destino.</string>
-    <string name="route_range_unknown">Activa «Coche bifuel (GLP)» en Mi Coche › Editar coche para comprobar si te llega la autonomía.</string>
+    <string name="route_range_unknown">Activa «Coche bifuel (GLP)» en Garaje › Editar coche para comprobar si te llega la autonomía.</string>
     <string name="route_range_sold_by_kilo">La autonomía no se calcula con gas natural, biogás ni hidrógeno: la app no guarda un depósito de esos combustibles.</string>
-    <string name="route_range_no_consumption">Indica el consumo del coche en Mi Coche › Editar coche para comprobar si te llega la autonomía.</string>
+    <string name="route_range_no_consumption">Indica el consumo del coche en Garaje › Editar coche para comprobar si te llega la autonomía.</string>
     <string name="route_range_ok">Con tu autonomía (unos %1$d km) llegas sin problema entre gasolineras.</string>
     <string name="route_range_danger">⚠ %1$d km sin ninguna: llena en %2$s (km %3$d). Tu autonomía es de unos %4$d km.</string>
     <string name="route_station_with_locality">%1$s (%2$s)</string>
@@ -307,6 +307,7 @@
     </string-array>
     <string name="distance_spoken_meters">%1$d metros</string>
     <string name="distance_spoken_km">%1$s kilómetros</string>
+    <string name="explore_pick_station">Elige una gasolinera de la lista para ver su ficha.</string>
     <string name="explore_loading_location_title">Buscando tu ubicación…</string>
     <string name="explore_loading_location_text">Así solo descargamos los precios de tu zona.</string>
     <string name="explore_loading_area_title">Descargando precios de tu zona…</string>
@@ -340,7 +341,7 @@
     <string name="sheet_enable_location">Activa la ubicación o elige un sitio</string>
     <string name="sheet_load_error">No se pudo descargar el listado</string>
     <string name="menu_lpg">¿Me conviene el GLP?</string>
-    <string name="menu_garage">Mi coche</string>
+    <string name="menu_garage">Garaje</string>
     <string name="menu_route">En mi ruta</string>
     <string name="menu_tools">Herramientas</string>
     <string name="state_open">Abierto</string>

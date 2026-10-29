@@ -19,7 +19,7 @@ sealed interface Route : NavKey {
     @Serializable
     data class RoutePlanner(val fuel: FuelType) : Route
 
-    /** "My car": the profiles, the refuels summary and the LPG link. */
+    /** "Garage": the car profiles, the refuels summary and the LPG link. */
     @Serializable
     data object Garage : Route
 

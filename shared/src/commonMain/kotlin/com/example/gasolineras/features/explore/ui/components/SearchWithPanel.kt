@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
@@ -84,6 +85,7 @@ internal fun SearchWithPanel(
     onSearchChange: (String) -> Unit,
     onSearch: () -> Unit,
     onFocus: (Boolean) -> Unit,
+    onEscape: () -> Unit,
     activeFilters: Int,
     onFilters: () -> Unit,
     onRowHeight: (Int) -> Unit,
@@ -173,6 +175,7 @@ internal fun SearchWithPanel(
                     ),
                     modifier = Modifier
                         .weight(1f)
+                        .onPreviewKeyEvent { handleSearchKey(it, onEscape) }
                         .onFocusChanged { onFocus(it.isFocused) }
                         .semantics { contentDescription = searchLabel }
                 )

@@ -21,6 +21,8 @@ import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.theme.components.ToolScreen
@@ -98,7 +100,9 @@ internal fun GarageScreenContent(
             Text(
                 text = stringResource(Res.string.garage_title),
                 style = MaterialTheme.typography.headlineMediumEmphasized,
-                modifier = Modifier.padding(top = 8.dp)
+                modifier = Modifier
+                    .padding(top = 8.dp)
+                    .semantics { heading() }
             )
             body()
         }

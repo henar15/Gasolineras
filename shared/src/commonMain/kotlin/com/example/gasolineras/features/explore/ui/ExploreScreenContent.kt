@@ -7,6 +7,7 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
@@ -168,7 +169,8 @@ internal fun ExploreScreenContent(
             showRecenter = recenterShown(
                 showMap, state.location, state.area,
                 detailFillsPanel = selection.sheetDetailId(actions.detailInSheet) != null
-            )
+            ),
+            showTools = toolsMenuShown(selection, actions.detailInSheet)
         )
     }
     ExploreDialogs(state, screen, actions, navigation)
@@ -280,6 +282,7 @@ private fun BoxScope.ExploreHeader(
                 onSearchChange = { actions.onEvent(ExploreEvent.SearchChanged(it)) },
                 onSearch = actions::searchWithKeyboard,
                 onFocus = { screen.focusedSearch = it },
+                onEscape = actions::clearFocus,
                 activeFilters = state.activeFilters,
                 onFilters = { screen.showFilters = true },
                 onRowHeight = { px ->
@@ -409,7 +412,8 @@ private fun BoxScope.ExploreControls(
     layout: ExploreLayout,
     requestingLocation: Boolean,
     followSheet: Boolean,
-    showRecenter: Boolean
+    showRecenter: Boolean,
+    showTools: Boolean
 ) {
     val density = LocalDensity.current
     val motion = MaterialTheme.motionScheme
@@ -454,16 +458,15 @@ private fun BoxScope.ExploreControls(
             // No own padding: FloatingActionButtonMenu already leaves 16 dp on the right and under the FAB.
             .onSizeChanged { controlsHeightPx = it.height }
     ) {
-        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            AnimatedVisibility(
-                visible = !screen.fabMenuExpanded && showRecenter,
-                enter = motion.popIn(),
-                exit = fadeOut(motion.fastEffectsSpec())
-            ) {
-                RecenterButton(loading = requestingLocation, withMap = followSheet, onClick = actions::recenter)
-            }
-            ToolsMenu(screen, navigation)
-        }
+        ControlsColumn(
+            screen = screen,
+            actions = actions,
+            navigation = navigation,
+            requestingLocation = requestingLocation,
+            followSheet = followSheet,
+            showRecenter = showRecenter,
+            showTools = showTools
+        )
     }
 
     // Follows the sheet edge above the controls; with them hidden (sheet above HALF) it drops to the foot of the screen,
@@ -485,6 +488,39 @@ private fun BoxScope.ExploreControls(
             }
             .padding(bottom = 8.dp)
     )
+}
+
+/** Location button and tools menu stacked above the sheet edge. */
+@Composable
+private fun ControlsColumn(
+    screen: ExploreScreenState,
+    actions: ExploreActions,
+    navigation: ExploreNavigation,
+    requestingLocation: Boolean,
+    followSheet: Boolean,
+    showRecenter: Boolean,
+    showTools: Boolean
+) {
+    val motion = MaterialTheme.motionScheme
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        AnimatedVisibility(
+            visible = !screen.fabMenuExpanded && showRecenter,
+            enter = motion.popIn(),
+            exit = fadeOut(motion.fastEffectsSpec())
+        ) {
+            RecenterButton(loading = requestingLocation, withMap = followSheet, onClick = actions::recenter)
+        }
+        // With the detail in the sheet or the single panel the FAB would cover its action bar (A-01). It leaves with
+        // scale and alpha; the menu, if open, keeps it (the detail cannot open under the scrim).
+        AnimatedVisibility(
+            visible = showTools || screen.fabMenuExpanded,
+            enter = motion.popIn(),
+            exit = fadeOut(motion.fastEffectsSpec()) +
+                scaleOut(targetScale = 0.92f, animationSpec = motion.fastSpatialSpec())
+        ) {
+            ToolsMenu(screen, navigation)
+        }
+    }
 }
 
 /** The location button: the icon becomes the indicator while the position is requested. */

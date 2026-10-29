@@ -7,17 +7,15 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.theme.components.AccessibleSlider
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.lpg.domain.LpgAnalysis
 import com.example.gasolineras.features.lpg.domain.TripOutcome
@@ -68,14 +66,12 @@ fun LpgTripCard(
                 Text(kmText, style = MaterialTheme.typography.titleMedium)
             }
             val description = stringResource(Res.string.lpg_trip_slider_description)
-            Slider(
+            AccessibleSlider(
                 value = analysis.tripKm.toFloat(),
                 onValueChange = { onTripKmChange((it / TRIP_STEP_KM).roundToInt() * TRIP_STEP_KM) },
                 valueRange = MIN_TRIP_KM..MAX_TRIP_KM,
-                modifier = Modifier.semantics {
-                    contentDescription = description
-                    stateDescription = kmText
-                }
+                label = description,
+                valueText = kmText
             )
             CostRow(stringResource(Res.string.lpg_trip_only, primaryName), comparison.primaryTripCost)
             CostRow(
