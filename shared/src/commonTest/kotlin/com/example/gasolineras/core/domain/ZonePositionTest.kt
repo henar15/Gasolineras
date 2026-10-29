@@ -2,6 +2,7 @@ package com.example.gasolineras.core.domain
 
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNotEquals
 import kotlin.test.assertNull
 
 class ZonePositionTest {
@@ -43,6 +44,13 @@ class ZonePositionTest {
     fun `given every price equal when asking its position then all are the cheapest`() {
         val flat = Zone(listOf(1.6, 1.6, 1.6))
         assertEquals(ZonePosition(rank = 1, total = 3, tiedWith = 2, word = PriceWord.CHEAPEST), flat.positionOf(1.6))
+    }
+
+    @Test
+    fun `given the same prices in another order when comparing zones then they are equal`() {
+        assertEquals(Zone(listOf(1.6, 1.5, 1.7)), Zone(listOf(1.7, 1.6, 1.5)))
+        assertEquals(Zone(listOf(1.6, 1.5)).hashCode(), Zone(listOf(1.5, 1.6)).hashCode())
+        assertNotEquals(Zone(listOf(1.6, 1.5)), Zone(listOf(1.6, 1.7)))
     }
 
     @Test

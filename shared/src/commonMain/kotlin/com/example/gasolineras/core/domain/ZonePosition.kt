@@ -37,6 +37,11 @@ class Zone(prices: List<Double>) {
         return ZonePosition(rank = below + 1, total = thousandths.size, tiedWith = tiedWith, word = word)
     }
 
+    // The state that holds a zone is compared on every emission: two zones are equal when they hold the same prices.
+    override fun equals(other: Any?): Boolean = other is Zone && thousandths.contentEquals(other.thousandths)
+
+    override fun hashCode(): Int = thousandths.contentHashCode()
+
     private fun firstIndexNotBelow(key: Long): Int = partition { it < key }
 
     private fun firstIndexAbove(key: Long): Int = partition { it <= key }
