@@ -77,4 +77,11 @@ class ExploreLayoutTest {
         // THEN
         assertEquals(172.dp, top)
     }
+
+    @Test
+    fun `given the sheet heading to an anchor when framing the map then expanded counts as half and the rest as they are`() {
+        assertEquals(SheetAnchor.HALF, mapGapAnchor(SheetAnchor.EXPANDED))
+        assertEquals(SheetAnchor.HALF, mapGapAnchor(SheetAnchor.HALF))
+        assertEquals(SheetAnchor.PEEK, mapGapAnchor(SheetAnchor.PEEK))
+    }
 }

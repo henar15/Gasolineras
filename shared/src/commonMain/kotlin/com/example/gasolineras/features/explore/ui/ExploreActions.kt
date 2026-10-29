@@ -150,10 +150,21 @@ internal class ExploreActions(
 
     fun clearFocus() = focusManager.clearFocus()
 
+    /**
+     * Closes the detail ([BackStep.CLOSE_DETAIL]) or the card ([BackStep.CLEAR_SELECTION]) and moves the sheet to
+     * where that leaves it: the card's height, or the list at half height (A-24). Back, the detail's X and the card's
+     * X all go through here.
+     */
+    fun closeSelection(step: BackStep) {
+        backSelectionEvent(step, detailInSheet, sheetEnabled)?.let(onEvent)
+        val anchor = sheetAnchorAfter(step, detailInSheet, sheetEnabled) ?: return
+        scope.launch { sheetState.animateTo(anchor, sheetSpec) }
+    }
+
     /** Stepped back handling Google Maps style: panel, menu, detail, then the sheet and the selection. */
     fun stepBack() {
-        val step = nextBackStep()
-        backSelectionEvent(step, detailInSheet, sheetEnabled)?.let(onEvent)
+        val step = nextBackStep
+        closeSelection(step)
         when (step) {
             BackStep.CLOSE_SEARCH_PANEL -> focusManager.clearFocus()
             BackStep.CLOSE_MENU -> screen.fabMenuExpanded = false
@@ -164,13 +175,14 @@ internal class ExploreActions(
     }
 
     /** What back would do now; [BackStep.NONE] lets the system handle it (leave Explore). */
-    fun nextBackStep(): BackStep = backStep(
-        searchPanelOpen = screen.panelOpen(state.search),
-        menuOpen = screen.fabMenuExpanded,
-        detailShown = state.selection.detailShown(detailInSheet),
-        sheet = sheetForBack(sheetEnabled, sheetState.currentValue),
-        hasSelection = state.selection.id != null
-    )
+    val nextBackStep: BackStep
+        get() = backStep(
+            searchPanelOpen = screen.panelOpen(state.search),
+            menuOpen = screen.fabMenuExpanded,
+            detailShown = state.selection.detailShown(detailInSheet),
+            sheet = sheetForBack(sheetEnabled, sheetState.currentValue),
+            hasSelection = state.selection.id != null
+        )
 }
 
 /** Replaces the chips while typing; closes with empty text or without focus. */

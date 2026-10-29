@@ -1,8 +1,13 @@
 package com.example.gasolineras.features.explore.ui
 
+import androidx.compose.foundation.gestures.DraggableAnchors
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.theme.components.SheetAnchor
+
+/** Gap between the bottom of the floating header and the top of the expanded sheet. */
+internal val SHEET_TOP_GAP = 8.dp
 
 /** The sizes the layers of the screen agree on. */
 @Immutable
@@ -13,9 +18,21 @@ internal class ExploreLayout(
     /** Real bottom edge of the floating header: status bar + top padding + search field and chips. */
     val headerBorder: Dp,
     val peekHeight: Dp,
+    /**
+     * The sheet's anchors, computed in the same composition as [mapLower] from the same sizes: after a rotation the
+     * map and the sheet never use anchors of different heights (R1c, option B).
+     */
+    val sheetAnchors: DraggableAnchors<SheetAnchor>,
     /** Gap covered by the sheet at the anchor it is heading to. */
     val mapLower: Dp
 )
+
+/**
+ * The anchor whose gap the map frames while the sheet heads to [target]. EXPANDED counts as HALF: it leaves almost no
+ * map and would take the center and the scale to the extreme.
+ */
+internal fun mapGapAnchor(target: SheetAnchor): SheetAnchor =
+    if (target == SheetAnchor.EXPANDED) SheetAnchor.HALF else target
 
 /**
  * Height the sheet covers at [anchorPositionPx], measured from the top of a layout [totalHeightPx] tall.
