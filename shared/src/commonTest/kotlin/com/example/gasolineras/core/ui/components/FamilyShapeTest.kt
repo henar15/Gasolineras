@@ -8,7 +8,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 
-class FuelFamilyShapeTest {
+class FamilyShapeTest {
     @Test
     fun `given each labelled family when asking its shape then it is the one on the nozzle`() {
         assertEquals(FamilyShape.CIRCLE, FuelFamily.GASOLINE.shape)

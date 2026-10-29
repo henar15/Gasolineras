@@ -26,18 +26,6 @@ import com.example.gasolineras.core.domain.FuelFamily
 import com.example.gasolineras.core.platform.rememberReduceMotion
 import com.example.gasolineras.core.theme.LocalFuelFamilyColors
 
-/** The shapes of the European fuel label on every nozzle (Directive 2014/94/EU). */
-enum class FamilyShape { CIRCLE, SQUARE, DIAMOND }
-
-/** The label shape of a family; [FuelFamily.OTHER] is not on the label and has none. */
-val FuelFamily.shape: FamilyShape?
-    get() = when (this) {
-        FuelFamily.GASOLINE -> FamilyShape.CIRCLE
-        FuelFamily.DIESEL -> FamilyShape.SQUARE
-        FuelFamily.GAS -> FamilyShape.DIAMOND
-        FuelFamily.OTHER -> null
-    }
-
 private fun FamilyShape.polygon(): RoundedPolygon = when (this) {
     FamilyShape.CIRCLE -> MaterialShapes.Circle
     FamilyShape.SQUARE -> MaterialShapes.Square
