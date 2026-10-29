@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LoadingIndicator
@@ -18,6 +19,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
@@ -90,15 +92,7 @@ fun PagedList(
         val shown = remember(entries, visibleOnes) { visibleEntries(entries, visibleOnes) }
         val hasMore = visibleOnes < results.size
 
-        LaunchedEffect(listState, shown.size, hasMore) {
-            if (!hasMore) return@LaunchedEffect
-            snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
-                .collect { lastVisible ->
-                    if (lastVisible >= shown.size - LOAD_THRESHOLD) {
-                        visibleOnes += PAGE_SIZE
-                    }
-                }
-        }
+        LoadMoreEffect(listState, shown.size, hasMore) { visibleOnes += PAGE_SIZE }
 
         Box(modifier) {
             LazyColumn(
@@ -142,6 +136,17 @@ fun PagedList(
                 startPadding = contentPadding.calculateStartPadding(LocalLayoutDirection.current)
             )
         }
+    }
+}
+
+/** Asks for the next page when the last visible entry is within [LOAD_THRESHOLD] of the end of what is shown. */
+@Composable
+private fun LoadMoreEffect(listState: LazyListState, shownCount: Int, hasMore: Boolean, onLoadMore: () -> Unit) {
+    val loadMore by rememberUpdatedState(onLoadMore)
+    LaunchedEffect(listState, shownCount, hasMore) {
+        if (!hasMore) return@LaunchedEffect
+        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0 }
+            .collect { lastVisible -> if (lastVisible >= shownCount - LOAD_THRESHOLD) loadMore() }
     }
 }
 

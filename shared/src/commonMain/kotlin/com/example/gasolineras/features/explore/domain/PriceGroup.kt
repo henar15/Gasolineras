@@ -2,7 +2,7 @@ package com.example.gasolineras.features.explore.domain
 
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.StationItem
-import kotlin.math.round
+import com.example.gasolineras.core.domain.thousandths
 
 /** A run of [size] consecutive results from index [from] that share [price] to the thousandth. */
 data class PriceGroup(val from: Int, val size: Int, val price: Double)
@@ -28,5 +28,3 @@ fun priceGroups(results: List<StationItem>, order: SortOrder): List<PriceGroup> 
 
 private fun StationItem.tiesWith(other: StationItem): Boolean =
     closed == other.closed && thousandths(price) == thousandths(other.price)
-
-private fun thousandths(price: Double): Long = round(price * 1000).toLong()

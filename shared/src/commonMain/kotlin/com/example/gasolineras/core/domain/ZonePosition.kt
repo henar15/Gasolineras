@@ -58,4 +58,7 @@ class Zone(prices: List<Double>) {
     }
 }
 
-private fun thousandths(price: Double): Long = round(price * 1000).toLong()
+private const val THOUSANDTHS_PER_UNIT = 1000
+
+/** A price in thousandths of a euro, the precision the Ministry publishes: what ties are compared on. */
+internal fun thousandths(price: Double): Long = round(price * THOUSANDTHS_PER_UNIT).toLong()
