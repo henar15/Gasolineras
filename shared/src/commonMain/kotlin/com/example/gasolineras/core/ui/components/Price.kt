@@ -16,9 +16,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.theme.asPrice
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.domain.priceUnit
@@ -72,7 +72,7 @@ fun PricePill(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LevelArrow(level)
-                Text(formatDecimal(price, 3), style = style, fontWeight = FontWeight.Black)
+                Text(formatDecimal(price, 3), style = style.asPrice())
                 Text(
                     unit,
                     style = MaterialTheme.typography.labelSmall,
@@ -86,7 +86,7 @@ fun PricePill(
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     LevelArrow(level)
-                    Text(formatDecimal(price, 3), style = style, fontWeight = FontWeight.Black)
+                    Text(formatDecimal(price, 3), style = style.asPrice())
                 }
                 Text(unit, style = MaterialTheme.typography.labelSmall)
             }

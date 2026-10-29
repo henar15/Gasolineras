@@ -261,8 +261,6 @@ class ArchitectureTest {
          */
         val KNOWN_TYPE_OVERRIDES = listOf(
             "core/ui/components/BrandLogo.kt",
-            "core/ui/components/Price.kt",
-            "core/ui/components/Price.kt",
             "core/ui/components/ProfileSelectorSheet.kt",
             "features/explore/ui/FiltersSheet.kt",
             "features/explore/ui/FiltersSheet.kt",

@@ -152,9 +152,12 @@ fun GasolinerasTheme(
             val primary = MaterialTheme.colorScheme.primary
             val price = remember(primary, dark) { priceColors(primary, dark) }
             val families = remember(dark, highContrast) { fuelFamilyColorsFor(DEFAULT_HUES, dark, highContrast) }
+            val typography = MaterialTheme.typography
+            val priceType = remember(typography) { priceTypography(typography) }
             CompositionLocalProvider(
                 LocalPriceColors provides price,
                 LocalFuelFamilyColors provides families,
+                LocalPriceTypography provides priceType,
                 LocalDarkTheme provides dark,
                 LocalHighContrast provides highContrast,
                 content = content
