@@ -38,6 +38,8 @@ data class FuelFamilyColors(
     }
 }
 
+// A design token like LocalPriceColors: the family colors travel with the theme, not through every parameter list.
+@Suppress("CompositionLocalAllowlist")
 val LocalFuelFamilyColors = staticCompositionLocalOf<FuelFamilyColors> { error("Sin TemaGasolineras") }
 
 /** Chroma of the chip and of the panel: pastel, the panel a little livelier than the chip. */
@@ -47,39 +49,53 @@ private const val PANEL_CHROMA = 36.0
 /** The family without a hue of its own borrows the cream and stays quiet. */
 private const val OTHER_CHROMA = 8.0
 
-/** The figures on the panel are tone 10 (the direction document): near black over a pastel. */
-private const val PANEL_TEXT_TONE = 10.0
+/** HCT tones of a family's colors: chip, panel (top, bottom and figures) and outline. */
+private class FamilyTones(
+    val container: Double,
+    val onContainer: Double,
+    val panelStart: Double,
+    val panelEnd: Double,
+    val onPanel: Double,
+    val outline: Double
+)
 
 /**
- * Colors of a family with HCT tones. Light and dark both paint the panel pastel (as the Mix prototypes do) so the
- * figures keep tone 10; the chip follows the M3 container tones (90/10 in light, 30/90 in dark).
- *
- * High contrast separates the tones further and paints the panel as one solid color (no gradient).
+ * Light and dark both paint the panel pastel (as the Mix prototypes do) so the figures keep tone 10; the chip follows
+ * the M3 container tones (90/10 in light, 30/90 in dark). High contrast separates the tones further and paints the
+ * panel as one solid color (no gradient).
  */
+private fun familyTones(dark: Boolean, highContrast: Boolean): FamilyTones = when {
+    !dark && !highContrast -> LIGHT_TONES
+    dark && !highContrast -> DARK_TONES
+    !dark -> LIGHT_HIGH_CONTRAST_TONES
+    else -> DARK_HIGH_CONTRAST_TONES
+}
+
+private val LIGHT_TONES = FamilyTones(
+    container = 90.0, onContainer = 10.0, panelStart = 92.0, panelEnd = 84.0, onPanel = 10.0, outline = 50.0
+)
+private val DARK_TONES = FamilyTones(
+    container = 30.0, onContainer = 90.0, panelStart = 85.0, panelEnd = 76.0, onPanel = 10.0, outline = 60.0
+)
+private val LIGHT_HIGH_CONTRAST_TONES = FamilyTones(
+    container = 90.0, onContainer = 0.0, panelStart = 92.0, panelEnd = 92.0, onPanel = 0.0, outline = 30.0
+)
+private val DARK_HIGH_CONTRAST_TONES = FamilyTones(
+    container = 30.0, onContainer = 100.0, panelStart = 85.0, panelEnd = 85.0, onPanel = 0.0, outline = 80.0
+)
+
+/** Colors of a family at [hue] with the tones of [familyTones]; [chroma] is the chip's, the panel is livelier. */
 internal fun familyColorsFor(hue: Double, chroma: Double, dark: Boolean, highContrast: Boolean): FamilyColors {
     fun tone(c: Double, t: Double) = Hct.from(hue, c, t).toColor()
     val panelChroma = if (chroma == OTHER_CHROMA) OTHER_CHROMA else PANEL_CHROMA
-    val container = if (dark) 30.0 else 90.0
-    val onContainer = when {
-        highContrast -> if (dark) 100.0 else 0.0
-        else -> if (dark) 90.0 else 10.0
-    }
-    val panelStart = if (dark) 85.0 else 92.0
-    val panelEnd = when {
-        highContrast -> panelStart
-        else -> if (dark) 76.0 else 84.0
-    }
-    val outline = when {
-        highContrast -> if (dark) 80.0 else 30.0
-        else -> if (dark) 60.0 else 50.0
-    }
+    val t = familyTones(dark, highContrast)
     return FamilyColors(
-        container = tone(chroma, container),
-        onContainer = tone(chroma, onContainer),
-        panelStart = tone(panelChroma, panelStart),
-        panelEnd = tone(panelChroma, panelEnd),
-        onPanel = tone(chroma, if (highContrast) 0.0 else PANEL_TEXT_TONE),
-        panelOutline = tone(chroma, outline)
+        container = tone(chroma, t.container),
+        onContainer = tone(chroma, t.onContainer),
+        panelStart = tone(panelChroma, t.panelStart),
+        panelEnd = tone(panelChroma, t.panelEnd),
+        onPanel = tone(chroma, t.onPanel),
+        panelOutline = tone(chroma, t.outline)
     )
 }
 

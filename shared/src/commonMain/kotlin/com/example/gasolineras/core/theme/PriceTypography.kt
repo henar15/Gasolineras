@@ -25,6 +25,8 @@ data class PriceTypography(
     val thousandthShift: BaselineShift
 )
 
+// A design token like LocalPriceColors: the price type travels with the theme, not through every parameter list.
+@Suppress("CompositionLocalAllowlist")
 val LocalPriceTypography = staticCompositionLocalOf<PriceTypography> { error("Sin TemaGasolineras") }
 
 /** Marks any style as a price: black weight and tabular figures, keeping its size. */

@@ -42,7 +42,7 @@ internal data class ThemeHues(
 )
 
 /** Provisional set read from the Mix prototypes (peach, sky, mint); P2 of R8 confirms or moves it. */
-internal val DEFAULT_HUES = ThemeHues(action = 300.0, cream = 85.0, gasoline = 57.0, diesel = 233.0, gas = 168.0)
+internal val DEFAULT_HUES = ThemeHues(action = 300.0, cream = 95.0, gasoline = 57.0, diesel = 233.0, gas = 168.0)
 
 /** Chroma and tone of the seed: it only provides the accent hue; MaterialKolor generates the rest in HCT. */
 private const val SEED_CHROMA = 48.0
