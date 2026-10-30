@@ -34,10 +34,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
-import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.platform.PlatformFeatures
 import com.example.gasolineras.core.platform.rememberAlertsControl
-import com.example.gasolineras.core.platform.rememberLocationService
 import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.core.theme.LocalSharedTransitionScope
 import com.example.gasolineras.features.explore.ui.ExploreEvent
@@ -98,7 +96,6 @@ fun AppNavigation(
     val exploreViewModel = koinViewModel<ExploreViewModel>()
     val navigator = remember(backStack) { Navigator(backStack) }
     val exploreState by exploreViewModel.uiState.collectAsStateWithLifecycle()
-    val activeProfileId = exploreState.profiles?.activeId
     val fuel = exploreState.filters.fuel
 
     LaunchedEffect(favoritesRequest) {
@@ -137,7 +134,7 @@ fun AppNavigation(
                 ),
                 entryProvider = entryProvider {
                     exploreEntries(navigator, host, twoPanes, features.stationMaps)
-                    toolEntries(navigator, exploreViewModel, activeProfileId, features.stationMaps)
+                    toolEntries(navigator, features.stationMaps)
                     garageEntries(navigator)
                 }
             )
@@ -221,8 +218,6 @@ private fun EntryProviderScope<NavKey>.exploreEntries(
 
 private fun EntryProviderScope<NavKey>.toolEntries(
     navigator: Navigator,
-    exploreViewModel: ExploreViewModel,
-    activeProfileId: String?,
     showMap: Boolean
 ) {
     entry<Route.RoutePlanner> { route ->

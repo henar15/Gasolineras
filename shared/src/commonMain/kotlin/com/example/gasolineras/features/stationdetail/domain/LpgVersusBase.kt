@@ -12,9 +12,9 @@ data class LpgVersusBase(val base: FuelType, val cheaperBy: Double, val percent:
  * pump (the ratio in the same station cancels the zone). Null for a car without LPG or a station without both.
  */
 fun lpgVersusBase(prices: Map<FuelType, Double>, vehicle: Vehicle): LpgVersusBase? {
-    if (!vehicle.bifuelLpg) return null
-    val lpg = prices[FuelType.LPG] ?: return null
-    val base = prices[vehicle.baseFuel] ?: return null
+    val lpg = prices[FuelType.LPG]
+    val base = prices[vehicle.baseFuel]
+    if (!vehicle.bifuelLpg || lpg == null || base == null) return null
     val cheaperBy = ((base - lpg) * THOUSANDTHS).roundToInt() / THOUSANDTHS
     return LpgVersusBase(vehicle.baseFuel, cheaperBy, ((1 - lpg / base) * PERCENT).roundToInt())
 }
