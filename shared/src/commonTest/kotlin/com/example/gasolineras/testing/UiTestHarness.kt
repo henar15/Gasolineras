@@ -16,9 +16,9 @@ import com.example.gasolineras.core.theme.GasolinerasTheme
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.rememberFormatTexts
-import org.koin.compose.KoinApplication
-import org.koin.dsl.koinConfiguration
-import org.koin.dsl.module
+import org.koin.core.Koin
+import org.koin.core.KoinApplication
+import org.koin.mp.KoinPlatformTools
 
 /** How long a test waits for something that loads on its own schedule (texts from resources). */
 private const val LOAD_TIMEOUT_MS = 15_000L
@@ -36,14 +36,23 @@ fun ComposeUiTest.setAppContent(clock: FakeClock = FakeClock(), content: @Compos
     }
 }
 
+/**
+ * A Koin with only the ads switched off, registered once as the default one (what `koinInject` reads). It is built by
+ * hand, declaring the instance, and not with `startKoin { }`, `koinConfiguration`, `KoinApplication` or a `module { }`:
+ * the Koin compiler treats those as entry points and checks the whole app graph, which has no platform bindings here.
+ */
+private val adsOffKoin: Koin by lazy {
+    val app = KoinApplication.init()
+    app.koin.declare<AdsController>(DisabledAdsController)
+    KoinPlatformTools.defaultContext().startKoin(app)
+    app.koin
+}
+
 /** [setAppContent] with a Koin that has the ads switched off (`DisabledAdsController`, never ready). */
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.setAppContentWithKoin(clock: FakeClock = FakeClock(), content: @Composable () -> Unit) {
-    setAppContent(clock) {
-        KoinApplication(
-            configuration = koinConfiguration { modules(module { single<AdsController> { DisabledAdsController } }) }
-        ) { content() }
-    }
+    adsOffKoin
+    setAppContent(clock, content)
 }
 
 /**
