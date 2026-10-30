@@ -16,8 +16,10 @@ import com.example.gasolineras.core.error.asString
 fun ErrorSnackbarEffect(error: AppError?, snackbar: SnackbarHostState, onDismiss: () -> Unit) {
     val text = error?.asString()
     val currentOnShown by rememberUpdatedState(onDismiss)
-    LaunchedEffect(error) {
-        if (text != null) {
+    // The text comes from resources that may still be loading (it is empty until they arrive): wait for the real one
+    // instead of announcing an empty snackbar.
+    LaunchedEffect(error, text) {
+        if (!text.isNullOrEmpty()) {
             snackbar.showSnackbar(text)
             currentOnShown()
         }

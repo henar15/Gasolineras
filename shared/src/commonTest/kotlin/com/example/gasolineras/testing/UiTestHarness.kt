@@ -5,7 +5,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.waitUntilAtLeastOneExists
 import androidx.compose.ui.test.waitUntilExactlyOneExists
 import com.example.gasolineras.core.domain.ThemeMode
 import com.example.gasolineras.core.platform.AdsController
@@ -51,4 +53,10 @@ fun ComposeUiTest.setAppContentWithKoin(clock: FakeClock = FakeClock(), content:
 @OptIn(ExperimentalTestApi::class)
 fun ComposeUiTest.waitForTexts(vararg texts: String) {
     texts.forEach { waitUntilExactlyOneExists(hasText(it), timeoutMillis = LOAD_TIMEOUT_MS) }
+}
+
+/** Like [waitForTexts] for icons and buttons that are named by their content description. */
+@OptIn(ExperimentalTestApi::class)
+fun ComposeUiTest.waitForDescriptions(vararg descriptions: String) {
+    descriptions.forEach { waitUntilAtLeastOneExists(hasContentDescription(it), timeoutMillis = LOAD_TIMEOUT_MS) }
 }
