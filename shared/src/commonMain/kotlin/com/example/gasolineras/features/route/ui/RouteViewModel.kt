@@ -10,11 +10,14 @@ import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.PriceBands
 import com.example.gasolineras.core.domain.ProfilesRepository
+import com.example.gasolineras.core.domain.RefuelsRepository
 import com.example.gasolineras.core.domain.RoutePlanner
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.Vehicle
+import com.example.gasolineras.core.domain.measuredLpgL100
 import com.example.gasolineras.core.domain.priceBands
+import com.example.gasolineras.core.domain.withMeasuredLpg
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.utils.GeoCoordinate
@@ -110,14 +113,22 @@ class RouteViewModel(
     private val repository: StationRepository,
     private val planner: RoutePlanner,
     profiles: ProfilesRepository,
+    refuels: RefuelsRepository,
     private val location: LocationRepository,
     initialFuel: FuelType
 ) : ViewModel() {
 
     private val state = MutableStateFlow(RouteUiState(fuel = initialFuel))
 
-    val uiState: StateFlow<RouteUiState> = combine(state, profiles.profiles, location.state) { current, all, where ->
-        current.copy(vehicle = all.active.vehicle, userPosition = where.toCoordinate())
+    val uiState: StateFlow<RouteUiState> = combine(
+        state,
+        profiles.profiles,
+        refuels.items,
+        location.state
+    ) { current, all, recorded, where ->
+        // A bifuel's range is computed with the LPG it really burns when its refuels measure it.
+        val vehicle = all.active.vehicle.withMeasuredLpg(measuredLpgL100(recorded))
+        current.copy(vehicle = vehicle, userPosition = where.toCoordinate())
     }.stateIn(
         viewModelScope,
         SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
