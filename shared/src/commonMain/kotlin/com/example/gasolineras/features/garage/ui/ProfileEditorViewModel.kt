@@ -15,6 +15,7 @@ import com.example.gasolineras.core.domain.initialProfile
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.utils.runSuspendCatching
+import com.example.gasolineras.features.garage.domain.searchFuelAfter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -169,7 +170,11 @@ class ProfileEditorViewModel(
         is ProfileEditorEvent.NameChanged -> copy(name = event.text.take(MAX_PROFILE_NAME_LENGTH))
         is ProfileEditorEvent.TypeSelected -> copy(type = event.type)
         is ProfileEditorEvent.FuelSelected -> copy(search = search.copy(fuel = event.fuel))
-        is ProfileEditorEvent.VehicleChanged -> copy(vehicle = event.vehicle)
+        is ProfileEditorEvent.VehicleChanged ->
+            copy(
+                vehicle = event.vehicle,
+                search = search.copy(fuel = searchFuelAfter(vehicle, event.vehicle, search.fuel))
+            )
         is ProfileEditorEvent.SortOrderSelected -> copy(search = search.copy(sortOrder = event.sortOrder))
         is ProfileEditorEvent.RadiusSelected -> copy(search = search.copy(radiusKm = event.radiusKm))
     }

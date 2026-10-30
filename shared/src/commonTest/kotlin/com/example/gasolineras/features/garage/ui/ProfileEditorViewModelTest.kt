@@ -140,6 +140,21 @@ class ProfileEditorViewModelTest {
     }
 
     @Test
+    fun `given a gasoline car when the bifuel is switched on then the usual fuel becomes LPG`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val viewModel = createViewModel("a")
+            val vehicle = viewModel.uiState.first { !it.loading }.draft.vehicle
+
+            // WHEN
+            viewModel.onEvent(ProfileEditorEvent.VehicleChanged(vehicle.withBifuel(true)))
+
+            // THEN
+            val draft = viewModel.uiState.first { it.draft.vehicle.bifuelLpg }.draft
+            assertEquals(FuelType.LPG, draft.search.fuel)
+        }
+
+    @Test
     fun `given a blank name when saving then nothing is saved and the editor stays open`() =
         runTest(main.testDispatcher) {
             // GIVEN
