@@ -2,6 +2,7 @@ package com.example.gasolineras.core.navigation
 
 import androidx.navigation3.runtime.NavBackStack
 import androidx.navigation3.runtime.NavKey
+import com.example.gasolineras.core.domain.FuelType
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -56,5 +57,18 @@ class NavigatorTest {
         navigator.followSelection("x", twoPanes = false)
 
         assertEquals(listOf<NavKey>(Route.Explore), stack.toList())
+    }
+
+    @Test
+    fun `given two panes and a detail beside the route when another station is opened then it takes its place`() {
+        // GIVEN
+        val route = Route.RoutePlanner(FuelType.LPG)
+        val (navigator, stack) = navigatorOn(Route.Explore, route, Route.Detail("x"))
+
+        // WHEN
+        navigator.showDetail(Route.Detail("y"), twoPanes = true)
+
+        // THEN
+        assertEquals(listOf<NavKey>(Route.Explore, route, Route.Detail("y")), stack.toList())
     }
 }

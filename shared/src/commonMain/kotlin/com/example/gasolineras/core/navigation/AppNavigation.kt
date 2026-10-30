@@ -134,7 +134,7 @@ fun AppNavigation(
                 ),
                 entryProvider = entryProvider {
                     exploreEntries(navigator, host, twoPanes, features.stationMaps)
-                    toolEntries(navigator, features.stationMaps)
+                    toolEntries(navigator, twoPanes, features.stationMaps)
                     garageEntries(navigator)
                 }
             )
@@ -178,6 +178,13 @@ internal class Navigator(private val backStack: NavBackStack<NavKey>) {
     /** Whether the screen on top is the detail of the right pane: the one entry right above Explore. */
     fun showsPaneDetail(): Boolean = backStack.size == 2 && backStack.lastOrNull() is Route.Detail
 
+    /** Opens [detail] from a list pane: beside it with two panes, replacing the one there ([detailOverList]). */
+    fun showDetail(detail: Route.Detail, twoPanes: Boolean) {
+        // Same size = the detail beside the list is replaced.
+        if (detailOverList(backStack.toList(), detail, twoPanes).size == backStack.size) backStack.removeLastOrNull()
+        backStack.add(detail)
+    }
+
     /** Goes back to the start and puts [route] on top of it. */
     fun showOnlyOverExplore(route: Route) {
         while (backStack.size > 1) backStack.removeLastOrNull()
@@ -216,14 +223,18 @@ private fun EntryProviderScope<NavKey>.exploreEntries(
     }
 }
 
+@OptIn(ExperimentalMaterial3AdaptiveApi::class)
 private fun EntryProviderScope<NavKey>.toolEntries(
     navigator: Navigator,
+    twoPanes: Boolean,
     showMap: Boolean
 ) {
-    entry<Route.RoutePlanner> { route ->
+    // With two panes the route is the list pane and the detail of a station opens beside it.
+    val routeList = ListDetailSceneStrategy.listPane(detailPlaceholder = { NoStationSelected() })
+    entry<Route.RoutePlanner>(metadata = routeList) { route ->
         RouteScreen(
             viewModel = koinViewModel<RouteViewModel> { parametersOf(route.fuel) },
-            onStationClick = { id, fuel -> navigator.push(Route.Detail(id, fuel)) },
+            onStationClick = { id, fuel -> navigator.showDetail(Route.Detail(id, fuel), twoPanes) },
             onBack = navigator::back,
             showMap = showMap
         )
