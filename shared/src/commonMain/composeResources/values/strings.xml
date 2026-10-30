@@ -59,6 +59,9 @@
     <string name="garage_consumption_label_lpg">Gasolina real (con GLP)</string>
     <string name="garage_consumption_value">%1$s L/100</string>
     <string name="garage_consumption_km">en %1$d km</string>
+    <string name="lpg_consumption_title">Consumo con GLP</string>
+    <string name="lpg_consumption_measured">Medido en %1$d km entre tus llenos de GLP. La autonomía lo usa.</string>
+    <string name="lpg_consumption_car">De los datos del coche. Apunta dos llenos de GLP con los km y se medirá el tuyo.</string>
     <string name="garage_missing_data">Faltan datos</string>
     <string name="garage_missing_two">Faltan dos llenados con km</string>
     <string name="garage_cost_average">Coste medio acumulado: %1$s € / 100 km</string>

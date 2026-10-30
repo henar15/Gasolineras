@@ -55,6 +55,16 @@ fun realConsumption(refuels: List<Refuel>, fuel: FuelType): RealConsumption? {
     return RealConsumption(totalLiters / totalKm * 100.0, totalKm, totalLiters)
 }
 
+/** The LPG mode consumption measured between full LPG refuels (see [realConsumption]); null without two of them. */
+fun measuredLpgL100(refuels: List<Refuel>): Double? = realConsumption(refuels, FuelType.LPG)?.l100
+
+/**
+ * The car with its measured LPG consumption instead of the one from its data, so that the range is the real one. Only
+ * a bifuel takes it, and only inside [Vehicle.LPG_CONSUMPTION_RANGE]: a half tank logged as full gives an absurd figure.
+ */
+fun Vehicle.withMeasuredLpg(l100: Double?): Vehicle =
+    if (bifuelLpg && l100 != null && l100 in Vehicle.LPG_CONSUMPTION_RANGE) copy(lpgConsumptionL100 = l100) else this
+
 /**
  * Euros per 100 km with everything refueled (all fuels): what was spent after the first refuel with km, divided by
  * the km driven since then.

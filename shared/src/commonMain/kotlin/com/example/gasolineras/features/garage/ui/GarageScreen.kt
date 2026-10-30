@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.theme.components.ToolScreen
+import com.example.gasolineras.features.garage.ui.components.LpgConsumptionCard
 import com.example.gasolineras.features.garage.ui.components.ProfilesCard
 import com.example.gasolineras.features.garage.ui.components.RefuelsSummaryCard
 import com.example.gasolineras.features.garage.ui.components.VehicleHeroCard
@@ -126,5 +127,8 @@ private fun GarageBody(
         summary = state.summary,
         onViewRefuels = onViewRefuels
     )
+    if (active.vehicle.bifuelLpg) {
+        LpgConsumptionCard(measured = state.summary.lpgConsumption, carL100 = active.vehicle.lpgConsumptionL100)
+    }
     Spacer(Modifier.height(16.dp))
 }
