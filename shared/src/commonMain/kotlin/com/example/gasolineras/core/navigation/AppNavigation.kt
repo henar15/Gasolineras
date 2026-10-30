@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.adaptive.ExperimentalMaterial3AdaptiveApi
 import androidx.compose.material3.adaptive.layout.PaneScaffoldDirective
@@ -16,8 +17,10 @@ import androidx.compose.material3.adaptive.navigation3.rememberListDetailSceneSt
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
@@ -105,6 +108,8 @@ fun AppNavigation(
     val sceneStrategy = rememberPaneScenes(navigator, paneId, twoPanes, windowWidth)
 
     val animatedScopeDecorator = rememberAnimatedScopeDecorator()
+    // The map the route hands over to the right pane when there are two (see toolEntries).
+    val routeMap = remember { mutableStateOf<(@Composable (Modifier) -> Unit)?>(null) }
     val openTool: (Tool) -> Unit = { tool ->
         when (tool) {
             Tool.ROUTE -> navigator.push(Route.RoutePlanner(fuel))
@@ -134,7 +139,7 @@ fun AppNavigation(
                 ),
                 entryProvider = entryProvider {
                     exploreEntries(navigator, host, twoPanes, features.stationMaps)
-                    toolEntries(navigator, twoPanes, features.stationMaps)
+                    toolEntries(navigator, twoPanes, routeMap, features.stationMaps)
                     garageEntries(navigator)
                 }
             )
@@ -227,16 +232,21 @@ private fun EntryProviderScope<NavKey>.exploreEntries(
 private fun EntryProviderScope<NavKey>.toolEntries(
     navigator: Navigator,
     twoPanes: Boolean,
+    routeMap: MutableState<(@Composable (Modifier) -> Unit)?>,
     showMap: Boolean
 ) {
-    // With two panes the route is the list pane and the detail of a station opens beside it.
-    val routeList = ListDetailSceneStrategy.listPane(detailPlaceholder = { NoStationSelected() })
+    // With two panes the route is the list pane and the detail of a station opens beside it; until one is open the
+    // right pane shows the route map, which the list hands over (in a narrow list pane it would be cramped).
+    val routeList = ListDetailSceneStrategy.listPane(
+        detailPlaceholder = { routeMap.value?.invoke(Modifier.fillMaxSize()) ?: NoStationSelected() }
+    )
     entry<Route.RoutePlanner>(metadata = routeList) { route ->
         RouteScreen(
             viewModel = koinViewModel<RouteViewModel> { parametersOf(route.fuel) },
             onStationClick = { id, fuel -> navigator.showDetail(Route.Detail(id, fuel), twoPanes) },
             onBack = navigator::back,
-            showMap = showMap
+            showMap = showMap,
+            mapElsewhere = if (twoPanes) { content -> routeMap.value = content } else null
         )
     }
     entry<Route.Favorites> {

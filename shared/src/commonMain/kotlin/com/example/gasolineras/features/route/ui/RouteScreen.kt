@@ -31,6 +31,7 @@ import com.example.gasolineras.core.ui.components.PlaceSuggestions
 import com.example.gasolineras.features.route.ui.components.RouteComputing
 import com.example.gasolineras.features.route.ui.components.RouteError
 import com.example.gasolineras.features.route.ui.components.RouteIdle
+import com.example.gasolineras.features.route.ui.components.MapSlot
 import com.example.gasolineras.features.route.ui.components.RouteResultSection
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.route_detour_km
@@ -51,7 +52,9 @@ fun RouteScreen(
     onStationClick: (String, FuelType) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    showMap: Boolean = true
+    showMap: Boolean = true,
+    /** With two panes, where the map goes instead of above the list. */
+    mapElsewhere: MapSlot? = null
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     RouteScreenContent(
@@ -60,7 +63,8 @@ fun RouteScreen(
         onStationClick = { id -> onStationClick(id, state.fuel) },
         onBack = onBack,
         modifier = modifier,
-        showMap = showMap
+        showMap = showMap,
+        mapElsewhere = mapElsewhere
     )
 }
 
@@ -71,7 +75,8 @@ internal fun RouteScreenContent(
     onStationClick: (String) -> Unit,
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
-    showMap: Boolean = true
+    showMap: Boolean = true,
+    mapElsewhere: MapSlot? = null
 ) {
     val haptics = rememberHaptics()
     ToolScreen(title = stringResource(Res.string.route_title), onBack = onBack) { padding ->
@@ -94,7 +99,7 @@ internal fun RouteScreenContent(
             } else {
                 Spacer(Modifier.height(8.dp))
                 RouteOptions(state, onEvent, haptics)
-                RouteBody(state, onEvent, onStationClick, showMap)
+                RouteBody(state, onEvent, onStationClick, showMap, mapElsewhere)
             }
         }
     }
@@ -167,7 +172,8 @@ private fun RouteBody(
     state: RouteUiState,
     onEvent: (RouteEvent) -> Unit,
     onStationClick: (String) -> Unit,
-    showMap: Boolean
+    showMap: Boolean,
+    mapElsewhere: MapSlot?
 ) {
     val route = state.route
     val error = state.error
@@ -180,7 +186,8 @@ private fun RouteBody(
             route = route,
             position = state.userPosition,
             onStationClick = onStationClick,
-            showMap = showMap
+            showMap = showMap,
+            mapElsewhere = mapElsewhere
         )
     }
 }
