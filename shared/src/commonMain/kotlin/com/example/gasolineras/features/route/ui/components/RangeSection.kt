@@ -19,6 +19,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.utils.titleFormat
+import com.example.gasolineras.features.route.domain.LpgShortfall
 import com.example.gasolineras.features.route.domain.RangeReport
 import com.example.gasolineras.features.route.domain.RangeUnknown
 import com.example.gasolineras.features.route.domain.RouteStation
@@ -29,6 +30,7 @@ import com.example.gasolineras.resources.route_range_first_last
 import com.example.gasolineras.resources.route_range_gaps_title
 import com.example.gasolineras.resources.route_range_longest
 import com.example.gasolineras.resources.route_range_longest_from
+import com.example.gasolineras.resources.route_range_lpg_gasoline
 import com.example.gasolineras.resources.route_range_lpg_only
 import com.example.gasolineras.resources.route_range_lpg_title
 import com.example.gasolineras.resources.route_range_no_consumption
@@ -120,6 +122,7 @@ private fun RangeDetails(report: RangeReport) {
                 style = MaterialTheme.typography.bodySmall
             )
         }
+        report.lpgShortfall?.let { LpgShortfallText(it) }
     }
 }
 
@@ -146,6 +149,23 @@ private fun RangeVerdict(report: RangeReport) {
             )
         }
     }
+}
+
+/** "Between X and Y there is no LPG for 600 km: filling up at the first, about 173 km will be on gasoline." */
+@Composable
+private fun LpgShortfallText(shortfall: LpgShortfall) {
+    val from = shortfall.gap.from ?: return
+    val until = shortfall.gap.until ?: return
+    Text(
+        text = stringResource(
+            Res.string.route_range_lpg_gasoline,
+            stationName(from),
+            stationName(until),
+            shortfall.gap.km.roundToInt(),
+            shortfall.gasolineKm.roundToInt()
+        ),
+        style = MaterialTheme.typography.bodySmall
+    )
 }
 
 /** "Repsol (Toledo)" or just "Repsol" when the locality is unknown. */

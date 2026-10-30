@@ -168,6 +168,7 @@
     <string name="route_summary_line_hours">%1$d km · %2$d h %3$d min · a menos de %4$d km de la carretera</string>
     <string name="route_summary_cheapest">La más barata: %1$s en el km %2$d (%3$s)</string>
     <string name="route_range_lpg_title">Autonomía total (GLP y gasolina)</string>
+    <string name="route_range_lpg_gasoline">Entre %1$s y %2$s no hay GLP en %3$d km: llenando de GLP en la primera, harás unos %4$d km con gasolina.</string>
     <string name="route_range_lpg_only">Solo con GLP, hasta %1$d km.</string>
     <string name="route_range_gaps_title">Tramos sin gasolinera</string>
     <string name="route_range_none">No hay ninguna en %1$d km. Prueba con más desvío o sal con el depósito lleno.</string>

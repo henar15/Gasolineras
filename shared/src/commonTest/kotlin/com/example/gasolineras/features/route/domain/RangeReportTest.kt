@@ -122,6 +122,35 @@ class RangeReportTest {
     }
 
     @Test
+    fun `given a 162 km gap on a bifuel car with LPG when reporting then the LPG reaches`() {
+        // WHEN: the A-2 gap against 426.7 km on LPG alone
+        val report = assertNotNull(rangeReport(legs(20.0, 182.0, totalKm = 210.0), FuelType.LPG, bifuel))
+
+        // THEN
+        assertNull(report.lpgShortfall)
+    }
+
+    @Test
+    fun `given a gap longer than the LPG range on a bifuel when reporting then it says the km on gasoline`() {
+        // WHEN: 600 km between two LPG stations, 426.7 of them on LPG
+        val report = assertNotNull(rangeReport(legs(10.0, 610.0, totalKm = 700.0), FuelType.LPG, bifuel))
+
+        // THEN
+        val shortfall = assertNotNull(report.lpgShortfall)
+        assertEquals(600.0, shortfall.gap.km, 1e-9)
+        assertEquals(173.33, shortfall.gasolineKm, 0.01)
+    }
+
+    @Test
+    fun `given the base fuel on a bifuel when reporting then there is no LPG shortfall`() {
+        // WHEN
+        val report = assertNotNull(rangeReport(legs(10.0, 610.0, totalKm = 700.0), FuelType.GASOLINE_95_E5, bifuel))
+
+        // THEN
+        assertNull(report.lpgShortfall)
+    }
+
+    @Test
     fun `given the base fuel on a bifuel car when reporting then the base tank range is used`() {
         // WHEN
         val report = assertNotNull(rangeReport(legs(10.0, 400.0, totalKm = 450.0), FuelType.GASOLINE_95_E5, bifuel))
