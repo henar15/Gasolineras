@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
+import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -23,18 +24,21 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.utils.formatDecimal
-import com.example.gasolineras.features.stationdetail.domain.PRICE_TOLERANCE
-import com.example.gasolineras.features.stationdetail.domain.PricePoint
+import com.example.gasolineras.core.utils.symbol
+import com.example.gasolineras.features.stationdetail.domain.TrendChange
+import com.example.gasolineras.features.stationdetail.domain.TrendDirection
+import com.example.gasolineras.features.stationdetail.domain.trendChange
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.action_retry
-import com.example.gasolineras.resources.detail_price_delta
+import com.example.gasolineras.resources.detail_trend_down
 import com.example.gasolineras.resources.detail_trend_empty
 import com.example.gasolineras.resources.detail_trend_error
 import com.example.gasolineras.resources.detail_trend_stable
 import com.example.gasolineras.resources.detail_trend_title
-import kotlin.math.abs
+import com.example.gasolineras.resources.detail_trend_up
 import org.jetbrains.compose.resources.stringResource
 
 // ----------------------------------------------------------------- evolution
@@ -49,8 +53,8 @@ internal fun PriceTrend(trend: TrendState, fuel: FuelType, onRetry: () -> Unit) 
                     style = MaterialTheme.typography.titleMediumEmphasized,
                     modifier = Modifier.weight(1f).semantics { heading() }
                 )
-                (trend as? TrendState.Data)?.points?.takeIf { it.size >= 2 }?.let { TrendChip(it) }
             }
+            (trend as? TrendState.Data)?.points?.let(::trendChange)?.let { TrendSentence(it, fuel) }
             when (trend) {
                 TrendState.Loading -> Box(Modifier.fillMaxWidth().height(140.dp), Alignment.Center) {
                     LoadingIndicator()
@@ -78,24 +82,23 @@ internal fun PriceTrend(trend: TrendState, fuel: FuelType, onRetry: () -> Unit) 
     }
 }
 
+/** A-22: what the price did over the 30 days, with its unit, instead of a bare amount on a chip. */
 @Composable
-private fun TrendChip(points: List<PricePoint>) {
-    val diff = points.last().price - points.first().price
+private fun TrendSentence(change: TrendChange, fuel: FuelType) {
     val p = LocalPriceColors.current
-    when {
-        abs(diff) < PRICE_TOLERANCE -> Chip(stringResource(Res.string.detail_trend_stable))
-        diff < 0 -> Chip(
-            stringResource(Res.string.detail_price_delta, formatDecimal(-diff, THOUSANDTHS)),
-            Icons.Filled.KeyboardArrowDown,
-            p.cheapContainer,
-            p.onCheapContainer
-        )
-        else -> Chip(
-            stringResource(Res.string.detail_price_delta, formatDecimal(diff, THOUSANDTHS)),
-            Icons.Filled.KeyboardArrowUp,
-            p.expensiveContainer,
-            p.onExpensiveContainer
-        )
+    val amount = formatDecimal(change.amount, THOUSANDTHS)
+    val unit = fuel.priceUnit.symbol
+    val (text, icon, color) = when (change.direction) {
+        TrendDirection.STABLE ->
+            Triple(stringResource(Res.string.detail_trend_stable), null, MaterialTheme.colorScheme.onSurfaceVariant)
+        TrendDirection.DOWN ->
+            Triple(stringResource(Res.string.detail_trend_down, amount, unit), Icons.Filled.KeyboardArrowDown, p.cheap)
+        TrendDirection.UP ->
+            Triple(stringResource(Res.string.detail_trend_up, amount, unit), Icons.Filled.KeyboardArrowUp, p.expensive)
+    }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        icon?.let { Icon(it, contentDescription = null, tint = color, modifier = Modifier.size(20.dp)) }
+        Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
     }
 }
 

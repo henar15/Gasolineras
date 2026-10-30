@@ -259,8 +259,9 @@
     <string name="detail_trend_title">Últimos 30 días</string>
     <string name="detail_trend_error">No se pudo cargar el histórico.</string>
     <string name="detail_trend_empty">El Ministerio no tiene histórico de este combustible aquí.</string>
-    <string name="detail_trend_stable">Estable</string>
-    <string name="detail_price_delta">%1$s €</string>
+    <string name="detail_trend_stable">Estable en los últimos 30 días</string>
+    <string name="detail_trend_down">Ha bajado %1$s %2$s en 30 días</string>
+    <string name="detail_trend_up">Ha subido %1$s %2$s en 30 días</string>
     <string name="detail_all_prices">Todos los precios</string>
     <string name="detail_all_prices_hint">Toca uno para verlo arriba. Flechas: respecto a la media de la provincia.</string>
     <string name="detail_schedule">Horario</string>
