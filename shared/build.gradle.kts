@@ -197,6 +197,7 @@ tasks.withType<Test>().configureEach {
     // ArchitectureTest reads these straight from disk: a change in them has to run it again.
     inputs.dir(rootProject.layout.projectDirectory.dir("androidApp/src/main/kotlin")).withPropertyName("androidAppSources")
     inputs.dir("src/commonMain/composeResources").withPropertyName("composeResources")
+    inputs.dir(rootProject.layout.projectDirectory.dir("androidApp/src/main/res")).withPropertyName("androidAppRes")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(

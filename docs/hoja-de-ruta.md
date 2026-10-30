@@ -245,10 +245,12 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
   - **No prometer**: disponibilidad o antigüedad del precio por estación, conector por ruta, etiqueta ECO/ZBE o mantenimiento: el Ministerio no da el dato o no es el objeto de la app.
   - **Gas natural**: sin coche de GNC/GNL en el modelo (E3); solo precio en €/kg (R6b).
 
-### - [ ] R9 · Traducción al inglés — `feat/ingles`
+### - [x] R9 · Traducción al inglés — `feat/ingles` (tres PR: R9-1 #60, R9-2 #61 y R9-3)
 
 - **Qué**: `values-en`, las ayudas de presentación de `core/utils/Formats.kt` y las etiquetas de los enumerados (`FuelType.label`, `SortOrder.label`) a recursos (`AGENTS.md` §6).
 - **Depende de**: R8 (el rediseño reescribe textos).
+- **Hecho (2026-10-30)**: R9-1 saca el español del código a `FormatTexts` (nombres persistidos vacíos = valor por defecto del idioma); R9-2 añade `values-en` completo con el test de paridad `StringResourcesTest`; R9-3 cubre las plataformas (recursos y `localeConfig` de Android, `CFBundleLocalizations` e `InfoPlist.strings` de iOS, `lang` y descripción de la web). Traspasos `docs/handoff/2026-10-30-r9-*.md`. Números en formato europeo también en inglés; «Petrol».
+- **Pendiente tuyo**: revisar las traducciones; ver Garaje, Repostajes, Ruta, Favoritas y Ajustes en inglés; Android real (ajuste de idioma por app, widget y alertas) e iOS real (`.ipa`: el aviso de ubicación). Si algo falla se arregla en una rama aparte.
 
 ### - [ ] R10 · Piezas de plataforma — una rama por pieza según R5
 

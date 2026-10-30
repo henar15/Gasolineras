@@ -16,9 +16,13 @@ class StringResourcesTest {
 
     private val resources = File("src/commonMain/composeResources")
 
-    private fun parse(dir: String): Map<String, List<String>> {
-        val root = DocumentBuilderFactory.newInstance().newDocumentBuilder()
-            .parse(File(resources, "$dir/strings.xml")).documentElement
+    /** The Android app's own resources (widget and shortcut texts), outside `composeResources`. */
+    private val androidAppRes = File("../androidApp/src/main/res")
+
+    private fun parse(dir: String): Map<String, List<String>> = parseFile(File(resources, "$dir/strings.xml"), dir)
+
+    private fun parseFile(file: File, dir: String): Map<String, List<String>> {
+        val root = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(file).documentElement
         val found = mutableMapOf<String, List<String>>()
         for (i in 0 until root.childNodes.length) {
             val node = root.childNodes.item(i) as? Element ?: continue
@@ -86,6 +90,25 @@ class StringResourcesTest {
             val wrongSize = translated.filter { (key, texts) -> base[key]?.size?.let { it != texts.size } ?: false }.keys
             assertEquals(emptyList(), empty, "empty in $language")
             assertEquals(emptySet(), wrongSize, "array length in $language")
+        }
+    }
+
+    @Test
+    fun `given the android app resources when a translation is compared then keys and placeholders match`() {
+        // GIVEN
+        val base = parseFile(File(androidAppRes, "values/strings.xml"), "androidApp values")
+
+        // WHEN / THEN
+        SUPPORTED_LANGUAGES.forEach { language ->
+            val file = File(androidAppRes, "values-$language/strings.xml")
+            assertTrue(file.exists(), "androidApp values-$language/strings.xml")
+            val translated = parseFile(file, "androidApp values-$language")
+            assertEquals(emptyList(), (base.keys - translated.keys).sorted(), "missing in $language")
+            assertEquals(emptyList(), (translated.keys - base.keys).sorted(), "not in the base ($language)")
+            assertEquals(emptyList(), base.filter { (key, texts) ->
+                placeholders(texts.single()) != placeholders(translated.getValue(key).single())
+            }.keys.sorted(), "placeholders in $language")
+            assertEquals(emptyList(), translated.filter { it.value.single().isBlank() }.keys.sorted(), "empty")
         }
     }
 

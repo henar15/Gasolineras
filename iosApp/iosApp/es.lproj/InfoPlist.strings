@@ -1,0 +1,2 @@
+/* The text iOS shows when asking for the location (the plist value is the fallback). */
+"NSLocationWhenInUseUsageDescription" = "Usamos tu ubicación para mostrar las gasolineras más cercanas.";
