@@ -2,13 +2,13 @@ package com.example.gasolineras.features.explore.ui
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.scaleOut
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.AnchoredDraggableState
@@ -72,6 +72,7 @@ import com.example.gasolineras.core.domain.priceLevel
 import com.example.gasolineras.core.platform.HandleBack
 import com.example.gasolineras.core.platform.MapPoint
 import com.example.gasolineras.core.platform.StationsMap
+import com.example.gasolineras.core.platform.rememberReduceMotion
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.components.ExpressiveFabMenu
 import com.example.gasolineras.core.theme.components.MenuScrim
@@ -82,8 +83,8 @@ import com.example.gasolineras.core.ui.components.FuelRow
 import com.example.gasolineras.core.ui.components.ProfileChangesBar
 import com.example.gasolineras.core.ui.components.ProfileSelectorSheet
 import com.example.gasolineras.core.utils.formatDecimal
-import com.example.gasolineras.features.explore.domain.effectiveCenter
 import com.example.gasolineras.features.explore.domain.PlacePrompt
+import com.example.gasolineras.features.explore.domain.effectiveCenter
 import com.example.gasolineras.features.explore.domain.isNewArea
 import com.example.gasolineras.features.explore.ui.components.PlacePickerDialog
 import com.example.gasolineras.features.explore.ui.components.SearchAreaPill
@@ -95,8 +96,8 @@ import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.location_center
 import com.example.gasolineras.resources.location_search_near_me
 import com.example.gasolineras.resources.location_searching_description
-import kotlinx.coroutines.flow.first
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.first
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -119,8 +120,12 @@ internal fun ExploreScreenContent(
     val density = LocalDensity.current
     val panelOpen = screen.panelOpen(state.search)
     val navInset = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding()
-    val headerBorder = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 8.dp + screen.headerHeight
+    val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    val headerBorder = statusTop + 8.dp + screen.headerHeight
     val selection = state.selection
+    // A-16: with a detail filling the sheet (or the panel without a map) the header steps aside and gives it its room.
+    val headerShown = headerVisible(selection.sheetDetailId(actions.detailInSheet) != null, panelOpen)
+    val contentTop = if (headerShown) headerBorder else statusTop
     val selectedId = selection.id
     val selectionInResults = remember(state.results, selectedId) {
         selectedId != null && state.results.any { it.station.id == selectedId }
@@ -136,9 +141,9 @@ internal fun ExploreScreenContent(
         val totalHeightPx = with(density) { maxHeight.toPx() }
         // The sheet's anchors, here and not inside the sheet: the map gap below uses these same ones in this same
         // composition, never the ones the sheet still holds from the previous height (R1c, option B).
-        val sheetAnchors = remember(totalHeightPx, peekHeight, headerBorder) {
+        val sheetAnchors = remember(totalHeightPx, peekHeight, contentTop) {
             with(density) {
-                computeSheetAnchors(totalHeightPx, peekHeight.toPx(), (headerBorder + SHEET_TOP_GAP).toPx())
+                computeSheetAnchors(totalHeightPx, peekHeight.toPx(), (contentTop + SHEET_TOP_GAP).toPx())
             }
         }
         // Gap covered by the sheet at the anchor it is heading to (changes per anchor, not per frame).
@@ -151,7 +156,7 @@ internal fun ExploreScreenContent(
         val layout = ExploreLayout(maxHeight, totalHeightPx, navInset, headerBorder, peekHeight, sheetAnchors, mapLower)
 
         if (showMap) ExploreMapLayer(state, screen, actions, layout)
-        ExploreHeader(state, screen, actions, panelOpen)
+        ExploreHeader(state, screen, actions, panelOpen, shown = headerShown)
         val gaps = rememberOverlayGaps(state, screen, panelOpen)
         ExploreOverlays(state, screen, actions, layout, panelOpen, areaLoadVisible, gaps)
         if (showMap) {
@@ -159,7 +164,9 @@ internal fun ExploreScreenContent(
         } else {
             ExploreListPanel(
                 state, screen, actions, layout, detail,
-                top = { listPanelTop(layout.headerBorder, gaps.pillMargin, gaps.barGap) }
+                top = {
+                    if (headerShown) listPanelTop(layout.headerBorder, gaps.pillMargin, gaps.barGap) else statusTop
+                }
             )
         }
         ExploreControls(
@@ -234,19 +241,22 @@ private fun BoxScope.ExploreMapLayer(
     )
 }
 
-/** The floating controls on top: the search field (which becomes the suggestions panel) and the fuel selector. */
+/**
+ * The floating controls on top: the search field (which becomes the suggestions panel) and the fuel selector. While a
+ * detail fills the sheet it is not [shown] (A-16): it slides up and fades; with "reduce motion" it only fades.
+ */
 @Composable
 private fun BoxScope.ExploreHeader(
     state: ExploreUiState,
     screen: ExploreScreenState,
     actions: ExploreActions,
-    panelOpen: Boolean
+    panelOpen: Boolean,
+    shown: Boolean
 ) {
     val density = LocalDensity.current
-    val motion = MaterialTheme.motionScheme
     Column(
         modifier = Modifier
-            .align(Alignment.TopCenter)
+            .align(Alignment.TopCenter).then(headerStepAside(shown))
             // Open or closing, above the sheet; otherwise the menu scrim must cover it.
             .zIndex(if (panelOpen || screen.grownContainer) 1f else 0f)
             .statusBarsPadding()
@@ -258,7 +268,8 @@ private fun BoxScope.ExploreHeader(
             // anchors.
             Column {
                 Spacer(Modifier.height(screen.searchHeight + 8.dp))
-                val chipsAlpha by animateFloatAsState(if (panelOpen) 0f else 1f, motion.fastEffectsSpec())
+                val chipsSpec = MaterialTheme.motionScheme.fastEffectsSpec<Float>()
+                val chipsAlpha by animateFloatAsState(if (panelOpen) 0f else 1f, chipsSpec)
                 Box(
                     Modifier
                         .onSizeChanged { if (!panelOpen) screen.chipsHeight = with(density) { it.height.toDp() } }
