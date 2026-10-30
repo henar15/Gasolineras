@@ -106,6 +106,7 @@ kotlin {
             implementation(libs.kotlin.test)
             implementation(libs.kotlinx.coroutines.test)
             implementation(libs.ktor.client.mock)
+            implementation(libs.compose.ui.test)
         }
         getByName("androidHostTest").dependencies {
             implementation(libs.koin.test)
@@ -191,6 +192,9 @@ val extractSqliteHostNative = tasks.register<Sync>("extractSqliteHostNative") {
 }
 
 tasks.withType<Test>().configureEach {
+    // The Compose UI tests (`*UiTest`, in commonTest) cannot run on the Android host (JVM): they run on the web target
+    // (`wasmJsBrowserTest`) and on iOS. See `.claude/rules/tests.md`.
+    filter { excludeTestsMatching("*UiTest") }
     val nativeDir = extractSqliteHostNative.map { it.destinationDir.absolutePath }
     val nativeName = sqliteHostNative.second
     inputs.files(extractSqliteHostNative)

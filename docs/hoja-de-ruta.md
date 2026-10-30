@@ -266,10 +266,12 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
 - **Te toca**: confirmar los dos paquetes SPM de Google; crear la app iOS en AdMob con su App ID y sus unidades; publicar su mensaje de consentimiento (y el IDFA si se decide).
 - **Skills**: `mobiai-kmp`, `mobiai-mobile-tdd`, `mobiai-ios-build`, `mobiai-ios-device`.
 
-### - [ ] R11 · Tests de UI y capturas — `test/ui-capturas`
+### - [x] R11 · Tests de UI y capturas — `test/ui-capturas`
 
 - **Depende de**: R8 (si no, se rehacen).
 - **Skills**: `testing-setup`, `mobiai-write-tests`.
+- **Hecho (2026-10-30)**: arnés `compose-ui-test` en `commonTest` (dependencia confirmada), 47 tests de UI en 10 pantallas que corren en el navegador (`wasmJsBrowserTest`, con job nuevo en CI) y en iOS, y fuera de Android host por una limitación documentada; un fallo real arreglado (snackbar de error vacío con el recurso sin cargar); y 42 capturas para revisión (`tools/web-checks/r11-capturas.mjs`, `docs/designs/capturas-r11/index.html`). Traspasos `docs/handoff/2026-10-30-r11-tests-ui.md`.
+- **Pendiente tuyo**: ver que el job `web-tests` pasa en GitHub; correr los tests de UI en iOS (`iosSimulatorArm64Test`, Mac o CI de macOS); mirar las capturas.
 
 ### Publicidad (R12) — sale de la revisión `docs/designs/2026-10-23-anuncios-revision.md`
 
