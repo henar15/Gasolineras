@@ -17,13 +17,18 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -38,6 +43,8 @@ import com.example.gasolineras.core.theme.GasolinerasTheme
 import com.example.gasolineras.core.ui.StorageBannerEvent
 import com.example.gasolineras.core.ui.StorageBannerViewModel
 import com.example.gasolineras.core.ui.components.LocalClock
+import com.example.gasolineras.core.ui.components.LocalNoticeInsets
+import com.example.gasolineras.core.ui.components.NoticeInsets
 import com.example.gasolineras.core.ui.components.StorageReadBanner
 import com.example.gasolineras.core.utils.privacyPolicyLink
 import com.example.gasolineras.features.explore.ui.ExploreEvent
@@ -81,17 +88,21 @@ private fun AppContent(cheapestRequest: Int, favoritesRequest: Int, onResults: (
 
         // Root Surface: sets onSurface as the content color (without it, loose text comes out black in dark mode).
         Surface(color = MaterialTheme.colorScheme.surface) {
+            val noticeInsets = remember { NoticeInsets() }
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                // The list and the detail side by side from 720 dp (600 in landscape): tablet, foldable, landscape.
-                AppNavigation(
-                    twoPanes = twoPanes(maxWidth.value, maxHeight.value),
-                    windowWidth = maxWidth,
-                    favoritesRequest = favoritesRequest,
-                    onOpenSettings = { showSettings = true },
-                    modifier = Modifier.fillMaxSize()
-                )
-                // Floats over the content (never pushes it, so twoPanes and the screens' own insets stay as they are).
-                StorageBannerOverlay()
+                CompositionLocalProvider(LocalNoticeInsets provides noticeInsets) {
+                    // The list and the detail side by side from 720 dp (600 in landscape): tablet, foldable, landscape.
+                    AppNavigation(
+                        twoPanes = twoPanes(maxWidth.value, maxHeight.value),
+                        windowWidth = maxWidth,
+                        favoritesRequest = favoritesRequest,
+                        onOpenSettings = { showSettings = true },
+                        modifier = Modifier.fillMaxSize()
+                    )
+                }
+                // Floats over the content (never pushes it, so twoPanes and the screens' own insets stay as they are);
+                // it publishes its height so what sits at the foot of the screen rises over it.
+                StorageBannerOverlay(noticeInsets)
             }
         }
 
@@ -114,16 +125,24 @@ private fun AppContent(cheapestRequest: Int, favoritesRequest: Int, onResults: (
  * only possible error.
  */
 @Composable
-private fun BoxScope.StorageBannerOverlay() {
+private fun BoxScope.StorageBannerOverlay(noticeInsets: NoticeInsets) {
     val viewModel = koinViewModel<StorageBannerViewModel>()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val error = state.error
     val motion = MaterialTheme.motionScheme
+    val density = LocalDensity.current
+    // Measured while the banner is laid out; once it leaves nothing measures it, so the value is cut by `error`.
+    var measuredPx by remember { mutableIntStateOf(0) }
+    SideEffect {
+        noticeInsets.bannerHeight = if (error != null) with(density) { measuredPx.toDp() } else 0.dp
+    }
     AnimatedVisibility(
         visible = error != null,
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .windowInsetsPadding(WindowInsets.safeDrawing)
+            // Banner plus its margins: what the foot of the screen has to leave free.
+            .onSizeChanged { measuredPx = it.height }
             .padding(BANNER_MARGIN),
         enter = slideInVertically(motion.fastSpatialSpec()) { it } + fadeIn(motion.fastEffectsSpec()),
         exit = slideOutVertically(motion.fastSpatialSpec()) { it } + fadeOut(motion.fastEffectsSpec())

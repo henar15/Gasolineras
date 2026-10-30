@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
+import com.example.gasolineras.core.ui.components.aboveNotices
 import com.example.gasolineras.features.garage.ui.components.NewRefuelSheet
 import com.example.gasolineras.features.garage.ui.components.NoRefuels
 import com.example.gasolineras.features.garage.ui.components.RefuelRow
@@ -55,7 +56,7 @@ internal fun RefuelsScreenContent(
     ToolScreen(
         title = stringResource(Res.string.refuels_title),
         onBack = onBack,
-        snackbarHost = { SnackbarHost(snackbar) },
+        snackbarHost = { SnackbarHost(snackbar, Modifier.aboveNotices()) },
         floating = {
             // With the empty state on screen its own button is the only action.
             if (!empty) {

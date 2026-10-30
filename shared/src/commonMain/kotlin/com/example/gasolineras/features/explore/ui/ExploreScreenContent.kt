@@ -82,6 +82,7 @@ import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.core.ui.components.FuelRow
 import com.example.gasolineras.core.ui.components.ProfileChangesBar
 import com.example.gasolineras.core.ui.components.ProfileSelectorSheet
+import com.example.gasolineras.core.ui.components.aboveNotices
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.explore.domain.PlacePrompt
 import com.example.gasolineras.features.explore.domain.effectiveCenter
@@ -499,6 +500,7 @@ private fun BoxScope.ExploreControls(
                 }
             }
             .padding(bottom = 8.dp)
+            .aboveNotices()
     )
 }
 

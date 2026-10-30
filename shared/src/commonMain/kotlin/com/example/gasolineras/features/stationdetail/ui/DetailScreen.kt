@@ -37,6 +37,7 @@ import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.core.platform.SingleStationMap
 import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.core.theme.LocalSharedTransitionScope
+import com.example.gasolineras.core.ui.components.aboveNotices
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.action_back
@@ -172,7 +173,7 @@ fun DetailScreen(
             }
         }
 
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().aboveNotices())
         if (onBack != null && showMap) {
             // Back button floating over the map (the map is a native view: it does not allow blur behind).
             Surface(

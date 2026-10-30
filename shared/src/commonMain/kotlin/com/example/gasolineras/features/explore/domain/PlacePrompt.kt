@@ -22,3 +22,6 @@ fun placePrompt(location: LocationState, area: GeoCoordinate?, memory: PickerMem
     memory.reopened || !memory.offered -> PlacePrompt.DIALOG
     else -> PlacePrompt.CHIP
 }
+
+/** The first-load notice yields to the place dialog: both at once would paint one over the other. */
+fun showInitialLoad(loading: Boolean, prompt: PlacePrompt): Boolean = loading && prompt != PlacePrompt.DIALOG

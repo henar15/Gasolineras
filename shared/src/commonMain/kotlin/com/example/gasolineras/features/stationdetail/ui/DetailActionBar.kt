@@ -50,6 +50,7 @@ import com.example.gasolineras.core.platform.rememberBrowser
 import com.example.gasolineras.core.platform.rememberShare
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.components.rememberHaptics
+import com.example.gasolineras.core.ui.components.aboveNotices
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.resources.Res
@@ -84,7 +85,7 @@ internal fun ActionBar(
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         shadowElevation = 8.dp,
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier.fillMaxWidth().aboveNotices()
     ) {
         Row(
             modifier = Modifier
