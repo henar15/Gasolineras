@@ -28,6 +28,7 @@ import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.core.ui.components.FuelRow
 import com.example.gasolineras.core.ui.components.FuelToggle
+import com.example.gasolineras.core.ui.components.aboveNotices
 import com.example.gasolineras.features.garage.domain.refuelFuelOptions
 import com.example.gasolineras.features.garage.ui.components.BifuelSection
 import com.example.gasolineras.features.garage.ui.components.DeleteProfileDialog
@@ -82,7 +83,7 @@ internal fun ProfileEditorScreenContent(
                 }
             ) { Text(stringResource(Res.string.action_save)) }
         },
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { SnackbarHost(snackbar, Modifier.aboveNotices()) }
     ) { padding ->
         // Until the car is read there is nothing to edit.
         if (state.loading) return@ToolScreen

@@ -36,6 +36,7 @@ import com.example.gasolineras.core.utils.SummaryScope
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.resultsSummary
 import com.example.gasolineras.features.explore.domain.PlacePrompt
+import com.example.gasolineras.features.explore.domain.showInitialLoad
 import com.example.gasolineras.features.explore.domain.rowLabelsFor
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.PagedList
@@ -172,7 +173,10 @@ internal fun StationsSheetContent(
             }
 
             when {
-                state.loading -> InitialLoad(state.location, Modifier.padding(16.dp))
+                showInitialLoad(state.loading, state.placePicker.prompt) ->
+                    InitialLoad(state.location, Modifier.padding(16.dp))
+                // Loading under the place dialog: the notice yields (A-20) and neither "no results" nor the list show.
+                state.loading -> Unit
                 state.error != null && state.date.isEmpty() -> Message(
                     title = stringResource(Res.string.sheet_load_error),
                     text = state.error.asString(),

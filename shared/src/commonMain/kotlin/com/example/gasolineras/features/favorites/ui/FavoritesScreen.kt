@@ -29,6 +29,7 @@ import com.example.gasolineras.core.platform.AlertsControl
 import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.core.domain.Favorite
+import com.example.gasolineras.core.ui.components.aboveNotices
 import com.example.gasolineras.features.favorites.ui.components.AlertsDialog
 import com.example.gasolineras.features.favorites.ui.components.FavoriteRow
 import com.example.gasolineras.features.favorites.ui.components.NoFavorites
@@ -92,7 +93,7 @@ internal fun FavoritesScreenContent(
     ToolScreen(
         title = stringResource(Res.string.favorites_title),
         onBack = onBack,
-        snackbarHost = { SnackbarHost(snackbar) }
+        snackbarHost = { SnackbarHost(snackbar, Modifier.aboveNotices()) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
             if (state.loading) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))

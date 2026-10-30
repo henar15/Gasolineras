@@ -2,7 +2,7 @@
 // and ms-playwright); they are not project dependencies. Paths come from environment variables, with this PC's values
 // as defaults.
 import { createRequire } from 'module';
-import { mkdirSync } from 'fs';
+import { mkdirSync, readFileSync } from 'fs';
 
 const NODE_MODULES = process.env.PLAYWRIGHT_NODE_MODULES
   ?? 'C:/Users/Tidop/AppData/Local/npm-cache/_npx/9833c18b2d85bc59/node_modules/';
@@ -15,9 +15,43 @@ mkdirSync(OUT, { recursive: true });
 const require = createRequire(NODE_MODULES);
 const { chromium } = require('playwright');
 
+/**
+ * Launches Chromium. PROXY_SERVER sends the traffic through an egress proxy (local addresses are bypassed) and
+ * CHROMIUM_NO_SANDBOX=1 is for running as root in a container; both are unset on this PC.
+ */
+export function launch() {
+  const proxy = process.env.PROXY_SERVER
+    ? { server: process.env.PROXY_SERVER, bypass: '127.0.0.1,localhost' }
+    : undefined;
+  return chromium.launch({
+    executablePath: CHROMIUM,
+    proxy,
+    args: process.env.CHROMIUM_NO_SANDBOX ? ['--no-sandbox'] : [],
+  });
+}
+
+/**
+ * Answers the Ministry's service with the JSON in STATIONS_JSON (a saved copy of EstacionesTerrestres), after delayMs.
+ * The real service has no CORS headers for a local origin, so a browser on localhost cannot read it. Does nothing
+ * without STATIONS_JSON.
+ */
+export async function mockStations(ctx, delayMs = 0) {
+  if (!process.env.STATIONS_JSON) return;
+  const body = readFileSync(process.env.STATIONS_JSON);
+  await ctx.route('**/sedeaplicaciones.minetur.gob.es/**', async (route) => {
+    if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
+    await route.fulfill({
+      status: 200,
+      contentType: 'application/json',
+      headers: { 'access-control-allow-origin': '*' },
+      body,
+    });
+  });
+}
+
 /** Opens the app at w x h with Madrid as the granted location and waits for the first load. */
 export async function open(w, h, scheme = 'light', settle = 12000) {
-  const browser = await chromium.launch({ executablePath: CHROMIUM });
+  const browser = await launch();
   const ctx = await browser.newContext({
     viewport: { width: w, height: h },
     colorScheme: scheme,
@@ -25,6 +59,7 @@ export async function open(w, h, scheme = 'light', settle = 12000) {
     geolocation: { latitude: 40.4168, longitude: -3.7038 },
     permissions: ['geolocation'],
   });
+  await mockStations(ctx);
   const page = await ctx.newPage();
   await page.goto(BASE_URL);
   await page.waitForTimeout(settle);

@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.theme.components.ToolScreen
+import com.example.gasolineras.core.ui.components.aboveNotices
 import com.example.gasolineras.features.garage.ui.components.LpgConsumptionCard
 import com.example.gasolineras.features.garage.ui.components.ProfilesCard
 import com.example.gasolineras.features.garage.ui.components.RefuelsSummaryCard
@@ -56,7 +57,7 @@ fun GarageScreen(
             onBack = onBack,
             modifier = Modifier.fillMaxSize()
         )
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding())
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().aboveNotices())
     }
 }
 
