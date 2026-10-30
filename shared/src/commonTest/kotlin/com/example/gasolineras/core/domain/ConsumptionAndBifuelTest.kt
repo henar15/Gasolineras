@@ -1,15 +1,5 @@
-package com.example.gasolineras.features.lpg.domain
+package com.example.gasolineras.core.domain
 
-import com.example.gasolineras.core.domain.FuelType
-import com.example.gasolineras.core.domain.Refuel
-import com.example.gasolineras.core.domain.Vehicle
-import com.example.gasolineras.core.domain.costPer100Km
-import com.example.gasolineras.core.domain.differenceByWeekday
-import com.example.gasolineras.core.domain.estimatedRangeKm
-import com.example.gasolineras.core.domain.realConsumption
-import com.example.gasolineras.core.domain.realCost
-import com.example.gasolineras.testing.testStation
-import com.example.gasolineras.core.domain.spendByMonth
 import kotlinx.datetime.DatePeriod
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
@@ -90,41 +80,6 @@ class ConsumptionAndBifuelTest {
     @Test
     fun `given too little history when finding the best day then there is no result`() {
         assertTrue(differenceByWeekday(listOf(LocalDate(2026, 9, 7) to 1.4)).isEmpty())
-    }
-
-    @Test
-    fun `given usual prices when comparing then LPG pays off`() {
-        val c = compareBifuel(
-            primaryPrice = 1.50, primaryConsumption = 6.0, primaryDistanceKm = 0.0, primaryRangeKm = 800.0,
-            lpgPrice = 0.90, lpgConsumption = 7.5, lpgDistanceKm = 0.0, lpgRangeKm = 400.0,
-            tripKm = 300.0
-        )
-        assertEquals(9.0, c.primaryCost100, 1e-9)
-        assertEquals(6.75, c.lpgCost100, 1e-9)
-        assertEquals(BifuelFuel.LPG, c.worthIt)
-        assertEquals(1.20, c.lpgPriceLimit, 1e-9)
-        assertEquals(6.75, c.tripSavings, 1e-9)
-    }
-
-    @Test
-    fun `given a detour to an LPG station when comparing then the detour penalizes it`() {
-        val near = compareBifuel(1.5, 6.0, 0.0, 800.0, 0.9, 7.5, 0.0, 400.0, 100.0)
-        val farAway = compareBifuel(1.5, 6.0, 0.0, 800.0, 0.9, 7.5, 40.0, 400.0, 100.0)
-        assertTrue(farAway.lpgCost100 > near.lpgCost100)
-        // 80 km round trip × 1,3 (road factor) spread over 400 km: +26 %.
-        assertEquals(near.lpgCost100 * 1.26, farAway.lpgCost100, 1e-9)
-    }
-
-    @Test
-    fun `given a base fuel still burned in LPG mode when summing then both fuels are added`() {
-        // Base fuel at 1.45 burning 6 L; in LPG mode: 4.5 L of it + 3 L of LPG at 0.90.
-        val c = compareBifuel(1.45, 6.0, 0.0, 900.0, 0.90, 3.0, 0.0, 1000.0, 100.0, primaryConsumptionInLpgMode = 4.5)
-        assertEquals(8.70, c.primaryCost100, 1e-9)
-        assertEquals(6.525 + 2.70, c.lpgCost100, 1e-9)
-        // 9.225 versus 8.70: with these prices LPG does not pay off.
-        assertEquals(BifuelFuel.PRIMARY, c.worthIt)
-        // Saves 1.5 L of base fuel (2.175 EUR) with 3 L of LPG: it pays off below 0.725 EUR/L.
-        assertEquals(0.725, c.lpgPriceLimit, 1e-9)
     }
 
     @Test
@@ -266,39 +221,5 @@ class ConsumptionAndBifuelTest {
 
         // THEN
         assertEquals(34.4, usable, 1e-9)
-    }
-
-    @Test
-    fun `given an option and a detour when computing the fill up cost then it is the real cost with road distance`() {
-        // GIVEN
-        val option = RefuelOption(testStation(id = "a"), price = 1.0, distanceKm = 10.0)
-
-        // WHEN
-        val cost = fillUpCost(option, liters = 40.0, consumptionL100 = 6.0)
-
-        // THEN
-        assertEquals(realCost(1.0, 10.0, 40.0, 6.0), cost, 1e-9)
-    }
-
-    @Test
-    fun `given an option without distance when computing the fill up cost then there is no detour`() {
-        // GIVEN
-        val option = RefuelOption(testStation(id = "a"), price = 1.0, distanceKm = null)
-
-        // WHEN
-        val cost = fillUpCost(option, liters = 40.0, consumptionL100 = 6.0)
-
-        // THEN
-        assertEquals(40.0, cost, 1e-9)
-    }
-
-    @Test
-    fun `given a detour to an LPG station when comparing then the detour counts with road distance`() {
-        // WHEN
-        val c = compareBifuel(1.5, 6.0, 0.0, 800.0, 0.9, 7.5, 40.0, 400.0, 100.0)
-
-        // THEN
-        // 0,9 × 7,5 = 6,75 € per 100 km + 0,0675 €/km × 40 km × 2 × 1,3 spread over 400 km (× 100)
-        assertEquals(6.75 + 0.0675 * 40 * 2 * 1.3 / 400 * 100, c.lpgCost100, 1e-9)
     }
 }

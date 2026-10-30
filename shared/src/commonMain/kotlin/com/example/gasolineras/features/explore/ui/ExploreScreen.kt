@@ -22,7 +22,6 @@ typealias StationDetailSlot = @Composable (
 
 enum class Tool {
     ROUTE,
-    LPG,
     REFUELS,
     FAVORITES
 }

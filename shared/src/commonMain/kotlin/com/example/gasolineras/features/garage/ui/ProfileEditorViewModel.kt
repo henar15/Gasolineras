@@ -15,6 +15,7 @@ import com.example.gasolineras.core.domain.initialProfile
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.utils.runSuspendCatching
+import com.example.gasolineras.features.garage.domain.searchFuelAfter
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -86,14 +87,12 @@ data class ProfileEditorUiState(
 }
 
 /**
- * Edits the car [profileId], or a new one when it is null. With [startBifuel] the draft starts as bifuel as a pending
- * change (nothing is saved until "Save"). The car is read when the screen opens ([ProfileEditorEvent.ScreenOpened]),
- * not in the constructor.
+ * Edits the car [profileId], or a new one when it is null. The car is read when the screen opens
+ * ([ProfileEditorEvent.ScreenOpened]), not in the constructor.
  */
 class ProfileEditorViewModel(
     private val profiles: ProfilesRepository,
     private val profileId: String?,
-    private val startBifuel: Boolean,
     private val savedState: SavedStateHandle
 ) : ViewModel() {
 
@@ -162,10 +161,8 @@ class ProfileEditorViewModel(
             original = stored
             baseline = stored ?: BLANK
             val missing = profileId != null && stored == null
-            val starting =
-                if (startBifuel) baseline.copy(vehicle = baseline.vehicle.withBifuel(true)) else baseline
             // An id that no longer exists leaves at once.
-            local.value = Local(loaded = true, draft = drafts.restore(baseline.id) ?: starting, finished = missing)
+            local.value = Local(loaded = true, draft = drafts.restore(baseline.id) ?: baseline, finished = missing)
         }
     }
 
@@ -173,7 +170,11 @@ class ProfileEditorViewModel(
         is ProfileEditorEvent.NameChanged -> copy(name = event.text.take(MAX_PROFILE_NAME_LENGTH))
         is ProfileEditorEvent.TypeSelected -> copy(type = event.type)
         is ProfileEditorEvent.FuelSelected -> copy(search = search.copy(fuel = event.fuel))
-        is ProfileEditorEvent.VehicleChanged -> copy(vehicle = event.vehicle)
+        is ProfileEditorEvent.VehicleChanged ->
+            copy(
+                vehicle = event.vehicle,
+                search = search.copy(fuel = searchFuelAfter(vehicle, event.vehicle, search.fuel))
+            )
         is ProfileEditorEvent.SortOrderSelected -> copy(search = search.copy(sortOrder = event.sortOrder))
         is ProfileEditorEvent.RadiusSelected -> copy(search = search.copy(radiusKm = event.radiusKm))
     }

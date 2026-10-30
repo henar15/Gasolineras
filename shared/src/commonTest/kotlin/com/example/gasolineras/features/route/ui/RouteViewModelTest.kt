@@ -6,6 +6,7 @@ import com.example.gasolineras.core.domain.LocationResult
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.Profiles
+import com.example.gasolineras.core.domain.Refuel
 import com.example.gasolineras.core.domain.SearchPreferences
 import com.example.gasolineras.core.domain.StationListing
 import com.example.gasolineras.core.domain.Vehicle
@@ -14,6 +15,7 @@ import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.testing.FakeProfilesRepository
+import com.example.gasolineras.testing.FakeRefuelsRepository
 import com.example.gasolineras.testing.FakeRoutePlanner
 import com.example.gasolineras.testing.FakeStationRepository
 import com.example.gasolineras.testing.MainDispatcherHelper
@@ -67,8 +69,12 @@ class RouteViewModelTest {
         )
     )
 
-    private fun TestScope.createViewModel(fuel: FuelType = FuelType.GASOLINE_95_E5): RouteViewModel =
-        RouteViewModel(stations, planner, profiles, location, fuel).also { keepHot(it.uiState) }
+    private fun TestScope.createViewModel(
+        fuel: FuelType = FuelType.GASOLINE_95_E5,
+        profiles: FakeProfilesRepository = this@RouteViewModelTest.profiles,
+        refuels: FakeRefuelsRepository = FakeRefuelsRepository()
+    ): RouteViewModel =
+        RouteViewModel(stations, planner, profiles, refuels, location, fuel).also { keepHot(it.uiState) }
 
     @Test
     fun `given the initial fuel when the view model is created then the state starts with it and the active car`() =
@@ -82,6 +88,31 @@ class RouteViewModelTest {
             assertEquals(Endpoint.DESTINATION, state.editing)
             assertNull(state.route)
         }
+
+    @Test
+    fun `given a bifuel with two full LPG refuels when the view model is created then the car uses the measured LPG`() =
+        runTest(main.testDispatcher) {
+            // GIVEN: 32 L of LPG over 400 km = 8 L/100 km
+            val bifuel = Vehicle(bifuelLpg = true, lpgConsumptionL100 = 7.5)
+            val profiles = FakeProfilesRepository(
+                Profiles(
+                    listOf(VehicleProfile("a", "Car", VehicleType.CAR, bifuel, SearchPreferences(FuelType.LPG))),
+                    activeId = "a"
+                )
+            )
+            val refuels = FakeRefuelsRepository(listOf(lpgRefuel(10_400, 32.0), lpgRefuel(10_000, 30.0)))
+
+            // WHEN
+            val state = createViewModel(FuelType.LPG, profiles, refuels).uiState.value
+
+            // THEN
+            assertEquals(bifuel.copy(lpgConsumptionL100 = 8.0), state.vehicle)
+        }
+
+    private fun lpgRefuel(km: Int, liters: Double) = Refuel(
+        id = km.toString(), dateMs = km.toLong(), fuel = FuelType.LPG, liters = liters, pricePerLiter = 0.9,
+        odometerKm = km, full = true
+    )
 
     @Test
     fun `given a location when it arrives then the state keeps the position`() = runTest(main.testDispatcher) {

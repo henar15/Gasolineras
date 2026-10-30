@@ -34,10 +34,8 @@ import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.LocalNavAnimatedContentScope
 import androidx.navigation3.ui.NavDisplay
 import androidx.savedstate.serialization.SavedStateConfiguration
-import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.platform.PlatformFeatures
 import com.example.gasolineras.core.platform.rememberAlertsControl
-import com.example.gasolineras.core.platform.rememberLocationService
 import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.core.theme.LocalSharedTransitionScope
 import com.example.gasolineras.features.explore.ui.ExploreEvent
@@ -52,8 +50,6 @@ import com.example.gasolineras.features.garage.ui.ProfileEditorScreen
 import com.example.gasolineras.features.garage.ui.ProfileEditorViewModel
 import com.example.gasolineras.features.garage.ui.RefuelsScreen
 import com.example.gasolineras.features.garage.ui.RefuelsViewModel
-import com.example.gasolineras.features.lpg.ui.LpgScreen
-import com.example.gasolineras.features.lpg.ui.LpgViewModel
 import com.example.gasolineras.features.route.ui.RouteScreen
 import com.example.gasolineras.features.route.ui.RouteViewModel
 import com.example.gasolineras.features.stationdetail.ui.DetailScreen
@@ -100,7 +96,6 @@ fun AppNavigation(
     val exploreViewModel = koinViewModel<ExploreViewModel>()
     val navigator = remember(backStack) { Navigator(backStack) }
     val exploreState by exploreViewModel.uiState.collectAsStateWithLifecycle()
-    val activeProfileId = exploreState.profiles?.activeId
     val fuel = exploreState.filters.fuel
 
     LaunchedEffect(favoritesRequest) {
@@ -113,7 +108,6 @@ fun AppNavigation(
     val openTool: (Tool) -> Unit = { tool ->
         when (tool) {
             Tool.ROUTE -> navigator.push(Route.RoutePlanner(fuel))
-            Tool.LPG -> navigator.push(Route.Lpg)
             Tool.REFUELS -> navigator.push(Route.Garage)
             Tool.FAVORITES -> navigator.push(Route.Favorites)
         }
@@ -140,7 +134,7 @@ fun AppNavigation(
                 ),
                 entryProvider = entryProvider {
                     exploreEntries(navigator, host, twoPanes, features.stationMaps)
-                    toolEntries(navigator, exploreViewModel, activeProfileId, features.stationMaps)
+                    toolEntries(navigator, features.stationMaps)
                     garageEntries(navigator)
                 }
             )
@@ -224,8 +218,6 @@ private fun EntryProviderScope<NavKey>.exploreEntries(
 
 private fun EntryProviderScope<NavKey>.toolEntries(
     navigator: Navigator,
-    exploreViewModel: ExploreViewModel,
-    activeProfileId: String?,
     showMap: Boolean
 ) {
     entry<Route.RoutePlanner> { route ->
@@ -234,22 +226,6 @@ private fun EntryProviderScope<NavKey>.toolEntries(
             onStationClick = { id, fuel -> navigator.push(Route.Detail(id, fuel)) },
             onBack = navigator::back,
             showMap = showMap
-        )
-    }
-    entry<Route.Lpg> {
-        val locationService = rememberLocationService()
-        LpgScreen(
-            viewModel = koinViewModel<LpgViewModel>(),
-            onRequestLocation = {
-                exploreViewModel.onEvent(ExploreEvent.LocationRequested)
-                locationService.request { exploreViewModel.onEvent(ExploreEvent.LocationResultReceived(it)) }
-            },
-            onEditCar = { navigator.pushOnce(Route.ProfileEditor(activeProfileId)) },
-            // Nothing is saved: the editor starts with bifuel as a pending change.
-            onActivateBifuel = { navigator.pushOnce(Route.ProfileEditor(activeProfileId, startBifuel = true)) },
-            onPlanRoute = { navigator.push(Route.RoutePlanner(FuelType.LPG)) },
-            onStationClick = { id, fuel -> navigator.push(Route.Detail(id, fuel)) },
-            onBack = navigator::back
         )
     }
     entry<Route.Favorites> {
@@ -268,7 +244,6 @@ private fun EntryProviderScope<NavKey>.garageEntries(navigator: Navigator) {
             viewModel = koinViewModel<GarageViewModel>(),
             onEdit = { id -> navigator.pushOnce(Route.ProfileEditor(id)) },
             onViewRefuels = { navigator.push(Route.Refuels) },
-            onViewLpg = { navigator.push(Route.Lpg) },
             onBack = navigator::back
         )
     }
@@ -278,7 +253,7 @@ private fun EntryProviderScope<NavKey>.garageEntries(navigator: Navigator) {
     entry<Route.ProfileEditor> { route ->
         ProfileEditorScreen(
             viewModel = koinViewModel<ProfileEditorViewModel>(
-                parameters = { parametersOf(route.profileId, route.startBifuel) }
+                parameters = { parametersOf(route.profileId) }
             ),
             onBack = navigator::back
         )

@@ -24,7 +24,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.VehicleProfile
+import com.example.gasolineras.core.domain.family
+import com.example.gasolineras.core.ui.components.FuelFamilyShape
 import com.example.gasolineras.core.ui.components.iconOf
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.resources.Res
@@ -44,7 +47,8 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
     Card(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.extraLarge,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primaryContainer)
+        // A-23: the neutral container of the other cards; the accent is left to the icon and the fuel shape.
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         Column(
             modifier = Modifier.padding(20.dp),
@@ -69,37 +73,45 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
                     Text(
                         text = profile.name,
                         style = MaterialTheme.typography.titleLargeEmphasized,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
-                    Text(
-                        text = if (vehicle.bifuelLpg) {
-                            stringResource(Res.string.garage_hero_bifuel, vehicle.baseFuel.label)
-                        } else {
-                            profile.search.fuel.label
-                        },
-                        style = MaterialTheme.typography.titleSmallEmphasized,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        // A bifuel shows the gas shape: it is driven on LPG.
+                        val fuel = if (vehicle.bifuelLpg) FuelType.LPG else profile.search.fuel
+                        FuelFamilyShape(fuel.family, 14.dp)
+                        Text(
+                            text = if (vehicle.bifuelLpg) {
+                                stringResource(Res.string.garage_hero_bifuel, vehicle.baseFuel.label)
+                            } else {
+                                profile.search.fuel.label
+                            },
+                            style = MaterialTheme.typography.titleSmallEmphasized,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                     Text(
                         text = stringResource(Res.string.garage_hero_tank, vehicle.tankLiters, formatDecimal(vehicle.consumptionL100, 1)),
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
                 IconButton(onClick = onEdit) {
                     Icon(
                         Icons.Filled.Edit,
                         contentDescription = stringResource(Res.string.garage_edit_description, profile.name),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
             Surface(
                 shape = MaterialTheme.shapes.large,
-                color = MaterialTheme.colorScheme.surface.copy(alpha = 0.7f),
+                color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {

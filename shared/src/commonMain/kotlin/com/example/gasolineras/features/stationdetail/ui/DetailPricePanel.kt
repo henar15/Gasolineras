@@ -183,4 +183,4 @@ internal fun ComparisonLine(
 }
 
 /** Prices are shown to the thousandth, as the Ministry publishes them. */
-private const val THOUSANDTHS = 3
+internal const val THOUSANDTHS = 3

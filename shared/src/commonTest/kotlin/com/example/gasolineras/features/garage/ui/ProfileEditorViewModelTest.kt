@@ -52,11 +52,10 @@ class ProfileEditorViewModelTest {
      */
     private fun TestScope.createViewModel(
         profileId: String? = "a",
-        startBifuel: Boolean = false,
         repository: ProfilesRepository = profiles,
         open: Boolean = true,
         savedState: SavedStateHandle = SavedStateHandle()
-    ) = ProfileEditorViewModel(repository, profileId, startBifuel, savedState).also { viewModel ->
+    ) = ProfileEditorViewModel(repository, profileId, savedState).also { viewModel ->
         backgroundScope.launch { viewModel.uiState.collect {} }
         if (open) viewModel.onEvent(ProfileEditorEvent.ScreenOpened)
     }
@@ -102,18 +101,6 @@ class ProfileEditorViewModelTest {
     }
 
     @Test
-    fun `given the bifuel start when the editor opens then the draft is bifuel and has pending changes`() =
-        runTest(main.testDispatcher) {
-            // WHEN
-            val state = createViewModel("a", startBifuel = true).state()
-
-            // THEN
-            assertTrue(state.draft.vehicle.bifuelLpg)
-            assertTrue(state.hasChanges)
-            assertFalse(profiles.current.items.first().vehicle.bifuelLpg)
-        }
-
-    @Test
     fun `given an unknown profile id when the editor opens then it finishes at once`() = runTest(main.testDispatcher) {
         // WHEN
         val state = createViewModel("missing").state()
@@ -151,6 +138,21 @@ class ProfileEditorViewModelTest {
         assertEquals(VehicleType.VAN, draft.type)
         assertEquals(SearchPreferences(FuelType.GASOLINE_98_E5, SortOrder.PRICE, radiusKm = null), draft.search)
     }
+
+    @Test
+    fun `given a gasoline car when the bifuel is switched on then the usual fuel becomes LPG`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val viewModel = createViewModel("a")
+            val vehicle = viewModel.uiState.first { !it.loading }.draft.vehicle
+
+            // WHEN
+            viewModel.onEvent(ProfileEditorEvent.VehicleChanged(vehicle.withBifuel(true)))
+
+            // THEN
+            val draft = viewModel.uiState.first { it.draft.vehicle.bifuelLpg }.draft
+            assertEquals(FuelType.LPG, draft.search.fuel)
+        }
 
     @Test
     fun `given a blank name when saving then nothing is saved and the editor stays open`() =

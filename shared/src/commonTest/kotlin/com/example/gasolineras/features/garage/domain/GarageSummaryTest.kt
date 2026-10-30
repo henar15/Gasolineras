@@ -44,6 +44,32 @@ class GarageSummaryTest {
     }
 
     @Test
+    fun `given a bifuel with two full LPG refuels when summarizing then the range uses the measured LPG`() {
+        // GIVEN: 8 L/100 km measured; 833.3 km on gasoline + 32 L usable LPG / 8 * 100 = 400 km
+        val bifuel = Vehicle(tankLiters = 50, consumptionL100 = 6.0, bifuelLpg = true, lpgTankLiters = 40)
+        val refuels = listOf(
+            refuel(2, day = 10, FuelType.LPG, liters = 32.0, price = 0.9, km = 10_400),
+            refuel(1, day = 1, FuelType.LPG, liters = 30.0, price = 0.9, km = 10_000)
+        )
+
+        // WHEN
+        val summary = garageSummary(profile(bifuel), refuels)
+
+        // THEN
+        assertEquals(1233, summary.drivingRangeKm)
+        assertEquals(8.0, summary.lpgConsumption?.l100)
+    }
+
+    @Test
+    fun `given a bifuel without LPG refuels when summarizing then there is no measured LPG`() {
+        val bifuel = Vehicle(bifuelLpg = true)
+
+        val summary = garageSummary(profile(bifuel), emptyList())
+
+        assertNull(summary.lpgConsumption)
+    }
+
+    @Test
     fun `given a car without LPG when summarizing then the range is that of its tank`() {
         // WHEN
         val summary = garageSummary(profile(Vehicle(tankLiters = 50, consumptionL100 = 6.0)), emptyList())

@@ -1,9 +1,5 @@
 package com.example.gasolineras.features.garage.ui
 
-import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
-import androidx.compose.runtime.remember
-import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.SnackbarHost
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -11,21 +7,28 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.platform.HandleBack
 import com.example.gasolineras.core.theme.components.Haptics
 import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.theme.components.rememberHaptics
+import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.core.ui.components.FuelRow
+import com.example.gasolineras.core.ui.components.FuelToggle
+import com.example.gasolineras.features.garage.domain.refuelFuelOptions
 import com.example.gasolineras.features.garage.ui.components.BifuelSection
 import com.example.gasolineras.features.garage.ui.components.DeleteProfileDialog
 import com.example.gasolineras.features.garage.ui.components.DeleteProfileSection
@@ -122,10 +125,16 @@ private fun ProfileForm(state: ProfileEditorUiState, onEvent: (ProfileEditorEven
         }
     )
     FormSection(stringResource(Res.string.editor_fuel_title)) {
-        FuelRow(selectedItem = draft.search.fuel, overMap = false, onChange = {
+        val onFuel: (FuelType) -> Unit = {
             haptics.selection()
             onEvent(ProfileEditorEvent.FuelSelected(it))
-        })
+        }
+        // A bifuel is driven on LPG or on its gasoline: those are the only ones Explore can open with.
+        if (draft.vehicle.bifuelLpg) {
+            FuelToggle(refuelFuelOptions(draft.vehicle), selectedItem = draft.search.fuel, onChange = onFuel)
+        } else {
+            FuelRow(selectedItem = draft.search.fuel, overMap = false, onChange = onFuel)
+        }
     }
     val onVehicle: (Vehicle) -> Unit = { fresh ->
         if (fresh != draft.vehicle) haptics.step()

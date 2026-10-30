@@ -40,7 +40,6 @@ import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.favorites_title
 import com.example.gasolineras.resources.menu_garage
-import com.example.gasolineras.resources.menu_lpg
 import com.example.gasolineras.resources.menu_route
 import com.example.gasolineras.resources.menu_tools
 import com.example.gasolineras.resources.menu_tools_close
@@ -64,7 +63,6 @@ fun ExpressiveFabMenu(
     onGarage: () -> Unit,
     onRouteMode: () -> Unit,
     onFavorites: () -> Unit,
-    onLpg: () -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -75,7 +73,6 @@ fun ExpressiveFabMenu(
     // From top to bottom; the most used is closest to the FAB.
     val actions = listOf(
         MenuAction(stringResource(Res.string.settings_title), Icons.Filled.Settings, onSettings),
-        MenuAction(stringResource(Res.string.menu_lpg), AppIcons.Pump, onLpg),
         MenuAction(stringResource(Res.string.menu_garage), AppIcons.DirectionsCar, onGarage),
         MenuAction(stringResource(Res.string.menu_route), AppIcons.Directions, onRouteMode),
         MenuAction(stringResource(Res.string.favorites_title), Icons.Filled.Favorite, onFavorites)
