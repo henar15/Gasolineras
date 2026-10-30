@@ -20,10 +20,11 @@ internal fun FuelToggle(
     onChange: (FuelType) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val texts = LocalFormatTexts.current
     Row(modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         options.forEach { fuel ->
             FuelChip(
-                text = fuel.label,
+                text = texts.fuelLabel(fuel),
                 selectedItem = fuel == selectedItem,
                 overMap = false,
                 followWhenMarked = false,

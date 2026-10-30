@@ -20,6 +20,7 @@ import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.theme.LocalPriceTypography
 import com.example.gasolineras.core.ui.components.FuelFamilyShape
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.PriceTag
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
@@ -65,6 +66,7 @@ internal fun DetailPricePanel(
     modifier: Modifier = Modifier,
     priceModifier: Modifier = Modifier
 ) {
+    val texts = LocalFormatTexts.current
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
@@ -85,7 +87,7 @@ internal fun DetailPricePanel(
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 FuelFamilyShape(fuel.family, 16.dp)
-                Text(fuel.label, style = MaterialTheme.typography.titleSmall, maxLines = 2)
+                Text(texts.fuelLabel(fuel), style = MaterialTheme.typography.titleSmall, maxLines = 2)
             }
             nearby?.let { ScopeText(nearbyText(scopeLine(it))) }
             provinceLine(comparison.rank, comparison.total)?.let { ScopeText(provinceText(it)) }

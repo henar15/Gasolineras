@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.theme.components.rememberHaptics
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.toDecimalText
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatPrice
@@ -111,11 +112,16 @@ private fun ThresholdFields(
     onText: (String) -> Unit,
     invalid: Boolean
 ) {
+    val texts = LocalFormatTexts.current
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (options.size > 1) {
             FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 options.forEach { option ->
-                    FilterChip(selected = fuel == option, onClick = { onFuel(option) }, label = { Text(option.label) })
+                    FilterChip(
+                        selected = fuel == option,
+                        onClick = { onFuel(option) },
+                        label = { Text(texts.fuelLabel(option)) }
+                    )
                 }
             }
         }

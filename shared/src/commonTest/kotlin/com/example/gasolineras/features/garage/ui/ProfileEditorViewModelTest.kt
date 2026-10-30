@@ -169,6 +169,23 @@ class ProfileEditorViewModelTest {
         }
 
     @Test
+    fun `given a profile with no name of its own when saving then it keeps the default name and the editor finishes`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val repository = FakeProfilesRepository(Profiles(listOf(profile("a", name = "")), activeId = "a"))
+            val viewModel = createViewModel("a", repository)
+            viewModel.onEvent(ProfileEditorEvent.VehicleChanged(Vehicle(tankLiters = 40)))
+
+            // WHEN
+            viewModel.onEvent(ProfileEditorEvent.SaveClicked)
+
+            // THEN
+            assertTrue(viewModel.state().validName)
+            assertEquals("", repository.current.items.single().name)
+            assertTrue(viewModel.uiState.first { it.finished }.finished)
+        }
+
+    @Test
     fun `given an edited profile when saving then it is refreshed with the trimmed name and the editor finishes`() =
         runTest(main.testDispatcher) {
             // GIVEN

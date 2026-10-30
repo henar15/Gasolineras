@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.Vehicle
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.editor_consumption_base_title
@@ -28,6 +29,7 @@ private fun halfLiters(position: Float): Double =
 /** Tank and consumption. Used for the savings per tank and the "Best" order. */
 @Composable
 fun VehicleSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit, modifier: Modifier = Modifier) {
+    val texts = LocalFormatTexts.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
             text = stringResource(Res.string.editor_vehicle_note),
@@ -46,7 +48,7 @@ fun VehicleSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit, modifier: Modi
         val consumption = Vehicle.CONSUMPTION_RANGE
         SliderRow(
             title = if (vehicle.bifuelLpg) {
-                stringResource(Res.string.editor_consumption_base_title, vehicle.baseFuel.shortName)
+                stringResource(Res.string.editor_consumption_base_title, texts.fuelPhrase(vehicle.baseFuel))
             } else {
                 stringResource(Res.string.editor_consumption_title)
             },

@@ -83,7 +83,8 @@ data class ProfileEditorUiState(
     /** The last save or delete that failed; the screen shows it once and sends [ProfileEditorEvent.ErrorDismissed]. */
     val error: AppError? = null
 ) {
-    val validName: Boolean get() = draft.name.isNotBlank()
+    /** A new car needs a name; an existing one may keep none and then shows the default name of the language. */
+    val validName: Boolean get() = !isNew || draft.name.isNotBlank()
 }
 
 /**
@@ -188,7 +189,7 @@ class ProfileEditorViewModel(
 
     private fun save() {
         val draft = local.value.draft
-        if (draft.name.isBlank()) return
+        if (profileId == null && draft.name.isBlank()) return
         val named = draft.copy(name = draft.name.trim())
         val stored = original
         write {

@@ -33,6 +33,7 @@ import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.theme.components.rememberHaptics
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.readableSchedule
 import com.example.gasolineras.features.stationdetail.domain.PRICE_TOLERANCE
@@ -55,6 +56,7 @@ private fun PriceRow(
     arrow: Pair<ImageVector, Color>?,
     onClick: () -> Unit
 ) {
+    val texts = LocalFormatTexts.current
     val background = if (highlighted) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
     Row(
         modifier = Modifier
@@ -66,7 +68,7 @@ private fun PriceRow(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
-            type.label,
+            texts.fuelLabel(type),
             style = MaterialTheme.typography.bodyLarge,
             fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
             modifier = Modifier.weight(1f)
@@ -133,9 +135,10 @@ internal fun PriceTable(
 
 @Composable
 internal fun ReferenceInfo(station: Station, date: String) {
+    val texts = LocalFormatTexts.current
     // "Abierto 24 h" is already said by the header chip. Exact comparison (L-D:24H): a schedule with some 24 h range
     // still has detail to show.
-    val schedule = readableSchedule(station.schedule)
+    val schedule = readableSchedule(station.schedule, texts)
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         if (schedule != SCHEDULE_24H) {
             Text(

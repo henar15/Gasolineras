@@ -35,6 +35,7 @@ import com.example.gasolineras.core.theme.PriceColors
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.domain.PriceLevel
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.PricePill
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.localNow
@@ -61,12 +62,13 @@ internal fun FavoriteRow(
     onAlert: () -> Unit,
     onDelete: () -> Unit
 ) {
+    val texts = LocalFormatTexts.current
     val clock = LocalClock.current
     val now = remember(station?.id, station?.schedule) { clock.localNow() }
     val status = remember(station?.id, station?.schedule) { station?.schedule?.let { openingStatus(it, now) } }
     val opens24h = station?.opens24h == true
     val open24hLabel = stringResource(Res.string.opening_open_24h)
-    val openingLabel = status?.let { openingText(it) } ?: if (opens24h) open24hLabel else null
+    val openingLabel = status?.let { openingText(it, texts) } ?: if (opens24h) open24hLabel else null
     val dotColor = openingDotColor(status, now, opens24h, LocalPriceColors.current)
     val alertThreshold = f.threshold?.takeIf { alertsAvailable }
 
@@ -106,15 +108,16 @@ internal fun FavoriteRow(
 
 @Composable
 private fun FavoriteTitle(f: Favorite) {
+    val texts = LocalFormatTexts.current
     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
         Text(
-            f.name,
+            texts.favoriteName(f.name),
             style = MaterialTheme.typography.titleSmallEmphasized,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis
         )
         Text(
-            "${f.locality.titleFormat()} · ${f.fuel.label}",
+            "${f.locality.titleFormat()} · ${texts.fuelLabel(f.fuel)}",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
@@ -181,6 +184,7 @@ private fun AlertBadge(threshold: Double, fuel: FuelType) {
 
 @Composable
 private fun RowActions(f: Favorite, alertsAvailable: Boolean, onAlert: () -> Unit, onDelete: () -> Unit) {
+    val texts = LocalFormatTexts.current
     Row {
         if (alertsAvailable) {
             val colors = MaterialTheme.colorScheme
@@ -188,7 +192,10 @@ private fun RowActions(f: Favorite, alertsAvailable: Boolean, onAlert: () -> Uni
             IconButton(onClick = onAlert, modifier = Modifier.size(36.dp)) {
                 Icon(
                     Icons.Filled.Notifications,
-                    contentDescription = stringResource(Res.string.favorites_alert_description, f.name),
+                    contentDescription = stringResource(
+                        Res.string.favorites_alert_description,
+                        texts.favoriteName(f.name)
+                    ),
                     tint = tint,
                     modifier = Modifier.size(20.dp)
                 )
@@ -197,7 +204,10 @@ private fun RowActions(f: Favorite, alertsAvailable: Boolean, onAlert: () -> Uni
         IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
             Icon(
                 Icons.Filled.Delete,
-                contentDescription = stringResource(Res.string.favorites_remove_description, f.name),
+                contentDescription = stringResource(
+                    Res.string.favorites_remove_description,
+                    texts.favoriteName(f.name)
+                ),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(20.dp)
             )

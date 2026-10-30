@@ -32,6 +32,7 @@ import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.domain.PriceLevel
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.PricePill
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.formatPrice
@@ -69,7 +70,7 @@ fun RouteRow(
     val clock = LocalClock.current
     val now = remember(station.id, station.schedule) { clock.localNow() }
     val status = remember(station.id, station.schedule) { openingStatus(station.schedule, now) }
-    val opening = status?.let { openingText(it) }
+    val opening = status?.let { openingText(it, LocalFormatTexts.current) }
         ?: if (station.opens24h) stringResource(Res.string.route_row_open_24h) else null
     val dotColor = openingDotColor(status, station, now)
     val description = listOfNotNull(

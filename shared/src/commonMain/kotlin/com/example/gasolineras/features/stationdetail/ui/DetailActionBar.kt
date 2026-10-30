@@ -50,6 +50,7 @@ import com.example.gasolineras.core.platform.rememberBrowser
 import com.example.gasolineras.core.platform.rememberShare
 import com.example.gasolineras.core.theme.AppIcons
 import com.example.gasolineras.core.theme.components.rememberHaptics
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.aboveNotices
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.titleFormat
@@ -75,13 +76,14 @@ internal fun ActionBar(
     onShareCopy: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val texts = LocalFormatTexts.current
     val openNavigation = rememberBrowser()
     val share = rememberShare(onShareCopy)
     val haptics = rememberHaptics()
     val lat = station.latitude
     val lon = station.longitude
     val sharedPrice = station.prices[fuel]
-        ?.let { stringResource(Res.string.detail_share_price, fuel.label, formatPrice(it, fuel)) }.orEmpty()
+        ?.let { stringResource(Res.string.detail_share_price, texts.fuelLabel(fuel), formatPrice(it, fuel)) }.orEmpty()
     Surface(
         color = MaterialTheme.colorScheme.surfaceContainer,
         shadowElevation = 8.dp,

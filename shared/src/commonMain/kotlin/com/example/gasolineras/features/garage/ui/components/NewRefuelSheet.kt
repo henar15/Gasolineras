@@ -25,6 +25,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.theme.components.rememberHaptics
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.SwitchRow
 import com.example.gasolineras.features.garage.domain.RefuelDraft
 import com.example.gasolineras.features.garage.ui.RefuelsEvent
@@ -117,6 +118,7 @@ fun NewRefuelSheet(
 
 @Composable
 private fun FuelSelector(selected: FuelType, options: List<FuelType>, onSelect: (FuelType) -> Unit) {
+    val texts = LocalFormatTexts.current
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         FieldLabel(stringResource(Res.string.refuels_fuel_label))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -124,7 +126,7 @@ private fun FuelSelector(selected: FuelType, options: List<FuelType>, onSelect: 
                 FilterChip(
                     selected = selected == fuel,
                     onClick = { onSelect(fuel) },
-                    label = { Text(fuel.label) },
+                    label = { Text(texts.fuelLabel(fuel)) },
                     shape = CircleShape
                 )
             }

@@ -43,13 +43,16 @@ import androidx.glance.text.Text
 import androidx.glance.text.TextStyle
 import androidx.glance.unit.ColorProvider
 import com.example.gasolineras.MainActivity
+import com.example.gasolineras.R
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.PriceUnit
 import com.example.gasolineras.core.domain.family
 import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.theme.WidgetColors
 import com.example.gasolineras.core.theme.widgetColors
+import com.example.gasolineras.core.ui.components.loadFormatTexts
 import com.example.gasolineras.core.ui.components.shape
+import com.example.gasolineras.core.utils.FormatTexts
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.priceParts
@@ -68,15 +71,17 @@ class GasolinerasWidget : GlanceAppWidget() {
     override val stateDefinition = PreferencesGlanceStateDefinition
 
     override suspend fun provideGlance(context: Context, id: GlanceId) {
+        // The words of the current language are read before composing: the resources load asynchronously.
+        val texts = loadFormatTexts()
         provideContent {
             // A newly placed widget has no state yet: it starts with the last global snapshot.
             val data = WidgetData.from(currentState<Preferences>()) ?: WidgetData.read(context)
-            GlanceTheme { Content(data) }
+            GlanceTheme { Content(data, texts) }
         }
     }
 
     @Composable
-    private fun Content(data: WidgetData?) {
+    private fun Content(data: WidgetData?, texts: FormatTexts) {
         val context = LocalContext.current
         val dark = context.resources.configuration.uiMode and
             Configuration.UI_MODE_NIGHT_MASK == Configuration.UI_MODE_NIGHT_YES
@@ -93,13 +98,13 @@ class GasolinerasWidget : GlanceAppWidget() {
                 // Compact: it has to fit in a single row of icons (3x1).
                 .padding(horizontal = 16.dp, vertical = 8.dp)
                 .clickable(actionStartActivity<MainActivity>())
-                .semantics { contentDescription = data?.description() ?: "Abrir Gasolineras" },
+                .semantics { contentDescription = data?.description(context, texts) ?: context.getString(R.string.widget_open_app) },
             verticalAlignment = Alignment.CenterVertically
         ) {
             if (data == null) {
                 Column {
-                    Text("Gasolineras", style = TextStyle(color = text, fontSize = 14.sp))
-                    Text("Abre la app para ver la más barata cerca", style = label)
+                    Text(context.getString(R.string.widget_title), style = TextStyle(color = text, fontSize = 14.sp))
+                    Text(context.getString(R.string.widget_empty), style = label)
                 }
                 return@Row
             }
@@ -107,10 +112,11 @@ class GasolinerasWidget : GlanceAppWidget() {
             Column(modifier = GlanceModifier.defaultWeight()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     FamilyMark(data.fuel, colors, context.resources.displayMetrics.density)
-                    Text("Más barata · ${data.fuel.label}", style = label, maxLines = 1)
+                    Text(context.getString(R.string.widget_cheapest, texts.fuelLabel(data.fuel)), style = label, maxLines = 1)
                 }
                 Text(
-                    listOfNotNull(data.name, data.distanceKm?.let { formatDistance(it) }).joinToString(" · "),
+                    listOfNotNull(texts.favoriteName(data.name), data.distanceKm?.let { formatDistance(it) })
+                        .joinToString(" · "),
                     style = TextStyle(color = text, fontSize = 14.sp),
                     maxLines = 1
                 )
@@ -169,7 +175,7 @@ class GasolinerasWidget : GlanceAppWidget() {
             val cheapest = state.results.minByOrNull { it.price } ?: return
             WidgetData(
                 fuel = state.filters.fuel,
-                name = cheapest.station.brandLabel.ifBlank { "Gasolinera" },
+                name = cheapest.station.brandLabel,
                 price = cheapest.price,
                 distanceKm = cheapest.distanceKm
             ).let { data ->
@@ -201,15 +207,23 @@ data class WidgetData(
     val price: Double,
     val distanceKm: Double?
 ) {
-    /** Spoken unit of the price, in Spanish: «litro» or «kilo» depending on the fuel. */
-    private fun spokenUnit(): String = when (fuel.priceUnit) {
-        PriceUnit.PER_LITER -> "litro"
-        PriceUnit.PER_KILOGRAM -> "kilo"
-    }
+    /** Spoken unit of the price: liter or kilo depending on the fuel. */
+    private fun spokenUnit(context: Context): String = context.getString(
+        when (fuel.priceUnit) {
+            PriceUnit.PER_LITER -> R.string.widget_unit_liter
+            PriceUnit.PER_KILOGRAM -> R.string.widget_unit_kilo
+        }
+    )
 
-    fun description(): String =
-        "Más barata cerca: $name, ${formatDecimal(price, 3)} euros por ${spokenUnit()} de ${fuel.label}" +
-            (distanceKm?.let { ", a ${formatDistance(it)}" } ?: "")
+    fun description(context: Context, texts: FormatTexts): String {
+        val station = texts.favoriteName(name)
+        val amount = formatDecimal(price, 3)
+        val unit = spokenUnit(context)
+        val fuelName = texts.fuelLabel(fuel)
+        return distanceKm?.let {
+            context.getString(R.string.widget_spoken_distance, station, amount, unit, fuelName, formatDistance(it))
+        } ?: context.getString(R.string.widget_spoken, station, amount, unit, fuelName)
+    }
 
     fun write(prefs: MutablePreferences) {
         prefs[K_FUEL] = fuel.name

@@ -41,6 +41,7 @@ import com.example.gasolineras.core.theme.components.sharedItem
 import com.example.gasolineras.core.theme.components.sharedLimits
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
@@ -144,12 +145,13 @@ private fun HeaderTitle(station: Station, name: String, directionLine: String, o
 
 @Composable
 private fun OpeningChip(state: OpeningStatus) {
+    val texts = LocalFormatTexts.current
     val p = LocalPriceColors.current
     val (background, text) = when (state) {
         is OpeningStatus.Closed -> p.expensiveContainer to p.onExpensiveContainer
         else -> p.cheapContainer to p.onCheapContainer
     }
-    Chip(openingText(state), Icons.Filled.DateRange, background, text)
+    Chip(openingText(state, texts), Icons.Filled.DateRange, background, text)
 }
 
 @Composable

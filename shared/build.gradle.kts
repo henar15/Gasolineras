@@ -194,6 +194,9 @@ tasks.withType<Test>().configureEach {
     val nativeDir = extractSqliteHostNative.map { it.destinationDir.absolutePath }
     val nativeName = sqliteHostNative.second
     inputs.files(extractSqliteHostNative)
+    // ArchitectureTest reads these straight from disk: a change in them has to run it again.
+    inputs.dir(rootProject.layout.projectDirectory.dir("androidApp/src/main/kotlin")).withPropertyName("androidAppSources")
+    inputs.dir("src/commonMain/composeResources").withPropertyName("composeResources")
     jvmArgumentProviders.add(
         CommandLineArgumentProvider {
             listOf(

@@ -25,6 +25,7 @@ import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import com.example.gasolineras.core.domain.LoadArea
 import com.example.gasolineras.core.domain.StationRepository
+import com.example.gasolineras.core.ui.components.loadFormatTexts
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.core.utils.titleFormat
@@ -147,13 +148,14 @@ class AlertsWorker(context: Context, params: WorkerParameters) : CoroutineWorker
                     PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
                 )
             }
+        val texts = loadFormatTexts()
         val notification = NotificationCompat.Builder(context, CHANNEL)
             .setSmallIcon(AndroidAppConfig.notifications.smallIconRes)
-            .setContentTitle("${f.name}: ${formatPrice(price, f.fuel)}")
+            .setContentTitle("${texts.favoriteName(f.name)}: ${formatPrice(price, f.fuel)}")
             .setContentText(
                 getString(
                     Res.string.alerts_notification_text,
-                    f.fuel.label,
+                    texts.fuelLabel(f.fuel),
                     f.locality.titleFormat(),
                     formatPrice(f.threshold!!, f.fuel)
                 )

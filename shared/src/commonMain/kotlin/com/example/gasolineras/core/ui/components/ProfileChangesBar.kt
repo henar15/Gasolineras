@@ -85,6 +85,7 @@ fun ProfileChangesBar(
     onSaveAsNew: (name: String, type: VehicleType) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val texts = LocalFormatTexts.current
     val expressive = remember { MotionScheme.expressive() }
     val haptics = rememberHaptics()
     var menuOpen by remember { mutableStateOf(false) }
@@ -131,7 +132,9 @@ fun ProfileChangesBar(
                     ) { Text(stringResource(Res.string.action_save), maxLines = 1) }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(
-                            text = { Text(stringResource(Res.string.profile_update_current, active.name)) },
+                            text = {
+                                Text(stringResource(Res.string.profile_update_current, texts.profileName(active.name)))
+                            },
                             onClick = {
                                 menuOpen = false
                                 haptics.confirm()
@@ -201,7 +204,12 @@ fun ProfileChangesBar(
                         ) {
                             Icon(iconOf(p.type), contentDescription = null, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(12.dp))
-                            Text(p.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                texts.profileName(p.name),
+                                style = MaterialTheme.typography.bodyLarge,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                         }
                     }
                 }

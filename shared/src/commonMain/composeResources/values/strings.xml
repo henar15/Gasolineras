@@ -372,4 +372,60 @@
     <string name="map_attribution">© IGN España (CC BY 4.0)</string>
     <string name="map_attribution_route">© IGN España · Ruta © OpenStreetMap (OSRM)</string>
     <string name="map_unavailable_web">El mapa aún no está disponible en la versión web.</string>
+    <!-- Palabras de las ayudas de formato (FormatTexts): piezas sin espacio final, el código las une -->
+    <string-array name="weekday_names_short">
+        <item>Lun</item>
+        <item>Mar</item>
+        <item>Mié</item>
+        <item>Jue</item>
+        <item>Vie</item>
+        <item>Sáb</item>
+        <item>Dom</item>
+    </string-array>
+    <string name="fmt_schedule_open_24h">Abierto 24 h</string>
+    <string name="fmt_schedule_missing">Horario no indicado</string>
+    <string name="fmt_hours_24">24 h</string>
+    <string name="fmt_open_24h">Abierta 24 h</string>
+    <string name="fmt_opens_until_midnight">Abierta · cierra a medianoche</string>
+    <string name="fmt_closes_at">Abierta · cierra a las</string>
+    <string name="fmt_closed_opens">Cerrada · abre</string>
+    <string name="fmt_on_day">el</string>
+    <string name="fmt_at">a las</string>
+    <string name="fmt_short_closes">Cierra</string>
+    <string name="fmt_short_opens">Abre</string>
+    <string name="fmt_stations_none">Sin gasolineras</string>
+    <string name="fmt_station_one">gasolinera</string>
+    <string name="fmt_stations_many">gasolineras</string>
+    <string name="fmt_scope_near">cerca</string>
+    <string name="fmt_scope_area">en esta zona</string>
+    <string name="fmt_scope_country">en España</string>
+    <string name="fmt_gasoline_phrase">gasolina</string>
+    <string name="fmt_diesel_phrase">diésel</string>
+    <string name="fmt_default_profile_name">Mi coche</string>
+    <string name="sort_best">Mejor</string>
+    <string name="sort_price">Barata</string>
+    <string name="sort_distance">Cerca</string>
+    <string name="fuel_gasoline_95_e5">Gasolina 95 E5</string>
+    <string name="fuel_gasoline_95_e10">Gasolina 95 E10</string>
+    <string name="fuel_gasoline_95_e5_premium">Gasolina 95 E5 Premium</string>
+    <string name="fuel_gasoline_95_e25">Gasolina 95 E25</string>
+    <string name="fuel_gasoline_95_e85">Gasolina 95 E85</string>
+    <string name="fuel_gasoline_98_e5">Gasolina 98 E5</string>
+    <string name="fuel_gasoline_98_e10">Gasolina 98 E10</string>
+    <string name="fuel_renewable_gasoline">Gasolina renovable</string>
+    <string name="fuel_diesel_a">Diésel A</string>
+    <string name="fuel_diesel_premium">Diésel Premium</string>
+    <string name="fuel_diesel_b">Gasóleo B (agrícola)</string>
+    <string name="fuel_renewable_diesel">Diésel renovable</string>
+    <string name="fuel_biodiesel">Biodiésel</string>
+    <string name="fuel_lpg">GLP (Autogas)</string>
+    <string name="fuel_cng">Gas natural comprimido</string>
+    <string name="fuel_lng">Gas natural licuado</string>
+    <string name="fuel_biogas_cng">Biogás comprimido</string>
+    <string name="fuel_biogas_lng">Biogás licuado</string>
+    <string name="fuel_bioethanol">Bioetanol</string>
+    <string name="fuel_hydrogen">Hidrógeno</string>
+    <string name="fuel_methanol">Metanol</string>
+    <string name="fuel_ammonia">Amoníaco</string>
+    <string name="fuel_adblue">AdBlue</string>
 </resources>
