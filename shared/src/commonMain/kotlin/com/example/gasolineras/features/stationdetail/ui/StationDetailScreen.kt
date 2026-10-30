@@ -14,6 +14,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gasolineras.core.ui.components.aboveNotices
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.detail_share_copied
 import kotlinx.coroutines.launch
@@ -51,6 +52,6 @@ fun StationDetailScreen(
             showBackAction = showBackAction,
             onShareCopy = { scope.launch { snackbar.showSnackbar(copiedText) } }
         )
-        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
+        SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter).aboveNotices())
     }
 }

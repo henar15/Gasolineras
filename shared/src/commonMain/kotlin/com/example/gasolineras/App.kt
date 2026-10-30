@@ -19,7 +19,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -131,18 +130,17 @@ private fun BoxScope.StorageBannerOverlay(noticeInsets: NoticeInsets) {
     val error = state.error
     val motion = MaterialTheme.motionScheme
     val density = LocalDensity.current
-    // Measured while the banner is laid out; once it leaves nothing measures it, so the value is cut by `error`.
-    var measuredPx by remember { mutableIntStateOf(0) }
-    SideEffect {
-        noticeInsets.bannerHeight = if (error != null) with(density) { measuredPx.toDp() } else 0.dp
-    }
+    val shown = error != null
+    // Published from the measure callback (nothing recomposes on a size change). Once the banner leaves nothing
+    // measures it any more, so the height is cleared here.
+    SideEffect { if (!shown) noticeInsets.bannerHeight = 0.dp }
     AnimatedVisibility(
-        visible = error != null,
+        visible = shown,
         modifier = Modifier
             .align(Alignment.BottomCenter)
             .windowInsetsPadding(WindowInsets.safeDrawing)
             // Banner plus its margins: what the foot of the screen has to leave free.
-            .onSizeChanged { measuredPx = it.height }
+            .onSizeChanged { if (shown) noticeInsets.bannerHeight = with(density) { it.height.toDp() } }
             .padding(BANNER_MARGIN),
         enter = slideInVertically(motion.fastSpatialSpec()) { it } + fadeIn(motion.fastEffectsSpec()),
         exit = slideOutVertically(motion.fastSpatialSpec()) { it } + fadeOut(motion.fastEffectsSpec())
