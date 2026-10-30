@@ -270,9 +270,6 @@ class ArchitectureTest {
             "features/stationdetail/ui/AllPrices.kt",
             "features/stationdetail/ui/AllPrices.kt",
             "features/stationdetail/ui/BestDay.kt",
-            "features/stationdetail/ui/DetailHeader.kt",
-            "features/stationdetail/ui/DetailPricePanel.kt",
-            "features/stationdetail/ui/DetailPricePanel.kt",
             "features/stationdetail/ui/PriceChart.kt"
         )
 

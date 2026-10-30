@@ -64,9 +64,7 @@ fun StationDetailContent(
                 station = station,
                 name = name,
                 address = address,
-                distance = state.distanceKm,
-                fuel = state.fuel,
-                comparison = state.comparison,
+                state = state,
                 onClose = onBack.takeIf { showBackAction }
             )
             ComparisonLine(

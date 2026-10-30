@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
@@ -31,10 +30,8 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.openingStatus
@@ -48,7 +45,6 @@ import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.titleFormat
-import com.example.gasolineras.features.stationdetail.domain.StationComparison
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.detail_close
 import com.example.gasolineras.resources.detail_margin_left
@@ -59,18 +55,17 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * Logo, name and address on top (with the X on the right in the sheet, like Google Maps); below, the chips and the
- * price card. In the sheet it is the destination of the card container transform.
+ * price panel with where the price stands nearby and in the province. In the sheet it is the destination of the card container transform.
  */
 @Composable
 internal fun Header(
     station: Station,
     name: String,
     address: String,
-    distance: Double?,
-    fuel: FuelType,
-    comparison: StationComparison,
+    state: StationDetailUiState,
     onClose: (() -> Unit)?
 ) {
+    val distance = state.distanceKm
     val clock = LocalClock.current
     val scope = LocalSheetAnimatedScope.current
     val locality = station.locality.titleFormat()
@@ -88,27 +83,24 @@ internal fun Header(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         HeaderTitle(station, name, directionLine, onClose)
-        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            FlowRow(
-                modifier = Modifier.weight(1f),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                opening?.let { OpeningChip(it) }
-                distance?.let { Chip(formatDistance(it), Icons.Filled.Place) }
-                when (station.margin) {
-                    "D" -> Chip(stringResource(Res.string.detail_margin_right))
-                    "I" -> Chip(stringResource(Res.string.detail_margin_left))
-                }
+        FlowRow(
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            opening?.let { OpeningChip(it) }
+            distance?.let { Chip(formatDistance(it), Icons.Filled.Place) }
+            when (station.margin) {
+                "D" -> Chip(stringResource(Res.string.detail_margin_right))
+                "I" -> Chip(stringResource(Res.string.detail_margin_left))
             }
-            PriceCard(
-                fuel,
-                comparison,
-                Modifier
-                    .widthIn(min = 120.dp, max = 168.dp)
-                    .sharedLimits("precio-${station.id}", scope, MaterialTheme.shapes.large)
-            )
         }
+        DetailPricePanel(
+            fuel = state.fuel,
+            comparison = state.comparison,
+            nearby = state.nearby,
+            // The row's price tag grows into this one (container transform in the sheet).
+            priceModifier = Modifier.sharedLimits("precio-${station.id}", scope, MaterialTheme.shapes.small)
+        )
     }
 }
 
@@ -126,7 +118,6 @@ private fun HeaderTitle(station: Station, name: String, directionLine: String, o
             Text(
                 name,
                 style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }

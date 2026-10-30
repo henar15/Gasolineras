@@ -1,34 +1,36 @@
 package com.example.gasolineras.features.stationdetail.ui
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.Station
+import com.example.gasolineras.core.domain.ZonePosition
 import com.example.gasolineras.core.domain.family
 import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.theme.LocalPriceTypography
 import com.example.gasolineras.core.ui.components.FuelFamilyShape
-import com.example.gasolineras.core.ui.components.levelColors
+import com.example.gasolineras.core.ui.components.PriceTag
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.symbol
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.features.stationdetail.domain.PRICE_TOLERANCE
+import com.example.gasolineras.features.stationdetail.domain.ScopeLine
 import com.example.gasolineras.features.stationdetail.domain.StationComparison
+import com.example.gasolineras.features.stationdetail.domain.provinceLine
+import com.example.gasolineras.features.stationdetail.domain.scopeLine
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.detail_average_above
 import com.example.gasolineras.resources.detail_average_below
@@ -39,8 +41,11 @@ import com.example.gasolineras.resources.detail_cheaper_unit_no_distance
 import com.example.gasolineras.resources.detail_cheaper_unit_with_distance
 import com.example.gasolineras.resources.detail_cheaper_with_distance
 import com.example.gasolineras.resources.detail_price_unavailable
-import com.example.gasolineras.resources.detail_rank_cheapest
-import com.example.gasolineras.resources.detail_rank_position
+import com.example.gasolineras.resources.detail_scope_nearby_cheapest
+import com.example.gasolineras.resources.detail_scope_nearby_rank
+import com.example.gasolineras.resources.detail_scope_nearby_tied
+import com.example.gasolineras.resources.detail_scope_province_cheapest
+import com.example.gasolineras.resources.detail_scope_province_rank
 import com.example.gasolineras.resources.detail_see
 import com.example.gasolineras.resources.station_other_name
 import kotlin.math.abs
@@ -48,45 +53,64 @@ import org.jetbrains.compose.resources.stringResource
 
 // --------------------------------------------------------------- comparison
 
+/**
+ * The big price of the detail: the family's price panel, and beside it the fuel and where the price stands, with each
+ * scope written out ("the cheapest of the 208 nearby", "66th of 856 in the province") so the two are never mixed.
+ */
 @Composable
-internal fun PriceCard(fuel: FuelType, c: StationComparison, modifier: Modifier = Modifier) {
-    val (background, text) = levelColors(c.level)
-    Surface(color = background, contentColor = text, shape = MaterialTheme.shapes.large, modifier = modifier) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+internal fun DetailPricePanel(
+    fuel: FuelType,
+    comparison: StationComparison,
+    nearby: ZonePosition?,
+    modifier: Modifier = Modifier,
+    priceModifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        val price = comparison.price
+        if (price == null) {
+            Text(stringResource(Res.string.detail_price_unavailable), style = MaterialTheme.typography.titleSmall)
+        } else {
+            PriceTag(
+                price = price,
+                fuel = fuel,
+                word = nearby?.word,
+                style = LocalPriceTypography.current.panelLarge,
+                modifier = priceModifier
+            )
+        }
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                FuelFamilyShape(fuel.family, 14.dp)
-                Text(fuel.label, style = MaterialTheme.typography.labelMedium, maxLines = 2)
+                FuelFamilyShape(fuel.family, 16.dp)
+                Text(fuel.label, style = MaterialTheme.typography.titleSmall, maxLines = 2)
             }
-            if (c.price == null) {
-                Text(stringResource(Res.string.detail_price_unavailable), style = MaterialTheme.typography.titleSmall)
-                return@Column
-            }
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    formatDecimal(c.price, THOUSANDTHS),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Black,
-                    maxLines = 1
-                )
-                Text(
-                    " ${fuel.priceUnit.symbol}",
-                    style = MaterialTheme.typography.labelMedium,
-                    modifier = Modifier.padding(bottom = 4.dp)
-                )
-            }
-            c.rank?.let { rank ->
-                Text(
-                    if (rank == 1) {
-                        stringResource(Res.string.detail_rank_cheapest, c.total)
-                    } else {
-                        stringResource(Res.string.detail_rank_position, rank, c.total)
-                    },
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = FontWeight.Bold
-                )
-            }
+            nearby?.let { ScopeText(nearbyText(scopeLine(it))) }
+            provinceLine(comparison.rank, comparison.total)?.let { ScopeText(provinceText(it)) }
         }
     }
+}
+
+@Composable
+private fun ScopeText(text: String) {
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+}
+
+@Composable
+private fun nearbyText(line: ScopeLine): String = when (line) {
+    is ScopeLine.Cheapest -> stringResource(Res.string.detail_scope_nearby_cheapest, line.total)
+    is ScopeLine.TiedCheapest -> stringResource(Res.string.detail_scope_nearby_tied, line.others, line.total)
+    is ScopeLine.Ranked -> stringResource(Res.string.detail_scope_nearby_rank, line.rank, line.total)
+}
+
+/** The province shares its rank on ties, so it is never [ScopeLine.TiedCheapest]; it reads as the cheapest. */
+@Composable
+private fun provinceText(line: ScopeLine): String = when (line) {
+    is ScopeLine.Cheapest -> stringResource(Res.string.detail_scope_province_cheapest, line.total)
+    is ScopeLine.TiedCheapest -> stringResource(Res.string.detail_scope_province_cheapest, line.total)
+    is ScopeLine.Ranked -> stringResource(Res.string.detail_scope_province_rank, line.rank, line.total)
 }
 
 /**
