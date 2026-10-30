@@ -4,28 +4,31 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.PriceUnit
 import com.example.gasolineras.core.domain.brandMonogram
+import com.example.gasolineras.testing.spanishFormatTexts
 import kotlinx.datetime.DayOfWeek
 import kotlin.test.Test
 import kotlin.test.assertEquals
 
 class FormatsTest {
 
+    private val texts = spanishFormatTexts()
+
     @Test
     fun `given a 24h schedule when formatting then it reads as open`() {
-        assertEquals("Abierto 24 h", readableSchedule("L-D: 24H"))
+        assertEquals("Abierto 24 h", readableSchedule("L-D: 24H", texts))
     }
 
     @Test
     fun `given a schedule by ranges when formatting then each range takes a line`() {
         assertEquals(
             "Lun–Vie  06:00-22:00\nSáb  07:00-14:00",
-            readableSchedule("L-V: 06:00-22:00; S: 07:00-14:00")
+            readableSchedule("L-V: 06:00-22:00; S: 07:00-14:00", texts)
         )
     }
 
     @Test
     fun `given an empty schedule when formatting then it is blank`() {
-        assertEquals("Horario no indicado", readableSchedule(" "))
+        assertEquals("Horario no indicado", readableSchedule(" ", texts))
     }
 
     @Test
@@ -60,19 +63,41 @@ class FormatsTest {
 
     @Test
     fun `given a result count when summarizing then number agrees and thousands are used`() {
-        assertEquals("Sin gasolineras cerca", resultsSummary(0, SummaryScope.NEAR))
-        assertEquals("1 gasolinera cerca", resultsSummary(1, SummaryScope.NEAR))
-        assertEquals("23 gasolineras en esta zona", resultsSummary(23, SummaryScope.AREA))
-        assertEquals("12.034 gasolineras en España", resultsSummary(12034, SummaryScope.SPAIN))
+        assertEquals("Sin gasolineras cerca", resultsSummary(0, SummaryScope.NEAR, texts))
+        assertEquals("1 gasolinera cerca", resultsSummary(1, SummaryScope.NEAR, texts))
+        assertEquals("23 gasolineras en esta zona", resultsSummary(23, SummaryScope.AREA, texts))
+        assertEquals("12.034 gasolineras en España", resultsSummary(12034, SummaryScope.SPAIN, texts))
     }
 
     @Test
     fun `given an opening status when shortening then it fits on the card`() {
-        assertEquals("24 h", shortOpeningText(OpeningStatus.Open24h))
-        assertEquals("Cierra 22:00", shortOpeningText(OpeningStatus.Open(closesAtMinute = 22 * 60)))
-        assertEquals("Cierra 0:00", shortOpeningText(OpeningStatus.Open(closesAtMinute = 24 * 60)))
-        assertEquals("Abre 6:30", shortOpeningText(OpeningStatus.Closed(opensOnDay = null, opensAtMinute = 6 * 60 + 30)))
-        assertEquals("Abre lun 6:00", shortOpeningText(OpeningStatus.Closed(opensOnDay = DayOfWeek.MONDAY, opensAtMinute = 6 * 60)))
+        assertEquals("24 h", shortOpeningText(OpeningStatus.Open24h, texts))
+        assertEquals("Cierra 22:00", shortOpeningText(OpeningStatus.Open(closesAtMinute = 22 * 60), texts))
+        assertEquals("Cierra 0:00", shortOpeningText(OpeningStatus.Open(closesAtMinute = 24 * 60), texts))
+        assertEquals(
+            "Abre 6:30",
+            shortOpeningText(OpeningStatus.Closed(opensOnDay = null, opensAtMinute = 6 * 60 + 30), texts)
+        )
+        assertEquals(
+            "Abre lun 6:00",
+            shortOpeningText(OpeningStatus.Closed(opensOnDay = DayOfWeek.MONDAY, opensAtMinute = 6 * 60), texts)
+        )
+    }
+
+    @Test
+    fun `given an opening status when describing it then the sentence follows the state`() {
+        // GIVEN / WHEN / THEN
+        assertEquals("Abierta 24 h", openingText(OpeningStatus.Open24h, texts))
+        assertEquals("Abierta · cierra a las 22:00", openingText(OpeningStatus.Open(closesAtMinute = 22 * 60), texts))
+        assertEquals("Abierta · cierra a medianoche", openingText(OpeningStatus.Open(closesAtMinute = 24 * 60), texts))
+        assertEquals(
+            "Cerrada · abre a las 6:30",
+            openingText(OpeningStatus.Closed(opensOnDay = null, opensAtMinute = 6 * 60 + 30), texts)
+        )
+        assertEquals(
+            "Cerrada · abre el lunes a las 6:00",
+            openingText(OpeningStatus.Closed(opensOnDay = DayOfWeek.MONDAY, opensAtMinute = 6 * 60), texts)
+        )
     }
 
     @Test
