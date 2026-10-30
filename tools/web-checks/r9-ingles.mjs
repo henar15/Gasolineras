@@ -37,6 +37,8 @@ await page.waitForTimeout(14000);
 
 const list = await until(page, (s) => s.includes(EXPECT.fuel));
 await shot(page, `${locale}-1-lista`);
+const lang = await page.evaluate(() => document.documentElement.lang);
+r.check('página · lang', lang === (english ? 'en' : 'es'), `<html lang="${lang}">`);
 r.check('lista · combustible', list.includes(`button "${EXPECT.fuel}"`), `«${EXPECT.fuel}» en los chips`);
 r.check('lista · resumen', EXPECT.summary.test(list), `resumen ${EXPECT.summary}`);
 r.check('lista · orden', list.includes(`button "${EXPECT.sort}"`), `«${EXPECT.sort}» en el selector de orden`);

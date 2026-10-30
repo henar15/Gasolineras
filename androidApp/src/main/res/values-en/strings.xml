@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_description">The cheapest station near you</string>
+    <string name="shortcut_cheapest_short">Cheapest</string>
+    <string name="shortcut_cheapest_long">Cheapest station nearby</string>
+    <string name="widget_open_app">Open Gasolineras</string>
+    <string name="widget_title">Gasolineras</string>
+    <string name="widget_empty">Open the app to see the cheapest one nearby</string>
+    <string name="widget_cheapest">Cheapest · %1$s</string>
+    <string name="widget_unit_liter">liter</string>
+    <string name="widget_unit_kilo">kilogram</string>
+    <string name="widget_spoken">Cheapest nearby: %1$s, %2$s euros per %3$s of %4$s</string>
+    <string name="widget_spoken_distance">Cheapest nearby: %1$s, %2$s euros per %3$s of %4$s, %5$s away</string>
+</resources>

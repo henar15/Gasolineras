@@ -26,7 +26,17 @@
 </head>
 <body>
 <div id="splash" role="status" aria-live="polite">Cargando gasolineras…</div>
-<noscript>Gasolineras necesita JavaScript activado.</noscript>
+<noscript>Gasolineras necesita JavaScript activado. / Gasolineras needs JavaScript enabled.</noscript>
+<!-- The page is in Spanish; with an English browser the language, description and splash switch before Compose paints
+     (the app itself picks its language from the same navigator.language). -->
+<script type="application/javascript">
+    if ((navigator.language || "").toLowerCase().indexOf("en") === 0) {
+        document.documentElement.lang = "en";
+        document.querySelector('meta[name="description"]').content =
+            "Prices at petrol stations in Spain from the Ministry data: the cheapest one near you, favorites, cars, refuels and routes.";
+        document.getElementById("splash").textContent = "Loading stations…";
+    }
+</script>
 <!-- At the end of the body: the viewport attaches to document.body, which must already exist. -->
 <script type="application/javascript" src="shared.js"></script>
 </body>
