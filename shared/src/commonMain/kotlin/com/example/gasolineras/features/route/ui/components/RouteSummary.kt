@@ -1,6 +1,5 @@
 package com.example.gasolineras.features.route.ui.components
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.MaterialTheme
@@ -10,11 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.ComputedRoute
 import com.example.gasolineras.core.domain.FuelType
-import com.example.gasolineras.core.utils.formatPrice
-import com.example.gasolineras.features.route.domain.RouteStation
 import com.example.gasolineras.resources.Res
-import com.example.gasolineras.resources.route_gas_station
-import com.example.gasolineras.resources.route_summary_cheapest
 import com.example.gasolineras.resources.route_summary_line_hours
 import com.example.gasolineras.resources.route_summary_line
 import com.example.gasolineras.resources.route_summary_title
@@ -23,15 +18,13 @@ import kotlin.math.roundToInt
 
 private const val MINUTES_PER_HOUR = 60
 
-/** How many stations were found, the length and duration of the route, and the cheapest one. */
+/** How many stations were found and the length and duration of the route. */
 @Composable
 fun RouteSummary(
     route: ComputedRoute,
     fuel: FuelType,
     stationCount: Int,
     detourKm: Double,
-    cheapest: RouteStation?,
-    onStationClick: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val hours = (route.minutes / MINUTES_PER_HOUR).toInt()
@@ -56,18 +49,5 @@ fun RouteSummary(
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant
         )
-        cheapest?.let { station ->
-            Text(
-                text = stringResource(
-                    Res.string.route_summary_cheapest,
-                    station.station.brandLabel.ifBlank { stringResource(Res.string.route_gas_station) },
-                    station.routeKm.roundToInt(),
-                    formatPrice(station.price, fuel)
-                ),
-                style = MaterialTheme.typography.titleSmall,
-                color = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.clickable { onStationClick(station.station.id) }
-            )
-        }
     }
 }

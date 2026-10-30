@@ -36,7 +36,9 @@ data class RangeReport(
     /** From the start to the first station. */
     val firstLeg: LegWithoutStation,
     /** From the last station to the destination. */
-    val lastLeg: LegWithoutStation
+    val lastLeg: LegWithoutStation,
+    /** With LPG on a bifuel, the longest gap the LPG alone does not cover; null when it always reaches. */
+    val lpgShortfall: LpgShortfall? = null
 ) {
     /** The range is known: the legs can be compared with it. */
     val known: Boolean get() = unknown == null
@@ -68,9 +70,19 @@ fun rangeReport(legs: List<LegWithoutStation>, fuel: FuelType, vehicle: Vehicle)
         longest = longest,
         dangerous = if (unknown == null) inner.filter { it.km > drivingRange * SAFE_RANGE_SHARE } else emptyList(),
         firstLeg = firstLeg,
-        lastLeg = legs.last()
+        lastLeg = legs.last(),
+        lpgShortfall = if (lpgOnBifuel && unknown == null) lpgShortfall(inner, vehicle.lpgRangeKm) else null
     )
 }
+
+/**
+ * The longest gap between two LPG stations that a full LPG tank does not cover: filling up with LPG at its first
+ * station, the car does [gasolineKm] on gasoline (it switches on its own, so it is not a danger).
+ */
+data class LpgShortfall(val gap: LegWithoutStation, val gasolineKm: Double)
+
+private fun lpgShortfall(inner: List<LegWithoutStation>, lpgRangeKm: Double): LpgShortfall? =
+    inner.filter { it.km > lpgRangeKm }.maxByOrNull { it.km }?.let { LpgShortfall(it, it.km - lpgRangeKm) }
 
 private fun unknownReason(fuel: FuelType, vehicle: Vehicle, drivingRange: Double): RangeUnknown? = when {
     !fuel.isSoldByLiter -> RangeUnknown.SOLD_BY_KILO

@@ -27,9 +27,12 @@ import com.example.gasolineras.features.route.domain.LegWithoutStation
 import com.example.gasolineras.features.route.domain.RangeReport
 import com.example.gasolineras.features.route.domain.RouteGeometry
 import com.example.gasolineras.features.route.domain.RouteStation
+import com.example.gasolineras.features.route.domain.RouteStretch
+import com.example.gasolineras.features.route.domain.bestStop
 import com.example.gasolineras.features.route.domain.legsWithoutStation
 import com.example.gasolineras.features.route.domain.provincesOnRoute
 import com.example.gasolineras.features.route.domain.rangeReport
+import com.example.gasolineras.features.route.domain.routeStretches
 import com.example.gasolineras.features.route.domain.stationsOnRoute
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -103,10 +106,14 @@ data class RouteUiState(
     val priceBands: PriceBands = PriceBands(cheap = null, expensive = null),
     val legs: List<LegWithoutStation> = emptyList()
 ) {
-    val cheapest: RouteStation? get() = stations.minByOrNull { it.price }
+    /** Where refuelling comes out cheapest counting the detour ([bestStop]). */
+    val bestStop: RouteStation? get() = bestStop(stations, vehicle, fuel)
 
     /** What the legs without stations mean for the car's range. */
     val range: RangeReport? get() = rangeReport(legs, fuel, vehicle)
+
+    /** The list of the route split into price stretches and gaps; empty until there is a route. */
+    val stretches: List<RouteStretch> get() = route?.let { routeStretches(stations, it.km, priceBands) }.orEmpty()
 }
 
 class RouteViewModel(

@@ -20,3 +20,13 @@ internal fun paneStackFor(stack: List<NavKey>, paneId: String?, twoPanes: Boolea
         else -> listOf(Route.Explore, Route.Detail(paneId))
     }
 }
+
+/**
+ * The back stack after opening [detail] from a list that is a pane of its own (the route). With two panes the detail
+ * beside the list is replaced, so tapping another station changes the right pane instead of piling details up; with
+ * one pane, or when the detail on top is not the one beside the list, it goes on top as usual.
+ */
+internal fun detailOverList(stack: List<NavKey>, detail: Route.Detail, twoPanes: Boolean): List<NavKey> {
+    val besideList = stack.lastOrNull() is Route.Detail && stack.getOrNull(stack.size - 2) is Route.RoutePlanner
+    return if (twoPanes && besideList) stack.dropLast(1) + detail else stack + detail
+}
