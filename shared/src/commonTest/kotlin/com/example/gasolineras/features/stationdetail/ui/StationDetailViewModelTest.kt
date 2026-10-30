@@ -9,6 +9,7 @@ import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.core.domain.StationListing
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.error.AppError
+import com.example.gasolineras.features.stationdetail.domain.LpgVersusBase
 import com.example.gasolineras.testing.FakeClock
 import com.example.gasolineras.testing.FakeFavoritesRepository
 import com.example.gasolineras.testing.FakeHistoryRepository
@@ -16,10 +17,6 @@ import com.example.gasolineras.testing.FakeStationRepository
 import com.example.gasolineras.testing.MainDispatcherHelper
 import com.example.gasolineras.testing.keepHot
 import com.example.gasolineras.testing.testStation
-import kotlinx.coroutines.test.TestScope
-import kotlinx.coroutines.test.runTest
-import kotlinx.datetime.DayOfWeek
-import kotlinx.datetime.isoDayNumber
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -29,6 +26,10 @@ import kotlin.test.assertIs
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import kotlinx.coroutines.test.TestScope
+import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.isoDayNumber
 
 class StationDetailViewModelTest {
 
@@ -378,6 +379,32 @@ class StationDetailViewModelTest {
             // THEN
             assertEquals(FuelType.LPG, state.fuel)
             assertEquals(32, state.fillLiters)
+        }
+
+    @Test
+    fun `given a bifuel car when the detail opens then it says how much cheaper LPG is than its gasoline here`() =
+        runTest(main.testDispatcher) {
+            // GIVEN: 0.90 against 1.70
+            publishExploration(fuel = FuelType.LPG, vehicle = bifuelCar)
+
+            // WHEN
+            val state = createViewModel("bifuel").uiState.value
+
+            // THEN
+            assertEquals(LpgVersusBase(FuelType.GASOLINE_95_E5, cheaperBy = 0.8, percent = 47), state.lpgVersusBase)
+        }
+
+    @Test
+    fun `given a car without LPG when the detail opens then there is no LPG comparison`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            publishExploration(fuel = FuelType.LPG)
+
+            // WHEN
+            val state = createViewModel("bifuel").uiState.value
+
+            // THEN
+            assertNull(state.lpgVersusBase)
         }
 
     @Test

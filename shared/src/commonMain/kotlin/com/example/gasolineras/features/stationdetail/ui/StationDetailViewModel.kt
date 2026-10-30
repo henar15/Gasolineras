@@ -21,9 +21,11 @@ import com.example.gasolineras.core.utils.distanceKm
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
+import com.example.gasolineras.features.stationdetail.domain.LpgVersusBase
 import com.example.gasolineras.features.stationdetail.domain.PricePoint
 import com.example.gasolineras.features.stationdetail.domain.StationComparison
 import com.example.gasolineras.features.stationdetail.domain.compareStation
+import com.example.gasolineras.features.stationdetail.domain.lpgVersusBase
 import com.example.gasolineras.features.stationdetail.domain.nearbyPosition
 import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -86,6 +88,8 @@ data class StationDetailUiState(
     val nearby: ZonePosition? = null,
     /** Liters of a fill-up of [fuel] for the active car (0 for a fuel sold by the kilo, or no car). */
     val fillLiters: Int = 0,
+    /** For a bifuel, what LPG saves per litre against its gasoline at this station; null otherwise. */
+    val lpgVersusBase: LpgVersusBase? = null,
     val position: LocationState.Available? = null,
     val distanceKm: Double? = null,
     val date: String = "",
@@ -100,7 +104,7 @@ private const val STOP_TIMEOUT_MS = 5_000L
 
 class StationDetailViewModel(
     private val stationId: String,
-    /** The fuel the user was looking at when opening the detail (e.g. from the LPG screen); null to use the explored one. */
+    /** The fuel the user was looking at when opening the detail (e.g. from a route); null for the explored one. */
     private val initialFuel: FuelType?,
     private val repository: StationRepository,
     private val exploration: ExplorationRepository,
@@ -213,6 +217,7 @@ class StationDetailViewModel(
             },
             nearby = nearbyPosition(station.id, fuel, station.prices[fuel], snapshot.results, snapshot.fuel),
             fillLiters = snapshot.vehicle.fillLitersFor(fuel),
+            lpgVersusBase = lpgVersusBase(station.prices, snapshot.vehicle),
             position = position,
             distanceKm = distanceFrom(position, station),
             date = snapshot.date,

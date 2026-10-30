@@ -101,6 +101,7 @@ internal fun Header(
             // The row's price tag grows into this one (container transform in the sheet).
             priceModifier = Modifier.sharedLimits("precio-${station.id}", scope, MaterialTheme.shapes.small)
         )
+        state.lpgVersusBase?.let { LpgPriceLine(it) }
     }
 }
 

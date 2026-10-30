@@ -101,6 +101,3 @@ private fun TrendSentence(change: TrendChange, fuel: FuelType) {
         Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
     }
 }
-
-/** Prices are shown to the thousandth, as the Ministry publishes them. */
-private const val THOUSANDTHS = 3
