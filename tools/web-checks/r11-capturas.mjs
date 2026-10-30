@@ -1,8 +1,8 @@
 // R11: screenshots of the main screens for visual review (not a regression test: the fonts differ between machines).
-// Usage: node tools/web-checks/r11-capturas.mjs        (MATRIX=full for every combination)
+// Usage: node tools/web-checks/r11-capturas.mjs        (MATRIX=full for every combination; ONLY=900-light-en for one)
 // Environment: see lib.mjs (WEB_URL, OUT_DIR, PLAYWRIGHT_NODE_MODULES, CHROMIUM_PATH, PROXY_SERVER,
 // CHROMIUM_NO_SANDBOX, STATIONS_JSON). The web has no system font scale, so the 150 % case is Android only.
-import { mkdirSync, writeFileSync } from 'fs';
+import { mkdirSync, readdirSync, writeFileSync } from 'fs';
 import { BASE_URL, OUT, launch, mockStations, snap } from './lib.mjs';
 
 const WORDS = {
@@ -23,7 +23,8 @@ const SMALL = [
 ];
 const FULL = [400, 610, 900].flatMap((width) =>
   ['light', 'dark'].flatMap((scheme) => ['en', 'es'].map((lang) => ({ width, scheme, lang }))));
-const MATRIX = process.env.MATRIX === 'full' ? FULL : SMALL;
+const MATRIX = (process.env.MATRIX === 'full' ? FULL : SMALL)
+  .filter((c) => !process.env.ONLY || `${c.width}-${c.scheme}-${c.lang}` === process.env.ONLY);
 const HEIGHT = 915;
 
 const taken = [];
@@ -55,9 +56,14 @@ async function shot(page, ctxName, screen) {
 
 /** Opens [open] from the tools menu, takes the screenshot and goes back. */
 async function tool(page, ctxName, w, label, screen, { back = true } = {}) {
-  if (!(await tapName(page, w.tools)) || !(await tapName(page, label))) {
-    missed.push(`${ctxName} · ${screen}`);
-    return false;
+  // After closing a detail the tools button can take a moment to come back: one retry.
+  const opened = async () => (await tapName(page, w.tools)) && (await tapName(page, label));
+  if (!(await opened())) {
+    await page.waitForTimeout(5000);
+    if (!(await opened())) {
+      missed.push(`${ctxName} · ${screen}`);
+      return false;
+    }
   }
   await page.waitForTimeout(1500);
   await shot(page, ctxName, screen);
@@ -107,11 +113,13 @@ for (const c of MATRIX) {
 }
 await browser.close();
 
-// A page to look at them all together.
-const screens = [...new Set(taken.map((t) => t.screen))].sort();
-const contexts = [...new Set(taken.map((t) => t.ctxName))];
+// A page to look at them all together: built from the files in the folder, so a run of one context adds to the rest.
+const files = readdirSync(OUT).filter((f) => /^[^_]+__.+\.jpg$/.test(f)).sort();
+const parts = files.map((file) => ({ file, ctxName: file.split('__')[0], screen: file.split('__')[1].replace('.jpg', '') }));
+const screens = [...new Set(parts.map((t) => t.screen))].sort();
+const contexts = [...new Set(parts.map((t) => t.ctxName))];
 const cell = (ctxName, screen) => {
-  const t = taken.find((x) => x.ctxName === ctxName && x.screen === screen);
+  const t = parts.find((x) => x.ctxName === ctxName && x.screen === screen);
   return t ? `<td><a href="${t.file}"><img src="${t.file}" loading="lazy"></a></td>` : '<td class="miss">—</td>';
 };
 writeFileSync(`${OUT}index.html`, `<!doctype html><meta charset="utf-8"><title>Capturas R11</title>
