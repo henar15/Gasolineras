@@ -4,25 +4,28 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gasolineras.core.domain.ExplorationRepository
 import com.example.gasolineras.core.domain.ExplorationSnapshot
+import com.example.gasolineras.core.domain.FavoritesRepository
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationRepository
+import com.example.gasolineras.core.domain.ZonePosition
 import com.example.gasolineras.core.domain.differenceByWeekday
 import com.example.gasolineras.core.domain.fillLitersFor
 import com.example.gasolineras.core.domain.provinceAverage
-import com.example.gasolineras.core.utils.distanceKm
-import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.toAppError
+import com.example.gasolineras.core.utils.distanceKm
+import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.runSuspendCatching
-import com.example.gasolineras.core.domain.FavoritesRepository
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 import com.example.gasolineras.features.stationdetail.domain.PricePoint
 import com.example.gasolineras.features.stationdetail.domain.StationComparison
 import com.example.gasolineras.features.stationdetail.domain.compareStation
+import com.example.gasolineras.features.stationdetail.domain.nearbyPosition
+import kotlin.time.Clock
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,7 +38,6 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DayOfWeek
-import kotlin.time.Clock
 
 /** What happens on the station detail. */
 sealed interface StationDetailEvent {
@@ -80,6 +82,8 @@ data class StationDetailUiState(
     /** Province average of each fuel the station sells; null where there are too few stations. */
     val averages: Map<FuelType, ProvincialAverage?> = emptyMap(),
     val comparison: StationComparison = StationComparison(null, PriceLevel.NORMAL, null, 0, null),
+    /** Where its price stands among the stations loaded nearby (the list's zone); null if it is not one of them. */
+    val nearby: ZonePosition? = null,
     /** Liters of a fill-up of [fuel] for the active car (0 for a fuel sold by the kilo, or no car). */
     val fillLiters: Int = 0,
     val position: LocationState.Available? = null,
@@ -207,6 +211,7 @@ class StationDetailViewModel(
             comparison = compareStation(station, fuel, averages[fuel], snapshot.stations) { other ->
                 distanceFrom(position, other)
             },
+            nearby = nearbyPosition(station.id, fuel, station.prices[fuel], snapshot.results, snapshot.fuel),
             fillLiters = snapshot.vehicle.fillLitersFor(fuel),
             position = position,
             distanceKm = distanceFrom(position, station),

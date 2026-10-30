@@ -128,6 +128,31 @@ class StationDetailViewModelTest {
         }
 
     @Test
+    fun `given the station among the nearby results when the detail opens then it says where it stands nearby`() =
+        runTest(main.testDispatcher) {
+            // GIVEN: nearby 1.50 1.60 1.70 1.80 and the station sells at 1.70
+            publishExploration()
+
+            // WHEN
+            val nearby = createViewModel().uiState.value.nearby
+
+            // THEN
+            assertEquals(3, nearby?.rank)
+            assertEquals(4, nearby?.total)
+        }
+
+    @Test
+    fun `given another fuel chosen in the detail when it shows then there is no nearby position`() =
+        runTest(main.testDispatcher) {
+            publishExploration()
+            val viewModel = createViewModel()
+
+            viewModel.onEvent(StationDetailEvent.FuelSelected(FuelType.DIESEL_A))
+
+            assertNull(viewModel.uiState.value.nearby)
+        }
+
+    @Test
     fun `given a filtered list when the detail opens then the comparison ignores the filters`() =
         runTest(main.testDispatcher) {
             // GIVEN: the explored list was filtered down to the station alone, but four stations are loaded

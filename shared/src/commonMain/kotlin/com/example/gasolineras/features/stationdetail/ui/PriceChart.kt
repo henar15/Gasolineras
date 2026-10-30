@@ -20,14 +20,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
-import com.example.gasolineras.core.ui.components.spokenPrice
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.ui.components.spokenPrice
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.stationdetail.domain.PricePoint
 import com.example.gasolineras.resources.Res
@@ -70,7 +72,11 @@ fun PriceChart(points: List<PricePoint>, fuel: FuelType, modifier: Modifier = Mo
             Modifier
                 .fillMaxWidth()
                 .height(140.dp)
-                .clearAndSetSemantics { contentDescription = summary }
+                // A-18: without a role the web accessibility layer leaves the node out; as an image it reads the summary.
+                .clearAndSetSemantics {
+                    contentDescription = summary
+                    role = Role.Image
+                }
                 .pointerInput(points) {
                     detectTapGestures { selectedItem = indexIn(it.x, size.width.toFloat(), LEFT_AXIS.toPx(), points.size) }
                 }

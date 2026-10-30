@@ -265,15 +265,12 @@ class ArchitectureTest {
             "features/explore/ui/FiltersSheet.kt",
             "features/explore/ui/components/ExploreMessages.kt",
             "features/explore/ui/components/SuggestionsPanel.kt",
+            "features/stationdetail/ui/AllPrices.kt",
+            "features/stationdetail/ui/AllPrices.kt",
+            "features/stationdetail/ui/AllPrices.kt",
+            "features/stationdetail/ui/AllPrices.kt",
             "features/stationdetail/ui/BestDay.kt",
-            "features/stationdetail/ui/PriceChart.kt",
-            "features/stationdetail/ui/StationDetailContent.kt",
-            "features/stationdetail/ui/StationDetailContent.kt",
-            "features/stationdetail/ui/StationDetailContent.kt",
-            "features/stationdetail/ui/StationDetailContent.kt",
-            "features/stationdetail/ui/StationDetailContent.kt",
-            "features/stationdetail/ui/StationDetailContent.kt",
-            "features/stationdetail/ui/StationDetailContent.kt"
+            "features/stationdetail/ui/PriceChart.kt"
         )
 
         // Exact list of today's violations (Phase 5 baseline). The `catch` ones are non-suspend file reads that disappear

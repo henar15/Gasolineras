@@ -242,8 +242,11 @@
     <string name="detail_margin_right">Margen derecho</string>
     <string name="detail_margin_left">Margen izquierdo</string>
     <string name="detail_price_unavailable">No disponible</string>
-    <string name="detail_rank_cheapest">La más barata de %1$d</string>
-    <string name="detail_rank_position">%1$dª de %2$d en tu zona</string>
+    <string name="detail_scope_nearby_cheapest">La más barata de las %1$d cercanas</string>
+    <string name="detail_scope_nearby_tied">Empatada con %1$d más: la más barata de las %2$d cercanas</string>
+    <string name="detail_scope_nearby_rank">%1$dª de %2$d cercanas</string>
+    <string name="detail_scope_province_cheapest">La más barata de %1$d en la provincia</string>
+    <string name="detail_scope_province_rank">%1$dª de %2$d en la provincia</string>
     <string name="detail_cheaper_with_distance">%1$s a %2$s cuesta %3$s %4$s menos (%5$s € en %6$d L)</string>
     <string name="detail_cheaper_no_distance">%1$s cuesta %2$s %3$s menos (%4$s € en %5$d L)</string>
     <string name="detail_cheaper_unit_with_distance">%1$s a %2$s cuesta %3$s %4$s menos</string>
@@ -256,8 +259,9 @@
     <string name="detail_trend_title">Últimos 30 días</string>
     <string name="detail_trend_error">No se pudo cargar el histórico.</string>
     <string name="detail_trend_empty">El Ministerio no tiene histórico de este combustible aquí.</string>
-    <string name="detail_trend_stable">Estable</string>
-    <string name="detail_price_delta">%1$s €</string>
+    <string name="detail_trend_stable">Estable en los últimos 30 días</string>
+    <string name="detail_trend_down">Ha bajado %1$s %2$s en 30 días</string>
+    <string name="detail_trend_up">Ha subido %1$s %2$s en 30 días</string>
     <string name="detail_all_prices">Todos los precios</string>
     <string name="detail_all_prices_hint">Toca uno para verlo arriba. Flechas: respecto a la media de la provincia.</string>
     <string name="detail_schedule">Horario</string>

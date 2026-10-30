@@ -49,3 +49,9 @@ internal fun coveredHeightPx(totalHeightPx: Float, anchorPositionPx: Float): Flo
  */
 internal fun listPanelTop(headerBorder: Dp, indicatorGap: Dp, barGap: Dp): Dp =
     headerBorder + 8.dp + indicatorGap + barGap
+
+/**
+ * Whether the floating header (search field and fuel chips) is on screen (A-16). It steps aside while a station's
+ * detail fills the sheet, or the panel without a map, so it does not cover the detail; an open search panel keeps it.
+ */
+internal fun headerVisible(detailShown: Boolean, searchPanelOpen: Boolean): Boolean = !detailShown || searchPanelOpen
