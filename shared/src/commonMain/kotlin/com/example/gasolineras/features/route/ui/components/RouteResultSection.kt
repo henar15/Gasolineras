@@ -85,7 +85,7 @@ fun RouteResultSection(
                         fuel = state.fuel,
                         stationCount = state.stations.size,
                         detourKm = state.detourKm,
-                        cheapest = state.cheapest,
+                        cheapest = state.bestStop,
                         onStationClick = onStationClick
                     )
                 }
