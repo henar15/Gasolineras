@@ -21,35 +21,36 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.differenceByWeekday
+import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.ui.components.LocalClock
-import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.ui.itemOrBlank
 import com.example.gasolineras.core.utils.formatDecimal
-import com.example.gasolineras.core.utils.measure
 import com.example.gasolineras.core.utils.localNow
+import com.example.gasolineras.core.utils.measure
 import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.features.stationdetail.domain.HistoryRepository
 import com.example.gasolineras.resources.Res
@@ -64,11 +65,11 @@ import com.example.gasolineras.resources.bestday_summary
 import com.example.gasolineras.resources.bestday_title
 import com.example.gasolineras.resources.weekday_initials
 import com.example.gasolineras.resources.weekday_names
+import kotlin.math.abs
+import kotlin.time.Clock
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.toLocalDateTime
-import kotlin.math.abs
-import kotlin.time.Clock
 import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -204,7 +205,11 @@ private fun BestDayResult(byDay: Map<DayOfWeek, Double>, fuel: FuelType) {
     Row(
         Modifier
             .fillMaxWidth()
-            .clearAndSetSemantics { contentDescription = spoken },
+            // A-18: as an image, so the web accessibility layer exposes the spoken summary.
+            .clearAndSetSemantics {
+                contentDescription = spoken
+                role = Role.Image
+            },
         horizontalArrangement = Arrangement.SpaceEvenly
     ) {
         DayOfWeek.entries.forEach { d ->
