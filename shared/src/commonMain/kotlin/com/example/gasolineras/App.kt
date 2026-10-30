@@ -32,6 +32,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.navigation.AppNavigation
+import com.example.gasolineras.core.navigation.twoPanes
 import com.example.gasolineras.core.platform.rememberAdsPrivacy
 import com.example.gasolineras.core.theme.GasolinerasTheme
 import com.example.gasolineras.core.ui.StorageBannerEvent
@@ -44,13 +45,10 @@ import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
 import com.example.gasolineras.features.settings.ui.SettingsSheet
 import com.example.gasolineras.features.settings.ui.SettingsViewModel
+import kotlin.time.Clock
 import org.koin.compose.koinInject
 import org.koin.compose.viewmodel.koinViewModel
-import kotlin.time.Clock
 
-/** From this width the list and the detail fit at the same time (tablet, unfolded foldable, landscape). */
-private val TWO_PANE_WIDTH = 840.dp
-private val TWO_PANE_WIDTH_LANDSCAPE = 600.dp
 private val BANNER_MARGIN = 16.dp
 
 /**
@@ -84,10 +82,10 @@ private fun AppContent(cheapestRequest: Int, favoritesRequest: Int, onResults: (
         // Root Surface: sets onSurface as the content color (without it, loose text comes out black in dark mode).
         Surface(color = MaterialTheme.colorScheme.surface) {
             BoxWithConstraints(Modifier.fillMaxSize()) {
-                val twoPanes = maxWidth >= TWO_PANE_WIDTH ||
-                    (maxWidth >= TWO_PANE_WIDTH_LANDSCAPE && maxWidth > maxHeight)
+                // The list and the detail side by side from 720 dp (600 in landscape): tablet, foldable, landscape.
                 AppNavigation(
-                    twoPanes = twoPanes,
+                    twoPanes = twoPanes(maxWidth.value, maxHeight.value),
+                    windowWidth = maxWidth,
                     favoritesRequest = favoritesRequest,
                     onOpenSettings = { showSettings = true },
                     modifier = Modifier.fillMaxSize()

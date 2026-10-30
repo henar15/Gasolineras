@@ -15,3 +15,10 @@ fun twoPanes(widthDp: Float, heightDp: Float): Boolean =
 
 /** Width of the list pane in a window [widthDp] wide; the detail takes the rest. */
 fun listPaneWidth(widthDp: Float): Float = (widthDp * LIST_SHARE).coerceIn(LIST_MIN_DP, LIST_MAX_DP)
+
+/**
+ * The preferred width handed to the list-detail strategy: [listPaneWidth], but never more than half the window minus
+ * the gap ([spacerDp]), or the two panes would not fit side by side and the strategy would show one.
+ */
+fun panePreferredWidth(widthDp: Float, spacerDp: Float): Float =
+    minOf(listPaneWidth(widthDp), (widthDp - spacerDp) / 2)

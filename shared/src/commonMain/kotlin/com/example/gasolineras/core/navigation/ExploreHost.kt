@@ -3,33 +3,22 @@ package com.example.gasolineras.core.navigation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.theme.AppIcons
-import com.example.gasolineras.features.explore.ui.ExploreEvent
 import com.example.gasolineras.features.explore.ui.ExploreScreen
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
 import com.example.gasolineras.features.explore.ui.StationDetailSlot
 import com.example.gasolineras.features.explore.ui.Tool
-import com.example.gasolineras.features.explore.ui.paneDetailId
-import com.example.gasolineras.features.stationdetail.ui.DetailScreen
 import com.example.gasolineras.features.stationdetail.ui.StationDetailScreen
 import com.example.gasolineras.features.stationdetail.ui.StationDetailViewModel
 import com.example.gasolineras.resources.Res
@@ -65,7 +54,8 @@ private val StationDetailInSheet: StationDetailSlot = { id, onBack, onStationCli
  * The map with the list.
  *
  * @param detailInSheet true on a phone (the detail of the selected station goes in the sheet); false with two panes (it
- * goes in the right pane, see [TwoPanes]). The selection is the same in both: it lives in the ViewModel.
+ * goes in the right pane, as a [Route.Detail] of the back stack). The selection is the same in both: it lives in the
+ * ViewModel and the back stack follows it.
  */
 @Composable
 internal fun ExploreHost.ListPane(detailInSheet: Boolean) {
@@ -80,42 +70,9 @@ internal fun ExploreHost.ListPane(detailInSheet: Boolean) {
     )
 }
 
-/**
- * Wide screens: list on the left and the selected station's detail on the right. It keeps no selection of its own: it
- * paints the one in the ViewModel, the same one the phone layout paints in the sheet, so rotating keeps it.
- */
+/** The detail pane while no station is selected (two panes). */
 @Composable
-internal fun ExploreHost.TwoPanes() {
-    val state by viewModel.uiState.collectAsStateWithLifecycle()
-    // Only a change of the pane's station recomposes this, not every change of the Explore state.
-    val paneStationId by remember { derivedStateOf { state.selection.paneDetailId(detailInSheet = false) } }
-    Row(Modifier.fillMaxSize()) {
-        Box(Modifier.weight(LIST_WEIGHT).fillMaxHeight()) {
-            ListPane(detailInSheet = false)
-        }
-        VerticalDivider()
-        Box(Modifier.weight(DETAIL_WEIGHT).fillMaxHeight()) {
-            val id = paneStationId
-            if (id == null) {
-                NoStationSelected()
-            } else {
-                // key: every detail starts clean (highlighted fuel, scroll, history).
-                key(id) {
-                    DetailScreen(
-                        viewModel = koinViewModel<StationDetailViewModel>(key = id) { parametersOf(id, null) },
-                        stationId = id,
-                        onBack = null,
-                        onStationClick = { viewModel.onEvent(ExploreEvent.DetailOpened(it)) },
-                        showMap = showMap
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun NoStationSelected() {
+internal fun NoStationSelected() {
     Column(
         Modifier.fillMaxSize().padding(32.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -130,5 +87,3 @@ private fun NoStationSelected() {
     }
 }
 
-private const val LIST_WEIGHT = 0.45f
-private const val DETAIL_WEIGHT = 0.55f

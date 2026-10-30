@@ -31,4 +31,17 @@ class PaneLayoutTest {
         assertEquals(420f, listPaneWidth(1440f))
         assertEquals(300f, listPaneWidth(500f))
     }
+
+    @Test
+    fun `given a narrow two pane window when sizing the panes then both still fit`() {
+        // GIVEN 600 dp in landscape: two panes, but two lists of 300 dp and the 16 dp gap would need 616
+        val width = 600f
+
+        // WHEN
+        val pane = panePreferredWidth(width, spacerDp = 16f)
+
+        // THEN
+        assertEquals(292f, pane)
+        assertEquals(420f, panePreferredWidth(1440f, spacerDp = 16f))
+    }
 }
