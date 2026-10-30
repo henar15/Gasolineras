@@ -581,7 +581,6 @@ private fun ToolsMenu(screen: ExploreScreenState, navigation: ExploreNavigation)
         onGarage = action(navigation.onGarage),
         onRouteMode = action(navigation.onRouteMode),
         onFavorites = action(navigation.onFavorites),
-        onLpg = action { navigation.onTool(Tool.LPG) },
         onSettings = action { navigation.onOpenSettings() }
     )
 }

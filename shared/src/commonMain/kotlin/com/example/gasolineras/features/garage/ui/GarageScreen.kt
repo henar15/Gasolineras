@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.theme.components.ToolScreen
-import com.example.gasolineras.features.garage.ui.components.LpgPromoCard
 import com.example.gasolineras.features.garage.ui.components.ProfilesCard
 import com.example.gasolineras.features.garage.ui.components.RefuelsSummaryCard
 import com.example.gasolineras.features.garage.ui.components.VehicleHeroCard
@@ -34,14 +33,13 @@ import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.garage_title
 import org.jetbrains.compose.resources.stringResource
 
-/** The garage: the active car, all the profiles, the refuels summary and the LPG calculator link. */
+/** The garage: the active car, all the profiles, and the refuels summary. */
 @Composable
 fun GarageScreen(
     viewModel: GarageViewModel,
     /** null = new car. */
     onEdit: (String?) -> Unit,
     onViewRefuels: () -> Unit,
-    onViewLpg: () -> Unit,
     onBack: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
@@ -54,7 +52,6 @@ fun GarageScreen(
             onEvent = viewModel::onEvent,
             onEdit = onEdit,
             onViewRefuels = onViewRefuels,
-            onViewLpg = onViewLpg,
             onBack = onBack,
             modifier = Modifier.fillMaxSize()
         )
@@ -68,12 +65,11 @@ internal fun GarageScreenContent(
     onEvent: (GarageEvent) -> Unit,
     onEdit: (String?) -> Unit,
     onViewRefuels: () -> Unit,
-    onViewLpg: () -> Unit,
     onBack: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
     val body: @Composable () -> Unit = {
-        GarageBody(state, onEvent, onEdit, onViewRefuels, onViewLpg)
+        GarageBody(state, onEvent, onEdit, onViewRefuels)
     }
     if (onBack != null) {
         ToolScreen(title = stringResource(Res.string.garage_title), onBack = onBack) { padding ->
@@ -114,8 +110,7 @@ private fun GarageBody(
     state: GarageUiState,
     onEvent: (GarageEvent) -> Unit,
     onEdit: (String?) -> Unit,
-    onViewRefuels: () -> Unit,
-    onViewLpg: () -> Unit
+    onViewRefuels: () -> Unit
 ) {
     // Until the cars are read there is nothing to show.
     val profiles = state.profiles ?: return
@@ -131,6 +126,5 @@ private fun GarageBody(
         summary = state.summary,
         onViewRefuels = onViewRefuels
     )
-    LpgPromoCard(isBifuel = active.vehicle.bifuelLpg, onViewLpg = onViewLpg)
     Spacer(Modifier.height(16.dp))
 }

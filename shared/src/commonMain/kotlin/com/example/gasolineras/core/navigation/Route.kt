@@ -19,7 +19,7 @@ sealed interface Route : NavKey {
     @Serializable
     data class RoutePlanner(val fuel: FuelType) : Route
 
-    /** "Garage": the car profiles, the refuels summary and the LPG link. */
+    /** "Garage": the car profiles and the refuels summary. */
     @Serializable
     data object Garage : Route
 
@@ -27,14 +27,9 @@ sealed interface Route : NavKey {
     data object Refuels : Route
 
     @Serializable
-    data object Lpg : Route
-
-    @Serializable
     data object Favorites : Route
 
-    /**
-     * The car editor. [profileId] null = a new car. With [startBifuel] the editor starts with LPG as a pending change.
-     */
+    /** The car editor. [profileId] null = a new car. */
     @Serializable
-    data class ProfileEditor(val profileId: String? = null, val startBifuel: Boolean = false) : Route
+    data class ProfileEditor(val profileId: String? = null) : Route
 }

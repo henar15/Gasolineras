@@ -16,7 +16,7 @@ val garageModule = module {
     single<ProfilesRepository> { ProfilesRepositoryImpl(get(), get(), get()) }
     viewModelOf(::GarageViewModel)
     viewModelOf(::RefuelsViewModel)
-    viewModel { (profileId: String?, startBifuel: Boolean) ->
-        ProfileEditorViewModel(get(), profileId, startBifuel, get())
+    viewModel { (profileId: String?) ->
+        ProfileEditorViewModel(get(), profileId, get())
     }
 }

@@ -86,14 +86,12 @@ data class ProfileEditorUiState(
 }
 
 /**
- * Edits the car [profileId], or a new one when it is null. With [startBifuel] the draft starts as bifuel as a pending
- * change (nothing is saved until "Save"). The car is read when the screen opens ([ProfileEditorEvent.ScreenOpened]),
- * not in the constructor.
+ * Edits the car [profileId], or a new one when it is null. The car is read when the screen opens
+ * ([ProfileEditorEvent.ScreenOpened]), not in the constructor.
  */
 class ProfileEditorViewModel(
     private val profiles: ProfilesRepository,
     private val profileId: String?,
-    private val startBifuel: Boolean,
     private val savedState: SavedStateHandle
 ) : ViewModel() {
 
@@ -162,10 +160,8 @@ class ProfileEditorViewModel(
             original = stored
             baseline = stored ?: BLANK
             val missing = profileId != null && stored == null
-            val starting =
-                if (startBifuel) baseline.copy(vehicle = baseline.vehicle.withBifuel(true)) else baseline
             // An id that no longer exists leaves at once.
-            local.value = Local(loaded = true, draft = drafts.restore(baseline.id) ?: starting, finished = missing)
+            local.value = Local(loaded = true, draft = drafts.restore(baseline.id) ?: baseline, finished = missing)
         }
     }
 

@@ -52,11 +52,10 @@ class ProfileEditorViewModelTest {
      */
     private fun TestScope.createViewModel(
         profileId: String? = "a",
-        startBifuel: Boolean = false,
         repository: ProfilesRepository = profiles,
         open: Boolean = true,
         savedState: SavedStateHandle = SavedStateHandle()
-    ) = ProfileEditorViewModel(repository, profileId, startBifuel, savedState).also { viewModel ->
+    ) = ProfileEditorViewModel(repository, profileId, savedState).also { viewModel ->
         backgroundScope.launch { viewModel.uiState.collect {} }
         if (open) viewModel.onEvent(ProfileEditorEvent.ScreenOpened)
     }
@@ -100,18 +99,6 @@ class ProfileEditorViewModelTest {
         // THEN
         assertFalse(state.canDelete)
     }
-
-    @Test
-    fun `given the bifuel start when the editor opens then the draft is bifuel and has pending changes`() =
-        runTest(main.testDispatcher) {
-            // WHEN
-            val state = createViewModel("a", startBifuel = true).state()
-
-            // THEN
-            assertTrue(state.draft.vehicle.bifuelLpg)
-            assertTrue(state.hasChanges)
-            assertFalse(profiles.current.items.first().vehicle.bifuelLpg)
-        }
 
     @Test
     fun `given an unknown profile id when the editor opens then it finishes at once`() = runTest(main.testDispatcher) {

@@ -5,7 +5,6 @@ import com.example.gasolineras.core.di.modules.databaseModule
 import com.example.gasolineras.core.di.modules.exploreModule
 import com.example.gasolineras.core.di.modules.favoritesModule
 import com.example.gasolineras.core.di.modules.garageModule
-import com.example.gasolineras.core.di.modules.lpgModule
 import com.example.gasolineras.core.di.modules.routeModule
 import com.example.gasolineras.core.di.modules.settingsModule
 import com.example.gasolineras.core.di.modules.stationDetailModule
@@ -29,7 +28,6 @@ val appModule = module {
         exploreModule,
         stationDetailModule,
         routeModule,
-        lpgModule,
         favoritesModule,
         garageModule
     )
