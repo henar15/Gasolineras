@@ -23,6 +23,8 @@ class NoticeInsets {
     fun lift(base: Dp): Dp = base + bannerHeight
 }
 
+/** Provided by the root; the default (no notice) serves previews and tests. Ambient because it reaches many screens. */
+@Suppress("CompositionLocalAllowlist")
 val LocalNoticeInsets = staticCompositionLocalOf { NoticeInsets() }
 
 /** Raises this element over the floating notice (snackbar hosts and bottom bars). */
