@@ -3,4 +3,12 @@
     <string name="widget_description">La gasolinera más barata cerca de ti</string>
     <string name="shortcut_cheapest_short">Más barata</string>
     <string name="shortcut_cheapest_long">Gasolinera más barata cerca</string>
+    <string name="widget_open_app">Abrir Gasolineras</string>
+    <string name="widget_title">Gasolineras</string>
+    <string name="widget_empty">Abre la app para ver la más barata cerca</string>
+    <string name="widget_cheapest">Más barata · %1$s</string>
+    <string name="widget_unit_liter">litro</string>
+    <string name="widget_unit_kilo">kilo</string>
+    <string name="widget_spoken">Más barata cerca: %1$s, %2$s euros por %3$s de %4$s</string>
+    <string name="widget_spoken_distance">Más barata cerca: %1$s, %2$s euros por %3$s de %4$s, a %5$s</string>
 </resources>

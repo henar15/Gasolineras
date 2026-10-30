@@ -42,7 +42,7 @@ class ProfileTest {
     fun `given a saved car when building the initial profile then it uses that car and its fuel`() {
         val v = Vehicle(tankLiters = 60, baseFuel = FuelType.DIESEL_A)
         val p = initialProfile(v, id = "x")
-        assertEquals("Mi coche", p.name)
+        assertEquals("", p.name)
         assertEquals(v, p.vehicle)
         assertEquals(FuelType.DIESEL_A, p.search.fuel)
     }

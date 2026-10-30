@@ -35,6 +35,7 @@ internal fun FuelRow(
     overMap: Boolean = true,
     margin: Dp = 0.dp
 ) {
+    val texts = LocalFormatTexts.current
     var menuOpen by remember { mutableStateOf(false) }
     Row(
         modifier = Modifier
@@ -47,7 +48,7 @@ internal fun FuelRow(
     ) {
         FuelType.entries.filter { it.primary }.forEach { fuel ->
             FuelChip(
-                text = fuel.label,
+                text = texts.fuelLabel(fuel),
                 selectedItem = fuel == selectedItem,
                 overMap = overMap,
                 family = fuel.family,
@@ -58,7 +59,11 @@ internal fun FuelRow(
         Box {
             // "More" opens a menu, it does not select: it is announced as a dropdown.
             FuelChip(
-                text = if (selectedItem.primary) stringResource(Res.string.fuel_row_other) else selectedItem.label,
+                text = if (selectedItem.primary) {
+                    stringResource(Res.string.fuel_row_other)
+                } else {
+                    texts.fuelLabel(selectedItem)
+                },
                 selectedItem = !selectedItem.primary,
                 role = Role.DropdownList,
                 overMap = overMap,
@@ -68,7 +73,7 @@ internal fun FuelRow(
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 FuelType.entries.filter { !it.primary }.forEach { fuel ->
                     DropdownMenuItem(
-                        text = { Text(fuel.label) },
+                        text = { Text(texts.fuelLabel(fuel)) },
                         onClick = {
                             onChange(fuel)
                             menuOpen = false

@@ -28,6 +28,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.Profiles
 import com.example.gasolineras.core.theme.components.rememberHaptics
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.iconOf
 import com.example.gasolineras.core.ui.components.profileSummary
 import com.example.gasolineras.resources.Res
@@ -39,6 +40,7 @@ import org.jetbrains.compose.resources.stringResource
 /** All the profiles: tapping one activates it, the pencil edits it and at the end another is added. */
 @Composable
 internal fun ProfilesCard(profiles: Profiles, onChoose: (String) -> Unit, onEdit: (String?) -> Unit) {
+    val texts = LocalFormatTexts.current
     val haptics = rememberHaptics()
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -74,7 +76,12 @@ internal fun ProfilesCard(profiles: Profiles, onChoose: (String) -> Unit, onEdit
                         Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                            Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                texts.profileName(p.name),
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             Text(
                                 profileSummary(p),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -88,7 +95,10 @@ internal fun ProfilesCard(profiles: Profiles, onChoose: (String) -> Unit, onEdit
                         IconButton(onClick = { onEdit(p.id) }) {
                             Icon(
                                 Icons.Filled.Edit,
-                                contentDescription = stringResource(Res.string.garage_edit_description, p.name)
+                                contentDescription = stringResource(
+                                    Res.string.garage_edit_description,
+                                    texts.profileName(p.name)
+                                )
                             )
                         }
                     }

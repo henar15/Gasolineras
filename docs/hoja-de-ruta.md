@@ -219,7 +219,7 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
 - **Añadido por R3**: orden de trabajo propuesto y arreglos detectados (aviso de segunda pestaña, «atrás» del navegador, nombre accesible del buscador, caché de precios en OPFS, alojamiento con HTTPS y compresión, subir `@sqlite.org/sqlite-wasm` a 3.54.1) en `docs/refactor/19-spike-web.md` §11–§12; mejor después de R4b.
 - **Skills**: `mobiai-mobile-planning`, `mobiai-mobile-executing-plans-with-subagents`, `mobiai-kmp`.
 
-### - [ ] R8 · Rediseño de la UI — varias ramas según su plan
+### - [x] R8 · Rediseño de la UI — varias ramas según su plan
 
 - **Qué**: reunir apps de referencia, listar lo que hay que mejorar y rediseñar. Incluye la pantalla del GLP, el hueco en blanco de la hoja del mapa a media altura, Favoritas y alertas sin ancho máximo en tableta y resaltar en la lista la estación seleccionada (observaciones 1, 3 y 4 de `docs/verificacion/2026-10-22-android.md`) y decidir si se adopta Adaptive de Navigation 3 (`ListDetailSceneStrategy`; hoy `TwoPanes` dentro de `ExploreHost`). Tiene en cuenta la pantalla ancha del navegador.
 - **Hecho cuando**: lo define su plan.
@@ -227,6 +227,12 @@ Sale de R6a (§8, E2). **Retirada pendiente de confirmar con el usuario**: decis
 - **Te toca**: las apps o interfaces de referencia (bloquea el inicio).
 - **Fase 0 hecha (2026-10-26/27)**: auditoría (`docs/designs/2026-10-26-r8-auditoria.md`, 27 hallazgos, capturas en `docs/designs/capturas-r8/`) y dirección visual (`docs/designs/2026-10-26-r8-direccion-visual.md`, tres direcciones y D1–D9), **todas respondidas por el usuario el 2026-10-27**: dirección **intermedia (pastel con degradados)**, GLP integrada **con asterisco y desmontable**, Adaptive por spike, las cinco ideas de motion, orden de ramas de §10, cifras con fuente del sistema, forma sola (la B queda de alternativa), dos paneles a ~720 dp y empates con cabecera de grupo. Prototipos en `docs/designs/prototipos-r8/`. **Siguiente**: la Ruta en la dirección elegida y el plan de las ramas (Opus), empezando por `fix/r8-arreglos-base`.
 - **Rama 0 hecha (2026-10-28)**: A-01, A-02, A-04, A-05, A-07, A-11, A-13, A-14, A-15, A-21 y el texto de `NoStationSelected`; A-09 ya estaba (`4697df0`); A-05 en web sin nodo `slider` en el árbol (limitación de CMP 1.12.2, comprobada en Android). 623 tests en verde, guion web 19 PASS. Rama `fix/r8-arreglos-base`, pendiente de push/PR. Plan: `docs/plans/2026-10-27-r8-rediseno.md`.
+- **Cerrado en código (2026-10-30)**: las doce ramas (0 a 11) están en `master`; el detalle de cada una, en su traspaso de `docs/handoff/*-r8-*.md`. **Pendiente tuyo, en dispositivo** (no bloquea R9; si algo falla se arregla en una rama aparte):
+  - P4: `.ipa` (giro con la hoja a media altura, «atrás» desde la ficha) y mapa a zoom lejano en Android con simulador de daltonismo.
+  - P5: «atrás» en Android, iOS (`.ipa`), web y tableta.
+  - P7: la forma sola (D7-A) frente a la alternativa B, vista entera.
+  - P10: el widget en claro y oscuro, en API 24 y 36.
+  - Rama 10 (avisos): banner, snackbars y barra de la ficha en Android real (en web ya comprobado con Playwright).
 - **Skills**: `mobiai-mobile-brainstorming`, `compose-ui-feel`, `adaptive`, `navigation-3`.
 - **Entradas de la revisión de la publicidad (`docs/designs/2026-10-23-anuncios-revision.md`)**: reglas de colocación de la política de AdMob para la ficha y la lista (no junto a controles ni «emparedado» entre elementos; el nativo se distingue del contenido; reservar espacio fijo), decidir si vuelve un banner a la ficha (D3) y la paridad de la plantilla nativa con el nuevo tema. Si R12c no se ha hecho antes, se absorbe aquí.
 - **Entrada de R4b (decisión del usuario, 2026-10-23)**: el banner de lectura de Room (`StorageReadBanner`, abajo, flotante) tapa los snackbars de error de escritura cuando coinciden (base rota). Se resuelve aquí, al rehacer las pantallas: publicar la altura del banner y sumarla al padding de los `SnackbarHost`, o integrarlo en el sistema de avisos del rediseño. Ver I1 en `docs/handoff/2026-10-23-r4b-aviso-lectura.md`.

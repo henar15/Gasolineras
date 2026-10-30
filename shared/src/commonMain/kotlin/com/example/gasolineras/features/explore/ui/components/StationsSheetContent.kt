@@ -32,6 +32,7 @@ import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.fillLitersFor
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.theme.components.ConnectedButtons
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.SummaryScope
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.resultsSummary
@@ -72,6 +73,7 @@ internal fun StationsSheetContent(
     onSummaryHeight: (Dp) -> Unit,
     navInset: Dp
 ) {
+    val texts = LocalFormatTexts.current
     val selectedItem = state.results.firstOrNull { it.station.id == selectedId }
     val density = LocalDensity.current
 
@@ -154,7 +156,7 @@ internal fun StationsSheetContent(
                     if (state.loading) {
                         stringResource(Res.string.sheet_searching)
                     } else {
-                        resultsSummary(state.results.size, scope) + from
+                        resultsSummary(state.results.size, scope, texts) + from
                     },
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 1,
@@ -165,7 +167,7 @@ internal fun StationsSheetContent(
                 ConnectedButtons(
                     options = SortOrder.entries,
                     selected = state.shownSortOrder,
-                    label = { it.label },
+                    label = { texts.sortLabel(it) },
                     onSelection = { if (it != state.shownSortOrder) onSortOrderChange(it) },
                     enabled = { withPosition || it == SortOrder.PRICE },
                     disabledDescription = if (withPosition) null else stringResource(Res.string.sheet_enable_location)

@@ -8,11 +8,11 @@ const val DEFAULT_RADIUS_KM = 10
 val RADII_KM: List<Int?> = listOf(5, 10, 25, 50, null)
 
 @Serializable
-enum class SortOrder(val label: String) {
+enum class SortOrder {
     /** Real cost: typical refuel + detour. Before "Balanced", with another formula. */
-    BEST("Mejor"),
-    PRICE("Barata"),
-    DISTANCE("Cerca")
+    BEST,
+    PRICE,
+    DISTANCE
 }
 
 data class Filters(

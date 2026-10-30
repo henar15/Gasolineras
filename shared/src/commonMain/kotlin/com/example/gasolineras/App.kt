@@ -42,8 +42,10 @@ import com.example.gasolineras.core.theme.GasolinerasTheme
 import com.example.gasolineras.core.ui.StorageBannerEvent
 import com.example.gasolineras.core.ui.StorageBannerViewModel
 import com.example.gasolineras.core.ui.components.LocalClock
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.LocalNoticeInsets
 import com.example.gasolineras.core.ui.components.NoticeInsets
+import com.example.gasolineras.core.ui.components.rememberFormatTexts
 import com.example.gasolineras.core.ui.components.StorageReadBanner
 import com.example.gasolineras.core.utils.privacyPolicyLink
 import com.example.gasolineras.features.explore.ui.ExploreEvent
@@ -70,7 +72,10 @@ fun App(
     favoritesRequest: Int = 0,
     onResults: (ExploreUiState) -> Unit = {}
 ) {
-    CompositionLocalProvider(LocalClock provides koinInject<Clock>()) {
+    CompositionLocalProvider(
+        LocalClock provides koinInject<Clock>(),
+        LocalFormatTexts provides rememberFormatTexts()
+    ) {
         AppContent(cheapestRequest, favoritesRequest, onResults)
     }
 }

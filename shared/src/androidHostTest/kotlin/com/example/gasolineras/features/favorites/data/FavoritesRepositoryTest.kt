@@ -55,7 +55,7 @@ class FavoritesRepositoryTest {
         repository.toggle(testStation(id = "7", brandLabel = ""), FuelType.DIESEL_A)
 
         // THEN
-        assertEquals("Gasolinera", repository.items.first().single().name)
+        assertEquals("", repository.items.first().single().name)
     }
 
     @Test

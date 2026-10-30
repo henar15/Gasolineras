@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.features.route.domain.RouteStretch
 import com.example.gasolineras.resources.Res
@@ -117,13 +118,14 @@ private fun StretchHeading(stretch: RouteStretch.Priced, fuel: FuelType) {
 
 @Composable
 private fun GapHeading(stretch: RouteStretch.NoStation, fuel: FuelType) {
+    val texts = LocalFormatTexts.current
     Text(
         stringResource(
             Res.string.route_stretch_gap,
             stretch.fromKm.roundToInt(),
             stretch.toKm.roundToInt(),
             stretch.km.roundToInt(),
-            fuel.label
+            texts.fuelLabel(fuel)
         ),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,

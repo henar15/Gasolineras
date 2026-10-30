@@ -37,6 +37,7 @@ import com.example.gasolineras.core.theme.components.sharedItem
 import com.example.gasolineras.core.theme.components.sharedLimits
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.PriceTag
 import com.example.gasolineras.core.ui.components.spoken
 import com.example.gasolineras.core.ui.components.spokenDistance
@@ -220,12 +221,14 @@ private class OpeningInfo(val spoken: String?, val short: String?, val dot: Colo
 
 @Composable
 private fun openingInfo(item: StationItem, now: LocalDateTime): OpeningInfo {
+    val texts = LocalFormatTexts.current
     val g = item.station
     val status = remember(g.id, g.schedule, now) { openingStatus(g.schedule, now) }
     val opens24h = status == null && g.opens24h
     return OpeningInfo(
-        spoken = status?.let { openingText(it) } ?: if (opens24h) stringResource(Res.string.opening_open_24h) else null,
-        short = status?.let { shortOpeningText(it) } ?: if (opens24h) "24 h" else null,
+        spoken = status?.let { openingText(it, texts) }
+            ?: if (opens24h) stringResource(Res.string.opening_open_24h) else null,
+        short = status?.let { shortOpeningText(it, texts) } ?: if (opens24h) texts.hours24 else null,
         dot = openingDotColor(item.closed, status, opens24h, now)
     )
 }

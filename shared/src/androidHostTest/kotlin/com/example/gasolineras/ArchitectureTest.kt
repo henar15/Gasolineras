@@ -14,6 +14,15 @@ import kotlin.test.assertTrue
  */
 class ArchitectureTest {
 
+    /** The Android app (outside `shared`): path relative to its package folder and its code lines. */
+    private val androidAppSources: List<Pair<String, List<String>>> =
+        File("../androidApp/src/main/kotlin").walkTopDown().filter { it.extension == "kt" }
+            .map { file -> "androidApp/" + file.invariantSeparatorsPath.substringAfter("/kotlin/") to file.readLines() }
+            .map { (path, lines) ->
+                path to lines.filterNot { line -> listOf("//", "/*", "*").any { line.trimStart().startsWith(it) } }
+            }
+            .toList()
+
     private val sources: List<SourceFile> = listOf("commonMain", "androidMain", "iosMain", "wasmJsMain")
         .map { it to File("src/$it/kotlin") }
         .filter { (_, dir) -> dir.isDirectory }
@@ -105,13 +114,15 @@ class ArchitectureTest {
 
     @Test
     fun `given the ui code when it is read then it has no hardcoded user text`() {
-        val found = sources.filter { it.isUserFacing }.flatMap { file ->
-            file.codeLines
+        // The words of the app are in the resources: the screens, the formatting helpers, the domain and the Android app.
+        val found = (sources.filter { it.isUserFacing }.map { it.path to it.codeLines } +
+            androidAppSources.map { it.first to it.second }).flatMap { (path, codeLines) ->
+            codeLines
                 .filterNot { line -> TEXT_EXEMPT_LINES.any(line::contains) }
                 .flatMap { line -> STRING_LITERAL.findAll(line).map { it.groupValues[1] }.toList() }
                 .map { literal -> TEMPLATE.replace(literal, "") }
                 .filter { text -> LETTERS.containsMatchIn(text) && (' ' in text.trim() || text.trim().first().isUpperCase()) }
-                .map { text -> "${file.path}: $text" }
+                .map { text -> "$path: $text" }
         }
 
         assertEquals(KNOWN_LITERALS.sorted(), found.sorted())
@@ -127,10 +138,16 @@ class ArchitectureTest {
                 }
                 .map { "${file.path}: ${it.trim()}" }
         }
-        val inTexts = File("src/commonMain/composeResources/values/strings.xml").readLines()
-            .mapNotNull { line -> STRING_RESOURCE.find(line)?.destructured }
-            .filter { (name, text) -> name !in LITER_ONLY_TEXTS && PRICE_UNIT_LITERALS.any { it in text } }
-            .map { (name, _) -> "strings.xml: $name" }
+        val inTexts = File("src/commonMain/composeResources").listFiles().orEmpty()
+            .filter { it.isDirectory && it.name.startsWith("values") }.sortedBy { it.name }
+            .flatMap { dir ->
+                File(dir, "strings.xml").takeIf { it.exists() }?.readLines().orEmpty().map { dir.name to it }
+            }
+            .mapNotNull { (dir, line) ->
+                STRING_RESOURCE.find(line)?.destructured?.let { (name, text) -> Triple(dir, name, text) }
+            }
+            .filter { (_, name, text) -> name !in LITER_ONLY_TEXTS && PRICE_UNIT_LITERALS.any { it in text } }
+            .map { (dir, name, _) -> "$dir/strings.xml: $name" }
 
         // THEN no code or text hard-wires "€/L" or "€/kg" except the refuel texts, which are always in liters
         assertEquals(emptyList(), inCode + inTexts)
@@ -179,7 +196,7 @@ class ArchitectureTest {
         /** Where the user's text is shown: it comes from `composeResources`, never from the code. */
         val isUserFacing: Boolean = path.substringAfterLast('/') !in NOT_TEXT_FILES &&
             ("/ui/" in "/$path" || path.startsWith("core/theme/") || path.startsWith("core/platform/") ||
-                path.startsWith("core/navigation/"))
+                path.startsWith("core/navigation/") || path.startsWith("core/utils/") || "/domain/" in "/$path")
         val feature: String? = segments.takeIf { it.firstOrNull() == "features" }?.getOrNull(1)
 
         val layer: Layer = when {
@@ -241,8 +258,8 @@ class ArchitectureTest {
         /** Texts about refuels, which are always entered and shown in liters. */
         val LITER_ONLY_TEXTS = setOf("refuels_row_price", "refuels_price_field")
 
-        /** Files made of identifiers (icon and brand names), not of text. */
-        val NOT_TEXT_FILES = setOf("AppIcons.kt", "BrandLogos.kt")
+        /** Files made of identifiers and of the Ministry's own data (icon, brand and province names), not of text. */
+        val NOT_TEXT_FILES = setOf("AppIcons.kt", "BrandLogos.kt", "Brands.kt", "Provinces.kt")
 
         /**
          * Literals that look like text but are not translatable: the name of a map tile source. New user text goes in

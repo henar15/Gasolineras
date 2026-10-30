@@ -77,23 +77,25 @@ fun String.titleFormat(): String {
     }.joinToString(" ")
 }
 
-private val DAYS = mapOf(
-    "L" to "Lun", "M" to "Mar", "X" to "Mié", "J" to "Jue", "V" to "Vie", "S" to "Sáb", "D" to "Dom"
-)
+/** The day letters the Ministry uses ("X" is Wednesday), Monday first: they are data, not text. */
+private const val MINISTRY_DAY_LETTERS = "LMXJVSD"
 
 /**
  * "L-D: 24H" -> "Abierto 24 h"; "L-V: 06:00-22:00; S: 07:00-14:00" -> one line per range with the days spelled out
  * ("Lun-Vie 06:00-22:00"). Whatever does not fit the format is returned as is.
  */
-fun readableSchedule(schedule: String): String {
+fun readableSchedule(schedule: String, texts: FormatTexts): String {
     val h = schedule.trim()
-    if (h.isEmpty()) return "Horario no indicado"
-    if (h.replace(" ", "").equals("L-D:24H", ignoreCase = true)) return "Abierto 24 h"
+    if (h.isEmpty()) return texts.scheduleMissing
+    if (h.replace(" ", "").equals("L-D:24H", ignoreCase = true)) return texts.scheduleOpen24h
     return h.split(';').map { it.trim() }.filter { it.isNotEmpty() }.joinToString("\n") { leg ->
         val parts = leg.split(':', limit = 2)
         if (parts.size < 2) return@joinToString leg
-        val days = parts[0].trim().split('-').map { DAYS[it.trim().uppercase()] ?: it.trim() }
-        val hours = parts[1].trim().let { if (it.equals("24H", ignoreCase = true)) "24 h" else it }
+        val days = parts[0].trim().split('-').map { letter ->
+            val index = MINISTRY_DAY_LETTERS.indexOf(letter.trim().uppercase())
+            if (letter.trim().length == 1 && index >= 0) texts.daysShort[index] else letter.trim()
+        }
+        val hours = parts[1].trim().let { if (it.equals("24H", ignoreCase = true)) texts.hours24 else it }
         "${days.joinToString("–")}  $hours"
     }
 }
@@ -108,34 +110,33 @@ fun shortDate(date: String): String {
 }
 
 
-private val DAY_NAME = listOf("lunes", "martes", "miércoles", "jueves", "viernes", "sábado", "domingo")
-
 private fun hour(min: Int): String {
     val m = min % (24 * 60)
     return "${m / 60}:${(m % 60).toString().padStart(2, '0')}"
 }
 
 /** "Abierta 24 h", "Abierta · cierra a las 22:00", "Cerrada · abre el lunes a las 6:00". */
-fun openingText(state: OpeningStatus): String = when (state) {
-    OpeningStatus.Open24h -> "Abierta 24 h"
+fun openingText(state: OpeningStatus, texts: FormatTexts): String = when (state) {
+    OpeningStatus.Open24h -> texts.open24h
     is OpeningStatus.Open ->
-        if (state.closesAtMinute % (24 * 60) == 0) "Abierta · cierra a medianoche"
-        else "Abierta · cierra a las ${hour(state.closesAtMinute)}"
+        if (state.closesAtMinute % (24 * 60) == 0) {
+            texts.opensUntilMidnight
+        } else {
+            "${texts.closesAtPrefix} ${hour(state.closesAtMinute)}"
+        }
     is OpeningStatus.Closed -> {
-        val moment = state.opensOnDay?.let { "el ${DAY_NAME[it.ordinal]} " }.orEmpty()
-        "Cerrada · abre ${moment}a las ${hour(state.opensAtMinute)}"
+        val moment = state.opensOnDay?.let { "${texts.onDayPrefix} ${texts.daysLong[it.ordinal]} " }.orEmpty()
+        "${texts.closedOpensPrefix} $moment${texts.atPrefix} ${hour(state.opensAtMinute)}"
     }
 }
 
-private val SHORT_DAY = listOf("lun", "mar", "mié", "jue", "vie", "sáb", "dom")
-
 /** Version for the card: "24 h", "Cierra 22:00", "Abre lun 6:00". */
-fun shortOpeningText(state: OpeningStatus): String = when (state) {
-    OpeningStatus.Open24h -> "24 h"
-    is OpeningStatus.Open -> "Cierra ${hour(state.closesAtMinute)}"
+fun shortOpeningText(state: OpeningStatus, texts: FormatTexts): String = when (state) {
+    OpeningStatus.Open24h -> texts.hours24
+    is OpeningStatus.Open -> "${texts.shortClosesPrefix} ${hour(state.closesAtMinute)}"
     is OpeningStatus.Closed -> {
-        val day = state.opensOnDay?.let { "${SHORT_DAY[it.ordinal]} " }.orEmpty()
-        "Abre $day${hour(state.opensAtMinute)}"
+        val day = state.opensOnDay?.let { "${texts.daysShort[it.ordinal].lowercase()} " }.orEmpty()
+        "${texts.shortOpensPrefix} $day${hour(state.opensAtMinute)}"
     }
 }
 
@@ -144,17 +145,20 @@ fun formatEuros(amount: Double): String =
     if (amount >= 10) "${amount.roundToInt()} €" else formatDecimal(amount, 2) + " €"
 
 /** Scope of the summary in the sheet header. */
-enum class SummaryScope(val text: String) {
-    NEAR("cerca"),
-    AREA("en esta zona"),
-    SPAIN("en España")
-}
+enum class SummaryScope { NEAR, AREA, SPAIN }
 
 /** "1 gasolinera cerca", "12.034 gasolineras en España". */
-fun resultsSummary(n: Int, scope: SummaryScope): String = when (n) {
-    0 -> "Sin gasolineras ${scope.text}"
-    1 -> "1 gasolinera ${scope.text}"
-    else -> "${withThousands(n)} gasolineras ${scope.text}"
+fun resultsSummary(n: Int, scope: SummaryScope, texts: FormatTexts): String {
+    val where = when (scope) {
+        SummaryScope.NEAR -> texts.scopeNear
+        SummaryScope.AREA -> texts.scopeArea
+        SummaryScope.SPAIN -> texts.scopeCountry
+    }
+    return when (n) {
+        0 -> "${texts.stationsNone} $where"
+        1 -> "1 ${texts.stationOne} $where"
+        else -> "${withThousands(n)} ${texts.stationsMany} $where"
+    }
 }
 
 private fun withThousands(n: Int): String = n.toString().reversed().chunked(3).joinToString(".").reversed()

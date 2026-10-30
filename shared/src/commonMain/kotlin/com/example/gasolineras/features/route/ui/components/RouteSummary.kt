@@ -9,6 +9,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.ComputedRoute
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.route_summary_line_hours
 import com.example.gasolineras.resources.route_summary_line
@@ -27,11 +28,12 @@ fun RouteSummary(
     detourKm: Double,
     modifier: Modifier = Modifier
 ) {
+    val texts = LocalFormatTexts.current
     val hours = (route.minutes / MINUTES_PER_HOUR).toInt()
     val minutes = (route.minutes % MINUTES_PER_HOUR).roundToInt()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = stringResource(Res.string.route_summary_title, stationCount, fuel.label),
+            text = stringResource(Res.string.route_summary_title, stationCount, texts.fuelLabel(fuel)),
             style = MaterialTheme.typography.titleLarge
         )
         Text(

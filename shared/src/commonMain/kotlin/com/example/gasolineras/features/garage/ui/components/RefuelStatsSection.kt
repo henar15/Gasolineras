@@ -14,6 +14,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.MonthlySpend
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.itemOrBlank
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.garage.domain.FuelConsumption
@@ -69,9 +70,10 @@ fun RefuelStatsSection(stats: RefuelStats, modifier: Modifier = Modifier) {
 
 @Composable
 private fun ConsumptionMetric(entry: FuelConsumption) {
+    val texts = LocalFormatTexts.current
     val real = entry.consumption
     Metric(
-        title = stringResource(Res.string.refuels_consumption_title, entry.fuel.label),
+        title = stringResource(Res.string.refuels_consumption_title, texts.fuelLabel(entry.fuel)),
         value = real?.let { stringResource(Res.string.garage_consumption_value, formatDecimal(it.l100, 1)) }
             ?: stringResource(Res.string.refuels_value_none),
         detail = real?.let { stringResource(Res.string.garage_consumption_km, it.km) }

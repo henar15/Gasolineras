@@ -12,6 +12,7 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.family
 import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.ui.components.FuelFamilyShape
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.symbol
 import com.example.gasolineras.features.stationdetail.domain.LpgVersusBase
@@ -22,6 +23,7 @@ import org.jetbrains.compose.resources.stringResource
 /** For a bifuel: "Here LPG costs 0.680 €/L less than Gasoline 95 E5 (−43 %)", under the price panel. */
 @Composable
 internal fun LpgPriceLine(versus: LpgVersusBase, modifier: Modifier = Modifier) {
+    val texts = LocalFormatTexts.current
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
@@ -33,7 +35,7 @@ internal fun LpgPriceLine(versus: LpgVersusBase, modifier: Modifier = Modifier) 
                 Res.string.detail_lpg_versus_base,
                 formatDecimal(versus.cheaperBy, THOUSANDTHS),
                 FuelType.LPG.priceUnit.symbol,
-                versus.base.label,
+                texts.fuelLabel(versus.base),
                 versus.percent
             ),
             style = MaterialTheme.typography.bodyMedium

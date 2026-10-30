@@ -97,10 +97,11 @@ internal fun labelOf(type: VehicleType): String = stringResource(
  */
 @Composable
 internal fun profileSummary(profile: VehicleProfile): String {
+    val texts = LocalFormatTexts.current
     val v = profile.vehicle
     val base = stringResource(
         Res.string.profile_summary,
-        profile.search.fuel.label,
+        texts.fuelLabel(profile.search.fuel),
         v.tankLiters,
         formatDecimal(v.consumptionL100, 1)
     )
@@ -113,11 +114,12 @@ internal fun profileSummary(profile: VehicleProfile): String {
  */
 @Composable
 internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val texts = LocalFormatTexts.current
     val expressive = remember { MotionScheme.expressive() }
     val scheme = MaterialTheme.colorScheme
     val description = stringResource(
         if (modified) Res.string.profile_chip_description_modified else Res.string.profile_chip_description,
-        profile.name
+        texts.profileName(profile.name)
     )
     val switchLabel = stringResource(Res.string.profile_switch_car)
     Row(
@@ -144,7 +146,7 @@ internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: ()
             Icon(iconOf(type), contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.width(6.dp))
-        ProfileName(profile.name, expressive)
+        ProfileName(texts.profileName(profile.name), expressive)
         // The family of the profile's fuel: it morphs when the new profile uses another family.
         FuelFamilyShape(profile.search.fuel.family, 14.dp, Modifier.padding(start = 6.dp))
         AnimatedVisibility(
@@ -194,6 +196,7 @@ fun ProfileSelectorSheet(
     val haptics = rememberHaptics()
     val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
+    val texts = LocalFormatTexts.current
     // Closes with the sheet animation and then notifies (otherwise it would disappear abruptly).
     fun closeAnd(action: () -> Unit) {
         scope.launch { sheetState.hide() }.invokeOnCompletion {
@@ -238,7 +241,12 @@ fun ProfileSelectorSheet(
                         Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
-                            Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                            Text(
+                                texts.profileName(p.name),
+                                style = MaterialTheme.typography.titleMedium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
                             Text(
                                 profileSummary(p),
                                 style = MaterialTheme.typography.bodyMedium,
@@ -252,7 +260,10 @@ fun ProfileSelectorSheet(
                         IconButton(onClick = { closeAnd { onEdit(p.id) } }) {
                             Icon(
                                 Icons.Filled.Edit,
-                                contentDescription = stringResource(Res.string.garage_edit_description, p.name)
+                                contentDescription = stringResource(
+                                    Res.string.garage_edit_description,
+                                    texts.profileName(p.name)
+                                )
                             )
                         }
                     }

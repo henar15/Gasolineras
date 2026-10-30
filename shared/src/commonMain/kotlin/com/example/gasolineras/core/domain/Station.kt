@@ -6,37 +6,34 @@ import com.example.gasolineras.core.utils.withoutAccents
  * [primary] = appears as a chip on the list screen; the rest go in the "More" menu. [productId] = Ministry ID
  * (Listados/ProductosPetroliferos), to request the history.
  */
-enum class FuelType(val label: String, val primary: Boolean = false, val productId: String) {
-    GASOLINE_95_E5("Gasolina 95 E5", true, productId = "1"),
-    GASOLINE_95_E10("Gasolina 95 E10", true, productId = "23"),
-    GASOLINE_95_E5_PREMIUM("Gasolina 95 E5 Premium", productId = "20"),
-    GASOLINE_95_E25("Gasolina 95 E25", productId = "24"),
-    GASOLINE_95_E85("Gasolina 95 E85", productId = "25"),
-    GASOLINE_98_E5("Gasolina 98 E5", true, productId = "3"),
-    GASOLINE_98_E10("Gasolina 98 E10", productId = "21"),
-    RENEWABLE_GASOLINE("Gasolina renovable", productId = "28"),
-    DIESEL_A("Diésel A", true, productId = "4"),
-    DIESEL_PREMIUM("Diésel Premium", true, productId = "5"),
-    DIESEL_B("Gasóleo B (agrícola)", productId = "6"),
-    RENEWABLE_DIESEL("Diésel renovable", productId = "27"),
-    BIODIESEL("Biodiésel", productId = "8"),
-    LPG("GLP (Autogas)", true, productId = "17"),
-    CNG("Gas natural comprimido", productId = "18"),
-    LNG("Gas natural licuado", productId = "19"),
-    BIOGAS_CNG("Biogás comprimido", productId = "31"),
-    BIOGAS_LNG("Biogás licuado", productId = "32"),
-    BIOETHANOL("Bioetanol", productId = "16"),
-    HYDROGEN("Hidrógeno", productId = "22"),
-    METHANOL("Metanol", productId = "29"),
-    AMMONIA("Amoníaco", productId = "30"),
-    ADBLUE("AdBlue", productId = "26");
+enum class FuelType(val primary: Boolean = false, val productId: String) {
+    GASOLINE_95_E5(true, productId = "1"),
+    GASOLINE_95_E10(true, productId = "23"),
+    GASOLINE_95_E5_PREMIUM(productId = "20"),
+    GASOLINE_95_E25(productId = "24"),
+    GASOLINE_95_E85(productId = "25"),
+    GASOLINE_98_E5(true, productId = "3"),
+    GASOLINE_98_E10(productId = "21"),
+    RENEWABLE_GASOLINE(productId = "28"),
+    DIESEL_A(true, productId = "4"),
+    DIESEL_PREMIUM(true, productId = "5"),
+    DIESEL_B(productId = "6"),
+    RENEWABLE_DIESEL(productId = "27"),
+    BIODIESEL(productId = "8"),
+    LPG(true, productId = "17"),
+    CNG(productId = "18"),
+    LNG(productId = "19"),
+    BIOGAS_CNG(productId = "31"),
+    BIOGAS_LNG(productId = "32"),
+    BIOETHANOL(productId = "16"),
+    HYDROGEN(productId = "22"),
+    METHANOL(productId = "29"),
+    AMMONIA(productId = "30"),
+    ADBLUE(productId = "26");
 
     val isDiesel: Boolean
         get() = this == DIESEL_A || this == DIESEL_PREMIUM || this == DIESEL_B ||
             this == RENEWABLE_DIESEL || this == BIODIESEL
-
-    /** "gasolina" or "diésel", for phrases ("con gasolina", "con diésel"). */
-    val shortName: String get() = if (isDiesel) "diésel" else "gasolina"
 }
 
 data class Station(

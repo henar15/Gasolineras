@@ -22,7 +22,7 @@ class FavoritesRepositoryImpl(
     override suspend fun toggle(station: Station, fuel: FuelType) = writing {
         val favorite = Favorite(
             id = station.id,
-            name = station.brandLabel.ifBlank { GENERIC_NAME },
+            name = station.brandLabel,
             locality = station.locality,
             provinceId = station.provinceId,
             fuel = fuel
@@ -33,8 +33,4 @@ class FavoritesRepositoryImpl(
     override suspend fun removeItem(id: String) = writing { dao.delete(id) }
 
     override suspend fun refresh(favorite: Favorite) = writing { dao.update(favorite.toEntity()) }
-
-    private companion object {
-        const val GENERIC_NAME = "Gasolinera"
-    }
 }

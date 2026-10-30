@@ -30,7 +30,8 @@ data class Profiles(val items: List<VehicleProfile>, val activeId: String) {
     val active: VehicleProfile get() = items.firstOrNull { it.id == activeId } ?: items.first()
 }
 
-const val INITIAL_PROFILE_NAME = "Mi coche"
+/** A profile with no name of its own: the UI shows the default name of the current language (`FormatTexts`). */
+const val INITIAL_PROFILE_NAME = ""
 const val MAX_PROFILE_NAME_LENGTH = 24
 
 /** Time away from the app after which the profile is restored (a quick app switch does not count). */

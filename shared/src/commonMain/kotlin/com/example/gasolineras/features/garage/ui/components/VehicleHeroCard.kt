@@ -28,6 +28,7 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.family
 import com.example.gasolineras.core.ui.components.FuelFamilyShape
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.iconOf
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.resources.Res
@@ -43,6 +44,7 @@ import org.jetbrains.compose.resources.stringResource
 /** The active car: icon, name, fuel, tank and consumption, and its theoretical range. */
 @Composable
 internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdit: () -> Unit) {
+    val texts = LocalFormatTexts.current
     val vehicle = profile.vehicle
     Card(
         modifier = Modifier.fillMaxWidth(),
@@ -71,7 +73,7 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
                 Spacer(Modifier.width(12.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        text = profile.name,
+                        text = texts.profileName(profile.name),
                         style = MaterialTheme.typography.titleLargeEmphasized,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -86,9 +88,9 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
                         FuelFamilyShape(fuel.family, 14.dp)
                         Text(
                             text = if (vehicle.bifuelLpg) {
-                                stringResource(Res.string.garage_hero_bifuel, vehicle.baseFuel.label)
+                                stringResource(Res.string.garage_hero_bifuel, texts.fuelLabel(vehicle.baseFuel))
                             } else {
-                                profile.search.fuel.label
+                                texts.fuelLabel(profile.search.fuel)
                             },
                             style = MaterialTheme.typography.titleSmallEmphasized,
                             color = MaterialTheme.colorScheme.onSurface
@@ -103,7 +105,10 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
                 IconButton(onClick = onEdit) {
                     Icon(
                         Icons.Filled.Edit,
-                        contentDescription = stringResource(Res.string.garage_edit_description, profile.name),
+                        contentDescription = stringResource(
+                            Res.string.garage_edit_description,
+                            texts.profileName(profile.name)
+                        ),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }

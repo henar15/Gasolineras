@@ -12,6 +12,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.family
 import com.example.gasolineras.core.ui.components.FuelChip
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.SwitchRow
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.resources.Res
@@ -45,12 +46,13 @@ fun BifuelSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit, modifier: Modif
 
 @Composable
 private fun BifuelDetails(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
+    val texts = LocalFormatTexts.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(stringResource(Res.string.editor_bifuel_base_fuel), style = MaterialTheme.typography.bodyLarge)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
             Vehicle.BASE_LPG_FUELS.forEach { fuel ->
                 FuelChip(
-                    text = fuel.label,
+                    text = texts.fuelLabel(fuel),
                     selectedItem = vehicle.baseFuel == fuel,
                     overMap = false,
                     followWhenMarked = false,

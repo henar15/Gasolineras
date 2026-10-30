@@ -239,7 +239,7 @@ class ProfilesRepositoryTest {
             // THEN
             val items = repository.current().items
             assertEquals(MAX_PROFILE_NAME_LENGTH, items.first { it.id == long }.name.length)
-            assertEquals("Mi coche", items.first { it.id == blank }.name)
+            assertEquals("", items.first { it.id == blank }.name)
         }
 
     @Test

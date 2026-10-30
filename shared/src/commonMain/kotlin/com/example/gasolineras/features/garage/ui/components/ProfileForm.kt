@@ -25,6 +25,7 @@ import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.core.theme.components.ConnectedButtons
 import com.example.gasolineras.core.ui.components.FuelChip
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.labelOf
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.editor_delete_button
@@ -102,13 +103,14 @@ fun SearchDefaultsSection(
     onRadius: (Int?) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val texts = LocalFormatTexts.current
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(stringResource(Res.string.editor_search_title), style = MaterialTheme.typography.titleSmall)
         FormSection(stringResource(Res.string.editor_order_title)) {
             ConnectedButtons(
                 options = SortOrder.entries,
                 selected = search.sortOrder,
-                label = { it.label },
+                label = { texts.sortLabel(it) },
                 onSelection = onSortOrder
             )
         }

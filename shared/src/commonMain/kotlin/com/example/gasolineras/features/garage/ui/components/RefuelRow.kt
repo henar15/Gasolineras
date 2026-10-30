@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.Refuel
+import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.refuels_delete_description
@@ -36,6 +37,7 @@ import kotlin.time.Instant
 /** One recorded refuel: what was paid, the date, the price, the odometer and whether the tank was filled. */
 @Composable
 fun RefuelRow(refuel: Refuel, onDelete: () -> Unit, modifier: Modifier = Modifier) {
+    val texts = LocalFormatTexts.current
     val date = remember(refuel.dateMs) {
         Instant.fromEpochMilliseconds(refuel.dateMs).toLocalDateTime(TimeZone.currentSystemDefault()).date
     }
@@ -60,7 +62,7 @@ fun RefuelRow(refuel: Refuel, onDelete: () -> Unit, modifier: Modifier = Modifie
                         Res.string.refuels_row_title,
                         formatDecimal(refuel.amount, 2),
                         formatDecimal(refuel.liters, 2),
-                        refuel.fuel.label
+                        texts.fuelLabel(refuel.fuel)
                     ),
                     style = MaterialTheme.typography.titleSmall
                 )
