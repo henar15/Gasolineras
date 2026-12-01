@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -69,6 +70,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Radius of the search container when it is already the suggestions panel. */
 internal val PANEL_RADIUS = 24.dp
+
+/** Profile chip in the search row: (row 60 − 36) / 2 = 12 dp above and below, equal to the start margin. */
+private val PROFILE_CHIP_HEIGHT = 36.dp
 
 /**
  * A single glass container: the search field on top and, with the panel open, the suggestions below. On opening it
@@ -139,9 +143,14 @@ internal fun SearchWithPanel(
                     }
                     .padding(horizontal = Spacing.group, vertical = Spacing.line)
             ) {
-                // 32 dp inside a row of 60: it does not change its height.
+                // Inside a row of 60 dp: 36 dp leaves 12 dp above and below, the same as the start margin.
                 if (profile != null) {
-                    ProfileChip(profile = profile, modified = modifiedProfile, onClick = onProfile)
+                    ProfileChip(
+                        profile = profile,
+                        modified = modifiedProfile,
+                        onClick = onProfile,
+                        modifier = Modifier.heightIn(min = PROFILE_CHIP_HEIGHT)
+                    )
                     Spacer(Modifier.width(Spacing.item))
                 }
                 Icon(

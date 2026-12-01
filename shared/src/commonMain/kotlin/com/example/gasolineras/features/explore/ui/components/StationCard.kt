@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
@@ -119,6 +120,10 @@ internal fun StationCard(
         onClick = onClick,
         shapes = shapes,
         modifier = modifier.fillMaxWidth().sharedLimits("card-${g.id}", scope, shapes.shape),
+        // Top-aligned with 16 dp all round: the price tag sits as far from the top edge as from the end edge, and its
+        // 12 dp corner is concentric with the 28 dp corner of the selected card (28 − 16).
+        verticalAlignment = Alignment.Top,
+        contentPadding = PaddingValues(Spacing.card),
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,

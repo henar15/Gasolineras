@@ -106,7 +106,7 @@ internal fun PriceTable(
                 stringResource(Res.string.detail_all_prices_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = Spacing.card)
+                modifier = Modifier.padding(start = Spacing.card, end = Spacing.card, bottom = Spacing.group)
             )
             val rows = station.prices.entries.sortedBy { it.key.ordinal }
             rows.forEachIndexed { i, (type, price) ->
