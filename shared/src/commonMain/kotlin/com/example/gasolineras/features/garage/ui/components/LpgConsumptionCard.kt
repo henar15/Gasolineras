@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelFamily
 import com.example.gasolineras.core.domain.RealConsumption
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.FuelFamilyShape
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.resources.Res
@@ -37,8 +38,11 @@ internal fun LpgConsumptionCard(measured: RealConsumption?, carL100: Double, mod
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(Modifier.padding(Spacing.card), verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.item)
+            ) {
                 FuelFamilyShape(FuelFamily.GAS, 16.dp)
                 Text(
                     stringResource(Res.string.lpg_consumption_title),

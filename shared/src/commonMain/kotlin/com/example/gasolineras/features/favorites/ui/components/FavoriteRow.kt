@@ -32,6 +32,7 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.theme.PriceColors
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.domain.PriceLevel
@@ -78,18 +79,18 @@ internal fun FavoriteRow(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Row(
-            Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+            Modifier.padding(start = Spacing.card, top = Spacing.group, bottom = Spacing.group, end = Spacing.tight),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.group)
         ) {
             BrandLogo(brandLabel = f.name, size = 36.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
                 FavoriteTitle(f)
                 if ((dotColor != null && openingLabel != null) || alertThreshold != null) {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        modifier = Modifier.padding(top = 4.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.tight),
+                        modifier = Modifier.padding(top = Spacing.tight)
                     ) {
                         if (dotColor != null && openingLabel != null) OpeningBadge(openingLabel, dotColor)
                         if (alertThreshold != null) AlertBadge(alertThreshold, f.fuel)
@@ -109,7 +110,7 @@ internal fun FavoriteRow(
 @Composable
 private fun FavoriteTitle(f: Favorite) {
     val texts = LocalFormatTexts.current
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
         Text(
             texts.favoriteName(f.name),
             style = MaterialTheme.typography.titleSmallEmphasized,
@@ -152,8 +153,8 @@ private fun OpeningBadge(label: String, dotColor: Color) {
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
+            modifier = Modifier.padding(horizontal = Spacing.item, vertical = Spacing.line),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.tight)
         ) {
             Box(modifier = Modifier.size(6.dp).background(dotColor, CircleShape))
             Text(text = label, style = MaterialTheme.typography.labelSmall, maxLines = 1)
@@ -170,8 +171,8 @@ private fun AlertBadge(threshold: Double, fuel: FuelType) {
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp),
-            horizontalArrangement = Arrangement.spacedBy(3.dp)
+            modifier = Modifier.padding(horizontal = Spacing.item, vertical = Spacing.line),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.tight)
         ) {
             Icon(Icons.Filled.Notifications, contentDescription = null, modifier = Modifier.size(12.dp))
             Text(
@@ -189,7 +190,7 @@ private fun RowActions(f: Favorite, alertsAvailable: Boolean, onAlert: () -> Uni
         if (alertsAvailable) {
             val colors = MaterialTheme.colorScheme
             val tint = if (f.threshold != null) colors.primary else colors.onSurfaceVariant
-            IconButton(onClick = onAlert, modifier = Modifier.size(36.dp)) {
+            IconButton(onClick = onAlert, modifier = Modifier.size(Spacing.touchTarget)) {
                 Icon(
                     Icons.Filled.Notifications,
                     contentDescription = stringResource(
@@ -201,7 +202,7 @@ private fun RowActions(f: Favorite, alertsAvailable: Boolean, onAlert: () -> Uni
                 )
             }
         }
-        IconButton(onClick = onDelete, modifier = Modifier.size(36.dp)) {
+        IconButton(onClick = onDelete, modifier = Modifier.size(Spacing.touchTarget)) {
             Icon(
                 Icons.Filled.Delete,
                 contentDescription = stringResource(

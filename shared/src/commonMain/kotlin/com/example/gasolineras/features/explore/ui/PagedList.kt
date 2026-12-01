@@ -35,6 +35,7 @@ import com.example.gasolineras.core.domain.Zone
 import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.platform.NativeAdSlot
 import com.example.gasolineras.core.platform.adsAvailable
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.localNow
@@ -106,7 +107,10 @@ fun PagedList(
                 items(shown, key = { entryKey(it, results) }, contentType = { it::class }) { entry ->
                     when (entry) {
                         is ListEntry.Header -> GroupHeader(entry.group, fuel)
-                        is ListEntry.Ad -> NativeAdSlot(gap = entry.gap, modifier = Modifier.padding(vertical = 6.dp))
+                        is ListEntry.Ad -> NativeAdSlot(
+                            gap = entry.gap,
+                            modifier = Modifier.padding(vertical = Spacing.item)
+                        )
                         is ListEntry.Row -> {
                             val item = results[entry.index]
                             StationCard(
@@ -128,7 +132,7 @@ fun PagedList(
                 }
                 if (hasMore) {
                     item(key = "cargando-mas") {
-                        Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxWidth().padding(Spacing.item), contentAlignment = Alignment.Center) {
                             LoadingIndicator()
                         }
                     }
@@ -168,6 +172,9 @@ private fun GroupHeader(group: PriceGroup, fuel: FuelType) {
         stringResource(Res.string.price_group_header, price, group.size),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp, bottom = 4.dp).semantics { heading() }
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Spacing.screen, top = Spacing.group, bottom = Spacing.tight)
+            .semantics { heading() }
     )
 }

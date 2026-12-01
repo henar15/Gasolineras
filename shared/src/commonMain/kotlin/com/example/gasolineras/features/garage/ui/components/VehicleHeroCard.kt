@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.family
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.FuelFamilyShape
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.iconOf
@@ -53,8 +54,8 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.padding(Spacing.card),
+            verticalArrangement = Arrangement.spacedBy(Spacing.group)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -70,7 +71,7 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
                         Icon(iconOf(profile.type), contentDescription = null, modifier = Modifier.size(24.dp))
                     }
                 }
-                Spacer(Modifier.width(12.dp))
+                Spacer(Modifier.width(Spacing.group))
                 Column(Modifier.weight(1f)) {
                     Text(
                         text = texts.profileName(profile.name),
@@ -81,7 +82,7 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
                     )
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.item)
                     ) {
                         // A bifuel shows the gas shape: it is driven on LPG.
                         val fuel = if (vehicle.bifuelLpg) FuelType.LPG else profile.search.fuel
@@ -115,11 +116,12 @@ internal fun VehicleHeroCard(profile: VehicleProfile, drivingRangeKm: Int, onEdi
             }
 
             Surface(
-                shape = MaterialTheme.shapes.large,
+                // Nested radius: extraLarge (36) minus the 16 dp padding of the card leaves 20 dp, the medium shape.
+                shape = MaterialTheme.shapes.medium,
                 color = MaterialTheme.colorScheme.surfaceContainerLowest,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Column(Modifier.padding(Spacing.card), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
                     Text(
                         text = stringResource(Res.string.garage_range_label),
                         style = MaterialTheme.typography.labelMedium,

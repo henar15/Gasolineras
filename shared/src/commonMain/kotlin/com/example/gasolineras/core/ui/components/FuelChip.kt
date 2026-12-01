@@ -11,6 +11,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.relocation.BringIntoViewRequester
@@ -41,6 +42,7 @@ import androidx.compose.ui.unit.lerp
 import com.example.gasolineras.core.domain.FuelFamily
 import com.example.gasolineras.core.theme.LocalDarkTheme
 import com.example.gasolineras.core.theme.LocalHighContrast
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.glassAlpha
 import kotlinx.coroutines.launch
 
@@ -111,13 +113,13 @@ internal fun FuelChip(
             .bringIntoViewRequester(toView)
             .onSizeChanged { if (selectedItem && followWhenMarked) scope.launch { toView.bringIntoView() } }
             .minimumInteractiveComponentSize()
-            .height(ChipHeight)
+            .heightIn(min = ChipHeight)
             .then(if (overMap) Modifier.shadow(2.dp, shape) else Modifier)
             .clip(shape)
             .background(background)
             .border(1.dp, border, shape)
             .selectable(selected = selectedItem, role = role, onClick = onClick)
-            .padding(horizontal = 14.dp),
+            .padding(horizontal = Spacing.card),
         verticalAlignment = Alignment.CenterVertically
     ) {
         CompositionLocalProvider(LocalContentColor provides content) {
@@ -132,10 +134,10 @@ internal fun FuelChip(
                 Icon(
                     Icons.Filled.Check,
                     contentDescription = null,
-                    modifier = Modifier.padding(end = 6.dp).size(18.dp)
+                    modifier = Modifier.padding(end = Spacing.item).size(18.dp)
                 )
             }
-            if (family != null) FuelFamilyShape(family, FamilyShapeSize, Modifier.padding(end = 6.dp))
+            if (family != null) FuelFamilyShape(family, FamilyShapeSize, Modifier.padding(end = Spacing.item))
             Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
         }
     }

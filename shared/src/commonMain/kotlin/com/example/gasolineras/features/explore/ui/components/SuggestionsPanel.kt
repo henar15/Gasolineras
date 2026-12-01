@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.titleFormat
@@ -56,11 +57,11 @@ internal fun SuggestionsPanel(
             .fillMaxWidth()
             .heightIn(max = 360.dp)
             .verticalScroll(rememberScrollState())
-            .padding(bottom = 4.dp)
+            .padding(bottom = Spacing.tight)
     ) {
         // Separates the field from the suggestions inside the same container.
-        HorizontalDivider(Modifier.padding(horizontal = 16.dp), thickness = 0.5.dp)
-        Spacer(Modifier.height(4.dp))
+        HorizontalDivider(Modifier.padding(horizontal = Spacing.screen), thickness = 0.5.dp)
+        Spacer(Modifier.height(Spacing.tight))
         val hasBrands = suggestions.brands.isNotEmpty()
         val hasStations = suggestions.stations.isNotEmpty()
         val hasPlaces = suggestions.places.isNotEmpty() || suggestions.searchingPlaces
@@ -83,7 +84,7 @@ internal fun SuggestionsPanel(
                 LinearWavyProgressIndicator(
                     Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 8.dp)
+                        .padding(horizontal = Spacing.screen, vertical = Spacing.item)
                 )
             }
             suggestions.places.forEach { place ->
@@ -145,7 +146,7 @@ internal fun SuggestionsPanel(
                 stringResource(Res.string.suggestions_empty),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
+                modifier = Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.group)
             )
         }
     }
@@ -153,7 +154,7 @@ internal fun SuggestionsPanel(
 
 @Composable
 internal fun PanelSeparator() {
-    HorizontalDivider(Modifier.padding(horizontal = 16.dp, vertical = 4.dp), thickness = 0.5.dp)
+    HorizontalDivider(Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.tight), thickness = 0.5.dp)
 }
 
 @Composable
@@ -168,14 +169,14 @@ internal fun PanelRow(
         Modifier
             .fillMaxWidth()
             .clickable(enabled = active, onClick = onClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+            .padding(horizontal = Spacing.screen, vertical = Spacing.group),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(28.dp), contentAlignment = Alignment.Center) { start() }
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(Spacing.group))
         Column(Modifier.weight(1f)) { content() }
         if (end != null) {
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(Spacing.item))
             end()
         }
     }

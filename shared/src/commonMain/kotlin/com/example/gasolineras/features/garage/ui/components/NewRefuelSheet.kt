@@ -18,6 +18,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.rememberFullSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -68,9 +69,9 @@ fun NewRefuelSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 36.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = Spacing.screen)
+                .padding(bottom = Spacing.section),
+            verticalArrangement = Arrangement.spacedBy(Spacing.block)
         ) {
             Text(text = stringResource(Res.string.refuels_new_title), style = MaterialTheme.typography.titleLarge)
             FuelSelector(draft.fuel, fuelOptions) { onEvent(RefuelsEvent.FuelSelected(it)) }
@@ -101,7 +102,7 @@ fun NewRefuelSheet(
                     description = stringResource(Res.string.refuels_full_note),
                     active = draft.full,
                     onChange = { onEvent(RefuelsEvent.FullTankChanged(it)) },
-                    modifier = Modifier.padding(horizontal = 14.dp)
+                    modifier = Modifier.padding(horizontal = Spacing.card)
                 )
             }
             Actions(
@@ -119,9 +120,9 @@ fun NewRefuelSheet(
 @Composable
 private fun FuelSelector(selected: FuelType, options: List<FuelType>, onSelect: (FuelType) -> Unit) {
     val texts = LocalFormatTexts.current
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         FieldLabel(stringResource(Res.string.refuels_fuel_label))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.item)) {
             options.forEach { fuel ->
                 FilterChip(
                     selected = selected == fuel,
@@ -136,9 +137,9 @@ private fun FuelSelector(selected: FuelType, options: List<FuelType>, onSelect: 
 
 @Composable
 private fun QuickAmounts(amountText: String, onSelect: (String) -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         FieldLabel(stringResource(Res.string.refuels_amount_label))
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.item)) {
             QUICK_AMOUNTS.forEach { amount ->
                 FilterChip(
                     selected = amountText == amount.toString(),
@@ -153,7 +154,7 @@ private fun QuickAmounts(amountText: String, onSelect: (String) -> Unit) {
 
 @Composable
 private fun AmountAndPrice(draft: RefuelDraft, onEvent: (RefuelsEvent) -> Unit) {
-    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(Spacing.group)) {
         DecimalField(
             value = draft.amountText,
             label = stringResource(Res.string.refuels_total_field),
@@ -190,7 +191,10 @@ private fun DecimalField(
 
 @Composable
 private fun Actions(saveEnabled: Boolean, onCancel: () -> Unit, onSave: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(
+        Modifier.fillMaxWidth().padding(top = Spacing.item),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.group)
+    ) {
         TextButton(onClick = onCancel, modifier = Modifier.weight(1f)) {
             Text(stringResource(Res.string.action_cancel))
         }

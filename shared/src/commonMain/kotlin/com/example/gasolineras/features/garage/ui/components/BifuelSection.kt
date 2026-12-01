@@ -11,6 +11,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.family
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.FuelChip
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.SwitchRow
@@ -33,7 +34,7 @@ private const val LPG_STEP = 5
 /** The LPG switch and, when it is on, the base fuel and the LPG tank and consumption. */
 @Composable
 fun BifuelSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
         SwitchRow(
             title = stringResource(Res.string.editor_bifuel_title),
             description = stringResource(Res.string.editor_bifuel_description),
@@ -47,9 +48,9 @@ fun BifuelSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit, modifier: Modif
 @Composable
 private fun BifuelDetails(vehicle: Vehicle, onChange: (Vehicle) -> Unit) {
     val texts = LocalFormatTexts.current
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         Text(stringResource(Res.string.editor_bifuel_base_fuel), style = MaterialTheme.typography.bodyLarge)
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.item), modifier = Modifier.selectableGroup()) {
             Vehicle.BASE_LPG_FUELS.forEach { fuel ->
                 FuelChip(
                     text = texts.fuelLabel(fuel),

@@ -54,6 +54,7 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.core.ui.components.ProfileChip
 import com.example.gasolineras.features.explore.domain.Suggestions
@@ -136,12 +137,12 @@ internal fun SearchWithPanel(
                         rowHeight = with(density) { it.height.toDp() }
                         onRowHeight(it.height)
                     }
-                    .padding(horizontal = 12.dp, vertical = 2.dp)
+                    .padding(horizontal = Spacing.group, vertical = Spacing.line)
             ) {
                 // 32 dp inside a row of 60: it does not change its height.
                 if (profile != null) {
                     ProfileChip(profile = profile, modified = modifiedProfile, onClick = onProfile)
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(Spacing.item))
                 }
                 Icon(
                     Icons.Filled.Search,
@@ -149,7 +150,7 @@ internal fun SearchWithPanel(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Spacing.item))
                 val searchLabel = stringResource(Res.string.search_field_label)
                 TextField(
                     value = search,

@@ -36,6 +36,7 @@ import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.LocalSheetAnimatedScope
 import com.example.gasolineras.core.theme.components.sharedItem
 import com.example.gasolineras.core.theme.components.sharedLimits
@@ -81,12 +82,12 @@ internal fun Header(
         modifier = Modifier
             .fillMaxWidth()
             .sharedLimits("card-${station.id}", scope, MaterialTheme.shapes.medium),
-        verticalArrangement = Arrangement.spacedBy(12.dp)
+        verticalArrangement = Arrangement.spacedBy(Spacing.group)
     ) {
         HeaderTitle(station, name, directionLine, onClose)
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.item),
+            verticalArrangement = Arrangement.spacedBy(Spacing.item)
         ) {
             opening?.let { OpeningChip(it) }
             distance?.let { Chip(formatDistance(it), Icons.Filled.Place) }
@@ -110,13 +111,13 @@ internal fun Header(
 @Composable
 private fun HeaderTitle(station: Station, name: String, directionLine: String, onClose: (() -> Unit)?) {
     val scope = LocalSheetAnimatedScope.current
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(horizontalArrangement = Arrangement.spacedBy(Spacing.group)) {
         BrandLogo(
             brandLabel = station.brandLabel,
             size = 44.dp,
             modifier = Modifier.sharedItem("logo-${station.id}", scope)
         )
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
             Text(
                 name,
                 style = MaterialTheme.typography.titleLarge,
@@ -164,7 +165,7 @@ internal fun Chip(
     Surface(shape = CircleShape, color = background, contentColor = content) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            modifier = Modifier.padding(horizontal = Spacing.group, vertical = Spacing.tight)
         ) {
             if (icon != null) {
                 Icon(icon, contentDescription = null, modifier = Modifier.size(16.dp))

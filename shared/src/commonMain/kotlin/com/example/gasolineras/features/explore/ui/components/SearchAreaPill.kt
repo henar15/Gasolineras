@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -37,6 +38,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.area_search
@@ -59,7 +61,7 @@ internal fun SearchAreaPill(compact: Boolean, loading: Boolean, onClick: () -> U
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .minimumInteractiveComponentSize()
-                .height(40.dp)
+                .heightIn(min = 40.dp)
                 .floatingGlass(CircleShape, 3.dp)
                 .clickable(enabled = !compact, role = Role.Button, onClick = onClick)
                 .semantics { if (compact) contentDescription = searchingDescription }
@@ -86,7 +88,7 @@ internal fun SearchAreaPill(compact: Boolean, loading: Boolean, onClick: () -> U
                     shrinkHorizontally(expressive.fastSpatialSpec(), shrinkTowards = Alignment.Start)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(Spacing.item))
                     Text(
                         stringResource(Res.string.area_search),
                         style = MaterialTheme.typography.labelLarge,

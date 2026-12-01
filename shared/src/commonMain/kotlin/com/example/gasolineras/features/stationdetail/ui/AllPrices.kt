@@ -32,6 +32,7 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatPrice
@@ -64,7 +65,7 @@ private fun PriceRow(
             .background(background)
             .clickable(role = Role.RadioButton, onClick = onClick)
             .semantics { selected = highlighted }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .padding(horizontal = Spacing.card, vertical = Spacing.group),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
@@ -94,18 +95,18 @@ internal fun PriceTable(
     val haptics = rememberHaptics()
     val p = LocalPriceColors.current
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(vertical = 8.dp)) {
+        Column(Modifier.padding(vertical = Spacing.item)) {
             Text(
                 stringResource(Res.string.detail_all_prices),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }
+                modifier = Modifier.padding(horizontal = Spacing.card, vertical = Spacing.item).semantics { heading() }
             )
             Text(
                 stringResource(Res.string.detail_all_prices_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(horizontal = Spacing.card)
             )
             val rows = station.prices.entries.sortedBy { it.key.ordinal }
             rows.forEachIndexed { i, (type, price) ->
@@ -122,7 +123,7 @@ internal fun PriceTable(
                 }
                 if (i < rows.lastIndex) {
                     HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
+                        modifier = Modifier.padding(horizontal = Spacing.card),
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
                     )
                 }
@@ -139,7 +140,7 @@ internal fun ReferenceInfo(station: Station, date: String) {
     // "Abierto 24 h" is already said by the header chip. Exact comparison (L-D:24H): a schedule with some 24 h range
     // still has detail to show.
     val schedule = readableSchedule(station.schedule, texts)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         if (schedule != SCHEDULE_24H) {
             Text(
                 stringResource(Res.string.detail_schedule),

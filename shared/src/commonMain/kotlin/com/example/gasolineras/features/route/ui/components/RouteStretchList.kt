@@ -24,6 +24,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.features.route.domain.RouteStretch
@@ -58,7 +59,7 @@ fun LazyListScope.routeStretchItems(
                     level = entry.level,
                     selected = entry.station.station.id == selectedId,
                     onClick = { onStationClick(entry.station.station.id) },
-                    modifier = Modifier.padding(vertical = 5.dp)
+                    modifier = Modifier.padding(vertical = Spacing.tight)
                 )
             }
             is RouteListEntry.Gap ->
@@ -69,7 +70,10 @@ fun LazyListScope.routeStretchItems(
 
 @Composable
 private fun OnStrip(color: Color, content: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(
+        Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.group)
+    ) {
         Box(Modifier.width(STRIP_WIDTH).fillMaxHeight().background(color))
         Box(Modifier.weight(1f)) { content() }
     }
@@ -95,9 +99,9 @@ private fun StretchHeading(stretch: RouteStretch.Priced, fuel: FuelType) {
         }
     )
     Row(
-        Modifier.padding(top = 14.dp, bottom = 4.dp).semantics(mergeDescendants = true) { heading() },
+        Modifier.padding(top = Spacing.block, bottom = Spacing.tight).semantics(mergeDescendants = true) { heading() },
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item)
     ) {
         Text(
             stringResource(
@@ -129,7 +133,7 @@ private fun GapHeading(stretch: RouteStretch.NoStation, fuel: FuelType) {
         ),
         style = MaterialTheme.typography.titleSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.padding(vertical = 14.dp).semantics { heading() }
+        modifier = Modifier.padding(vertical = Spacing.group).semantics { heading() }
     )
 }
 

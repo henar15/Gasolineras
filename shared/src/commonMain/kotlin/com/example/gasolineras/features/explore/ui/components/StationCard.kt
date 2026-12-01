@@ -30,6 +30,7 @@ import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.domain.tankCost
 import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.LocalSheetAnimatedScope
 import com.example.gasolineras.core.theme.components.SharedScope
 import com.example.gasolineras.core.theme.components.navigationScope
@@ -155,7 +156,7 @@ private fun CardPrice(
     selected: Boolean,
     sheetScope: SharedScope?
 ) {
-    Column(Hidden, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Hidden, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
         PriceTag(
             price = item.price,
             fuel = fuel,
@@ -184,17 +185,17 @@ private fun CardDetails(
     showNearest: Boolean
 ) {
     val savings = savingsText(item, showNearest)
-    Column(Hidden.alpha(contentAlpha), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Hidden.alpha(contentAlpha), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
         Text(address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.group),
+            verticalArrangement = Arrangement.spacedBy(Spacing.line)
         ) {
             item.distanceKm?.let { Detail(formatDistance(it)) }
             if (opening.short != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.item)
                 ) {
                     if (opening.dot != null) Box(Modifier.size(6.dp).background(opening.dot, CircleShape))
                     Detail(opening.short)

@@ -20,6 +20,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.AccessibleSlider
 import com.example.gasolineras.core.theme.components.rememberFullSheetState
 import androidx.compose.runtime.Composable
@@ -72,9 +73,9 @@ fun FiltersSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(horizontal = Spacing.screen)
+                .padding(bottom = Spacing.section),
+            verticalArrangement = Arrangement.spacedBy(Spacing.section)
         ) {
             Text(
                 stringResource(Res.string.filters_title),
@@ -116,7 +117,7 @@ fun FiltersSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .toggleable(value = filters.only24h, role = Role.Switch, onValueChange = onOnly24hChange)
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = Spacing.item),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -134,8 +135,8 @@ fun FiltersSheet(
                     }
                 ) {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.item)
                     ) {
                         availableBrands.forEach { brand ->
                             FilterChip(
@@ -156,7 +157,7 @@ fun FiltersSheet(
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.group)) {
                 OutlinedButton(onClick = onClear, modifier = Modifier.weight(1f)) {
                     Text(stringResource(Res.string.filters_clear))
                 }
@@ -174,7 +175,7 @@ private fun Section(
     help: String? = null,
     content: @Composable () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween

@@ -26,6 +26,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.platform.AlertsControl
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.core.domain.Favorite
@@ -96,7 +97,7 @@ internal fun FavoritesScreenContent(
         snackbarHost = { SnackbarHost(snackbar, Modifier.aboveNotices()) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (state.loading) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            if (state.loading) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Spacing.screen))
             if (state.favorites.isEmpty()) {
                 // Until the list is read, an empty list is not "no favorites".
                 if (state.listLoaded) NoFavorites(onExplore = onBack, modifier = Modifier.weight(1f))
@@ -136,8 +137,8 @@ private fun FavoritesList(
     modifier: Modifier = Modifier
 ) {
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(Spacing.screen),
+        verticalArrangement = Arrangement.spacedBy(Spacing.item),
         modifier = modifier
     ) {
         state.error?.let { error ->

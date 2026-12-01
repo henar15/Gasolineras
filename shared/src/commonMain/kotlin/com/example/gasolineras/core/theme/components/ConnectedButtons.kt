@@ -39,6 +39,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.example.gasolineras.core.theme.Spacing
 
 /**
  * Single-choice connected button group (M3 Expressive "connected button group").
@@ -146,7 +147,7 @@ private fun ConnectedButton(
                 Icon(
                     Icons.Filled.Check,
                     contentDescription = null,
-                    modifier = Modifier.padding(end = 6.dp).size(18.dp)
+                    modifier = Modifier.padding(end = Spacing.item).size(18.dp)
                 )
             }
             Text(

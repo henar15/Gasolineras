@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -14,6 +15,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.MonthlySpend
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.itemOrBlank
 import com.example.gasolineras.core.utils.formatDecimal
@@ -43,10 +45,10 @@ private const val MONTHS_SHOWN = 6
 @Composable
 fun RefuelStatsSection(stats: RefuelStats, modifier: Modifier = Modifier) {
     val monthNames = stringArrayResource(Res.array.month_names)
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.item),
+            verticalArrangement = Arrangement.spacedBy(Spacing.item)
         ) {
             stats.consumptions.forEach { ConsumptionMetric(it) }
             stats.costPer100Km?.let {
@@ -84,7 +86,10 @@ private fun ConsumptionMetric(entry: FuelConsumption) {
 @Composable
 private fun MonthlyBreakdown(months: List<MonthlySpend>, monthNames: List<String>) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(Spacing.card),
+            verticalArrangement = Arrangement.spacedBy(Spacing.tight)
+        ) {
             Text(
                 text = stringResource(Res.string.refuels_by_month),
                 style = MaterialTheme.typography.titleSmall
@@ -111,7 +116,10 @@ private fun MonthlyBreakdown(months: List<MonthlySpend>, monthNames: List<String
 @Composable
 private fun Metric(title: String, value: String, detail: String) {
     Surface(color = MaterialTheme.colorScheme.secondaryContainer, shape = MaterialTheme.shapes.large) {
-        Column(Modifier.width(156.dp).padding(14.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Column(
+            Modifier.widthIn(min = 156.dp).padding(Spacing.card),
+            verticalArrangement = Arrangement.spacedBy(Spacing.line)
+        ) {
             Text(title, style = MaterialTheme.typography.labelMedium, maxLines = 2)
             Text(value, style = MaterialTheme.typography.titleLarge)
             Text(detail, style = MaterialTheme.typography.labelSmall)

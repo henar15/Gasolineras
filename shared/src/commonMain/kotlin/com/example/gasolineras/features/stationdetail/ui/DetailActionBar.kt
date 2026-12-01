@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -49,6 +50,7 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.platform.rememberBrowser
 import com.example.gasolineras.core.platform.rememberShare
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.aboveNotices
@@ -92,8 +94,8 @@ internal fun ActionBar(
         Row(
             modifier = Modifier
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = Spacing.screen, vertical = Spacing.group),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.group)
         ) {
             Button(
                 onClick = {
@@ -101,10 +103,10 @@ internal fun ActionBar(
                     if (lat != null && lon != null) openNavigation(lat, lon, name)
                 },
                 enabled = lat != null && lon != null,
-                modifier = Modifier.weight(1f).height(56.dp)
+                modifier = Modifier.weight(1f).heightIn(min = 56.dp)
             ) {
                 Icon(AppIcons.Directions, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Spacing.item))
                 Text(stringResource(Res.string.detail_directions), style = MaterialTheme.typography.titleMedium)
             }
             FilledTonalButton(

@@ -37,6 +37,7 @@ import com.example.gasolineras.core.platform.rememberReduceMotion
 import com.example.gasolineras.core.theme.LocalFuelFamilyColors
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.theme.LocalPriceTypography
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.asPrice
 import com.example.gasolineras.core.theme.familyBrush
 import com.example.gasolineras.core.domain.family
@@ -95,7 +96,7 @@ fun PricePill(
     Surface(color = background, contentColor = text, shape = MaterialTheme.shapes.small, modifier = modifier) {
         if (online) {
             Row(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                modifier = Modifier.padding(horizontal = Spacing.group, vertical = Spacing.tight),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LevelArrow(level)
@@ -103,12 +104,12 @@ fun PricePill(
                 Text(
                     unit,
                     style = MaterialTheme.typography.labelSmall,
-                    modifier = Modifier.padding(start = 2.dp, top = 2.dp)
+                    modifier = Modifier.padding(start = Spacing.line, top = Spacing.line)
                 )
             }
         } else {
             Column(
-                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                modifier = Modifier.padding(horizontal = Spacing.group, vertical = Spacing.item),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -166,12 +167,12 @@ fun PriceTag(
         modifier = modifier
             .background(familyBrush(fuel.family), shape)
             .border(PANEL_OUTLINE_WIDTH, colors.panelOutline, shape)
-            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .padding(horizontal = Spacing.group, vertical = Spacing.item)
             .clearAndSetSemantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         // The unit beside the figures, on their baseline: the panel is one line lower than with it underneath.
-        Row(horizontalArrangement = Arrangement.spacedBy(3.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.tight)) {
             PriceFigures(
                 priceParts(price),
                 style,

@@ -19,6 +19,7 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.platform.BannerAd
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.utils.readableSchedule
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.resources.Res
@@ -54,9 +55,9 @@ fun StationDetailContent(
             modifier = Modifier
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(top = 24.dp, bottom = barHeight + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(horizontal = Spacing.screen)
+                .padding(top = Spacing.section, bottom = barHeight + Spacing.block),
+            verticalArrangement = Arrangement.spacedBy(Spacing.block)
         ) {
             // Order by usefulness: what is looked for when opening the detail (price, is it worth it?, the other
             // fuels) before the evolution and the day-by-day analysis.

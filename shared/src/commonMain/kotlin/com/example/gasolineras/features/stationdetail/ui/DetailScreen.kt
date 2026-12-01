@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.core.platform.SingleStationMap
 import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
@@ -182,7 +183,7 @@ fun DetailScreen(
                 shadowElevation = 4.dp,
                 modifier = Modifier
                     .statusBarsPadding()
-                    .padding(12.dp)
+                    .padding(Spacing.screen)
             ) {
                 IconButton(onClick = onBack) {
                     Icon(

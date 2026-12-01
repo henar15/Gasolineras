@@ -8,6 +8,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.Vehicle
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.resources.Res
@@ -30,7 +31,7 @@ private fun halfLiters(position: Float): Double =
 @Composable
 fun VehicleSection(vehicle: Vehicle, onChange: (Vehicle) -> Unit, modifier: Modifier = Modifier) {
     val texts = LocalFormatTexts.current
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
         Text(
             text = stringResource(Res.string.editor_vehicle_note),
             style = MaterialTheme.typography.bodySmall,

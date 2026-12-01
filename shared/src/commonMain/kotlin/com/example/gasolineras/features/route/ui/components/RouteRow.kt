@@ -29,6 +29,7 @@ import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.domain.PriceLevel
@@ -95,13 +96,13 @@ fun RouteRow(
     ) {
         Row(
             Modifier
-                .padding(horizontal = 14.dp, vertical = 10.dp)
+                .padding(horizontal = Spacing.card, vertical = Spacing.group)
                 .clearAndSetSemantics { contentDescription = description },
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.group)
         ) {
             BrandLogo(brandLabel = station.brandLabel, size = 36.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
                 Text(
                     text = brandLabel,
                     style = MaterialTheme.typography.titleSmall,
@@ -127,9 +128,9 @@ fun RouteRow(
 @Composable
 private fun RouteChips(item: RouteStation, openingLabel: String?, dotColor: Color?) {
     FlowRow(
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalArrangement = Arrangement.spacedBy(4.dp),
-        modifier = Modifier.padding(top = 4.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
+        verticalArrangement = Arrangement.spacedBy(Spacing.tight),
+        modifier = Modifier.padding(top = Spacing.tight)
     ) {
         Surface(
             shape = CircleShape,
@@ -139,7 +140,7 @@ private fun RouteChips(item: RouteStation, openingLabel: String?, dotColor: Colo
             Text(
                 text = stringResource(Res.string.route_row_km, item.routeKm.roundToInt()),
                 style = MaterialTheme.typography.labelSmall,
-                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                modifier = Modifier.padding(horizontal = Spacing.item, vertical = Spacing.line)
             )
         }
         InfoChip {
@@ -169,7 +170,7 @@ private fun InfoChip(content: @Composable () -> Unit) {
         color = MaterialTheme.colorScheme.surfaceContainerHighest,
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
     ) {
-        Box(Modifier.padding(horizontal = 7.dp, vertical = 2.dp)) { content() }
+        Box(Modifier.padding(horizontal = Spacing.item, vertical = Spacing.line)) { content() }
     }
 }
 

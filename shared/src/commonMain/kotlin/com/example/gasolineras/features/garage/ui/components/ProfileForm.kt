@@ -23,6 +23,7 @@ import com.example.gasolineras.core.domain.RADII_KM
 import com.example.gasolineras.core.domain.SearchPreferences
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.VehicleType
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.ConnectedButtons
 import com.example.gasolineras.core.ui.components.FuelChip
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
@@ -72,7 +73,7 @@ fun ProfileNameField(name: String, valid: Boolean, onChange: (String) -> Unit, m
 /** A labelled group of controls. */
 @Composable
 fun FormSection(title: String, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         Text(title, style = MaterialTheme.typography.bodyLarge)
         content()
     }
@@ -81,7 +82,7 @@ fun FormSection(title: String, modifier: Modifier = Modifier, content: @Composab
 @Composable
 fun VehicleTypeSection(selected: VehicleType, onSelect: (VehicleType) -> Unit, modifier: Modifier = Modifier) {
     FormSection(stringResource(Res.string.editor_type_title), modifier) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.item), modifier = Modifier.selectableGroup()) {
             VehicleType.entries.forEach { type ->
                 FuelChip(
                     text = labelOf(type),
@@ -104,7 +105,7 @@ fun SearchDefaultsSection(
     modifier: Modifier = Modifier
 ) {
     val texts = LocalFormatTexts.current
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         Text(stringResource(Res.string.editor_search_title), style = MaterialTheme.typography.titleSmall)
         FormSection(stringResource(Res.string.editor_order_title)) {
             ConnectedButtons(
@@ -115,7 +116,7 @@ fun SearchDefaultsSection(
             )
         }
         FormSection(stringResource(Res.string.editor_radius_title)) {
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.selectableGroup()) {
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(Spacing.item), modifier = Modifier.selectableGroup()) {
                 RADII_KM.forEach { radius ->
                     FuelChip(
                         text = radius?.let { stringResource(Res.string.editor_radius_km, it) }
@@ -134,7 +135,7 @@ fun SearchDefaultsSection(
 /** The delete button; when it is the only car it is disabled and says why. */
 @Composable
 fun DeleteProfileSection(canDelete: Boolean, onDelete: () -> Unit, modifier: Modifier = Modifier) {
-    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
         HorizontalDivider()
         TextButton(
             enabled = canDelete,
@@ -146,7 +147,7 @@ fun DeleteProfileSection(canDelete: Boolean, onDelete: () -> Unit, modifier: Mod
                 text = stringResource(Res.string.editor_delete_only_note),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 12.dp)
+                modifier = Modifier.padding(horizontal = Spacing.group)
             )
         }
     }

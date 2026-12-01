@@ -22,6 +22,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.platform.HandleBack
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.Haptics
 import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.theme.components.rememberHaptics
@@ -93,8 +94,8 @@ internal fun ProfileEditorScreenContent(
                 .padding(padding)
                 .imePadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(Spacing.screen),
+            verticalArrangement = Arrangement.spacedBy(Spacing.section)
         ) {
             ProfileForm(state, onEvent, haptics)
             if (!state.isNew) {

@@ -74,6 +74,7 @@ import com.example.gasolineras.core.platform.MapPoint
 import com.example.gasolineras.core.platform.StationsMap
 import com.example.gasolineras.core.platform.rememberReduceMotion
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.ExpressiveFabMenu
 import com.example.gasolineras.core.theme.components.MenuScrim
 import com.example.gasolineras.core.theme.components.SheetAnchor
@@ -261,7 +262,7 @@ private fun BoxScope.ExploreHeader(
             // Open or closing, above the sheet; otherwise the menu scrim must cover it.
             .zIndex(if (panelOpen || screen.grownContainer) 1f else 0f)
             .statusBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 8.dp)
+            .padding(horizontal = Spacing.screen, vertical = Spacing.item)
     ) {
         Box {
             // Closed-state layer: gap for the search field and chips. Only the search row and the chips are measured,
@@ -319,7 +320,7 @@ private fun BoxScope.ExploreHeader(
         // With the panel open it would fall under it, above the sheet. During "Search this area" the load is already
         // seen in the pill.
         AnimatedVisibility(visible = state.updating && !panelOpen && !screen.searchingArea) {
-            LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(top = 4.dp))
+            LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(top = Spacing.tight))
         }
     }
 }
@@ -499,7 +500,7 @@ private fun BoxScope.ExploreControls(
                     IntOffset(0, (y - layout.totalHeightPx).roundToInt() - controlsHeightPx)
                 }
             }
-            .padding(bottom = 8.dp)
+            .padding(bottom = Spacing.item)
             .aboveNotices()
     )
 }
@@ -516,7 +517,7 @@ private fun ControlsColumn(
     showTools: Boolean
 ) {
     val motion = MaterialTheme.motionScheme
-    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.group)) {
         AnimatedVisibility(
             visible = !screen.fabMenuExpanded && showRecenter,
             enter = motion.popIn(),
@@ -548,7 +549,7 @@ private fun RecenterButton(loading: Boolean, withMap: Boolean, onClick: () -> Un
         contentColor = MaterialTheme.colorScheme.onSurface,
         elevation = FloatingActionButtonDefaults.elevation(0.dp, 0.dp, 0.dp, 0.dp),
         // Same margin the menu applies to the FAB, so they stay aligned.
-        modifier = Modifier.padding(end = 16.dp).floatingGlass(MaterialTheme.shapes.medium)
+        modifier = Modifier.padding(end = Spacing.screen).floatingGlass(MaterialTheme.shapes.medium)
     ) {
         // Same button: the icon transforms into the indicator while the location is requested and goes back along the
         // inverse path.
