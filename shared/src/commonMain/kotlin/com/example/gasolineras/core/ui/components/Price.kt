@@ -96,7 +96,7 @@ fun PricePill(
     Surface(color = background, contentColor = text, shape = MaterialTheme.shapes.small, modifier = modifier) {
         if (online) {
             Row(
-                modifier = Modifier.padding(horizontal = Spacing.group, vertical = Spacing.tight),
+                modifier = Modifier.padding(horizontal = Spacing.item, vertical = Spacing.tight),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 LevelArrow(level)
@@ -109,7 +109,7 @@ fun PricePill(
             }
         } else {
             Column(
-                modifier = Modifier.padding(horizontal = Spacing.group, vertical = Spacing.item),
+                modifier = Modifier.padding(horizontal = Spacing.item, vertical = Spacing.item),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
@@ -167,7 +167,7 @@ fun PriceTag(
         modifier = modifier
             .background(familyBrush(fuel.family), shape)
             .border(PANEL_OUTLINE_WIDTH, colors.panelOutline, shape)
-            .padding(horizontal = Spacing.group, vertical = Spacing.item)
+            .padding(horizontal = Spacing.item, vertical = Spacing.item)
             .clearAndSetSemantics { contentDescription = description },
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
