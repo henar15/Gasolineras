@@ -23,7 +23,6 @@ import androidx.compose.material.icons.filled.Check
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
@@ -40,6 +39,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.example.gasolineras.core.domain.FuelFamily
+import com.example.gasolineras.core.theme.ExpressiveMotion
 import com.example.gasolineras.core.theme.LocalDarkTheme
 import com.example.gasolineras.core.theme.LocalHighContrast
 import com.example.gasolineras.core.theme.Spacing
@@ -72,7 +72,7 @@ internal fun FuelChip(
     followWhenMarked: Boolean = true,
     family: FuelFamily? = null
 ) {
-    val expressive = remember { MotionScheme.expressive() }
+    val expressive = ExpressiveMotion
     val scheme = MaterialTheme.colorScheme
     val height = LocalHighContrast.current
 

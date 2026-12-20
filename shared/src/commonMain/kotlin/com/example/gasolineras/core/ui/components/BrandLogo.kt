@@ -17,7 +17,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.brandMonogram
@@ -42,7 +41,11 @@ fun BrandLogo(brandLabel: String, modifier: Modifier = Modifier, size: Dp = 40.d
         color = logo?.let { Color(it.background) } ?: MaterialTheme.colorScheme.primaryContainer,
         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
         // White backgrounds: without a border they get lost on the light surface.
-        border = if (logo?.background == WHITE_BACKGROUND) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null
+        border = if (logo?.background == WHITE_BACKGROUND) {
+            BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+        } else {
+            null
+        }
     ) {
         Box(contentAlignment = Alignment.Center) {
             val resource = logo?.resource
@@ -62,7 +65,7 @@ fun BrandLogo(brandLabel: String, modifier: Modifier = Modifier, size: Dp = 40.d
                     tint = Color.Unspecified,
                     modifier = Modifier.padding(size * 0.12f).fillMaxSize()
                 )
-                else -> Text(brandMonogram(brandLabel), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                else -> Text(brandMonogram(brandLabel), style = MaterialTheme.typography.labelMediumEmphasized)
             }
         }
     }

@@ -25,16 +25,14 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
-import com.example.gasolineras.core.domain.OpeningStatus
-import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.openingStatus
-import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.PricePill
+import com.example.gasolineras.core.ui.components.openingDotColor
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.localNow
@@ -48,12 +46,8 @@ import com.example.gasolineras.resources.route_row_description_km
 import com.example.gasolineras.resources.route_row_detour
 import com.example.gasolineras.resources.route_row_km
 import com.example.gasolineras.resources.route_row_open_24h
-import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
-
-private const val MINUTES_PER_DAY = 24 * 60
-private const val CLOSING_SOON_MINUTES = 60
 
 /** A station of the route: brand, locality, its km, the detour, whether it is open and its price. */
 @Composable
@@ -73,7 +67,7 @@ fun RouteRow(
     val status = remember(station.id, station.schedule) { openingStatus(station.schedule, now) }
     val opening = status?.let { openingText(it, LocalFormatTexts.current) }
         ?: if (station.opens24h) stringResource(Res.string.route_row_open_24h) else null
-    val dotColor = openingDotColor(status, station, now)
+    val dotColor = openingDotColor(status = status, opens24h = station.opens24h, now = now)
     val description = listOfNotNull(
         stringResource(Res.string.route_row_description_km, item.routeKm.roundToInt()),
         brandLabel,
@@ -171,21 +165,5 @@ private fun InfoChip(content: @Composable () -> Unit) {
         contentColor = MaterialTheme.colorScheme.onSurfaceVariant
     ) {
         Box(Modifier.padding(horizontal = Spacing.item, vertical = Spacing.line)) { content() }
-    }
-}
-
-/** Green when it is open, amber when it closes within the hour, red when it is closed; null if unknown. */
-@Composable
-private fun openingDotColor(status: OpeningStatus?, station: Station, now: LocalDateTime): Color? {
-    val colors = LocalPriceColors.current
-    return when (status) {
-        OpeningStatus.Open24h -> colors.cheap
-        is OpeningStatus.Open -> {
-            val diff = status.closesAtMinute - (now.hour * 60 + now.minute)
-            val remaining = if (diff <= 0) diff + MINUTES_PER_DAY else diff
-            if (remaining in 1..CLOSING_SOON_MINUTES) colors.notice else colors.cheap
-        }
-        is OpeningStatus.Closed -> colors.expensive
-        null -> if (station.opens24h) colors.cheap else null
     }
 }

@@ -26,7 +26,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.ProvincialAverage
@@ -59,6 +58,7 @@ private fun PriceRow(
 ) {
     val texts = LocalFormatTexts.current
     val background = if (highlighted) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+    val rowStyle = if (highlighted) MaterialTheme.typography.bodyLargeEmphasized else MaterialTheme.typography.bodyLarge
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -70,8 +70,7 @@ private fun PriceRow(
     ) {
         Text(
             texts.fuelLabel(type),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
+            style = rowStyle,
             modifier = Modifier.weight(1f)
         )
         arrow?.let { (icon, color) ->
@@ -79,8 +78,7 @@ private fun PriceRow(
         }
         Text(
             formatPrice(price, type),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium
+            style = rowStyle
         )
     }
 }
@@ -98,8 +96,7 @@ internal fun PriceTable(
         Column(Modifier.padding(vertical = Spacing.item)) {
             Text(
                 stringResource(Res.string.detail_all_prices),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 modifier = Modifier.padding(horizontal = Spacing.card, vertical = Spacing.item).semantics { heading() }
             )
             Text(
@@ -144,8 +141,7 @@ internal fun ReferenceInfo(station: Station, date: String) {
         if (schedule != texts.scheduleOpen24h) {
             Text(
                 stringResource(Res.string.detail_schedule),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleSmallEmphasized
             )
             Text(schedule, style = MaterialTheme.typography.bodyMedium)
         }

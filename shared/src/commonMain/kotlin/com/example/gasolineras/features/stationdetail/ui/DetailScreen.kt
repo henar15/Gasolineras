@@ -71,6 +71,7 @@ fun DetailScreen(
     stationId: String,
     onBack: (() -> Unit)?,
     onStationClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
     showMap: Boolean = true
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -98,7 +99,7 @@ fun DetailScreen(
     }
 
     BoxWithConstraints(
-        Modifier
+        modifier
             .fillMaxSize()
             .then(sharedDetailModifier)
             .background(MaterialTheme.colorScheme.surface)

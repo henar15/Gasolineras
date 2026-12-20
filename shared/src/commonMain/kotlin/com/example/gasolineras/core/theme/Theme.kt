@@ -202,25 +202,13 @@ internal fun contrast(a: Color, b: Color): Double {
     return (maxOf(la, lb) + 0.05) / (minOf(la, lb) + 0.05)
 }
 
+/** Shared expressive motion scheme for micro-interactions (chips, morphs, FAB, sheets). */
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+val ExpressiveMotion: MotionScheme = MotionScheme.expressive()
+
 /** Price colors without Compose: synthetic primary with the M3 tone of primary (40 / 80). */
 internal fun priceColorsFor(hue: Double, dark: Boolean): PriceColors =
     priceColors(Hct.from(hue, 48.0, if (dark) 80.0 else 40.0).toColor(), dark)
-
-/**
- * Chip color per province: hue spread with the golden angle (neighbors with very different colors), moderate chroma
- * and M3 container tones (90/10 in light, 30/90 in dark), so the text always meets contrast. Slightly harmonized
- * towards the primary.
- */
-@Composable
-fun provinceColors(provinceId: String): Pair<Color, Color> {
-    val dark = LocalDarkTheme.current
-    val primary = MaterialTheme.colorScheme.primary
-    return remember(provinceId, dark, primary) {
-        val hue = ((provinceId.toIntOrNull() ?: 0) * 137.508) % 360.0
-        fun toneValue(t: Double) = Hct.from(hue, 32.0, t).toColor().harmonize(primary)
-        if (dark) toneValue(30.0) to toneValue(90.0) else toneValue(90.0) to toneValue(10.0)
-    }
-}
 
 /**
  * Green and red built in HCT and harmonized towards the primary, with chroma bounded to 24-36 so they read sober next

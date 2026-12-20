@@ -40,10 +40,10 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import com.example.gasolineras.core.theme.ExpressiveMotion
 import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.rememberFullSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -116,7 +116,7 @@ internal fun profileSummary(profile: VehicleProfile): String {
 @Composable
 internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val texts = LocalFormatTexts.current
-    val expressive = remember { MotionScheme.expressive() }
+    val expressive = ExpressiveMotion
     val scheme = MaterialTheme.colorScheme
     val description = stringResource(
         if (modified) Res.string.profile_chip_description_modified else Res.string.profile_chip_description,

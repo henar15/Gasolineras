@@ -24,13 +24,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -38,6 +36,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.theme.ExpressiveMotion
 import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.resources.Res
@@ -51,7 +50,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun SearchAreaPill(compact: Boolean, loading: Boolean, onClick: () -> Unit) {
-    val expressive = remember { MotionScheme.expressive() }
+    val expressive = ExpressiveMotion
     // 40 dp tall: with 8 dp on each side of the 24 dp gap an exact circle remains.
     val searchingDescription = stringResource(Res.string.area_searching)
     val start by animateDpAsState(if (compact) 8.dp else 12.dp, expressive.fastSpatialSpec())

@@ -30,12 +30,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,6 +48,7 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.platform.rememberBrowser
 import com.example.gasolineras.core.platform.rememberShare
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.ExpressiveMotion
 import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
@@ -146,7 +145,7 @@ private fun FavoriteButton(isFavorite: Boolean, onChange: (Boolean) -> Unit) {
     val favoriteState = stringResource(
         if (isFavorite) Res.string.detail_favorite_on else Res.string.detail_favorite_off
     )
-    val expressive = remember { MotionScheme.expressive() }
+    val expressive = ExpressiveMotion
     val scheme = MaterialTheme.colorScheme
     val progress by animateFloatAsState(if (isFavorite) 1f else 0f, expressive.fastSpatialSpec())
     // In dp and not in %: above 50 % the radius is clipped and the bounce would not show.

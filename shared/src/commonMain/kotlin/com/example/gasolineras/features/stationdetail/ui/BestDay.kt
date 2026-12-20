@@ -39,7 +39,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
@@ -230,8 +229,11 @@ private fun BestDayResult(byDay: Map<DayOfWeek, Double>, fuel: FuelType) {
                 }
                 Text(
                     initials.itemOrBlank(d.ordinal),
-                    style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (d == best.key) FontWeight.Black else FontWeight.Normal
+                    style = if (d == best.key) {
+                        MaterialTheme.typography.labelMediumEmphasized
+                    } else {
+                        MaterialTheme.typography.labelMedium
+                    }
                 )
             }
         }

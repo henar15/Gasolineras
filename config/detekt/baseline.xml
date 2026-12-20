@@ -8,7 +8,6 @@
     <ID>ComposableParamOrder:Glass.kt:@Composable fun Modifier.floatingGlass: Modifier</ID>
     <ID>ComposableParamOrder:PagedList.kt:@Composable fun PagedList</ID>
     <ID>ComposableParamOrder:Platform.kt:@Composable expect fun StationsMap</ID>
-    <ID>ComposableParamOrder:StationCard.kt:@Composable internal fun StationCard</ID>
     <ID>CompositionLocalAllowlist:SharedTransitions.kt:/** * Scope of the sheet AnimatedContent (list ↔ detail), with its own SharedTransitionLayout. Null outside the sheet: * then the navigation one is used ([navigationScope]). */ val LocalSheetAnimatedScope = staticCompositionLocalOf&lt;SharedScope?&gt; { null }</ID>
     <ID>CompositionLocalAllowlist:Theme.kt:/** Effective app theme (may differ from the system one if the user forces it). */ val LocalDarkTheme = staticCompositionLocalOf { false }</ID>
     <ID>CompositionLocalAllowlist:Theme.kt:/** High contrast: opaque surfaces instead of glass (see GlassSurface). */ val LocalHighContrast = staticCompositionLocalOf { false }</ID>
@@ -19,7 +18,6 @@
     <ID>CyclomaticComplexMethod:Map.android.kt:@Composable actual fun SingleStationMap</ID>
     <ID>CyclomaticComplexMethod:PillsLayer.kt:PillLayer$override fun draw</ID>
     <ID>CyclomaticComplexMethod:Schedule.kt:fun openingStatus: OpeningStatus?</ID>
-    <ID>CyclomaticComplexMethod:StationCard.kt:@Composable internal fun StationCard</ID>
     <ID>CyclomaticComplexMethod:StationsMap.android.kt:@Composable actual fun StationsMap</ID>
     <ID>CyclomaticComplexMethod:StationsSheetContent.kt:@Composable internal fun StationsSheetContent</ID>
     <ID>DestructuringDeclarationWithTooManyEntries:Schedule.kt:val (h1, m1, h2, m2) = h.destructured</ID>
@@ -37,9 +35,6 @@
     <ID>LongMethod:ProfilesCard.kt:@Composable internal fun ProfilesCard</ID>
     <ID>LongMethod:RefuelsSummaryCard.kt:@Composable internal fun RefuelsSummaryCard</ID>
     <ID>LongMethod:SearchWithPanel.kt:@Composable internal fun SearchWithPanel</ID>
-    <ID>LongMethod:StationCard.kt:@Composable internal fun StationCard</ID>
-    <ID>LongMethod:StationDetailContent.kt:@Composable private fun Header</ID>
-    <ID>LongMethod:StationDetailContent.kt:@Composable private fun PriceTable</ID>
     <ID>LongMethod:StationsMap.android.kt:@Composable actual fun StationsMap</ID>
     <ID>LongMethod:StationsSheetContent.kt:@Composable internal fun StationsSheetContent</ID>
     <ID>LongMethod:SuggestionsPanel.kt:@Composable internal fun SuggestionsPanel</ID>
@@ -53,16 +48,12 @@
     <ID>MagicNumber:BestDay.kt:0.9f</ID>
     <ID>MagicNumber:BestDay.kt:100</ID>
     <ID>MagicNumber:BestDay.kt:7</ID>
-    <ID>MagicNumber:Bifuel.kt:100.0</ID>
     <ID>MagicNumber:BrandLogo.kt:0.12f</ID>
     <ID>MagicNumber:BrandLogo.kt:0.28f</ID>
     <ID>MagicNumber:Consumption.kt:100.0</ID>
     <ID>MagicNumber:Extras.ios.kt:1200.0</ID>
     <ID>MagicNumber:FillUp.kt:1e-9</ID>
     <ID>MagicNumber:FillUp.kt:3</ID>
-    <ID>MagicNumber:FiltersSheet.kt:0.001f</ID>
-    <ID>MagicNumber:FiltersSheet.kt:100</ID>
-    <ID>MagicNumber:FiltersSheet.kt:100.0</ID>
     <ID>MagicNumber:Formats.kt:10</ID>
     <ID>MagicNumber:Formats.kt:1000</ID>
     <ID>MagicNumber:Formats.kt:24</ID>
@@ -104,7 +95,6 @@
     <ID>MagicNumber:RoutesApi.kt:RoutesApi$1000.0</ID>
     <ID>MagicNumber:RoutesApi.kt:RoutesApi$60.0</ID>
     <ID>MagicNumber:Schedule.kt:7</ID>
-    <ID>MagicNumber:StationDetailContent.kt:3</ID>
     <ID>MagicNumber:StationsMap.android.kt:12.5</ID>
     <ID>MagicNumber:StationsMap.android.kt:14.5</ID>
     <ID>MagicNumber:StationsMap.android.kt:150</ID>
@@ -116,7 +106,6 @@
     <ID>MagicNumber:Theme.kt:100.0</ID>
     <ID>MagicNumber:Theme.kt:20.0</ID>
     <ID>MagicNumber:Theme.kt:30.0</ID>
-    <ID>MagicNumber:Theme.kt:32.0</ID>
     <ID>MagicNumber:Theme.kt:40.0</ID>
     <ID>MagicNumber:Theme.kt:48.0</ID>
     <ID>MagicNumber:Theme.kt:80.0</ID>
@@ -125,7 +114,6 @@
     <ID>MatchingDeclarationName:Alerts.kt:AlertsControl</ID>
     <ID>MatchingDeclarationName:BottomSheet3Anchors.kt:SheetAnchor</ID>
     <ID>MatchingDeclarationName:Geo.kt:GeoCoordinate</ID>
-    <ID>MatchingDeclarationName:Map.android.kt:IgnTiles : OnlineTileSourceBase</ID>
     <ID>MatchingDeclarationName:Provinces.kt:Province</ID>
     <ID>MatchingDeclarationName:SharedTransitions.kt:SharedScope</ID>
     <ID>MaxLineLength:Ads.android.kt:NativeTemplate$layoutParams</ID>
@@ -133,10 +121,7 @@
     <ID>MaxLineLength:AppIcons.kt:AppIcons$"c0,2.21 1.79,4 4,4s4,-1.79 4,-4S22.21,11 20,11zM4,17c-1.1,0 -2,-0.9 -2,-2c0,-1.1 0.9,-2 2,-2c1.1,0 2,0.9 2,2"</ID>
     <ID>MaxLineLength:BestDay.kt:Box(Modifier.height(height).fillMaxWidth(width).padding(vertical = 3.dp).background(bone, RoundedCornerShape(4.dp)))</ID>
     <ID>MaxLineLength:BottomSheet3Anchors.kt:val y = if (state.anchors.size &gt; 0) state.requireOffset() else sheetAnchors.positionOf(state.currentValue)</ID>
-    <ID>MaxLineLength:BrandLogo.kt:border = if (logo?.background == WHITE_BACKGROUND) BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant) else null</ID>
-    <ID>MaxLineLength:BrandLogo.kt:else -&gt; Text(brandMonogram(brandLabel), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)</ID>
     <ID>MaxLineLength:Browser.android.kt:val web = Uri.parse("https://www.openstreetmap.org/?mlat=$latitude&amp;mlon=$longitude#map=17/$latitude/$longitude")</ID>
-    <ID>MaxLineLength:ExpressiveFabMenu.kt:Row</ID>
     <ID>MaxLineLength:Glass.kt:.</ID>
     <ID>MaxLineLength:Glass.kt:val background = MaterialTheme.colorScheme.surfaceContainerLowest.copy(alpha = base + (panel - base) * opaqueProgress.coerceIn(0f, 1f))</ID>
     <ID>MaxLineLength:PillsLayer.kt:PillLayer$paintScaled(canvas, points[selectedIndex], selectionRect, tipSelectionX, tipSelectionY, selectionScale, shadowBackground)</ID>
@@ -144,42 +129,19 @@
     <ID>MaxLineLength:PillsLayer.kt:return 0.2126 * channel(Color.red(color)) + 0.7152 * channel(Color.green(color)) + 0.0722 * channel(Color.blue(color))</ID>
     <ID>MaxLineLength:PriceChart.kt:detectTapGestures { selectedItem = indexIn(it.x, size.width.toFloat(), LEFT_AXIS.toPx(), points.size) }</ID>
     <ID>MaxLineLength:PriceChart.kt:val ye = (yy - axisMeasurement.size.height / 2f).coerceIn(0f, size.height - axisMeasurement.size.height)</ID>
-    <ID>MaxLineLength:ProfileChangesBar.kt:Text(p.name, style = MaterialTheme.typography.bodyLarge, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
     <ID>MaxLineLength:ProfileSelectorSheet.kt:(fadeIn(expressive.fastEffectsSpec()) + scaleIn(expressive.fastSpatialSpec(), initialScale = 0.92f))</ID>
     <ID>MaxLineLength:ProfileSelectorSheet.kt:(slideInVertically(expressive.fastSpatialSpec()) { it / 2 } + fadeIn(expressive.fastEffectsSpec()))</ID>
-    <ID>MaxLineLength:ProfileSelectorSheet.kt:(slideOutVertically(expressive.fastSpatialSpec()) { -it / 2 } + fadeOut(expressive.fastEffectsSpec()))</ID>
     <ID>MaxLineLength:ProfileSelectorSheet.kt:Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
     <ID>MaxLineLength:ProfileSelectorSheet.kt:Icon(iconOf(type), contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp))</ID>
-    <ID>MaxLineLength:ProfileSelectorSheet.kt:Text("Añadir coche", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)</ID>
-    <ID>MaxLineLength:ProfileSelectorSheet.kt:Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
     <ID>MaxLineLength:ProfileSelectorSheet.kt:internal</ID>
-    <ID>MaxLineLength:ProfilesCard.kt:Icon(Icons.Filled.Edit, contentDescription = stringResource(Res.string.garage_edit_description, p.name))</ID>
     <ID>MaxLineLength:ProfilesCard.kt:Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:ProfilesCard.kt:Text(p.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:ProfilesCard.kt:Text(stringResource(Res.string.garage_add_car), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)</ID>
     <ID>MaxLineLength:RefuelsSummaryCard.kt:text = stringResource(Res.string.garage_consumption_value, formatDecimal(consumption.l100, 1))</ID>
     <ID>MaxLineLength:RefuelsSummaryCard.kt:text = stringResource(Res.string.garage_spend_amount, formatDecimal(lastMonth.amount, 2))</ID>
     <ID>MaxLineLength:RefuelsSummaryCard.kt:text = stringResource(Res.string.garage_spend_liters, formatDecimal(lastMonth.liters, 1))</ID>
     <ID>MaxLineLength:RefuelsSummaryCard.kt:text = stringResource(Res.string.garage_spend_month, monthNames.getOrElse(lastMonth.month - 1) { "" })</ID>
     <ID>MaxLineLength:RoutesApi.kt:RoutesApi$override suspend</ID>
-    <ID>MaxLineLength:StationCard.kt:Row</ID>
-    <ID>MaxLineLength:StationCard.kt:Text("Llenar ${formatEuros(cost)}", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:StationCard.kt:Text("·", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:StationCard.kt:Text(formatDistance(it), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)</ID>
-    <ID>MaxLineLength:StationCard.kt:Text(name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)</ID>
-    <ID>MaxLineLength:StationCard.kt:Text(opening, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)</ID>
-    <ID>MaxLineLength:StationCard.kt:color = if (savings != null &amp;&amp; savings &gt; 0 &amp;&amp; !item.isReference) priceColors.cheap else MaterialTheme.colorScheme.onSurfaceVariant</ID>
-    <ID>MaxLineLength:StationDetailContent.kt:(fadeIn(expressive.fastEffectsSpec()) + scaleIn(expressive.fastSpatialSpec(), initialScale = 0.8f))</ID>
-    <ID>MaxLineLength:StationDetailContent.kt:.</ID>
-    <ID>MaxLineLength:StationDetailContent.kt:Surface</ID>
-    <ID>MaxLineLength:StationDetailContent.kt:diff &lt; 0 -&gt; Chip("${formatDecimal(-diff, 3)} €", Icons.Filled.KeyboardArrowDown, p.cheapContainer, p.onCheapContainer)</ID>
-    <ID>MaxLineLength:StationDetailContent.kt:else -&gt; Chip("${formatDecimal(diff, 3)} €", Icons.Filled.KeyboardArrowUp, p.expensiveContainer, p.onExpensiveContainer)</ID>
-    <ID>MaxLineLength:StationDetailContent.kt:val mapInstance = if (lat != null &amp;&amp; lon != null) "\nhttps://www.google.com/maps/search/?api=1&amp;query=$lat,$lon" else ""</ID>
     <ID>MaxLineLength:StationsMap.android.kt:LaunchedEffect</ID>
     <ID>MaxLineLength:VehicleHeroCard.kt:text = stringResource(Res.string.garage_hero_tank, vehicle.tankLiters, formatDecimal(vehicle.consumptionL100, 1))</ID>
-    <ID>ModifierMissing:DetailScreen.kt:@Composable fun DetailScreen</ID>
-    <ID>ModifierMissing:ExpressiveFabMenu.kt:@Composable fun MenuScrim</ID>
-    <ID>ModifierMissing:ToolScreen.kt:@Composable fun ToolScreen</ID>
     <ID>ModifierWithoutDefault:ConnectedButtons.kt:modifier: Modifier</ID>
     <ID>MultipleEmitters:BestDay.kt:@Composable private fun BestDayResult</ID>
     <ID>ReturnCount:Alerts.android.kt:AlertsWorker$override suspend fun doWork: Result</ID>
@@ -195,7 +157,5 @@
     <ID>TooManyFunctions:ExploreViewModel.kt:ExploreViewModel : ViewModel</ID>
     <ID>TooManyFunctions:Formats.kt:com.example.gasolineras.core.utils.Formats.kt</ID>
     <ID>TooManyFunctions:PillsLayer.kt:PillLayer : Overlay</ID>
-    <ID>TooManyFunctions:StationDetailContent.kt:com.example.gasolineras.features.stationdetail.ui.StationDetailContent.kt</ID>
-    <ID>UnusedParameter:PillsLayer.kt:dp: Float</ID>
   </CurrentIssues>
 </SmellBaseline>

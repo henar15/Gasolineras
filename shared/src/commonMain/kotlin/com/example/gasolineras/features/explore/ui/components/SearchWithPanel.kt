@@ -24,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -55,6 +54,7 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.ExpressiveMotion
 import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.core.ui.components.ProfileChip
@@ -104,7 +104,7 @@ internal fun SearchWithPanel(
     onStation: (String) -> Unit,
     onPlace: (Place) -> Unit
 ) {
-    val expressive = remember { MotionScheme.expressive() }
+    val expressive = ExpressiveMotion
     val density = LocalDensity.current
     var rowHeight by remember { mutableStateOf(56.dp) }
 

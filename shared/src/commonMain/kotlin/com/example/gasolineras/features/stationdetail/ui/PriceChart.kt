@@ -25,7 +25,6 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.text.drawText
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
@@ -58,7 +57,7 @@ fun PriceChart(points: List<PricePoint>, fuel: FuelType, modifier: Modifier = Mo
     val background = colors.surfaceContainerLow
     val ink = colors.onSurfaceVariant
     val axisStyle = MaterialTheme.typography.labelSmall.copy(color = ink)
-    val tooltipStyle = MaterialTheme.typography.labelMedium.copy(color = colors.onSurface, fontWeight = FontWeight.Bold)
+    val tooltipStyle = MaterialTheme.typography.labelMediumEmphasized.copy(color = colors.onSurface)
     val measurer = rememberTextMeasurer()
     var selectedItem by remember(points) { mutableStateOf<Int?>(null) }
 

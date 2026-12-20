@@ -39,6 +39,7 @@ private val TOOL_MAX_WIDTH = 640.dp
 fun ToolScreen(
     title: String,
     onBack: () -> Unit,
+    modifier: Modifier = Modifier,
     actions: @Composable RowScope.() -> Unit = {},
     floating: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
@@ -46,6 +47,7 @@ fun ToolScreen(
     content: @Composable (PaddingValues) -> Unit
 ) {
     Scaffold(
+        modifier = modifier,
         topBar = {
             TopAppBar(
                 title = {

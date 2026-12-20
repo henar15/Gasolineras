@@ -27,17 +27,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
-import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.openingStatus
-import com.example.gasolineras.core.theme.LocalPriceColors
-import com.example.gasolineras.core.theme.PriceColors
 import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.PricePill
+import com.example.gasolineras.core.ui.components.openingDotColor
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
@@ -47,11 +45,7 @@ import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.favorites_alert_description
 import com.example.gasolineras.resources.favorites_remove_description
 import com.example.gasolineras.resources.opening_open_24h
-import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.stringResource
-
-private const val MINUTES_PER_DAY = 24 * 60
-private const val CLOSING_SOON_MINUTES = 60
 
 /** A favorite with its price today, its opening state and its alert, plus the actions on it. */
 @Composable
@@ -70,7 +64,7 @@ internal fun FavoriteRow(
     val opens24h = station?.opens24h == true
     val open24hLabel = stringResource(Res.string.opening_open_24h)
     val openingLabel = status?.let { openingText(it, texts) } ?: if (opens24h) open24hLabel else null
-    val dotColor = openingDotColor(status, now, opens24h, LocalPriceColors.current)
+    val dotColor = openingDotColor(status = status, opens24h = opens24h, now = now)
     val alertThreshold = f.threshold?.takeIf { alertsAvailable }
 
     Card(
@@ -125,23 +119,6 @@ private fun FavoriteTitle(f: Favorite) {
             overflow = TextOverflow.Ellipsis
         )
     }
-}
-
-/** Green while it stays open, amber in the last hour, red when closed; null when nothing is known. */
-private fun openingDotColor(
-    status: OpeningStatus?,
-    now: LocalDateTime,
-    opens24h: Boolean,
-    colors: PriceColors
-): Color? = when (status) {
-    OpeningStatus.Open24h -> colors.cheap
-    is OpeningStatus.Open -> {
-        val difference = status.closesAtMinute - (now.hour * 60 + now.minute)
-        val remaining = if (difference <= 0) difference + MINUTES_PER_DAY else difference
-        if (remaining in 1..CLOSING_SOON_MINUTES) colors.notice else colors.cheap
-    }
-    is OpeningStatus.Closed -> colors.expensive
-    null -> if (opens24h) colors.cheap else null
 }
 
 @Composable

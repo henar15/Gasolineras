@@ -110,7 +110,10 @@ fun ExpressiveFabMenu(
                 // paints `icon` before the text, so it goes inside `text`.
                 icon = {},
                 text = {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
                         Text(action.label)
                         Icon(action.icon, contentDescription = null)
                     }
@@ -122,14 +125,15 @@ fun ExpressiveFabMenu(
 
 /** Dims the map and the sheet with the menu open; tapping outside closes it. */
 @Composable
-fun MenuScrim(visible: Boolean, onClose: () -> Unit) {
+fun MenuScrim(visible: Boolean, onClose: () -> Unit, modifier: Modifier = Modifier) {
     val closeLabel = stringResource(Res.string.menu_tools_close)
     val motion = MaterialTheme.motionScheme
     val haptics = rememberHaptics()
     AnimatedVisibility(
         visible = visible,
         enter = fadeIn(motion.fastEffectsSpec()),
-        exit = fadeOut(motion.fastEffectsSpec())
+        exit = fadeOut(motion.fastEffectsSpec()),
+        modifier = modifier
     ) {
         Box(
             Modifier

@@ -1,6 +1,5 @@
 package com.example.gasolineras.features.explore.ui
 
-import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.gasolineras.core.domain.ExplorationRepository
@@ -15,29 +14,21 @@ import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.ProfilesRepository
 import com.example.gasolineras.core.domain.RefuelsRepository
 import com.example.gasolineras.core.domain.RoutePlanner
-import com.example.gasolineras.core.domain.SearchPreferences
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.StationRepository
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.VehicleType
 import com.example.gasolineras.core.domain.isModified
-import com.example.gasolineras.core.domain.preferencesOf
-import com.example.gasolineras.core.domain.shouldReturnToProfile
 import com.example.gasolineras.core.domain.typicalLiters
 import com.example.gasolineras.core.domain.withFuel
 import com.example.gasolineras.core.error.AppError
 import com.example.gasolineras.core.error.toAppError
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.localNow
-import com.example.gasolineras.core.utils.runSuspendCatching
 import com.example.gasolineras.features.explore.domain.Distances
-import com.example.gasolineras.features.explore.domain.MIN_PLACE_CHARS
 import com.example.gasolineras.features.explore.domain.MIN_SUGGESTION_CHARS
 import com.example.gasolineras.features.explore.domain.PickerMemory
-import com.example.gasolineras.features.explore.domain.PendingSave
-import com.example.gasolineras.features.explore.domain.placePrompt
-import com.example.gasolineras.features.explore.domain.ProfileChange
 import com.example.gasolineras.features.explore.domain.StationSelection
 import com.example.gasolineras.features.explore.domain.Suggestions
 import com.example.gasolineras.features.explore.domain.computeBrands
@@ -47,12 +38,10 @@ import com.example.gasolineras.features.explore.domain.describeLoadArea
 import com.example.gasolineras.features.explore.domain.effectiveCenter
 import com.example.gasolineras.features.explore.domain.explore
 import com.example.gasolineras.features.explore.domain.localSuggestions
-import com.example.gasolineras.features.explore.domain.profileChange
+import com.example.gasolineras.features.explore.domain.placePrompt
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -65,7 +54,6 @@ import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.flow.transformLatest
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.datetime.LocalDateTime
@@ -178,20 +166,14 @@ internal data class Data(
     val loadArea: LoadArea? = null
 )
 
-/** Wait before asking Photon: public server, not one request per keystroke. */
-private const val PLACES_WAIT_MS = 350L
-
 /** What the order needs besides data and filters: liters of a typical refuel and the time (closed ones). */
 private data class ComputationContext(val liters: Double, val now: LocalDateTime)
-
-private data class SearchedPlaces(val places: List<Place> = emptyList(), val searching: Boolean = false)
 
 /** Wait after the last keystroke before filtering 12,000 stations. */
 private const val SEARCH_DEBOUNCE_MS = 250L
 private const val STOP_TIMEOUT_MS = 5_000L
-private const val MAX_PLACES = 5
 
-@OptIn(FlowPreview::class, ExperimentalCoroutinesApi::class)
+@OptIn(FlowPreview::class)
 class ExploreViewModel(
     private val repository: StationRepository,
     /** Place search (Photon); injected so as not to tie the ViewModel to the network. */
@@ -304,14 +286,15 @@ class ExploreViewModel(
     /** The chosen station: one for every layout, it survives rotation and a change of window size. */
     private val selection = MutableStateFlow(StationSelection())
 
-    /** Last applied profile: lives here so rotating does not re-apply the profile and wipe what was explored. */
-    private var appliedProfile: VehicleProfile? = null
-
-    /** What the "Unsaved changes" bar has just saved; consumed by the next profile sync. */
-    private var pendingSave: PendingSave? = null
-
-    /** When the app went to the background; null while it is in the foreground. */
-    private var exitMs: Long? = null
+    private val profileSync = ExploreProfileSync(
+        profiles = profiles,
+        clock = clock,
+        scope = viewModelScope,
+        currentFilters = { filters.value },
+        onApplyProfile = ::applyProfile,
+        onUpdateVehicle = { profile -> filters.update { it.copy(vehicle = profile.vehicle) } },
+        onError = { error -> data.update { it.copy(error = error) } }
+    )
 
     val uiState: StateFlow<ExploreUiState> = combine(
         results, suggestions, search, combine(resetCount, selection, placePicker, ::Triple), profiles.profiles
@@ -380,36 +363,22 @@ class ExploreViewModel(
 
     private fun onProfile(event: ExploreEvent.Profile) {
         when (event) {
-            ExploreEvent.ProfileRestored -> restoreProfile()
-            is ExploreEvent.ProfileActivated -> writeProfiles { profiles.activate(event.id) }
-            is ExploreEvent.SavedToProfile -> saveToProfile(event.id)
-            is ExploreEvent.SavedAsNewProfile -> saveAsNew(event.name, event.type)
-            ExploreEvent.AppStopped -> exitMs = clock.now().toEpochMilliseconds()
-            ExploreEvent.AppStarted -> returnFromBackground()
+            ExploreEvent.ProfileRestored -> profileSync.restoreProfile()
+            is ExploreEvent.ProfileActivated -> profileSync.activateProfile(event.id)
+            is ExploreEvent.SavedToProfile -> profileSync.saveToProfile(event.id)
+            is ExploreEvent.SavedAsNewProfile -> profileSync.saveAsNew(event.name, event.type)
+            ExploreEvent.AppStopped -> profileSync.markAppStopped()
+            ExploreEvent.AppStarted -> profileSync.returnFromBackground()
         }
     }
 
     // ------------------------------------------------------------------ data
 
-    /**
-     * Photon places for the text in [query]. Emits immediately (with [SearchedPlaces.searching]) so that the combines
-     * do not hold back the rest; each keystroke cancels the previous search.
-     */
-    private fun photonPlaces(query: Flow<String>): Flow<SearchedPlaces> =
-        query.map { it.trim() }.distinctUntilChanged().transformLatest { q ->
-            if (q.length < MIN_PLACE_CHARS) {
-                emit(SearchedPlaces())
-                return@transformLatest
-            }
-            emit(SearchedPlaces(searching = true))
-            delay(PLACES_WAIT_MS)
-            val activeCenter = effectiveCenter(location.value, area.value) as? LocationState.Available
-            // No network or Photon down: the section stays empty, without notice (the user did not ask for it).
-            val found = runSuspendCatching {
-                planner.searchPlaces(q, activeCenter?.let { GeoCoordinate(it.latitude, it.longitude) })
-            }.getOrDefault(emptyList())
-            emit(SearchedPlaces(found.take(MAX_PLACES)))
-        }
+    private fun photonPlaces(query: Flow<String>): Flow<SearchedPlaces> = photonPlacesFlow(
+        query = query,
+        planner = planner,
+        currentCenter = { effectiveCenter(location.value, area.value) as? LocationState.Available }
+    )
 
     /** Follows the profile and loads the area. The work lives as long as the ViewModel; it starts only once. */
     private fun start() {
@@ -417,7 +386,7 @@ class ExploreViewModel(
         started = true
         // Only the active profile matters: creating one before activating it must not look like a change of profile.
         viewModelScope.launch {
-            profiles.profiles.map { it.active }.distinctUntilChanged().collect { syncProfile(it) }
+            profiles.profiles.map { it.active }.distinctUntilChanged().collect { profileSync.syncProfile(it) }
         }
         // The detail reads the loaded stations, the fuel, the tank and the location of what the user is exploring.
         viewModelScope.launch { results.collect { exploration.publish(snapshotOf(it)) } }
@@ -507,8 +476,6 @@ class ExploreViewModel(
      * unless the user has no location of their own (then the picked place is the position and stays).
      */
     private fun applyProfile(profile: VehicleProfile) {
-        appliedProfile = profile
-        pendingSave = null
         resetCount.update { it + 1 }
         selection.value = StationSelection()
         search.value = ""
@@ -521,75 +488,6 @@ class ExploreViewModel(
             brands = profile.search.brands,
             vehicle = profile.vehicle
         )
-    }
-
-    /**
-     * Follows the active profile: if the profile or its preferences change, it is applied fully (text, area and
-     * detail included); if only the car changes, or it comes from a bar save, the car is updated without touching what
-     * the user is exploring.
-     */
-    private fun syncProfile(profile: VehicleProfile) {
-        val saved = pendingSave
-        // Always consumed: a mark that does not match (e.g. a save that changed nothing and emitted nothing) must not
-        // slip into a later profile change.
-        pendingSave = null
-        when (profileChange(appliedProfile, profile, saved)) {
-            ProfileChange.APPLY -> applyProfile(profile)
-            ProfileChange.VEHICLE_ONLY -> {
-                appliedProfile = profile
-                filters.update { it.copy(vehicle = profile.vehicle) }
-            }
-            ProfileChange.NONE -> appliedProfile = profile
-        }
-    }
-
-    /**
-     * Announces that [search] is going to be saved into profile [id] (null = a new one) BEFORE writing to the
-     * repository: that way the profile change that arrives afterwards only updates the car and does not wipe what the
-     * user is exploring.
-     */
-    private fun markSaved(id: String?, search: SearchPreferences) {
-        pendingSave = PendingSave(id, search)
-    }
-
-    private fun saveToProfile(id: String) {
-        val saved = preferencesOf(filters.value)
-        writeProfiles {
-            val profile = profiles.profiles.first().items.firstOrNull { it.id == id } ?: return@writeProfiles
-            markSaved(id, saved)
-            profiles.refreshAndActivate(profile.copy(search = saved))
-        }
-    }
-
-    private fun saveAsNew(name: String, type: VehicleType) {
-        val saved = preferencesOf(filters.value)
-        writeProfiles {
-            markSaved(null, saved)
-            profiles.createAndActivate(name, type, profiles.profiles.first().active.vehicle, saved)
-        }
-    }
-
-    private fun restoreProfile() {
-        viewModelScope.launch { applyProfile(profiles.profiles.first().active) }
-    }
-
-    private fun returnFromBackground() {
-        val away = shouldReturnToProfile(exitMs, clock.now().toEpochMilliseconds())
-        exitMs = null
-        if (away) restoreProfile()
-    }
-
-    /**
-     * Runs a change to the profiles. If it fails, nothing was saved: the "saved" announcement is dropped (the next
-     * change of profile is a real one) and the error reaches the state like any other.
-     */
-    private fun writeProfiles(change: suspend () -> Unit) {
-        viewModelScope.launch {
-            runSuspendCatching { change() }.onFailure { e ->
-                pendingSave = null
-                data.update { it.copy(error = e.toAppError()) }
-            }
-        }
     }
 }
 

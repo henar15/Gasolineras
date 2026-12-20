@@ -41,8 +41,11 @@ import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.PriceTag
+import com.example.gasolineras.core.ui.components.openingDotColor
 import com.example.gasolineras.core.ui.components.spoken
+import com.example.gasolineras.core.ui.components.openingDotColor
 import com.example.gasolineras.core.ui.components.spokenDistance
+import com.example.gasolineras.core.ui.components.openingDotColor
 import com.example.gasolineras.core.ui.components.spokenPrice
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
@@ -71,9 +74,6 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Content alpha of a card that is closed right now. */
 internal const val CLOSED_ALPHA = 0.6f
-
-private const val MINUTES_PER_DAY = 24 * 60
-private const val CLOSING_SOON_MINUTES = 60
 
 /** Everything but the price is read in the headline's sentence, so the other slots are hidden from the reader. */
 private val Hidden = Modifier.clearAndSetSemantics { }
@@ -235,26 +235,8 @@ private fun openingInfo(item: StationItem, now: LocalDateTime): OpeningInfo {
         spoken = status?.let { openingText(it, texts) }
             ?: if (opens24h) stringResource(Res.string.opening_open_24h) else null,
         short = status?.let { shortOpeningText(it, texts) } ?: if (opens24h) texts.hours24 else null,
-        dot = openingDotColor(item.closed, status, opens24h, now)
+        dot = openingDotColor(status = status, opens24h = opens24h, now = now, closed = item.closed)
     )
-}
-
-@Composable
-private fun openingDotColor(closed: Boolean, status: OpeningStatus?, opens24h: Boolean, now: LocalDateTime): Color? {
-    val colors = LocalPriceColors.current
-    return when {
-        closed -> colors.expensive
-        status is OpeningStatus.Open -> if (closesSoon(status, now)) colors.notice else colors.cheap
-        status == OpeningStatus.Open24h || opens24h -> colors.cheap
-        status is OpeningStatus.Closed -> colors.expensive
-        else -> null
-    }
-}
-
-private fun closesSoon(status: OpeningStatus.Open, now: LocalDateTime): Boolean {
-    val diff = status.closesAtMinute - (now.hour * 60 + now.minute)
-    val remaining = if (diff <= 0) diff + MINUTES_PER_DAY else diff
-    return remaining in 1..CLOSING_SOON_MINUTES
 }
 
 /**
