@@ -15,6 +15,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -86,10 +88,10 @@ fun PriceChart(points: List<PricePoint>, fuel: FuelType, modifier: Modifier = Mo
                     }
                 }
         ) {
-            Canvas(Modifier.fillMaxWidth().height(140.dp)) {
+            Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
                 val left = LEFT_AXIS.toPx()
-                val up = 22.dp.toPx() // gap for the tooltip
-                val down = size.height - 4.dp.toPx()
+                val up = TOP_PADDING.toPx()
+                val down = size.height - BOTTOM_AXIS.toPx()
                 fun x(i: Int) = left + (size.width - left) * i / (points.size - 1)
                 fun y(p: Double) = (down - (down - up) * ((p - minimum) / (maximum - minimum))).toFloat()
 
@@ -100,17 +102,37 @@ fun PriceChart(points: List<PricePoint>, fuel: FuelType, modifier: Modifier = Mo
                     drawLine(grid, Offset(left, yy), Offset(size.width, yy), strokeWidth = 1.dp.toPx())
                     // Label centered on its line but without leaving the canvas (the bottom one was cut off).
                     val axisMeasurement = measurer.measure(formatDecimal(value, 2), axisStyle)
-                    val ye = (yy - axisMeasurement.size.height / 2f).coerceIn(0f, size.height - axisMeasurement.size.height)
+                    val ye = (yy - axisMeasurement.size.height / 2f).coerceIn(0f, down - axisMeasurement.size.height)
                     drawText(axisMeasurement, topLeft = Offset(0f, ye))
                 }
 
                 val strokeData = Path().apply {
                     points.forEachIndexed { i, p -> if (i == 0) moveTo(x(i), y(p.price)) else lineTo(x(i), y(p.price)) }
                 }
+                val areaPath = Path().apply {
+                    addPath(strokeData)
+                    lineTo(x(points.lastIndex), down)
+                    lineTo(x(0), down)
+                    close()
+                }
+                drawPath(
+                    areaPath,
+                    brush = Brush.verticalGradient(
+                        colors = listOf(line.copy(alpha = AREA_ALPHA), Color.Transparent),
+                        startY = up,
+                        endY = down
+                    )
+                )
                 drawPath(
                     strokeData, line,
                     style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round)
                 )
+
+                val firstDate = measurer.measure(shortDate(points.first()), axisStyle)
+                val lastDate = measurer.measure(shortDate(points.last()), axisStyle)
+                val dateY = size.height - firstDate.size.height
+                drawText(firstDate, topLeft = Offset(left, dateY))
+                drawText(lastDate, topLeft = Offset(size.width - lastDate.size.width, dateY))
 
                 // Highlighted point: the touched one or, if none, the last (today's price).
                 val i = selectedItem ?: points.lastIndex
@@ -131,6 +153,10 @@ fun PriceChart(points: List<PricePoint>, fuel: FuelType, modifier: Modifier = Mo
 }
 
 private val LEFT_AXIS = 36.dp
+private val CHART_HEIGHT = 140.dp
+private val TOP_PADDING = 22.dp
+private val BOTTOM_AXIS = 18.dp
+private const val AREA_ALPHA = 0.16f
 
 
 private fun shortDate(p: PricePoint) =

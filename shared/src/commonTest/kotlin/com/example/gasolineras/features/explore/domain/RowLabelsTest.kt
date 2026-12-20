@@ -35,4 +35,11 @@ class RowLabelsTest {
     fun `given every label shown when showing a word then it is the same word`() {
         PriceWord.entries.forEach { assertEquals(it, RowLabels.ALL.shownWord(it)) }
     }
+
+    @Test
+    fun `given tied cheapest stations when cheapest label is shown then only the first keeps the cheapest word`() {
+        assertEquals(PriceWord.CHEAPEST, RowLabels.ALL.shownWord(PriceWord.CHEAPEST, isFirstCheapest = true))
+        assertEquals(PriceWord.CHEAP, RowLabels.ALL.shownWord(PriceWord.CHEAPEST, isFirstCheapest = false))
+        assertEquals(PriceWord.CHEAP, RowLabels.ALL.shownWord(PriceWord.CHEAP, isFirstCheapest = false))
+    }
 }

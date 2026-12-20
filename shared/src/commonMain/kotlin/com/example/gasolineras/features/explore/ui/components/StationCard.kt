@@ -97,7 +97,8 @@ internal fun StationCard(
     selected: Boolean = false,
     segmentIndex: Int = 0,
     segmentCount: Int = 1,
-    labels: RowLabels = RowLabels.ALL
+    labels: RowLabels = RowLabels.ALL,
+    isFirstCheapest: Boolean = true
 ) {
     val g = item.station
     val name = g.brandLabel.ifBlank { stringResource(Res.string.station_generic_name) }
@@ -137,7 +138,9 @@ internal fun StationCard(
                 modifier = Hidden.alpha(contentAlpha).sharedItem("logo-${g.id}", sheetScope)
             )
         },
-        trailingContent = { CardPrice(item, fuel, word, labels.shownWord(word), cost, selected, sheetScope) },
+        trailingContent = {
+            CardPrice(item, fuel, word, labels.shownWord(word, isFirstCheapest), cost, selected, sheetScope)
+        },
         supportingContent = {
             val place = if (locality.isNotBlank()) "$address · $locality" else address
             CardDetails(item, place, opening, contentAlpha, showNearest = labels.nearest)

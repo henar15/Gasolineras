@@ -25,13 +25,15 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.PriceLevel
+import com.example.gasolineras.core.domain.PriceWord
 import com.example.gasolineras.core.domain.openingStatus
+import com.example.gasolineras.core.theme.LocalPriceTypography
 import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
-import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
-import com.example.gasolineras.core.ui.components.PricePill
+import com.example.gasolineras.core.ui.components.PriceTag
 import com.example.gasolineras.core.ui.components.openingDotColor
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.core.utils.formatPrice
@@ -68,14 +70,7 @@ fun RouteRow(
     val opening = status?.let { openingText(it, LocalFormatTexts.current) }
         ?: if (station.opens24h) stringResource(Res.string.route_row_open_24h) else null
     val dotColor = openingDotColor(status = status, opens24h = station.opens24h, now = now)
-    val description = listOfNotNull(
-        stringResource(Res.string.route_row_description_km, item.routeKm.roundToInt()),
-        brandLabel,
-        locality.takeIf { it.isNotBlank() },
-        formatPrice(item.price, fuel),
-        stringResource(Res.string.route_row_description_detour, formatDistance(item.detourKm)),
-        opening
-    ).joinToString(", ")
+    val description = routeRowDescription(item, brandLabel, locality, fuel, opening)
     Card(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
@@ -114,10 +109,31 @@ fun RouteRow(
                 }
                 RouteChips(item, openingLabel = opening.takeIf { dotColor != null }, dotColor = dotColor)
             }
-            PricePill(price = item.price, fuel = fuel, level = level)
+            PriceTag(
+                price = item.price,
+                fuel = fuel,
+                word = level.toPriceWord(),
+                style = LocalPriceTypography.current.panelSmall
+            )
         }
     }
 }
+
+@Composable
+private fun routeRowDescription(
+    item: RouteStation,
+    brandLabel: String,
+    locality: String,
+    fuel: FuelType,
+    opening: String?
+): String = listOfNotNull(
+    stringResource(Res.string.route_row_description_km, item.routeKm.roundToInt()),
+    brandLabel,
+    locality.takeIf { it.isNotBlank() },
+    formatPrice(item.price, fuel),
+    stringResource(Res.string.route_row_description_detour, formatDistance(item.detourKm)),
+    opening
+).joinToString(", ")
 
 @Composable
 private fun RouteChips(item: RouteStation, openingLabel: String?, dotColor: Color?) {
@@ -166,4 +182,10 @@ private fun InfoChip(content: @Composable () -> Unit) {
     ) {
         Box(Modifier.padding(horizontal = Spacing.item, vertical = Spacing.line)) { content() }
     }
+}
+
+private fun PriceLevel.toPriceWord(): PriceWord = when (this) {
+    PriceLevel.CHEAP -> PriceWord.CHEAP
+    PriceLevel.EXPENSIVE -> PriceWord.EXPENSIVE
+    PriceLevel.NORMAL -> PriceWord.AVERAGE
 }

@@ -29,12 +29,13 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.openingStatus
+import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.theme.LocalPriceTypography
 import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
-import com.example.gasolineras.core.domain.PriceLevel
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
-import com.example.gasolineras.core.ui.components.PricePill
+import com.example.gasolineras.core.ui.components.PriceTag
 import com.example.gasolineras.core.ui.components.openingDotColor
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.localNow
@@ -66,6 +67,8 @@ internal fun FavoriteRow(
     val openingLabel = status?.let { openingText(it, texts) } ?: if (opens24h) open24hLabel else null
     val dotColor = openingDotColor(status = status, opens24h = opens24h, now = now)
     val alertThreshold = f.threshold?.takeIf { alertsAvailable }
+    val currentPrice = station?.prices?.get(f.fuel)
+    val reachedAlert = currentPrice != null && f.threshold != null && currentPrice <= f.threshold
 
     Card(
         onClick = onClick,
@@ -87,14 +90,17 @@ internal fun FavoriteRow(
                         modifier = Modifier.padding(top = Spacing.tight)
                     ) {
                         if (dotColor != null && openingLabel != null) OpeningBadge(openingLabel, dotColor)
-                        if (alertThreshold != null) AlertBadge(alertThreshold, f.fuel)
+                        if (alertThreshold != null) AlertBadge(alertThreshold, f.fuel, reachedAlert)
                     }
                 }
             }
-            station?.prices?.get(f.fuel)?.let { price ->
-                val reachedAlert = f.threshold != null && price <= f.threshold
-                val level = if (reachedAlert) PriceLevel.CHEAP else PriceLevel.NORMAL
-                PricePill(price = price, fuel = f.fuel, level = level)
+            currentPrice?.let { price ->
+                PriceTag(
+                    price = price,
+                    fuel = f.fuel,
+                    word = null,
+                    style = LocalPriceTypography.current.panelSmall
+                )
             }
             RowActions(f, alertsAvailable, onAlert, onDelete)
         }
@@ -140,11 +146,13 @@ private fun OpeningBadge(label: String, dotColor: Color) {
 }
 
 @Composable
-private fun AlertBadge(threshold: Double, fuel: FuelType) {
+private fun AlertBadge(threshold: Double, fuel: FuelType, reached: Boolean) {
+    val priceColors = LocalPriceColors.current
+    val scheme = MaterialTheme.colorScheme
     Surface(
         shape = CircleShape,
-        color = MaterialTheme.colorScheme.primaryContainer,
-        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+        color = if (reached) priceColors.cheapContainer else scheme.primaryContainer,
+        contentColor = if (reached) priceColors.onCheapContainer else scheme.onPrimaryContainer
     ) {
         Row(
             verticalAlignment = Alignment.CenterVertically,
