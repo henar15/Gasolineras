@@ -74,7 +74,8 @@ class RouteViewModelTest {
         profiles: FakeProfilesRepository = this@RouteViewModelTest.profiles,
         refuels: FakeRefuelsRepository = FakeRefuelsRepository()
     ): RouteViewModel =
-        RouteViewModel(stations, planner, profiles, refuels, location, fuel).also { keepHot(it.uiState) }
+        RouteViewModel(stations, planner, profiles, refuels, location, fuel, main.testDispatcher)
+            .also { keepHot(it.uiState) }
 
     @Test
     fun `given the initial fuel when the view model is created then the state starts with it and the active car`() =
@@ -317,5 +318,29 @@ class RouteViewModelTest {
 
             // THEN
             assertEquals(Endpoint.ORIGIN, viewModel.uiState.value.editing)
+        }
+
+    @Test
+    fun `given a computed route when fuel changes then derived stop range and stretches are updated`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val viewModel = createViewModel()
+            location.onResult(LocationResult.Ok(start.lat, start.lon))
+            viewModel.onEvent(RouteEvent.PlacePicked(Endpoint.DESTINATION, destination))
+            val gasState = viewModel.uiState.first { it.stations.isNotEmpty() }
+            assertEquals("gas", gasState.bestStop?.station?.id)
+            assertTrue(gasState.stretches.isNotEmpty())
+            assertTrue(gasState.range != null)
+
+            // WHEN
+            viewModel.onEvent(RouteEvent.FuelSelected(FuelType.DIESEL_A))
+            val dieselState = viewModel.uiState.first {
+                it.fuel == FuelType.DIESEL_A && it.bestStop?.station?.id == "diesel"
+            }
+
+            // THEN
+            assertEquals("diesel", dieselState.bestStop?.station?.id)
+            assertTrue(dieselState.stretches.isNotEmpty())
+            assertTrue(dieselState.range != null)
         }
 }

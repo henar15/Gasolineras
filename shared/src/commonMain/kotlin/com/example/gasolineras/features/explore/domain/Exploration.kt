@@ -116,23 +116,22 @@ private fun matchingStations(
     val radius = if (position != null && text.isEmpty()) f.radiusKm?.toDouble() else null
     // Many stations share a schedule ("L-D: 24H", "L-D: 06:00-22:00"...): it is parsed once per distinct text and only
     // for those that pass the filters, not 12,000 regexes per recompute.
-    val closedBySchedule = HashMap<String, Boolean>()
+    val statusBySchedule = HashMap<String, OpeningStatus?>()
     val results = ArrayList<StationItem>()
     stations.forEachIndexed { i, station ->
         val price = station.prices[f.fuel]
         if (price == null || !station.passes(f, price, text, normalizedText)) return@forEachIndexed
         val distance = distanceTo(station, i, position, km)
         if (radius != null && (distance == null || distance > radius)) return@forEachIndexed
-        val closed = closedBySchedule.getOrPut(station.schedule) {
-            openingStatus(station.schedule, now) is OpeningStatus.Closed
-        }
+        val status = statusBySchedule.getOrPut(station.schedule) { openingStatus(station.schedule, now) }
+        val closed = status is OpeningStatus.Closed
         // The real cost multiplies liters and L/100 km by the price: it only makes sense for fuels priced per liter.
         val cost = if (f.fuel.isSoldByLiter) {
             distance?.let { realCost(price, it, typicalLiters, f.vehicle.consumptionFor(f.fuel)) }
         } else {
             null
         }
-        results.add(StationItem(station, price, distance, closed = closed, realCost = cost))
+        results.add(StationItem(station, price, distance, closed = closed, openingStatus = status, realCost = cost))
     }
     return results
 }

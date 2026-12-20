@@ -229,7 +229,7 @@ private class OpeningInfo(val spoken: String?, val short: String?, val dot: Colo
 private fun openingInfo(item: StationItem, now: LocalDateTime): OpeningInfo {
     val texts = LocalFormatTexts.current
     val g = item.station
-    val status = remember(g.id, g.schedule, now) { openingStatus(g.schedule, now) }
+    val status = item.openingStatus ?: remember(g.id, g.schedule, now) { openingStatus(g.schedule, now) }
     val opens24h = status == null && g.opens24h
     return OpeningInfo(
         spoken = status?.let { openingText(it, texts) }

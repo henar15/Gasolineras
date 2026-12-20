@@ -141,7 +141,7 @@ internal fun ReferenceInfo(station: Station, date: String) {
     // still has detail to show.
     val schedule = readableSchedule(station.schedule, texts)
     Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
-        if (schedule != SCHEDULE_24H) {
+        if (schedule != texts.scheduleOpen24h) {
             Text(
                 stringResource(Res.string.detail_schedule),
                 style = MaterialTheme.typography.titleSmall,

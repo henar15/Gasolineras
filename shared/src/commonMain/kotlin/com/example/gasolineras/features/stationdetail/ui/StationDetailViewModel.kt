@@ -28,6 +28,8 @@ import com.example.gasolineras.features.stationdetail.domain.compareStation
 import com.example.gasolineras.features.stationdetail.domain.lpgVersusBase
 import com.example.gasolineras.features.stationdetail.domain.nearbyPosition
 import kotlin.time.Clock
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -35,6 +37,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
@@ -110,7 +113,8 @@ class StationDetailViewModel(
     private val exploration: ExplorationRepository,
     private val history: HistoryRepository,
     private val favorites: FavoritesRepository,
-    private val clock: Clock
+    private val clock: Clock,
+    private val calculation: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
     private data class Local(
@@ -121,19 +125,39 @@ class StationDetailViewModel(
         val error: AppError? = null
     )
 
+    private data class DerivedDetail(
+        val station: Station? = null,
+        val fuel: FuelType = FuelType.GASOLINE_95_E5,
+        val averages: Map<FuelType, ProvincialAverage?> = emptyMap(),
+        val comparison: StationComparison = StationComparison(null, PriceLevel.NORMAL, null, 0, null),
+        val nearby: ZonePosition? = null,
+        val fillLiters: Int = 0,
+        val lpgVersusBase: LpgVersusBase? = null,
+        val position: LocationState.Available? = null,
+        val distanceKm: Double? = null,
+        val date: String = ""
+    )
+
     private val local = MutableStateFlow(Local())
     private val trendRetries = MutableStateFlow(0)
     private val bestDayRetries = MutableStateFlow(0)
     private var started = false
 
+    private val derived = combine(
+        local.map { it.fuel }.distinctUntilChanged(),
+        exploration.snapshot
+    ) { fuel, snapshot ->
+        deriveDetail(repository.knownStation(stationId), fuel, snapshot)
+    }.flowOn(calculation)
+
     val uiState: StateFlow<StationDetailUiState> =
-        combine(local, exploration.snapshot, favorites.items) { edited, snapshot, saved ->
-            val station = repository.knownStation(stationId)
-            state(station, edited, snapshot, saved.any { it.id == stationId })
+        combine(derived, local, favorites.items) { detail, edited, saved ->
+            detail.toUiState(edited, saved.any { it.id == stationId })
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-            state(repository.knownStation(stationId), local.value, exploration.snapshot.value, false)
+            deriveDetail(repository.knownStation(stationId), local.value.fuel, exploration.snapshot.value)
+                .toUiState(local.value, false)
         )
 
     fun onEvent(event: StationDetailEvent) {
@@ -198,17 +222,16 @@ class StationDetailViewModel(
         }
     }
 
-    private fun state(
+    private fun deriveDetail(
         station: Station?,
-        edited: Local,
-        snapshot: ExplorationSnapshot,
-        favorite: Boolean
-    ): StationDetailUiState {
-        if (station == null) return StationDetailUiState(date = snapshot.date)
-        val fuel = edited.fuel ?: startingFuel(station, snapshot.fuel)
+        selectedFuel: FuelType?,
+        snapshot: ExplorationSnapshot
+    ): DerivedDetail {
+        if (station == null) return DerivedDetail(date = snapshot.date)
+        val fuel = selectedFuel ?: startingFuel(station, snapshot.fuel)
         val averages = station.prices.keys.associateWith { averageOf(station, it, snapshot) }
         val position = snapshot.location as? LocationState.Available
-        return StationDetailUiState(
+        return DerivedDetail(
             station = station,
             fuel = fuel,
             averages = averages,
@@ -220,13 +243,31 @@ class StationDetailViewModel(
             lpgVersusBase = lpgVersusBase(station.prices, snapshot.vehicle),
             position = position,
             distanceKm = distanceFrom(position, station),
-            date = snapshot.date,
-            isFavorite = favorite,
-            trend = edited.trend,
-            bestDay = edited.bestDay,
-            error = edited.error
+            date = snapshot.date
         )
     }
+
+    private fun DerivedDetail.toUiState(edited: Local, favorite: Boolean): StationDetailUiState =
+        if (station == null) {
+            StationDetailUiState(date = date)
+        } else {
+            StationDetailUiState(
+                station = station,
+                fuel = fuel,
+                averages = averages,
+                comparison = comparison,
+                nearby = nearby,
+                fillLiters = fillLiters,
+                lpgVersusBase = lpgVersusBase,
+                position = position,
+                distanceKm = distanceKm,
+                date = date,
+                isFavorite = favorite,
+                trend = edited.trend,
+                bestDay = edited.bestDay,
+                error = edited.error
+            )
+        }
 
     private fun distanceFrom(position: LocationState.Available?, station: Station): Double? {
         val lat = station.latitude

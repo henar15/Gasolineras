@@ -26,9 +26,6 @@ import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.station_generic_name
 import org.jetbrains.compose.resources.stringResource
 
-/** What [readableSchedule] returns for "L-D: 24H". */
-internal const val SCHEDULE_24H = "Abierto 24 h"
-
 /**
  * Complete detail of a station. Extracted for reuse both in [DetailScreen] and in the interactive map BottomSheet or
  * tablet panes. It only paints [state]; every change goes out as an event.

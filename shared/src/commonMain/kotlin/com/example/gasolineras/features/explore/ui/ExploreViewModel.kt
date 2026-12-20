@@ -292,9 +292,10 @@ class ExploreViewModel(
     ) { c, radius, text -> computeLoadArea(c, radius, text) }
         .distinctUntilChanged()
 
-    /** Each increment asks to reload the current area; [forceNext] skips the cache. */
-    private val reloads = MutableStateFlow(0)
-    private var forceNext = false
+    private data class ReloadRequest(val seq: Int = 0, val force: Boolean = false)
+
+    /** Each increment asks to reload the current area; [ReloadRequest.force] skips the cache once. */
+    private val reloads = MutableStateFlow(ReloadRequest())
     private var started = false
 
     /** Goes up on each profile applied; the screen observes it to close the pending area. */
@@ -421,8 +422,10 @@ class ExploreViewModel(
         // The detail reads the loaded stations, the fuel, the tank and the location of what the user is exploring.
         viewModelScope.launch { results.collect { exploration.publish(snapshotOf(it)) } }
         viewModelScope.launch {
-            combine(loadArea.filterNotNull(), reloads) { a, _ -> a }.collectLatest { a ->
-                val force = forceNext.also { forceNext = false }
+            var handledSeq = 0
+            combine(loadArea.filterNotNull(), reloads) { a, req -> a to req }.collectLatest { (a, req) ->
+                val force = req.force && req.seq != handledSeq
+                handledSeq = req.seq
                 load(a, force)
             }
         }
@@ -439,8 +442,7 @@ class ExploreViewModel(
     )
 
     private fun reload(force: Boolean) {
-        forceNext = force
-        reloads.update { it + 1 }
+        reloads.update { ReloadRequest(it.seq + 1, force) }
     }
 
     private suspend fun load(loadArea: LoadArea, force: Boolean) {

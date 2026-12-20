@@ -34,6 +34,7 @@ import com.example.gasolineras.features.route.domain.provincesOnRoute
 import com.example.gasolineras.features.route.domain.rangeReport
 import com.example.gasolineras.features.route.domain.routeStretches
 import com.example.gasolineras.features.route.domain.stationsOnRoute
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -41,6 +42,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -104,16 +106,20 @@ data class RouteUiState(
     val stations: List<RouteStation> = emptyList(),
     /** Cheap/expensive limits among the stations of the route. */
     val priceBands: PriceBands = PriceBands(cheap = null, expensive = null),
-    val legs: List<LegWithoutStation> = emptyList()
-) {
+    val legs: List<LegWithoutStation> = emptyList(),
     /** Where refuelling comes out cheapest counting the detour ([bestStop]). */
-    val bestStop: RouteStation? get() = bestStop(stations, vehicle, fuel)
-
+    val bestStop: RouteStation? = null,
     /** What the legs without stations mean for the car's range. */
-    val range: RangeReport? get() = rangeReport(legs, fuel, vehicle)
-
+    val range: RangeReport? = null,
     /** The list of the route split into price stretches and gaps; empty until there is a route. */
-    val stretches: List<RouteStretch> get() = route?.let { routeStretches(stations, it.km, priceBands) }.orEmpty()
+    val stretches: List<RouteStretch> = emptyList()
+) {
+    /** Recomputes the derived fields off the UI thread (or in tests constructing states directly). */
+    internal fun withDerived(): RouteUiState = copy(
+        bestStop = bestStop(stations, vehicle, fuel),
+        range = rangeReport(legs, fuel, vehicle),
+        stretches = route?.let { routeStretches(stations, it.km, priceBands) }.orEmpty()
+    )
 }
 
 class RouteViewModel(
@@ -122,7 +128,8 @@ class RouteViewModel(
     profiles: ProfilesRepository,
     refuels: RefuelsRepository,
     private val location: LocationRepository,
-    initialFuel: FuelType
+    initialFuel: FuelType,
+    private val calculation: CoroutineDispatcher = Dispatchers.Default
 ) : ViewModel() {
 
     private val state = MutableStateFlow(RouteUiState(fuel = initialFuel))
@@ -135,18 +142,20 @@ class RouteViewModel(
     ) { current, all, recorded, where ->
         // A bifuel's range is computed with the LPG it really burns when its refuels measure it.
         val vehicle = all.active.vehicle.withMeasuredLpg(measuredLpgL100(recorded))
-        current.copy(vehicle = vehicle, userPosition = where.toCoordinate())
-    }.stateIn(
-        viewModelScope,
-        SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-        state.value.copy(userPosition = location.state.value.toCoordinate())
-    )
+        current.copy(vehicle = vehicle, userPosition = where.toCoordinate()).withDerived()
+    }
+        .flowOn(calculation)
+        .stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+            state.value.copy(userPosition = location.state.value.toCoordinate()).withDerived()
+        )
 
     private var geo: RouteGeometry? = null
     private var allStations: List<Station> = emptyList()
     private var search: Job? = null
     private var lastSearch: Pair<Endpoint, String>? = null
-    private var calculation: Job? = null
+    private var calculationJob: Job? = null
 
     fun onEvent(event: RouteEvent) {
         when (event) {
@@ -221,13 +230,13 @@ class RouteViewModel(
             state.update { it.copy(error = AppError.OriginUnknown()) }
             return
         }
-        calculation?.cancel()
-        calculation = viewModelScope.launch {
+        calculationJob?.cancel()
+        calculationJob = viewModelScope.launch {
             state.update { it.copy(computing = true, error = null) }
             try {
                 val route = planner.route(origin, destination)
-                val routeGeometry = withContext(Dispatchers.Default) { RouteGeometry(route.points) }
-                val ids = withContext(Dispatchers.Default) { provincesOnRoute(routeGeometry, DOWNLOAD_MARGIN_KM) }
+                val routeGeometry = withContext(calculation) { RouteGeometry(route.points) }
+                val ids = withContext(calculation) { provincesOnRoute(routeGeometry, DOWNLOAD_MARGIN_KM) }
                 val loadArea = if (ids.size > MAX_PROVINCES) LoadArea.All else LoadArea.Provinces(ids)
                 allStations = repository.load(loadArea).stations
                 geo = routeGeometry
@@ -246,7 +255,7 @@ class RouteViewModel(
         val routeGeometry = geo ?: return
         val requested = state.value
         viewModelScope.launch {
-            val (stations, legs) = withContext(Dispatchers.Default) {
+            val (stations, legs) = withContext(calculation) {
                 val onRoute = stationsOnRoute(routeGeometry, allStations, requested.fuel, requested.detourKm)
                 onRoute to legsWithoutStation(onRoute, routeGeometry.totalKm)
             }
