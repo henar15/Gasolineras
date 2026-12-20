@@ -43,9 +43,7 @@ import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.PriceTag
 import com.example.gasolineras.core.ui.components.openingDotColor
 import com.example.gasolineras.core.ui.components.spoken
-import com.example.gasolineras.core.ui.components.openingDotColor
 import com.example.gasolineras.core.ui.components.spokenDistance
-import com.example.gasolineras.core.ui.components.openingDotColor
 import com.example.gasolineras.core.ui.components.spokenPrice
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.formatDistance
@@ -102,8 +100,8 @@ internal fun StationCard(
 ) {
     val g = item.station
     val name = g.brandLabel.ifBlank { stringResource(Res.string.station_generic_name) }
-    val address = remember(g.id) { g.address.trim().trimEnd(',').trim().titleFormat() }
-    val locality = remember(g.id) { g.locality.titleFormat() }
+    val address = remember(g.address) { g.address.trim().trimEnd(',').trim().titleFormat() }
+    val locality = remember(g.locality) { g.locality.titleFormat() }
     val opening = openingInfo(item, currentMinute)
     val cost = tankCost(item.price, tankLiters)
     val description = cardDescription(item, name, fuel, word, locality, opening, cost)
@@ -232,7 +230,11 @@ private class OpeningInfo(val spoken: String?, val short: String?, val dot: Colo
 private fun openingInfo(item: StationItem, now: LocalDateTime): OpeningInfo {
     val texts = LocalFormatTexts.current
     val g = item.station
-    val status = item.openingStatus ?: remember(g.id, g.schedule, now) { openingStatus(g.schedule, now) }
+    val status = if (item.openingStatusParsed) {
+        item.openingStatus
+    } else {
+        remember(g.id, g.schedule, now) { openingStatus(g.schedule, now) }
+    }
     val opens24h = status == null && g.opens24h
     return OpeningInfo(
         spoken = status?.let { openingText(it, texts) }

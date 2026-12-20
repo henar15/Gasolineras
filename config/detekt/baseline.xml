@@ -127,8 +127,6 @@
     <ID>MaxLineLength:PillsLayer.kt:PillLayer$paintScaled(canvas, points[selectedIndex], selectionRect, tipSelectionX, tipSelectionY, selectionScale, shadowBackground)</ID>
     <ID>MaxLineLength:PillsLayer.kt:c.drawBitmap(png, null, RectF(inset, inset, side - inset, side - inset), Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG))</ID>
     <ID>MaxLineLength:PillsLayer.kt:return 0.2126 * channel(Color.red(color)) + 0.7152 * channel(Color.green(color)) + 0.0722 * channel(Color.blue(color))</ID>
-    <ID>MaxLineLength:PriceChart.kt:detectTapGestures { selectedItem = indexIn(it.x, size.width.toFloat(), LEFT_AXIS.toPx(), points.size) }</ID>
-    <ID>MaxLineLength:PriceChart.kt:val ye = (yy - axisMeasurement.size.height / 2f).coerceIn(0f, size.height - axisMeasurement.size.height)</ID>
     <ID>MaxLineLength:ProfileSelectorSheet.kt:(fadeIn(expressive.fastEffectsSpec()) + scaleIn(expressive.fastSpatialSpec(), initialScale = 0.92f))</ID>
     <ID>MaxLineLength:ProfileSelectorSheet.kt:(slideInVertically(expressive.fastSpatialSpec()) { it / 2 } + fadeIn(expressive.fastEffectsSpec()))</ID>
     <ID>MaxLineLength:ProfileSelectorSheet.kt:Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)</ID>

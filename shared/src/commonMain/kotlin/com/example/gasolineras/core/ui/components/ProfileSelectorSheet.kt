@@ -44,7 +44,11 @@ import com.example.gasolineras.core.theme.ExpressiveMotion
 import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.rememberFullSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -198,11 +202,15 @@ fun ProfileSelectorSheet(
     val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
     val texts = LocalFormatTexts.current
+    var closing by remember { mutableStateOf(false) }
     // Closes with the sheet animation and then notifies (otherwise it would disappear abruptly).
     fun closeAnd(action: () -> Unit) {
-        scope.launch { sheetState.hide() }.invokeOnCompletion {
+        if (closing) return
+        closing = true
+        scope.launch { sheetState.hide() }.invokeOnCompletion { cause ->
+            closing = false
             onClose()
-            action()
+            if (cause == null) action()
         }
     }
     ModalBottomSheet(

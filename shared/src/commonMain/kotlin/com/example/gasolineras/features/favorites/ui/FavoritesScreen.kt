@@ -31,6 +31,7 @@ import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.core.domain.Favorite
 import com.example.gasolineras.core.ui.components.aboveNotices
+import com.example.gasolineras.core.ui.components.rememberCurrentMinute
 import com.example.gasolineras.features.favorites.ui.components.AlertsDialog
 import com.example.gasolineras.features.favorites.ui.components.FavoriteRow
 import com.example.gasolineras.features.favorites.ui.components.NoFavorites
@@ -136,6 +137,7 @@ private fun FavoritesList(
     onDelete: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val currentMinute = rememberCurrentMinute()
     LazyColumn(
         contentPadding = PaddingValues(Spacing.screen),
         verticalArrangement = Arrangement.spacedBy(Spacing.item),
@@ -155,6 +157,7 @@ private fun FavoritesList(
                 f = favorite,
                 station = state.stations[favorite.id],
                 alertsAvailable = alertsAvailable,
+                currentMinute = currentMinute,
                 onClick = { onStationClick(favorite.id) },
                 onAlert = { onAlert(favorite) },
                 onDelete = { onDelete(favorite.id) }

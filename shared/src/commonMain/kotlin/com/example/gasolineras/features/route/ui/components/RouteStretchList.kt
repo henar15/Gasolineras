@@ -28,6 +28,7 @@ import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.features.route.domain.RouteStretch
+import kotlinx.datetime.LocalDateTime
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.route_stretch_cheap
 import com.example.gasolineras.resources.route_stretch_expensive
@@ -46,6 +47,7 @@ fun LazyListScope.routeStretchItems(
     entries: List<RouteListEntry>,
     fuel: FuelType,
     selectedId: String?,
+    currentMinute: LocalDateTime,
     onStationClick: (String) -> Unit
 ) {
     items(entries, key = { it.key }) { entry ->
@@ -58,6 +60,7 @@ fun LazyListScope.routeStretchItems(
                     fuel = fuel,
                     level = entry.level,
                     selected = entry.station.station.id == selectedId,
+                    currentMinute = currentMinute,
                     onClick = { onStationClick(entry.station.station.id) },
                     modifier = Modifier.padding(vertical = Spacing.tight)
                 )

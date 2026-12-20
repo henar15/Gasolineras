@@ -92,6 +92,14 @@ class BuildUiStateTest {
     }
 
     @Test
+    fun `given distances from another equal-size station list when building then they are ignored`() {
+        val differentStations = data.stations.map { it.copy(latitude = 0.0, longitude = 0.0) }
+        val stale = computeDistances(differentStations, sun)
+        val state = buildUiState(data, Filters(radiusKm = 10), sun, stale, LITERS, NOW)
+        assertEquals(2, state.results.size)
+    }
+
+    @Test
     fun `given results when building the state then the minimum price is the lowest`() {
         // cheapPrice is the 25th percentile (for coloring); the header needs the real minimum.
         val several = Data(

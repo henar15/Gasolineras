@@ -81,7 +81,9 @@ fun DetailScreen(
     val scope = rememberCoroutineScope()
     val copiedText = stringResource(Res.string.detail_share_copied)
     val onShareCopy: () -> Unit = { scope.launch { snackbar.showSnackbar(copiedText) } }
-    LaunchedEffect(station != null) { if (station != null) viewModel.onEvent(StationDetailEvent.ScreenOpened) }
+    LaunchedEffect(viewModel, station != null) {
+        if (station != null) viewModel.onEvent(StationDetailEvent.ScreenOpened)
+    }
     val sharedScope = LocalSharedTransitionScope.current
     val animScope = LocalNavAnimatedVisibilityScope.current
     val motion = MaterialTheme.motionScheme

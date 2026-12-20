@@ -31,6 +31,7 @@ import com.example.gasolineras.core.domain.priceLevel
 import com.example.gasolineras.core.platform.MapPoint
 import com.example.gasolineras.core.platform.StationsMap
 import com.example.gasolineras.core.theme.Spacing
+import com.example.gasolineras.core.ui.components.rememberCurrentMinute
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.route.domain.RouteStation
@@ -86,6 +87,7 @@ fun RouteResultSection(
         SideEffect { mapElsewhere(map) }
     }
     val entries = remember(state.stretches) { routeListEntries(state.stretches) }
+    val currentMinute = rememberCurrentMinute()
     val listState = rememberLazyListState()
     LaunchedEffect(selection) {
         val id = selection ?: return@LaunchedEffect
@@ -103,7 +105,7 @@ fun RouteResultSection(
                 modifier = Modifier.background(MaterialTheme.colorScheme.surface).navigationBarsPadding()
             ) {
                 routeHeaderItems(state, route, onStationClick)
-                routeStretchItems(entries, state.fuel, selection, onStationClick)
+                routeStretchItems(entries, state.fuel, selection, currentMinute, onStationClick)
             }
         }
     }

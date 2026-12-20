@@ -66,17 +66,19 @@ internal class ExploreProfileSync(
 
     fun saveToProfile(id: String) {
         val saved = preferencesOf(currentFilters())
-        writeProfiles {
+        var marker: PendingSave? = null
+        writeProfiles(marker = { marker }) {
             val profile = profiles.profiles.first().items.firstOrNull { it.id == id } ?: return@writeProfiles
-            markSaved(id, saved)
+            marker = markSaved(id, saved)
             profiles.refreshAndActivate(profile.copy(search = saved))
         }
     }
 
     fun saveAsNew(name: String, type: VehicleType) {
         val saved = preferencesOf(currentFilters())
-        writeProfiles {
-            markSaved(null, saved)
+        var marker: PendingSave? = null
+        writeProfiles(marker = { marker }) {
+            marker = markSaved(null, saved)
             profiles.createAndActivate(name, type, profiles.profiles.first().active.vehicle, saved)
         }
     }
@@ -105,18 +107,18 @@ internal class ExploreProfileSync(
      * repository: that way the profile change that arrives afterwards only updates the car and does not wipe what the
      * user is exploring.
      */
-    private fun markSaved(id: String?, search: SearchPreferences) {
-        pendingSave = PendingSave(id, search)
-    }
+    private fun markSaved(id: String?, search: SearchPreferences): PendingSave =
+        PendingSave(id, search).also { pendingSave = it }
 
     /**
      * Runs a change to the profiles. If it fails, nothing was saved: the "saved" announcement is dropped (the next
      * change of profile is a real one) and the error reaches the state like any other.
      */
-    private fun writeProfiles(change: suspend () -> Unit) {
+    private fun writeProfiles(marker: () -> PendingSave? = { null }, change: suspend () -> Unit) {
         scope.launch {
             runSuspendCatching { change() }.onFailure { e ->
-                pendingSave = null
+                val failed = marker()
+                if (failed != null && pendingSave === failed) pendingSave = null
                 onError(e.toAppError())
             }
         }

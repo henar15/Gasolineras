@@ -156,8 +156,7 @@ class StationDetailViewModel(
         }.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
-            deriveDetail(repository.knownStation(stationId), local.value.fuel, exploration.snapshot.value)
-                .toUiState(local.value, false)
+            initialUiState()
         )
 
     fun onEvent(event: StationDetailEvent) {
@@ -220,6 +219,22 @@ class StationDetailViewModel(
             runSuspendCatching { favorites.toggle(station, fuel) }
                 .onFailure { e -> local.update { it.copy(error = e.toAppError()) } }
         }
+    }
+
+    private fun initialUiState(): StationDetailUiState {
+        val station = repository.knownStation(stationId)
+        val snapshot = exploration.snapshot.value
+        if (station == null) return StationDetailUiState(date = snapshot.date)
+        val fuel = local.value.fuel ?: startingFuel(station, snapshot.fuel)
+        val position = snapshot.location as? LocationState.Available
+        return StationDetailUiState(
+            station = station,
+            fuel = fuel,
+            fillLiters = snapshot.vehicle.fillLitersFor(fuel),
+            position = position,
+            distanceKm = distanceFrom(position, station),
+            date = snapshot.date
+        )
     }
 
     private fun deriveDetail(

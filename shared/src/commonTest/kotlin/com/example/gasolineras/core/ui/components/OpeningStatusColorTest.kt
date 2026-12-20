@@ -37,4 +37,14 @@ class OpeningStatusColorTest {
         // WHEN / THEN
         assertFalse(isClosingSoon(closesAt22, now))
     }
+
+    @Test
+    fun `given a station on its exact closing minute when checking then it is still closing soon`() {
+        // GIVEN
+        val now = LocalDateTime(2026, 10, 19, 22, 0)
+        val closesAt22 = OpeningStatus.Open(closesAtMinute = 22 * 60)
+
+        // WHEN / THEN
+        assertTrue(isClosingSoon(closesAt22, now))
+    }
 }

@@ -199,8 +199,11 @@ class ExploreViewModel(
     /** Text as typed (the TextField cannot be delayed). */
     private val search = MutableStateFlow("")
 
-    /** Distances are only recomputed when the data or the location change, not on every filter. */
-    private val distances = combine(data, center) { d, c -> computeDistances(d.stations, c) }.flowOn(calculation)
+    /** Distances are only recomputed when the station list or the location change, not on every filter or error. */
+    private val distances = combine(
+        data.map { it.stations }.distinctUntilChanged(),
+        center
+    ) { stations, c -> computeDistances(stations, c) }.flowOn(calculation)
 
     /** Local time, per minute: decides which stations are closed. */
     private val minute = MutableStateFlow(clock.localNow())
@@ -217,20 +220,32 @@ class ExploreViewModel(
         .debounce { if (it.isEmpty()) 0L else SEARCH_DEBOUNCE_MS }
         .distinctUntilChanged()
 
+    private data class BuiltResults(val uiState: ExploreUiState, val stations: List<Station>)
+
     /**
      * Filtering and sorting of ~12,000 stations happen here, off the main thread, and only when the data, the filters
      * or the location change (not on every recomposition).
      */
-    private val results: StateFlow<ExploreUiState> =
+    private val builtResults: StateFlow<BuiltResults> =
         combine(
             data, filters, debouncedSearch, center, combine(distances, computationContext) { dist, ctx -> dist to ctx }
         ) { d, f, text, c, (dist, ctx) ->
-            buildUiState(d, f.copy(search = text), c, dist, ctx.liters, ctx.now)
+            BuiltResults(buildUiState(d, f.copy(search = text), c, dist, ctx.liters, ctx.now), d.stations)
         }
             // The UI paints the user at their real position, not at the center of the area.
-            .combine(combine(location, area) { u, z -> u to z }) { s, (u, z) -> s.copy(location = u, area = z) }
+            .combine(combine(location, area) { u, z -> u to z }) { built, (u, z) ->
+                built.copy(uiState = built.uiState.copy(location = u, area = z))
+            }
             .flowOn(calculation)
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ExploreUiState(loading = true))
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS),
+                BuiltResults(ExploreUiState(loading = true), emptyList())
+            )
+
+    private val results: StateFlow<ExploreUiState> = builtResults
+        .map { it.uiState }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(STOP_TIMEOUT_MS), ExploreUiState(loading = true))
 
     /**
      * Photon places for the current text. Emits immediately (with [SearchedPlaces.searching]) so that the combine of
@@ -389,7 +404,7 @@ class ExploreViewModel(
             profiles.profiles.map { it.active }.distinctUntilChanged().collect { profileSync.syncProfile(it) }
         }
         // The detail reads the loaded stations, the fuel, the tank and the location of what the user is exploring.
-        viewModelScope.launch { results.collect { exploration.publish(snapshotOf(it)) } }
+        viewModelScope.launch { builtResults.collect { exploration.publish(snapshotOf(it.uiState, it.stations)) } }
         viewModelScope.launch {
             var handledSeq = 0
             combine(loadArea.filterNotNull(), reloads) { a, req -> a to req }.collectLatest { (a, req) ->
@@ -400,14 +415,14 @@ class ExploreViewModel(
         }
     }
 
-    private fun snapshotOf(s: ExploreUiState) = ExplorationSnapshot(
+    private fun snapshotOf(s: ExploreUiState, stations: List<Station>) = ExplorationSnapshot(
         fuel = s.filters.fuel,
         vehicle = s.filters.vehicle,
         location = s.location,
         date = s.date,
         results = s.results,
         provincialAverages = s.provincialAverages,
-        stations = data.value.stations
+        stations = stations
     )
 
     private fun reload(force: Boolean) {
@@ -421,14 +436,16 @@ class ExploreViewModel(
         repository.stations(loadArea, forceNetwork = force).collect { event ->
             event.result
                 .onSuccess { listing ->
-                    data.value = Data(
-                        loading = false,
-                        updating = event.stillOnNetwork,
-                        date = listing.date,
-                        stations = listing.stations,
-                        brands = computeBrands(listing.stations),
-                        loadArea = loadArea
-                    )
+                    data.update {
+                        it.copy(
+                            loading = false,
+                            updating = event.stillOnNetwork,
+                            date = listing.date,
+                            stations = listing.stations,
+                            brands = computeBrands(listing.stations),
+                            loadArea = loadArea
+                        )
+                    }
                 }
                 // If there is already data (cache) it is kept and the error is shown as a notice.
                 .onFailure { e -> data.update { it.copy(loading = false, updating = false, error = e.toAppError()) } }

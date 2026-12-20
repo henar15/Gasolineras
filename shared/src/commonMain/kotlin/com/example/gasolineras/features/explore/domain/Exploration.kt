@@ -22,7 +22,11 @@ import com.example.gasolineras.core.utils.withoutAccents
 import kotlinx.datetime.LocalDateTime
 
 /** Distances to each station (same index as the stations list); NaN if there are no coordinates. */
-class Distances(val position: LocationState.Available?, val km: DoubleArray)
+class Distances(
+    val position: LocationState.Available?,
+    val km: DoubleArray,
+    val stations: List<Station> = emptyList()
+)
 
 /** What filtering and sorting the stations produces. */
 data class Exploration(
@@ -58,13 +62,13 @@ fun computeBrands(stations: List<Station>): List<String> {
 }
 
 fun computeDistances(stations: List<Station>, location: LocationState): Distances {
-    val position = location as? LocationState.Available ?: return Distances(null, DoubleArray(0))
+    val position = location as? LocationState.Available ?: return Distances(null, DoubleArray(0), stations)
     val km = DoubleArray(stations.size) { i ->
         val lat = stations[i].latitude
         val lon = stations[i].longitude
         if (lat != null && lon != null) distanceKm(position.latitude, position.longitude, lat, lon) else Double.NaN
     }
-    return Distances(position, km)
+    return Distances(position, km, stations)
 }
 
 /**
@@ -82,7 +86,8 @@ fun explore(
 ): Exploration {
     val position = location as? LocationState.Available
     // combine may deliver distances from a previous emission: they are only valid if they match.
-    val km = distances.km.takeIf { distances.position == position && it.size == stations.size }
+    val matchesStations = distances.stations.isEmpty() || distances.stations === stations
+    val km = distances.km.takeIf { distances.position == position && matchesStations && it.size == stations.size }
     val results = matchingStations(stations, filters, position, km, typicalLiters, now)
     markSavings(results)
     val order = shownSortOrder(filters.sortOrder, position != null)
@@ -131,7 +136,17 @@ private fun matchingStations(
         } else {
             null
         }
-        results.add(StationItem(station, price, distance, closed = closed, openingStatus = status, realCost = cost))
+        results.add(
+            StationItem(
+                station = station,
+                price = price,
+                distanceKm = distance,
+                closed = closed,
+                openingStatus = status,
+                openingStatusParsed = true,
+                realCost = cost
+            )
+        )
     }
     return results
 }

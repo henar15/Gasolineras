@@ -156,6 +156,8 @@ class RouteViewModel(
     private var search: Job? = null
     private var lastSearch: Pair<Endpoint, String>? = null
     private var calculationJob: Job? = null
+    private var recomputeJob: Job? = null
+    private var calculationSeq = 0L
 
     fun onEvent(event: RouteEvent) {
         when (event) {
@@ -231,6 +233,8 @@ class RouteViewModel(
             return
         }
         calculationJob?.cancel()
+        recomputeJob?.cancel()
+        val seq = ++calculationSeq
         calculationJob = viewModelScope.launch {
             state.update { it.copy(computing = true, error = null) }
             try {
@@ -238,35 +242,59 @@ class RouteViewModel(
                 val routeGeometry = withContext(calculation) { RouteGeometry(route.points) }
                 val ids = withContext(calculation) { provincesOnRoute(routeGeometry, DOWNLOAD_MARGIN_KM) }
                 val loadArea = if (ids.size > MAX_PROVINCES) LoadArea.All else LoadArea.Provinces(ids)
-                allStations = repository.load(loadArea).stations
+                val loaded = repository.load(loadArea).stations
+                allStations = loaded
                 geo = routeGeometry
-                state.update { it.copy(route = route) }
-                recomputeStations()
+                val requested = state.value
+                val (stations, legs, bands) = computeStationsOnRoute(
+                    routeGeometry,
+                    loaded,
+                    requested.fuel,
+                    requested.detourKm
+                )
+                state.update { it.copy(route = route, stations = stations, legs = legs, priceBands = bands) }
+                val latest = state.value
+                if (latest.fuel != requested.fuel || latest.detourKm != requested.detourKm) recomputeStations()
             } catch (e: Exception) {
                 e.rethrowIfCurrentCoroutineCancelled()
-                state.update { it.copy(error = e.toAppError()) }
+                if (calculationSeq == seq) state.update { it.copy(error = e.toAppError()) }
             } finally {
-                state.update { it.copy(computing = false) }
+                if (calculationSeq == seq) state.update { it.copy(computing = false) }
             }
         }
     }
 
     private fun recomputeStations() {
         val routeGeometry = geo ?: return
+        val stationsSnapshot = allStations
         val requested = state.value
-        viewModelScope.launch {
-            val (stations, legs) = withContext(calculation) {
-                val onRoute = stationsOnRoute(routeGeometry, allStations, requested.fuel, requested.detourKm)
-                onRoute to legsWithoutStation(onRoute, routeGeometry.totalKm)
-            }
-            // If the fuel or detour was changed in the meantime, the newest request wins.
+        recomputeJob?.cancel()
+        recomputeJob = viewModelScope.launch {
+            val (stations, legs, bands) = computeStationsOnRoute(
+                routeGeometry,
+                stationsSnapshot,
+                requested.fuel,
+                requested.detourKm
+            )
+            // If the route, fuel or detour was changed in the meantime, the newest request wins.
             state.update {
-                if (it.fuel == requested.fuel && it.detourKm == requested.detourKm) {
-                    it.copy(stations = stations, legs = legs, priceBands = priceBands(stations.map { s -> s.price }))
+                if (it.route == requested.route && it.fuel == requested.fuel && it.detourKm == requested.detourKm) {
+                    it.copy(stations = stations, legs = legs, priceBands = bands)
                 } else {
                     it
                 }
             }
         }
+    }
+
+    private suspend fun computeStationsOnRoute(
+        routeGeometry: RouteGeometry,
+        stationsSnapshot: List<Station>,
+        fuel: FuelType,
+        detourKm: Double
+    ): Triple<List<RouteStation>, List<LegWithoutStation>, PriceBands> = withContext(calculation) {
+        val onRoute = stationsOnRoute(routeGeometry, stationsSnapshot, fuel, detourKm)
+        val legs = legsWithoutStation(onRoute, routeGeometry.totalKm)
+        Triple(onRoute, legs, priceBands(onRoute.map { it.price }))
     }
 }

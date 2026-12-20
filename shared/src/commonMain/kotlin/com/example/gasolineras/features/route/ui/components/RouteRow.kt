@@ -22,6 +22,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
@@ -35,8 +37,9 @@ import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.PriceTag
 import com.example.gasolineras.core.ui.components.openingDotColor
+import com.example.gasolineras.core.ui.components.spoken
+import com.example.gasolineras.core.ui.components.spokenPrice
 import com.example.gasolineras.core.utils.formatDistance
-import com.example.gasolineras.core.utils.formatPrice
 import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.titleFormat
@@ -48,6 +51,7 @@ import com.example.gasolineras.resources.route_row_description_km
 import com.example.gasolineras.resources.route_row_detour
 import com.example.gasolineras.resources.route_row_km
 import com.example.gasolineras.resources.route_row_open_24h
+import kotlinx.datetime.LocalDateTime
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -59,29 +63,28 @@ fun RouteRow(
     level: PriceLevel,
     selected: Boolean,
     onClick: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    currentMinute: LocalDateTime = LocalClock.current.localNow()
 ) {
     val station = item.station
     val brandLabel = station.brandLabel.ifBlank { stringResource(Res.string.route_gas_station) }
     val locality = station.locality.titleFormat()
-    val clock = LocalClock.current
-    val now = remember(station.id, station.schedule) { clock.localNow() }
-    val status = remember(station.id, station.schedule) { openingStatus(station.schedule, now) }
+    val status = remember(station.id, station.schedule, currentMinute) {
+        openingStatus(station.schedule, currentMinute)
+    }
     val opening = status?.let { openingText(it, LocalFormatTexts.current) }
         ?: if (station.opens24h) stringResource(Res.string.route_row_open_24h) else null
-    val dotColor = openingDotColor(status = status, opens24h = station.opens24h, now = now)
-    val description = routeRowDescription(item, brandLabel, locality, fuel, opening)
+    val dotColor = openingDotColor(status = status, opens24h = station.opens24h, now = currentMinute)
+    val word = level.toPriceWord()
+    val description = routeRowDescription(item, brandLabel, locality, fuel, word, opening)
+    val scheme = MaterialTheme.colorScheme
+    val containerColor = if (selected) scheme.primaryContainer else scheme.surfaceContainerLow
+    val localityColor = if (selected) scheme.onPrimaryContainer else scheme.onSurfaceVariant
     Card(
         onClick = onClick,
         shape = MaterialTheme.shapes.medium,
-        colors = CardDefaults.cardColors(
-            containerColor = if (selected) {
-                MaterialTheme.colorScheme.primaryContainer
-            } else {
-                MaterialTheme.colorScheme.surfaceContainerLow
-            }
-        ),
-        modifier = modifier.fillMaxWidth()
+        colors = CardDefaults.cardColors(containerColor = containerColor),
+        modifier = modifier.fillMaxWidth().semantics { this.selected = selected }
     ) {
         Row(
             Modifier
@@ -93,28 +96,21 @@ fun RouteRow(
             BrandLogo(brandLabel = station.brandLabel, size = 36.dp)
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
                 Text(
-                    text = brandLabel,
-                    style = MaterialTheme.typography.titleSmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
+                    brandLabel, style = MaterialTheme.typography.titleSmall,
+                    maxLines = 1, overflow = TextOverflow.Ellipsis
                 )
                 if (locality.isNotBlank()) {
                     Text(
                         text = locality,
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = localityColor,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
                     )
                 }
                 RouteChips(item, openingLabel = opening.takeIf { dotColor != null }, dotColor = dotColor)
             }
-            PriceTag(
-                price = item.price,
-                fuel = fuel,
-                word = level.toPriceWord(),
-                style = LocalPriceTypography.current.panelSmall
-            )
+            PriceTag(item.price, fuel, word = word, style = LocalPriceTypography.current.panelSmall)
         }
     }
 }
@@ -125,12 +121,14 @@ private fun routeRowDescription(
     brandLabel: String,
     locality: String,
     fuel: FuelType,
+    word: PriceWord,
     opening: String?
 ): String = listOfNotNull(
     stringResource(Res.string.route_row_description_km, item.routeKm.roundToInt()),
     brandLabel,
     locality.takeIf { it.isNotBlank() },
-    formatPrice(item.price, fuel),
+    spokenPrice(item.price, fuel),
+    word.spoken,
     stringResource(Res.string.route_row_description_detour, formatDistance(item.detourKm)),
     opening
 ).joinToString(", ")

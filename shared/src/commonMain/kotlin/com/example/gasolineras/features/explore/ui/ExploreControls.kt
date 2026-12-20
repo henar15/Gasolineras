@@ -85,7 +85,7 @@ internal fun BoxScope.ExploreControls(
     var controlsHeightPx by remember { mutableIntStateOf(0) }
     // Above HALF the controls hide (like the location button in Google Maps).
     // Without a sheet (no map) they are always there.
-    val controlsVisible by remember(followSheet) {
+    val controlsVisible by remember(followSheet, sheetState) {
         derivedStateOf {
             val a = sheetState.anchors
             !followSheet ||

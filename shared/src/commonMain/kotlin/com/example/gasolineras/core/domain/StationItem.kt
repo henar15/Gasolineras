@@ -13,6 +13,8 @@ data class StationItem(
     val closed: Boolean = false,
     /** Parsed opening status from the schedule cache so list cards do not re-parse during composition. */
     val openingStatus: OpeningStatus? = null,
+    /** True when [openingStatus] was computed (even if null) so cards skip re-parsing unparseable schedules. */
+    val openingStatusParsed: Boolean = false,
     /** Typical refuel + fuel of the round-trip detour; null without distance. */
     val realCost: Double? = null,
     /**

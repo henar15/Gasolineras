@@ -41,10 +41,9 @@ import com.example.gasolineras.core.theme.components.LocalSheetAnimatedScope
 import com.example.gasolineras.core.theme.components.sharedItem
 import com.example.gasolineras.core.theme.components.sharedLimits
 import com.example.gasolineras.core.ui.components.BrandLogo
-import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
+import com.example.gasolineras.core.ui.components.rememberCurrentMinute
 import com.example.gasolineras.core.utils.formatDistance
-import com.example.gasolineras.core.utils.localNow
 import com.example.gasolineras.core.utils.openingText
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.resources.Res
@@ -68,13 +67,13 @@ internal fun Header(
     onClose: (() -> Unit)?
 ) {
     val distance = state.distanceKm
-    val clock = LocalClock.current
+    val currentMinute = rememberCurrentMinute()
     val scope = LocalSheetAnimatedScope.current
     val locality = station.locality.titleFormat()
     val place = listOf(station.postalCode.trim(), locality).filter { it.isNotBlank() }.joinToString(" ")
     val directionLine = listOf(address, place).filter { it.isNotBlank() }.joinToString(" · ")
-    val opening = remember(station.id) {
-        openingStatus(station.schedule, clock.localNow())
+    val opening = remember(station.id, station.schedule, currentMinute) {
+        openingStatus(station.schedule, currentMinute)
     }
 
     Column(

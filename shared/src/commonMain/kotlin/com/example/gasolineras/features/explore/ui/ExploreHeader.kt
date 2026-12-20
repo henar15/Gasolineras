@@ -156,7 +156,9 @@ internal fun rememberOverlayGaps(
     val barVisible = state.profiles != null && state.profileModified && !panelOpen
     val barHeight = remember { mutableStateOf(48.dp) }
     val barGap = animateDpAsState(if (barVisible) barHeight.value + 8.dp else 0.dp, motion.fastSpatialSpec())
-    return OverlayGaps(pillMargin, barGap, barVisible, barHeight)
+    return remember(barVisible, pillMargin, barGap, barHeight) {
+        OverlayGaps(pillMargin, barGap, barVisible, barHeight)
+    }
 }
 
 /**
@@ -177,10 +179,13 @@ internal fun BoxScope.ExploreOverlays(
     val density = LocalDensity.current
     val profiles = state.profiles
     if (profiles != null) {
+        val others = remember(profiles.items, profiles.activeId) {
+            profiles.items.filter { it.id != profiles.activeId }
+        }
         ProfileChangesBar(
             visible = gaps.barVisible,
             active = profiles.active,
-            others = profiles.items.filter { it.id != profiles.activeId },
+            others = others,
             // The active profile does not change: it is enough to apply it again (without writing to disk).
             onRestore = { actions.onEvent(ExploreEvent.ProfileRestored) },
             onRefresh = { id -> actions.onEvent(ExploreEvent.SavedToProfile(id)) },

@@ -87,7 +87,7 @@ internal fun ExploreScreenContent(
             }
         }
         // Gap covered by the sheet at the anchor it is heading to (changes per anchor, not per frame).
-        val mapLower by remember(totalHeightPx, sheetAnchors) {
+        val mapLower by remember(totalHeightPx, sheetAnchors, sheetState, density) {
             derivedStateOf {
                 val position = sheetAnchors.positionOf(mapGapAnchor(sheetState.targetValue))
                 with(density) { coveredHeightPx(totalHeightPx, position).toDp() }

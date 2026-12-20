@@ -12,8 +12,8 @@ private const val CLOSING_SOON_MINUTES = 60
 /** True when an open station closes within the next hour (handling midnight wrap-around). */
 internal fun isClosingSoon(status: OpeningStatus.Open, now: LocalDateTime): Boolean {
     val diff = status.closesAtMinute - (now.hour * 60 + now.minute)
-    val remaining = if (diff <= 0) diff + MINUTES_PER_DAY else diff
-    return remaining in 1..CLOSING_SOON_MINUTES
+    val remaining = if (diff < 0) diff + MINUTES_PER_DAY else diff
+    return remaining in 0..CLOSING_SOON_MINUTES
 }
 
 /** Green when open, amber in the last hour before closing, red when closed; null when unknown. */

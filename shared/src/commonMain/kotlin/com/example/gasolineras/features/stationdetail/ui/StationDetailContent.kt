@@ -20,7 +20,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.platform.BannerAd
 import com.example.gasolineras.core.theme.Spacing
-import com.example.gasolineras.core.utils.readableSchedule
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.station_generic_name

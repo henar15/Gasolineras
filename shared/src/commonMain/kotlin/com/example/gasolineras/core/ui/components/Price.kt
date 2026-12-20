@@ -9,6 +9,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
@@ -97,6 +98,7 @@ fun PriceTag(
 ) {
     val colors = LocalFuelFamilyColors.current[fuel.family]
     val shape = MaterialTheme.shapes.small
+    val reduceMotion = rememberReduceMotion()
     val description = listOfNotNull(spokenPrice(price, fuel), word?.spoken).joinToString(", ")
     Column(
         modifier = modifier
@@ -112,7 +114,7 @@ fun PriceTag(
                 priceParts(price),
                 style,
                 colors.onPanel,
-                roll = animate && !rememberReduceMotion(),
+                roll = animate && !reduceMotion,
                 modifier = Modifier.alignByBaseline()
             )
             Text(
@@ -138,19 +140,23 @@ private fun PriceFigures(
 ) {
     val typography = LocalPriceTypography.current
     val thousandth = SpanStyle(fontSize = typography.thousandthScale, baselineShift = typography.thousandthShift)
+    val text = buildAnnotatedString {
+        append(parts.main)
+        withStyle(thousandth) { append(parts.thousandth) }
+    }
     if (!roll) {
-        val text = buildAnnotatedString {
-            append(parts.main)
-            withStyle(thousandth) { append(parts.thousandth) }
-        }
         Text(text, style = style, color = color, modifier = modifier)
     } else {
-        Row(modifier) {
-            parts.main.forEachIndexed { index, digit ->
-                key(index) { RollingDigit(digit) { Text(it.toString(), style = style, color = color) } }
-            }
-            RollingDigit(parts.thousandth) {
-                Text(buildAnnotatedString { withStyle(thousandth) { append(it) } }, style = style, color = color)
+        Box(modifier) {
+            // Invisible baseline anchor so the unit beside the rolling figures stays baseline-aligned.
+            Text(text, style = style, color = Color.Transparent, modifier = Modifier.clearAndSetSemantics { })
+            Row {
+                parts.main.forEachIndexed { index, digit ->
+                    key(index) { RollingDigit(digit) { Text(it.toString(), style = style, color = color) } }
+                }
+                RollingDigit(parts.thousandth) {
+                    Text(buildAnnotatedString { withStyle(thousandth) { append(it) } }, style = style, color = color)
+                }
             }
         }
     }

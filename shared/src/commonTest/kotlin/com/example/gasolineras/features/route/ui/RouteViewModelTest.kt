@@ -7,6 +7,7 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.Profiles
 import com.example.gasolineras.core.domain.Refuel
+import com.example.gasolineras.core.domain.RoutePlanner
 import com.example.gasolineras.core.domain.SearchPreferences
 import com.example.gasolineras.core.domain.StationListing
 import com.example.gasolineras.core.domain.Vehicle
@@ -21,9 +22,11 @@ import com.example.gasolineras.testing.FakeStationRepository
 import com.example.gasolineras.testing.MainDispatcherHelper
 import com.example.gasolineras.testing.keepHot
 import com.example.gasolineras.testing.testStation
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.advanceTimeBy
+import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -342,5 +345,47 @@ class RouteViewModelTest {
             assertEquals("diesel", dieselState.bestStop?.station?.id)
             assertTrue(dieselState.stretches.isNotEmpty())
             assertTrue(dieselState.range != null)
+        }
+
+    @Test
+    fun `given a route computation superseded by another when the first is cancelled then computing stays true`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val secondGate = CompletableDeferred<Unit>()
+            var calls = 0
+            val routeA = ComputedRoute(listOf(start, end), km = 55.0, minutes = 40.0)
+            val routeB = ComputedRoute(listOf(start, GeoCoordinate(40.25, -3.7), end), km = 70.0, minutes = 55.0)
+            val gatedPlanner = object : RoutePlanner {
+                override suspend fun searchPlaces(text: String, near: GeoCoordinate?) = listOf(destination)
+                override suspend fun route(origin: GeoCoordinate, destination: GeoCoordinate): ComputedRoute {
+                    calls += 1
+                    return if (calls == 1) {
+                        CompletableDeferred<Unit>().await()
+                        routeA
+                    } else {
+                        secondGate.await()
+                        routeB
+                    }
+                }
+            }
+            val viewModel = RouteViewModel(
+                stations, gatedPlanner, profiles, FakeRefuelsRepository(),
+                location, FuelType.GASOLINE_95_E5, main.testDispatcher
+            ).also { keepHot(it.uiState) }
+            location.onResult(LocationResult.Ok(start.lat, start.lon))
+
+            // WHEN
+            viewModel.onEvent(RouteEvent.PlacePicked(Endpoint.DESTINATION, destination))
+            runCurrent()
+            viewModel.onEvent(RouteEvent.PlacePicked(Endpoint.DESTINATION, destination.copy(name = "Otro")))
+            runCurrent()
+
+            // THEN: superseded job must not clear computing while second job awaits
+            assertTrue(viewModel.uiState.value.computing)
+
+            secondGate.complete(Unit)
+            val settled = viewModel.uiState.first { !it.computing && it.route == routeB }
+            assertEquals(routeB, settled.route)
+            assertFalse(settled.computing)
         }
 }
