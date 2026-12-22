@@ -37,7 +37,8 @@ class HistoryRepositoryRoomCacheTest {
     }
 
     private fun apiResponding(status: HttpStatusCode, body: String, onRequest: () -> Unit = {}): StationApi {
-        val engine = MockEngine {
+        val engine = MockEngine { request ->
+            assertEquals("energia.serviciosmin.gob.es", request.url.host)
             onRequest()
             respond(
                 content = body,
