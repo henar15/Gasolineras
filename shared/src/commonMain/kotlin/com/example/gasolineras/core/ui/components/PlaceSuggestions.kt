@@ -21,6 +21,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.Place
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.route_suggestion_location_detail
 import com.example.gasolineras.resources.route_suggestion_location_title
@@ -35,8 +36,8 @@ fun PlaceSuggestions(
     onPick: (Place?) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier.fillMaxWidth().padding(top = 8.dp)) {
-        if (searching) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+    Column(modifier.fillMaxWidth().padding(top = Spacing.item)) {
+        if (searching) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Spacing.screen))
         LazyColumn {
             if (offerLocation) {
                 item {
@@ -61,11 +62,11 @@ private fun SuggestionRow(title: String, detail: String, onClick: () -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = Spacing.screen, vertical = Spacing.group),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Icon(Icons.Filled.Place, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(12.dp))
+            Spacer(Modifier.width(Spacing.group))
             Column {
                 Text(title, style = MaterialTheme.typography.bodyLarge)
                 if (detail.isNotBlank()) {

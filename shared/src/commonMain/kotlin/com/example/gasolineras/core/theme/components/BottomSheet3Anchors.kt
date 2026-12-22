@@ -26,8 +26,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
+import com.example.gasolineras.core.theme.ExpressiveMotion
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.getValue
@@ -227,7 +227,7 @@ fun BottomSheet3Anclajes(
             // Expressive M3 handle: it grows and darkens while dragged; it goes back on release. Width and height
             // with fast spatial spring (expressive), color with effects. The gap is fixed (24 dp, like
             // HANDLE_HEIGHT): the handle grows inside without moving the content.
-            val expressive = remember { MotionScheme.expressive() }
+            val expressive = ExpressiveMotion
             val handleWidth by animateDpAsState(if (dragging) 48.dp else 36.dp, expressive.fastSpatialSpec())
             val handleHeight by animateDpAsState(if (dragging) 5.dp else 4.dp, expressive.fastSpatialSpec())
             val handleColor by animateColorAsState(

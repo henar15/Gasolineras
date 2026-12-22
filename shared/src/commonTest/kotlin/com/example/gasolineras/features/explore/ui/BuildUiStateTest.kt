@@ -2,6 +2,7 @@ package com.example.gasolineras.features.explore.ui
 
 import com.example.gasolineras.core.domain.Filters
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.OpeningStatus
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.PriceWord
 import com.example.gasolineras.core.domain.Station
@@ -86,6 +87,14 @@ class BuildUiStateTest {
     fun `given distances from another position when building the state then they are ignored`() {
         val other = LocationState.Available(0.0, 0.0)
         val stale = computeDistances(data.stations, other)
+        val state = buildUiState(data, Filters(radiusKm = 10), sun, stale, LITERS, NOW)
+        assertEquals(2, state.results.size)
+    }
+
+    @Test
+    fun `given distances from another equal-size station list when building then they are ignored`() {
+        val differentStations = data.stations.map { it.copy(latitude = 0.0, longitude = 0.0) }
+        val stale = computeDistances(differentStations, sun)
         val state = buildUiState(data, Filters(radiusKm = 10), sun, stale, LITERS, NOW)
         assertEquals(2, state.results.size)
     }
@@ -225,6 +234,38 @@ class BuildUiStateTest {
         val s = buildWithoutLocation(sortOrder = SortOrder.BEST, stations = listOf(stationItem("A", 1.80, null), stationItem("B", 1.60, null)))
         assertEquals(listOf("B", "A"), s.results.map { it.station.id })
         assertTrue(s.results.all { it.savings == null && !it.isReference })
+    }
+
+    @Test
+    fun `given stations with schedules when building state then opening status is cached on each item`() {
+        // GIVEN: NOW is Tuesday 13:00
+        val open24 = testStation(
+            id = "24h", schedule = "L-D: 24H", latitude = sun.latitude, longitude = sun.longitude,
+            prices = mapOf(FuelType.GASOLINE_95_E5 to 1.50)
+        )
+        val openNow = testStation(
+            id = "open", schedule = "L-D: 08:00-22:00", latitude = sun.latitude, longitude = sun.longitude,
+            prices = mapOf(FuelType.GASOLINE_95_E5 to 1.60)
+        )
+        val closedNow = testStation(
+            id = "closed", schedule = "L-D: 06:00-07:00", latitude = sun.latitude, longitude = sun.longitude,
+            prices = mapOf(FuelType.GASOLINE_95_E5 to 1.40)
+        )
+
+        // WHEN
+        val state = buildUiState(
+            Data(stations = listOf(open24, openNow, closedNow)),
+            Filters(sortOrder = SortOrder.PRICE, radiusKm = null),
+            sun,
+            typicalLiters = LITERS,
+            now = NOW
+        )
+
+        // THEN
+        val byId = state.results.associateBy { it.station.id }
+        assertEquals(OpeningStatus.Open24h, byId.getValue("24h").openingStatus)
+        assertEquals(OpeningStatus.Open(closesAtMinute = 22 * 60), byId.getValue("open").openingStatus)
+        assertTrue(byId.getValue("closed").openingStatus is OpeningStatus.Closed)
     }
 
     private companion object {

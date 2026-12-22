@@ -16,6 +16,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.theme.LocalPriceTypography
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.PriceTag
 import com.example.gasolineras.core.utils.formatDistance
 import com.example.gasolineras.features.route.domain.RouteStation
@@ -40,11 +41,11 @@ fun BestStopCard(stop: RouteStation, fuel: FuelType, onClick: () -> Unit, modifi
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
-            Modifier.padding(horizontal = 20.dp, vertical = 14.dp),
+            Modifier.padding(Spacing.card),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(16.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.card)
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
                 Text(
                     stringResource(Res.string.route_best_title),
                     style = MaterialTheme.typography.labelMedium,

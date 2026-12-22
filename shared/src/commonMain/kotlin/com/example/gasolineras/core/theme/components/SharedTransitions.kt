@@ -9,7 +9,6 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.material3.MotionScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.remember
@@ -18,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import com.example.gasolineras.core.theme.ExpressiveMotion
 import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
 import com.example.gasolineras.core.theme.LocalSharedTransitionScope
 
@@ -55,7 +55,7 @@ fun navigationScope(): SharedScope? {
 @Composable
 fun Modifier.sharedLimits(key: String, scope: SharedScope?, shape: Shape = RectangleShape): Modifier {
     if (scope == null) return this
-    val expressive = remember { MotionScheme.expressive() }
+    val expressive = ExpressiveMotion
     return with(scope.transitionValue) {
         this@sharedLimits.sharedBounds(
             sharedContentState = rememberSharedContentState(key = key),
@@ -80,7 +80,7 @@ private const val ENTER_MS = 180
 @Composable
 fun Modifier.sharedItem(key: String, scope: SharedScope?): Modifier {
     if (scope == null) return this
-    val expressive = remember { MotionScheme.expressive() }
+    val expressive = ExpressiveMotion
     return with(scope.transitionValue) {
         this@sharedItem.sharedElement(
             sharedContentState = rememberSharedContentState(key = key),

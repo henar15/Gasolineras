@@ -38,7 +38,7 @@ export function launch() {
 export async function mockStations(ctx, delayMs = 0) {
   if (!process.env.STATIONS_JSON) return;
   const body = readFileSync(process.env.STATIONS_JSON);
-  await ctx.route('**/sedeaplicaciones.minetur.gob.es/**', async (route) => {
+  await ctx.route('**/ServiciosRESTCarburantes/PreciosCarburantes/**', async (route) => {
     if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
     await route.fulfill({
       status: 200,

@@ -17,6 +17,7 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -80,8 +81,8 @@ internal fun GarageScreenContent(
                     .fillMaxSize()
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp)
+                    .padding(Spacing.screen),
+                verticalArrangement = Arrangement.spacedBy(Spacing.block)
             ) {
                 body()
             }
@@ -92,14 +93,14 @@ internal fun GarageScreenContent(
                 .fillMaxSize()
                 .verticalScroll(rememberScrollState())
                 .statusBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
+                .padding(Spacing.screen),
+            verticalArrangement = Arrangement.spacedBy(Spacing.block)
         ) {
             Text(
                 text = stringResource(Res.string.garage_title),
                 style = MaterialTheme.typography.headlineMediumEmphasized,
                 modifier = Modifier
-                    .padding(top = 8.dp)
+                    .padding(top = Spacing.item)
                     .semantics { heading() }
             )
             body()
@@ -131,5 +132,5 @@ private fun GarageBody(
     if (active.vehicle.bifuelLpg) {
         LpgConsumptionCard(measured = state.summary.lpgConsumption, carL100 = active.vehicle.lpgConsumptionL100)
     }
-    Spacer(Modifier.height(16.dp))
+    Spacer(Modifier.height(Spacing.block))
 }

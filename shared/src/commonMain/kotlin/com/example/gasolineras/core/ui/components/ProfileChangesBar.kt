@@ -27,7 +27,6 @@ import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,6 +52,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.MAX_PROFILE_NAME_LENGTH
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.domain.VehicleType
+import com.example.gasolineras.core.theme.ExpressiveMotion
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.resources.Res
@@ -86,7 +86,7 @@ fun ProfileChangesBar(
     modifier: Modifier = Modifier
 ) {
     val texts = LocalFormatTexts.current
-    val expressive = remember { MotionScheme.expressive() }
+    val expressive = ExpressiveMotion
     val haptics = rememberHaptics()
     var menuOpen by remember { mutableStateOf(false) }
     var otherDialog by rememberSaveable { mutableStateOf(false) }

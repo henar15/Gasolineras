@@ -14,6 +14,7 @@ import com.example.gasolineras.core.platform.AndroidAdsSdk
 import com.example.gasolineras.core.platform.AndroidNativeAds
 import com.example.gasolineras.core.platform.AppDirectories
 import com.example.gasolineras.core.platform.DefaultAdsController
+import com.example.gasolineras.core.platform.DisabledAdsController
 import com.example.gasolineras.core.network.ClientIdentity
 import com.example.gasolineras.core.platform.PlatformFeatures
 import com.example.gasolineras.core.settings.preferencesStorage
@@ -46,7 +47,12 @@ actual val platformModule = module {
     // Registers its lifecycle callbacks on creation: GasolinerasApplication.onCreate instantiates it with get().
     single { AdsActivityTracker(androidApplication()) }
     single<AdsController> {
-        DefaultAdsController(AndroidAdsSdk(androidContext(), get(), get()), get<CoroutineScope>())
+        val config = get<AdsConfig>()
+        if (config.enabled) {
+            DefaultAdsController(AndroidAdsSdk(androidContext(), config, get()), get<CoroutineScope>())
+        } else {
+            DisabledAdsController
+        }
     }
     single { AndroidNativeAds(get()) }
     single<StorageOwnership> { SoleStorageOwner }

@@ -19,6 +19,7 @@ import com.example.gasolineras.core.domain.family
 import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.theme.LocalPriceColors
 import com.example.gasolineras.core.theme.LocalPriceTypography
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.FuelFamilyShape
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.PriceTag
@@ -69,7 +70,7 @@ internal fun DetailPricePanel(
     val texts = LocalFormatTexts.current
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.block),
         verticalAlignment = Alignment.CenterVertically
     ) {
         val price = comparison.price
@@ -84,8 +85,11 @@ internal fun DetailPricePanel(
                 modifier = priceModifier
             )
         }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(Spacing.item)
+            ) {
                 FuelFamilyShape(fuel.family, 16.dp)
                 Text(texts.fuelLabel(fuel), style = MaterialTheme.typography.titleSmall, maxLines = 2)
             }
@@ -144,7 +148,7 @@ internal fun ComparisonLine(
     onStationClick: (String) -> Unit
 ) {
     val price = c.price ?: return
-    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
         val cheapest = c.cheapest
         if (cheapest != null && cheapest.station.id != station.id) {
             val diff = price - cheapest.price

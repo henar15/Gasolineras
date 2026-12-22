@@ -11,7 +11,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,13 +23,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
@@ -37,6 +35,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.theme.ExpressiveMotion
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.area_search
@@ -49,7 +49,7 @@ import org.jetbrains.compose.resources.stringResource
  */
 @Composable
 internal fun SearchAreaPill(compact: Boolean, loading: Boolean, onClick: () -> Unit) {
-    val expressive = remember { MotionScheme.expressive() }
+    val expressive = ExpressiveMotion
     // 40 dp tall: with 8 dp on each side of the 24 dp gap an exact circle remains.
     val searchingDescription = stringResource(Res.string.area_searching)
     val start by animateDpAsState(if (compact) 8.dp else 12.dp, expressive.fastSpatialSpec())
@@ -59,7 +59,7 @@ internal fun SearchAreaPill(compact: Boolean, loading: Boolean, onClick: () -> U
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier
                 .minimumInteractiveComponentSize()
-                .height(40.dp)
+                .heightIn(min = 40.dp)
                 .floatingGlass(CircleShape, 3.dp)
                 .clickable(enabled = !compact, role = Role.Button, onClick = onClick)
                 .semantics { if (compact) contentDescription = searchingDescription }
@@ -86,7 +86,7 @@ internal fun SearchAreaPill(compact: Boolean, loading: Boolean, onClick: () -> U
                     shrinkHorizontally(expressive.fastSpatialSpec(), shrinkTowards = Alignment.Start)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(Spacing.item))
                     Text(
                         stringResource(Res.string.area_search),
                         style = MaterialTheme.typography.labelLarge,

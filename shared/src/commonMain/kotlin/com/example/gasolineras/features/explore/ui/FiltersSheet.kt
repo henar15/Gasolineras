@@ -20,13 +20,13 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.AccessibleSlider
 import com.example.gasolineras.core.theme.components.rememberFullSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.BRAND_OTHERS
 import com.example.gasolineras.core.domain.Filters
@@ -72,14 +72,13 @@ fun FiltersSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+                .padding(horizontal = Spacing.screen)
+                .padding(bottom = Spacing.section),
+            verticalArrangement = Arrangement.spacedBy(Spacing.section)
         ) {
             Text(
                 stringResource(Res.string.filters_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleLargeEmphasized
             )
 
             Section(
@@ -116,7 +115,7 @@ fun FiltersSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .toggleable(value = filters.only24h, role = Role.Switch, onValueChange = onOnly24hChange)
-                    .padding(vertical = 8.dp),
+                    .padding(vertical = Spacing.item),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -134,8 +133,8 @@ fun FiltersSheet(
                     }
                 ) {
                     FlowRow(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
+                        verticalArrangement = Arrangement.spacedBy(Spacing.item)
                     ) {
                         availableBrands.forEach { brand ->
                             FilterChip(
@@ -156,7 +155,7 @@ fun FiltersSheet(
                 }
             }
 
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(Spacing.group)) {
                 OutlinedButton(onClick = onClear, modifier = Modifier.weight(1f)) {
                     Text(stringResource(Res.string.filters_clear))
                 }
@@ -174,12 +173,12 @@ private fun Section(
     help: String? = null,
     content: @Composable () -> Unit
 ) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         Row(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            Text(title, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold)
+            Text(title, style = MaterialTheme.typography.titleSmallEmphasized)
             if (help != null) {
                 Text(
                     help,

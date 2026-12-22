@@ -26,10 +26,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.error.asString
 import com.example.gasolineras.core.platform.AlertsControl
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.core.domain.Favorite
 import com.example.gasolineras.core.ui.components.aboveNotices
+import com.example.gasolineras.core.ui.components.rememberCurrentMinute
 import com.example.gasolineras.features.favorites.ui.components.AlertsDialog
 import com.example.gasolineras.features.favorites.ui.components.FavoriteRow
 import com.example.gasolineras.features.favorites.ui.components.NoFavorites
@@ -96,7 +98,7 @@ internal fun FavoritesScreenContent(
         snackbarHost = { SnackbarHost(snackbar, Modifier.aboveNotices()) }
     ) { padding ->
         Column(Modifier.padding(padding).fillMaxSize()) {
-            if (state.loading) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+            if (state.loading) LinearWavyProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = Spacing.screen))
             if (state.favorites.isEmpty()) {
                 // Until the list is read, an empty list is not "no favorites".
                 if (state.listLoaded) NoFavorites(onExplore = onBack, modifier = Modifier.weight(1f))
@@ -135,9 +137,10 @@ private fun FavoritesList(
     onDelete: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val currentMinute = rememberCurrentMinute()
     LazyColumn(
-        contentPadding = PaddingValues(16.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(Spacing.screen),
+        verticalArrangement = Arrangement.spacedBy(Spacing.item),
         modifier = modifier
     ) {
         state.error?.let { error ->
@@ -154,6 +157,7 @@ private fun FavoritesList(
                 f = favorite,
                 station = state.stations[favorite.id],
                 alertsAvailable = alertsAvailable,
+                currentMinute = currentMinute,
                 onClick = { onStationClick(favorite.id) },
                 onAlert = { onAlert(favorite) },
                 onDelete = { onDelete(favorite.id) }

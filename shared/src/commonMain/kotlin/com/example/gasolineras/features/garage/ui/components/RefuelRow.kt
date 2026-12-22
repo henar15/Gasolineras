@@ -18,6 +18,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.Refuel
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.resources.Res
@@ -53,10 +54,10 @@ fun RefuelRow(refuel: Refuel, onDelete: () -> Unit, modifier: Modifier = Modifie
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Row(
-            modifier = Modifier.padding(start = 14.dp, top = 8.dp, bottom = 8.dp),
+            modifier = Modifier.padding(start = Spacing.card, top = Spacing.item, bottom = Spacing.item),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
                 Text(
                     text = stringResource(
                         Res.string.refuels_row_title,

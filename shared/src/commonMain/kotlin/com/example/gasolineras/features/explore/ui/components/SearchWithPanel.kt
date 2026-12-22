@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,7 +24,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
@@ -54,6 +54,8 @@ import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.Place
 import com.example.gasolineras.core.domain.VehicleProfile
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.ExpressiveMotion
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.floatingGlass
 import com.example.gasolineras.core.ui.components.ProfileChip
 import com.example.gasolineras.features.explore.domain.Suggestions
@@ -68,6 +70,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /** Radius of the search container when it is already the suggestions panel. */
 internal val PANEL_RADIUS = 24.dp
+
+/** Profile chip in the search row: (row 60 − 36) / 2 = 12 dp above and below, equal to the start margin. */
+private val PROFILE_CHIP_HEIGHT = 36.dp
 
 /**
  * A single glass container: the search field on top and, with the panel open, the suggestions below. On opening it
@@ -99,7 +104,7 @@ internal fun SearchWithPanel(
     onStation: (String) -> Unit,
     onPlace: (Place) -> Unit
 ) {
-    val expressive = remember { MotionScheme.expressive() }
+    val expressive = ExpressiveMotion
     val density = LocalDensity.current
     var rowHeight by remember { mutableStateOf(56.dp) }
 
@@ -136,12 +141,17 @@ internal fun SearchWithPanel(
                         rowHeight = with(density) { it.height.toDp() }
                         onRowHeight(it.height)
                     }
-                    .padding(horizontal = 12.dp, vertical = 2.dp)
+                    .padding(horizontal = Spacing.group, vertical = Spacing.line)
             ) {
-                // 32 dp inside a row of 60: it does not change its height.
+                // Inside a row of 60 dp: 36 dp leaves 12 dp above and below, the same as the start margin.
                 if (profile != null) {
-                    ProfileChip(profile = profile, modified = modifiedProfile, onClick = onProfile)
-                    Spacer(Modifier.width(8.dp))
+                    ProfileChip(
+                        profile = profile,
+                        modified = modifiedProfile,
+                        onClick = onProfile,
+                        modifier = Modifier.heightIn(min = PROFILE_CHIP_HEIGHT)
+                    )
+                    Spacer(Modifier.width(Spacing.item))
                 }
                 Icon(
                     Icons.Filled.Search,
@@ -149,7 +159,7 @@ internal fun SearchWithPanel(
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp)
                 )
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Spacing.item))
                 val searchLabel = stringResource(Res.string.search_field_label)
                 TextField(
                     value = search,

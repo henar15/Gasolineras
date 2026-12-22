@@ -1,13 +1,14 @@
 package com.example.gasolineras.features.stationdetail.ui
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -22,16 +23,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.ProvincialAverage
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatPrice
@@ -58,19 +57,24 @@ private fun PriceRow(
 ) {
     val texts = LocalFormatTexts.current
     val background = if (highlighted) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+    val rowColor = if (highlighted) {
+        MaterialTheme.colorScheme.onSecondaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val rowStyle = if (highlighted) MaterialTheme.typography.bodyLargeEmphasized else MaterialTheme.typography.bodyLarge
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .background(background)
-            .clickable(role = Role.RadioButton, onClick = onClick)
-            .semantics { selected = highlighted }
-            .padding(horizontal = 16.dp, vertical = 12.dp),
+            .selectable(selected = highlighted, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = Spacing.card, vertical = Spacing.group),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             texts.fuelLabel(type),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Normal,
+            style = rowStyle,
+            color = rowColor,
             modifier = Modifier.weight(1f)
         )
         arrow?.let { (icon, color) ->
@@ -78,8 +82,8 @@ private fun PriceRow(
         }
         Text(
             formatPrice(price, type),
-            style = MaterialTheme.typography.bodyLarge,
-            fontWeight = if (highlighted) FontWeight.Bold else FontWeight.Medium
+            style = rowStyle,
+            color = rowColor
         )
     }
 }
@@ -94,37 +98,38 @@ internal fun PriceTable(
     val haptics = rememberHaptics()
     val p = LocalPriceColors.current
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(vertical = 8.dp)) {
+        Column(Modifier.padding(vertical = Spacing.item)) {
             Text(
                 stringResource(Res.string.detail_all_prices),
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp).semantics { heading() }
+                style = MaterialTheme.typography.titleMediumEmphasized,
+                modifier = Modifier.padding(horizontal = Spacing.card, vertical = Spacing.item).semantics { heading() }
             )
             Text(
                 stringResource(Res.string.detail_all_prices_hint),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(horizontal = 16.dp)
+                modifier = Modifier.padding(start = Spacing.card, end = Spacing.card, bottom = Spacing.group)
             )
             val rows = station.prices.entries.sortedBy { it.key.ordinal }
-            rows.forEachIndexed { i, (type, price) ->
-                val highlighted = type == selectedItem
-                val average = averages[type]?.average
-                val arrow = when {
-                    average == null || abs(price - average) < PRICE_TOLERANCE -> null
-                    price < average -> Icons.Filled.KeyboardArrowDown to p.cheap
-                    else -> Icons.Filled.KeyboardArrowUp to p.expensive
-                }
-                PriceRow(type, price, highlighted, arrow) {
-                    if (!highlighted) haptics.selection()
-                    onSelection(type)
-                }
-                if (i < rows.lastIndex) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-                    )
+            Column(Modifier.selectableGroup()) {
+                rows.forEachIndexed { i, (type, price) ->
+                    val highlighted = type == selectedItem
+                    val average = averages[type]?.average
+                    val arrow = when {
+                        average == null || abs(price - average) < PRICE_TOLERANCE -> null
+                        price < average -> Icons.Filled.KeyboardArrowDown to p.cheap
+                        else -> Icons.Filled.KeyboardArrowUp to p.expensive
+                    }
+                    PriceRow(type, price, highlighted, arrow) {
+                        if (!highlighted) haptics.selection()
+                        onSelection(type)
+                    }
+                    if (i < rows.lastIndex) {
+                        HorizontalDivider(
+                            modifier = Modifier.padding(horizontal = Spacing.card),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                        )
+                    }
                 }
             }
         }
@@ -139,12 +144,11 @@ internal fun ReferenceInfo(station: Station, date: String) {
     // "Abierto 24 h" is already said by the header chip. Exact comparison (L-D:24H): a schedule with some 24 h range
     // still has detail to show.
     val schedule = readableSchedule(station.schedule, texts)
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (schedule != SCHEDULE_24H) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
+        if (schedule != texts.scheduleOpen24h) {
             Text(
                 stringResource(Res.string.detail_schedule),
-                style = MaterialTheme.typography.titleSmall,
-                fontWeight = FontWeight.Bold
+                style = MaterialTheme.typography.titleSmallEmphasized
             )
             Text(schedule, style = MaterialTheme.typography.bodyMedium)
         }
