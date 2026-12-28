@@ -3,11 +3,15 @@ package com.example.gasolineras.core.theme.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -27,6 +31,7 @@ import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,6 +42,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
+import com.example.gasolineras.core.platform.rememberReduceMotion
 import com.example.gasolineras.core.theme.ExpressiveMotion
 import com.example.gasolineras.core.theme.Spacing
 
@@ -93,11 +99,18 @@ private fun ConnectedButton(
 ) {
     val expressive = ExpressiveMotion
     val scheme = MaterialTheme.colorScheme
+    val reduceMotion = rememberReduceMotion()
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
 
     // Shape: expressive spatial, interpolated in dp (in % the radius would be clipped and the bounce would not show).
     val progress by animateFloatAsState(
         targetValue = if (selectedItem) 1f else 0f,
-        animationSpec = expressive.fastSpatialSpec()
+        animationSpec = if (reduceMotion) snap() else expressive.fastSpatialSpec()
+    )
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && enabledFlag && !reduceMotion) PRESS_SCALE else 1f,
+        animationSpec = if (reduceMotion) snap() else expressive.fastSpatialSpec()
     )
     val inner = lerp(INNER_RADIUS, OUTER_RADIUS, progress).coerceAtLeast(0.dp)
     val start = if (firstItem) OUTER_RADIUS else inner
@@ -120,10 +133,21 @@ private fun ConnectedButton(
         modifier = modifier
             .minimumInteractiveComponentSize()
             .height(HEIGHT)
-            .graphicsLayer { alpha = buttonAlpha }
+            .graphicsLayer {
+                alpha = buttonAlpha
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .clip(shape)
             .background(background)
-            .selectable(selected = selectedItem, enabled = enabledFlag, role = Role.RadioButton, onClick = onClick)
+            .selectable(
+                selected = selectedItem,
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                enabled = enabledFlag,
+                role = Role.RadioButton,
+                onClick = onClick
+            )
             .then(
                 if (!enabledFlag && disabledDescription != null) {
                     Modifier.semantics { stateDescription = disabledDescription }
@@ -164,3 +188,4 @@ private val SEPARATION = 2.dp
 private val OUTER_RADIUS = 20.dp
 private val INNER_RADIUS = 6.dp
 private const val DISABLED_ALPHA = 0.38f
+private const val PRESS_SCALE = 0.96f

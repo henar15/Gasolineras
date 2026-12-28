@@ -82,6 +82,7 @@ internal fun DetailPricePanel(
                 fuel = fuel,
                 word = nearby?.word,
                 style = LocalPriceTypography.current.panelLarge,
+                animate = true,
                 modifier = priceModifier
             )
         }

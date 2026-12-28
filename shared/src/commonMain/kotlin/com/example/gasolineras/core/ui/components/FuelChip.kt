@@ -3,12 +3,16 @@ package com.example.gasolineras.core.ui.components
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.animation.expandHorizontally
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -34,11 +38,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.lerp
 import com.example.gasolineras.core.domain.FuelFamily
+import com.example.gasolineras.core.platform.rememberReduceMotion
 import com.example.gasolineras.core.theme.ExpressiveMotion
 import com.example.gasolineras.core.theme.LocalDarkTheme
 import com.example.gasolineras.core.theme.LocalHighContrast
@@ -73,36 +80,20 @@ internal fun FuelChip(
     family: FuelFamily? = null
 ) {
     val expressive = ExpressiveMotion
-    val scheme = MaterialTheme.colorScheme
-    val height = LocalHighContrast.current
+    val reduceMotion = rememberReduceMotion()
+    val interactionSource = remember { MutableInteractionSource() }
+    val pressed by interactionSource.collectIsPressedAsState()
+    val spatialSpec = if (reduceMotion) snap() else expressive.fastSpatialSpec<Float>()
 
     // Shape: expressive spatial spring (slight bounce). Interpolated in dp and not in %, because above 50 % the
     // radius is clipped and the bounce would not show.
-    val progress by animateFloatAsState(
-        targetValue = if (selectedItem) 1f else 0f,
-        animationSpec = expressive.fastSpatialSpec()
+    val progress by animateFloatAsState(targetValue = if (selectedItem) 1f else 0f, animationSpec = spatialSpec)
+    val pressScale by animateFloatAsState(
+        targetValue = if (pressed && !reduceMotion) CHIP_PRESS_SCALE else 1f,
+        animationSpec = spatialSpec
     )
     val shape = RoundedCornerShape(lerp(ChipHeight / 2, 10.dp, progress).coerceAtLeast(0.dp))
-
-    // Color: effects, no bounce.
-    val restBackground = if (overMap) {
-        scheme.surfaceContainerLowest.copy(alpha = glassAlpha(LocalDarkTheme.current, height))
-    } else {
-        scheme.surfaceContainerHigh
-    }
-    val restBorder = if (height) scheme.outline else scheme.outlineVariant
-    val background by animateColorAsState(
-        if (selectedItem) scheme.primaryContainer else restBackground,
-        expressive.fastEffectsSpec()
-    )
-    val content by animateColorAsState(
-        if (selectedItem) scheme.onPrimaryContainer else scheme.onSurface,
-        expressive.fastEffectsSpec()
-    )
-    val border by animateColorAsState(
-        if (selectedItem) restBorder.copy(alpha = 0f) else restBorder,
-        expressive.fastEffectsSpec()
-    )
+    val (background, content, border) = rememberChipColors(selectedItem, overMap)
 
     // The chosen one always in view: when checked it grows (check) and the row may have it half out. It is also
     // followed while it grows, so the check is not cut off.
@@ -114,11 +105,21 @@ internal fun FuelChip(
             .onSizeChanged { if (selectedItem && followWhenMarked) scope.launch { toView.bringIntoView() } }
             .minimumInteractiveComponentSize()
             .heightIn(min = ChipHeight)
+            .graphicsLayer {
+                scaleX = pressScale
+                scaleY = pressScale
+            }
             .then(if (overMap) Modifier.shadow(2.dp, shape) else Modifier)
             .clip(shape)
             .background(background)
             .border(1.dp, border, shape)
-            .selectable(selected = selectedItem, role = role, onClick = onClick)
+            .selectable(
+                selected = selectedItem,
+                interactionSource = interactionSource,
+                indication = LocalIndication.current,
+                role = role,
+                onClick = onClick
+            )
             .padding(horizontal = Spacing.card),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -143,5 +144,32 @@ internal fun FuelChip(
     }
 }
 
+@Composable
+private fun rememberChipColors(selectedItem: Boolean, overMap: Boolean): Triple<Color, Color, Color> {
+    val expressive = ExpressiveMotion
+    val scheme = MaterialTheme.colorScheme
+    val highContrast = LocalHighContrast.current
+    val restBackground = if (overMap) {
+        scheme.surfaceContainerLowest.copy(alpha = glassAlpha(LocalDarkTheme.current, highContrast))
+    } else {
+        scheme.surfaceContainerHigh
+    }
+    val restBorder = if (highContrast) scheme.outline else scheme.outlineVariant
+    val background by animateColorAsState(
+        if (selectedItem) scheme.primaryContainer else restBackground,
+        expressive.fastEffectsSpec()
+    )
+    val content by animateColorAsState(
+        if (selectedItem) scheme.onPrimaryContainer else scheme.onSurface,
+        expressive.fastEffectsSpec()
+    )
+    val border by animateColorAsState(
+        if (selectedItem) restBorder.copy(alpha = 0f) else restBorder,
+        expressive.fastEffectsSpec()
+    )
+    return Triple(background, content, border)
+}
+
 private val ChipHeight = 36.dp
 private val FamilyShapeSize = 16.dp
+private const val CHIP_PRESS_SCALE = 0.96f

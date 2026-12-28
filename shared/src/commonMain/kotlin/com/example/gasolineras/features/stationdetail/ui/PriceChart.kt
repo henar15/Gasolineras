@@ -1,5 +1,7 @@
 package com.example.gasolineras.features.stationdetail.ui
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.gestures.detectTapGestures
@@ -14,7 +16,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
@@ -35,6 +39,9 @@ import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.platform.rememberReduceMotion
+import com.example.gasolineras.core.theme.ExpressiveMotion
+import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.spokenPrice
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.stationdetail.domain.PricePoint
@@ -53,7 +60,7 @@ import org.jetbrains.compose.resources.stringResource
  * Price evolution: a single series, so no legend (the card title names it). 2 dp line in the primary, grid of three
  * thin lines in surface tones, texts in text ink (never in the series color) and an 8 dp end point with a ring of the
  * background color. The Y axis does not start at zero on purpose: here variations of cents matter. Tapping or
- * dragging shows a vertical guide with the date and price of that point.
+ * dragging shows a vertical guide, a soft radial halo and a pill readout with haptic ticks per data point.
  */
 @Composable
 fun PriceChart(points: List<PricePoint>, fuel: FuelType, modifier: Modifier = Modifier) {
@@ -62,11 +69,19 @@ fun PriceChart(points: List<PricePoint>, fuel: FuelType, modifier: Modifier = Mo
     val line = colors.primary
     val grid = colors.outlineVariant
     val background = colors.surfaceContainerLow
+    val tooltipBg = colors.surfaceContainerHighest
     val axisStyle = MaterialTheme.typography.labelSmall.copy(color = colors.onSurfaceVariant)
     val tooltipStyle = MaterialTheme.typography.labelMediumEmphasized.copy(color = colors.onSurface)
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
+    val haptics = rememberHaptics()
+    val reduceMotion = rememberReduceMotion()
     var selectedItem by remember(points) { mutableStateOf<Int?>(null) }
+    var scrubbing by remember(points) { mutableStateOf(false) }
+    val haloScale by animateFloatAsState(
+        targetValue = if (scrubbing) SCRUB_HALO_SCALE else 1f,
+        animationSpec = if (reduceMotion) snap() else ExpressiveMotion.fastSpatialSpec()
+    )
 
     // Y range rounded to cents, with a margin so the line does not touch the edges.
     val minimum = floor(points.minOf { it.price } * 100 - 1) / 100
@@ -77,7 +92,8 @@ fun PriceChart(points: List<PricePoint>, fuel: FuelType, modifier: Modifier = Mo
     val axisGapPx = with(density) { AXIS_GAP.toPx() }
     val minLeft = with(density) { LEFT_AXIS.toPx() }
     val leftPx = maxOf(minLeft, (labels.yLabels.maxOfOrNull { it.size.width } ?: 0) + axisGapPx)
-    val upPx = maxOf(with(density) { TOP_PADDING.toPx() }, labels.tooltipHeight + axisGapPx)
+    val tooltipExtraPx = with(density) { (TOOLTIP_PAD_V * 2 + AXIS_GAP).toPx() }
+    val upPx = maxOf(with(density) { TOP_PADDING.toPx() }, labels.tooltipHeight + tooltipExtraPx)
     val minBottom = with(density) { BOTTOM_AXIS.toPx() }
     val bottomPx = maxOf(minBottom, maxOf(labels.firstDate.size.height, labels.lastDate.size.height) + axisGapPx)
     val strokePath = remember { Path() }
@@ -93,15 +109,16 @@ fun PriceChart(points: List<PricePoint>, fuel: FuelType, modifier: Modifier = Mo
                     contentDescription = summary
                     role = Role.Image
                 }
-                .pointerInput(points, leftPx) {
-                    detectTapGestures { selectedItem = indexIn(it.x, size.width.toFloat(), leftPx, points.size) }
-                }
-                // Horizontal only: a vertical drag remains the scroll of the detail.
-                .pointerInput(points, leftPx) {
-                    detectHorizontalDragGestures { change, _ ->
-                        selectedItem = indexIn(change.position.x, size.width.toFloat(), leftPx, points.size)
-                    }
-                }
+                .priceChartGestures(
+                    pointsCount = points.size,
+                    leftPx = leftPx,
+                    selected = { selectedItem },
+                    onSelect = { hit ->
+                        selectedItem = hit
+                        haptics.selection()
+                    },
+                    onScrubbing = { scrubbing = it }
+                )
         ) {
             Canvas(Modifier.fillMaxWidth().height(CHART_HEIGHT)) {
                 val down = size.height - bottomPx
@@ -114,17 +131,55 @@ fun PriceChart(points: List<PricePoint>, fuel: FuelType, modifier: Modifier = Mo
                     "${shortDate(points[index])} · ${formatDecimal(points[index].price, 3)} €",
                     tooltipStyle
                 )
-                drawChartPoint(points, index, selectedItem != null, line, grid, background, tooltip, bounds)
+                val pointStyle = ChartPointStyle(line, grid, background, tooltipBg, haloScale)
+                drawChartPoint(points, index, selectedItem != null, pointStyle, tooltip, bounds)
             }
         }
     }
 }
+
+private fun Modifier.priceChartGestures(
+    pointsCount: Int,
+    leftPx: Float,
+    selected: () -> Int?,
+    onSelect: (Int?) -> Unit,
+    onScrubbing: (Boolean) -> Unit
+): Modifier = this
+    .pointerInput(pointsCount, leftPx) {
+        detectTapGestures { offset ->
+            val hit = indexIn(offset.x, size.width.toFloat(), leftPx, pointsCount)
+            onSelect(if (selected() == hit) null else hit)
+        }
+    }
+    // Horizontal only: a vertical drag remains the scroll of the detail.
+    .pointerInput(pointsCount, leftPx) {
+        detectHorizontalDragGestures(
+            onDragStart = { offset ->
+                onScrubbing(true)
+                val hit = indexIn(offset.x, size.width.toFloat(), leftPx, pointsCount)
+                if (selected() != hit) onSelect(hit)
+            },
+            onDragEnd = { onScrubbing(false) },
+            onDragCancel = { onScrubbing(false) }
+        ) { change, _ ->
+            val hit = indexIn(change.position.x, size.width.toFloat(), leftPx, pointsCount)
+            if (selected() != hit) onSelect(hit)
+        }
+    }
 
 private class ChartLabels(
     val yLabels: List<TextLayoutResult>,
     val firstDate: TextLayoutResult,
     val lastDate: TextLayoutResult,
     val tooltipHeight: Int
+)
+
+private class ChartPointStyle(
+    val line: Color,
+    val grid: Color,
+    val background: Color,
+    val tooltipBg: Color,
+    val haloScale: Float
 )
 
 private class ChartBounds(
@@ -135,7 +190,7 @@ private class ChartBounds(
     val minimum: Double,
     val maximum: Double
 ) {
-    fun x(size: androidx.compose.ui.geometry.Size, index: Int, count: Int): Float =
+    fun x(size: Size, index: Int, count: Int): Float =
         left + (size.width - left) * index / (count - 1)
 
     fun y(price: Double): Float =
@@ -214,28 +269,43 @@ private fun DrawScope.drawChartPoint(
     points: List<PricePoint>,
     index: Int,
     showGuide: Boolean,
-    line: Color,
-    grid: Color,
-    background: Color,
+    style: ChartPointStyle,
     tooltip: TextLayoutResult,
     bounds: ChartBounds
 ) {
     val center = Offset(bounds.x(size, index, points.size), bounds.y(points[index].price))
     if (showGuide) {
-        drawLine(grid, Offset(center.x, bounds.up), Offset(center.x, bounds.down), strokeWidth = 1.dp.toPx())
+        drawLine(style.grid, Offset(center.x, bounds.up), Offset(center.x, bounds.down), strokeWidth = 1.dp.toPx())
     }
-    drawCircle(background, radius = 6.dp.toPx(), center = center) // 2 dp ring
-    drawCircle(line, radius = 4.dp.toPx(), center = center)
-    val maxTx = (size.width - tooltip.size.width).coerceAtLeast(bounds.left)
-    val tx = (center.x - tooltip.size.width / 2f).coerceIn(bounds.left, maxTx)
-    drawText(tooltip, topLeft = Offset(tx, 0f))
+    drawCircle(style.line.copy(alpha = HALO_ALPHA), radius = HALO_RADIUS.toPx() * style.haloScale, center = center)
+    drawCircle(style.background, radius = 6.dp.toPx(), center = center) // 2 dp ring
+    drawCircle(style.line, radius = 4.dp.toPx(), center = center)
+
+    val padH = TOOLTIP_PAD_H.toPx()
+    val padV = TOOLTIP_PAD_V.toPx()
+    val pillW = tooltip.size.width + padH * 2f
+    val pillH = tooltip.size.height + padV * 2f
+    val maxPillX = (size.width - pillW).coerceAtLeast(bounds.left)
+    val pillX = (center.x - pillW / 2f).coerceIn(bounds.left, maxPillX)
+    drawRoundRect(
+        color = style.tooltipBg,
+        topLeft = Offset(pillX, 0f),
+        size = Size(pillW, pillH),
+        cornerRadius = CornerRadius(pillH / 2f, pillH / 2f)
+    )
+    drawText(tooltip, topLeft = Offset(pillX + padH, padV))
 }
 
 private val LEFT_AXIS = 36.dp
-private val CHART_HEIGHT = 140.dp
-private val TOP_PADDING = 22.dp
+private val CHART_HEIGHT = 148.dp
+private val TOP_PADDING = 26.dp
 private val BOTTOM_AXIS = 18.dp
 private val AXIS_GAP = 4.dp
+private val HALO_RADIUS = 8.dp
+private val TOOLTIP_PAD_H = 8.dp
+private val TOOLTIP_PAD_V = 2.dp
+private const val SCRUB_HALO_SCALE = 1.45f
+private const val HALO_ALPHA = 0.22f
 private const val AREA_ALPHA = 0.16f
 
 private fun shortDate(p: PricePoint) =
