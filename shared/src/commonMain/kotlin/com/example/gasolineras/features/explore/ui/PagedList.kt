@@ -30,11 +30,13 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
+import com.example.gasolineras.core.domain.PriceWord
 import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.core.domain.Zone
 import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.platform.NativeAdSlot
 import com.example.gasolineras.core.platform.adsAvailable
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.localNow
@@ -93,6 +95,9 @@ fun PagedList(
             listEntries(results.size, priceGroups, ads)
         }
         val shown = remember(entries, visibleOnes) { visibleEntries(entries, visibleOnes) }
+        val firstCheapestIndex = remember(results, zone) {
+            results.indexOfFirst { zone.positionOf(it.price)?.word == PriceWord.CHEAPEST }
+        }
         val hasMore = visibleOnes < results.size
 
         LoadMoreEffect(listState, shown.size, hasMore) { visibleOnes += PAGE_SIZE }
@@ -106,29 +111,22 @@ fun PagedList(
                 items(shown, key = { entryKey(it, results) }, contentType = { it::class }) { entry ->
                     when (entry) {
                         is ListEntry.Header -> GroupHeader(entry.group, fuel)
-                        is ListEntry.Ad -> NativeAdSlot(gap = entry.gap, modifier = Modifier.padding(vertical = 6.dp))
+                        is ListEntry.Ad -> NativeAdSlot(entry.gap, Modifier.padding(vertical = Spacing.item))
                         is ListEntry.Row -> {
                             val item = results[entry.index]
                             StationCard(
-                                item = item,
-                                fuel = fuel,
-                                word = zone.positionOf(item.price)?.word,
-                                labels = labels,
-                                currentMinute = currentMinute,
-                                tankLiters = tankLiters,
-                                selected = item.station.id == selectedId,
-                                segmentIndex = entry.segmentIndex,
-                                segmentCount = entry.segmentCount,
-                                onClick = { onStationClick(item.station.id) },
-                                // Reordering (e.g. when the fresh location arrives) is seen as movement, not a jump.
-                                modifier = Modifier.animateItem()
+                                item = item, fuel = fuel, word = zone.positionOf(item.price)?.word,
+                                labels = labels, currentMinute = currentMinute, tankLiters = tankLiters,
+                                selected = item.station.id == selectedId, segmentIndex = entry.segmentIndex,
+                                segmentCount = entry.segmentCount, isFirstCheapest = entry.index == firstCheapestIndex,
+                                onClick = { onStationClick(item.station.id) }, modifier = Modifier.animateItem()
                             )
                         }
                     }
                 }
                 if (hasMore) {
                     item(key = "cargando-mas") {
-                        Box(Modifier.fillMaxWidth().padding(8.dp), contentAlignment = Alignment.Center) {
+                        Box(Modifier.fillMaxWidth().padding(Spacing.item), contentAlignment = Alignment.Center) {
                             LoadingIndicator()
                         }
                     }
@@ -168,6 +166,9 @@ private fun GroupHeader(group: PriceGroup, fuel: FuelType) {
         stringResource(Res.string.price_group_header, price, group.size),
         style = MaterialTheme.typography.labelLarge,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, top = 10.dp, bottom = 4.dp).semantics { heading() }
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = Spacing.screen, top = Spacing.group, bottom = Spacing.tight)
+            .semantics { heading() }
     )
 }

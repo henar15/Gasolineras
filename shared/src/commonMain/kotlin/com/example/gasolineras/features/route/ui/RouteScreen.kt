@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.Haptics
 import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.theme.components.rememberHaptics
@@ -97,7 +98,7 @@ internal fun RouteScreenContent(
                     onPick = { onEvent(RouteEvent.PlacePicked(editing, it)) }
                 )
             } else {
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(Spacing.item))
                 RouteOptions(state, onEvent, haptics)
                 RouteBody(state, onEvent, onStationClick, showMap, mapElsewhere)
             }
@@ -108,7 +109,10 @@ internal fun RouteScreenContent(
 @Composable
 private fun RouteFields(state: RouteUiState, onEvent: (RouteEvent) -> Unit) {
     val hasLocation = state.userPosition != null
-    Column(Modifier.padding(horizontal = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(
+        Modifier.padding(start = Spacing.screen, end = Spacing.screen, top = Spacing.item),
+        verticalArrangement = Arrangement.spacedBy(Spacing.item)
+    ) {
         PlaceField(
             label = stringResource(Res.string.route_from),
             text = state.originText,
@@ -139,16 +143,16 @@ private fun RouteOptions(state: RouteUiState, onEvent: (RouteEvent) -> Unit, hap
             onEvent(RouteEvent.FuelSelected(it))
         },
         overMap = false,
-        margin = 16.dp
+        margin = Spacing.screen
     )
     Row(
         Modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState())
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = Spacing.screen)
             .selectableGroup(),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item)
     ) {
         Text(stringResource(Res.string.route_detour_label), style = MaterialTheme.typography.labelLarge)
         DETOURS_KM.forEach { km ->

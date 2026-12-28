@@ -16,10 +16,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.features.explore.ui.ExploreUiState
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.explore_clear_filters
@@ -67,9 +67,9 @@ internal fun Message(
         modifier = modifier.fillMaxWidth()
     ) {
         Column(
-            modifier = Modifier.padding(20.dp),
+            modifier = Modifier.padding(Spacing.card),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            verticalArrangement = Arrangement.spacedBy(Spacing.item)
         ) {
             if (icon != null) {
                 Icon(
@@ -81,8 +81,7 @@ internal fun Message(
             }
             Text(
                 title,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.titleMediumEmphasized,
                 textAlign = androidx.compose.ui.text.style.TextAlign.Center
             )
             Text(
@@ -109,7 +108,7 @@ internal fun NoResults(
         text = stringResource(if (hasFilters) Res.string.explore_no_results_hint else Res.string.explore_no_data),
         modifier = modifier
     ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(horizontalArrangement = Arrangement.spacedBy(Spacing.item)) {
             // With text the search already covers all Spain: the button would change nothing.
             if (state.filters.radiusKm != null && state.filters.search.isBlank()) {
                 Button(onClick = onViewAll) { Text(stringResource(Res.string.explore_view_all_spain)) }

@@ -59,14 +59,14 @@ internal suspend fun loadPinLogos(
         val file = logo.file ?: continue
         val bytes = runSuspendCatching { Res.readBytes(file) }.getOrNull() ?: continue
         val png = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: continue
-        cache[brand] = circular(png, logo.background.toInt(), side, dp)
+        cache[brand] = circular(png, logo.background.toInt(), side)
         png.recycle()
     }
     HashMap(cache)
 }
 
 /** The [png] inside a circle of [background]; slightly inset so the border does not bite the symbol. */
-private fun circular(png: Bitmap, background: Int, side: Int, dp: Float): Bitmap {
+private fun circular(png: Bitmap, background: Int, side: Int): Bitmap {
     val bmp = Bitmap.createBitmap(side, side, Bitmap.Config.ARGB_8888)
     val c = Canvas(bmp)
     val r = side / 2f

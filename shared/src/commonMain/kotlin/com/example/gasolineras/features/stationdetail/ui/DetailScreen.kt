@@ -33,6 +33,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
 import com.example.gasolineras.core.platform.SingleStationMap
 import com.example.gasolineras.core.theme.LocalNavAnimatedVisibilityScope
@@ -70,6 +71,7 @@ fun DetailScreen(
     stationId: String,
     onBack: (() -> Unit)?,
     onStationClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
     showMap: Boolean = true
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -79,7 +81,9 @@ fun DetailScreen(
     val scope = rememberCoroutineScope()
     val copiedText = stringResource(Res.string.detail_share_copied)
     val onShareCopy: () -> Unit = { scope.launch { snackbar.showSnackbar(copiedText) } }
-    LaunchedEffect(station != null) { if (station != null) viewModel.onEvent(StationDetailEvent.ScreenOpened) }
+    LaunchedEffect(viewModel, station != null) {
+        if (station != null) viewModel.onEvent(StationDetailEvent.ScreenOpened)
+    }
     val sharedScope = LocalSharedTransitionScope.current
     val animScope = LocalNavAnimatedVisibilityScope.current
     val motion = MaterialTheme.motionScheme
@@ -97,7 +101,7 @@ fun DetailScreen(
     }
 
     BoxWithConstraints(
-        Modifier
+        modifier
             .fillMaxSize()
             .then(sharedDetailModifier)
             .background(MaterialTheme.colorScheme.surface)
@@ -182,7 +186,7 @@ fun DetailScreen(
                 shadowElevation = 4.dp,
                 modifier = Modifier
                     .statusBarsPadding()
-                    .padding(12.dp)
+                    .padding(Spacing.screen)
             ) {
                 IconButton(onClick = onBack) {
                     Icon(

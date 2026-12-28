@@ -19,6 +19,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.ToolScreen
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.ErrorSnackbarEffect
@@ -33,6 +34,9 @@ import com.example.gasolineras.resources.refuels_title
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import org.jetbrains.compose.resources.stringResource
+
+/** Bottom inset that lets the last row clear the extended FAB: its 56 dp, its 16 dp margin and one gap. */
+private val FAB_CLEARANCE = 88.dp
 
 /** The recorded refuels with their stats, and the form to record a new one. */
 @Composable
@@ -72,8 +76,13 @@ internal fun RefuelsScreenContent(
     ) { padding ->
         LazyColumn(
             modifier = modifier.padding(padding).fillMaxSize(),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 96.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            contentPadding = PaddingValues(
+                start = Spacing.screen,
+                end = Spacing.screen,
+                top = Spacing.screen,
+                bottom = FAB_CLEARANCE
+            ),
+            verticalArrangement = Arrangement.spacedBy(Spacing.item)
         ) {
             item { RefuelStatsSection(state.stats) }
             if (empty) {

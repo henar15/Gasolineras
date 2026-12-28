@@ -26,6 +26,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.priceUnit
 import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.core.utils.symbol
 import com.example.gasolineras.features.stationdetail.domain.TrendChange
@@ -46,7 +47,10 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun PriceTrend(trend: TrendState, fuel: FuelType, onRetry: () -> Unit) {
     Surface(color = MaterialTheme.colorScheme.surfaceContainerLow, shape = MaterialTheme.shapes.large) {
-        Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(Spacing.card),
+            verticalArrangement = Arrangement.spacedBy(Spacing.item)
+        ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(Res.string.detail_trend_title),
@@ -96,7 +100,7 @@ private fun TrendSentence(change: TrendChange, fuel: FuelType) {
         TrendDirection.UP ->
             Triple(stringResource(Res.string.detail_trend_up, amount, unit), Icons.Filled.KeyboardArrowUp, p.expensive)
     }
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(Spacing.tight)) {
         icon?.let { Icon(it, contentDescription = null, tint = color, modifier = Modifier.size(20.dp)) }
         Text(text, style = MaterialTheme.typography.bodyMedium, color = color)
     }

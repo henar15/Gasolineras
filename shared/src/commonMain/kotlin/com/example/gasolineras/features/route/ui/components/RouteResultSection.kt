@@ -30,6 +30,8 @@ import com.example.gasolineras.core.domain.PriceBands
 import com.example.gasolineras.core.domain.priceLevel
 import com.example.gasolineras.core.platform.MapPoint
 import com.example.gasolineras.core.platform.StationsMap
+import com.example.gasolineras.core.theme.Spacing
+import com.example.gasolineras.core.ui.components.rememberCurrentMinute
 import com.example.gasolineras.core.utils.GeoCoordinate
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.route.domain.RouteStation
@@ -85,24 +87,25 @@ fun RouteResultSection(
         SideEffect { mapElsewhere(map) }
     }
     val entries = remember(state.stretches) { routeListEntries(state.stretches) }
+    val currentMinute = rememberCurrentMinute()
     val listState = rememberLazyListState()
     LaunchedEffect(selection) {
         val id = selection ?: return@LaunchedEffect
         val index = entries.indexOfFirst { it.key == stopKey(id) }
         if (index >= 0) listState.animateScrollToItem(index + HEADER_ITEMS)
     }
-    BoxWithConstraints(modifier.fillMaxSize().padding(top = 8.dp)) {
+    BoxWithConstraints(modifier.fillMaxSize().padding(top = Spacing.item)) {
         val mapHeight = maxHeight * MAP_HEIGHT_SHARE
         Column {
             if (showMap && mapElsewhere == null) map(Modifier.fillMaxWidth().height(mapHeight))
             LazyColumn(
                 state = listState,
-                contentPadding = PaddingValues(16.dp),
+                contentPadding = PaddingValues(Spacing.screen),
                 // No gap between lines: the strip of the stretches runs on without breaks.
                 modifier = Modifier.background(MaterialTheme.colorScheme.surface).navigationBarsPadding()
             ) {
                 routeHeaderItems(state, route, onStationClick)
-                routeStretchItems(entries, state.fuel, selection, onStationClick)
+                routeStretchItems(entries, state.fuel, selection, currentMinute, onStationClick)
             }
         }
     }
@@ -128,13 +131,13 @@ private fun LazyListScope.routeHeaderItems(
                     stop = stop,
                     fuel = state.fuel,
                     onClick = { onStationClick(stop.station.id) },
-                    modifier = Modifier.padding(top = 12.dp)
+                    modifier = Modifier.padding(top = Spacing.group)
                 )
             }
         }
         item {
             state.range?.let {
-                RangeSection(report = it, totalKm = route.km, modifier = Modifier.padding(top = 12.dp))
+                RangeSection(report = it, totalKm = route.km, modifier = Modifier.padding(top = Spacing.group))
             }
         }
         item {
@@ -142,7 +145,7 @@ private fun LazyListScope.routeHeaderItems(
                 stringResource(Res.string.route_stretches_title),
                 style = MaterialTheme.typography.labelLarge,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.padding(top = 16.dp)
+                modifier = Modifier.padding(top = Spacing.block)
             )
         }
 }

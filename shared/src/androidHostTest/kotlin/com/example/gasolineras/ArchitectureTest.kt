@@ -276,19 +276,7 @@ class ArchitectureTest {
          * One entry per occurrence outside `core/theme`, no line numbers so moving code does not break it. The list only
          * shrinks: a branch that touches a file moves its text to a typography token and deletes its entries.
          */
-        val KNOWN_TYPE_OVERRIDES = listOf(
-            "core/ui/components/BrandLogo.kt",
-            "features/explore/ui/FiltersSheet.kt",
-            "features/explore/ui/FiltersSheet.kt",
-            "features/explore/ui/components/ExploreMessages.kt",
-            "features/explore/ui/components/SuggestionsPanel.kt",
-            "features/stationdetail/ui/AllPrices.kt",
-            "features/stationdetail/ui/AllPrices.kt",
-            "features/stationdetail/ui/AllPrices.kt",
-            "features/stationdetail/ui/AllPrices.kt",
-            "features/stationdetail/ui/BestDay.kt",
-            "features/stationdetail/ui/PriceChart.kt"
-        )
+        val KNOWN_TYPE_OVERRIDES = emptyList<String>()
 
         // Exact list of today's violations (Phase 5 baseline). The `catch` ones are non-suspend file reads that disappear
         // with DataStore and Room. Fix them in Phases 6-9 and delete the lines.

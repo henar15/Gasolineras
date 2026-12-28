@@ -10,4 +10,5 @@ val databaseModule = module {
     single { get<AppDatabase>().refuelDao() }
     single { get<AppDatabase>().favoriteDao() }
     single { get<AppDatabase>().profileDao() }
+    single { get<AppDatabase>().historyDao() }
 }

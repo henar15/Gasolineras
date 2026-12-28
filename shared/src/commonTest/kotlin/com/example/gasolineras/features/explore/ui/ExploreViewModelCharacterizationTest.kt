@@ -7,7 +7,12 @@ import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.domain.Vehicle
 import com.example.gasolineras.core.domain.initialProfile
+import com.example.gasolineras.core.domain.LoadArea
+import com.example.gasolineras.core.domain.LoadEvent
 import com.example.gasolineras.core.domain.LocationResult
+import com.example.gasolineras.core.domain.StationListing
+import com.example.gasolineras.core.domain.StationRepository
+import kotlinx.coroutines.flow.Flow
 import com.example.gasolineras.core.data.ExplorationRepositoryImpl
 import com.example.gasolineras.core.data.LocationRepositoryImpl
 import com.example.gasolineras.core.domain.Profiles
@@ -398,5 +403,48 @@ class ExploreViewModelCharacterizationTest {
 
             assertEquals(2, state.resetCount)
             assertEquals(other.sortOrder, state.filters.sortOrder)
+        }
+
+    @Test
+    fun `given a forced reload when the radius changes afterwards then only the reload forces the network`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            val seeded = SeededRepository(stations, parsing = StandardTestDispatcher(main.scheduler))
+            val forceFlags = mutableListOf<Boolean>()
+            val recording = object : StationRepository {
+                override fun knownStation(id: String) = seeded.repository.knownStation(id)
+                override suspend fun load(loadArea: LoadArea, forceNetwork: Boolean): StationListing =
+                    seeded.repository.load(loadArea, forceNetwork)
+
+                override fun stations(loadArea: LoadArea, forceNetwork: Boolean): Flow<LoadEvent> {
+                    forceFlags += forceNetwork
+                    return seeded.repository.stations(loadArea, forceNetwork)
+                }
+            }
+            val vm = ExploreViewModel(
+                repository = recording,
+                planner = FakeRoutePlanner(),
+                profiles = profileRepository,
+                refuels = FakeRefuelsRepository(),
+                locationRepository = LocationRepositoryImpl(),
+                exploration = ExplorationRepositoryImpl(),
+                calculation = StandardTestDispatcher(main.scheduler),
+                clock = FakeClock(noon.toInstant(TimeZone.currentSystemDefault()).toEpochMilliseconds())
+            ).also {
+                created += it
+                it.onEvent(ExploreEvent.ScreenOpened)
+            }
+            vm.onEvent(ExploreEvent.LocationResultReceived(madrid))
+            advanceUntilIdle()
+            forceFlags.clear()
+
+            // WHEN
+            vm.onEvent(ExploreEvent.ReloadRequested(force = true))
+            advanceUntilIdle()
+            vm.onEvent(ExploreEvent.RadiusSelected(null))
+            advanceUntilIdle()
+
+            // THEN
+            assertEquals(listOf(true, false), forceFlags)
         }
 }

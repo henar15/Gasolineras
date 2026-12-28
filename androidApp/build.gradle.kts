@@ -33,6 +33,10 @@ val releaseAdsError: String? = run {
     if (invalid) "El release necesita admob.properties con appId, banner y nativo (ver README)" else null
 }
 
+val disableDebugAds: Boolean = providers.gradleProperty("disableAds")
+    .map { it.equals("true", ignoreCase = true) }
+    .getOrElse(false)
+
 val checkReleaseAdmob = tasks.register("checkReleaseAdmob") {
     group = "verification"
     description = "Fails if admob.properties lacks real AdMob IDs (release builds only)."
@@ -104,8 +108,10 @@ android {
         getByName("debug") {
             // Google's test IDs, always: a real App ID must never reach a debug build.
             manifestPlaceholders["admobAppId"] = "ca-app-pub-3940256099942544~3347511713"
-            manifestPlaceholders["adsBannerUnit"] = "ca-app-pub-3940256099942544/9214589741"
-            manifestPlaceholders["adsNativeUnit"] = "ca-app-pub-3940256099942544/2247696110"
+            manifestPlaceholders["adsBannerUnit"] =
+                if (disableDebugAds) "" else "ca-app-pub-3940256099942544/9214589741"
+            manifestPlaceholders["adsNativeUnit"] =
+                if (disableDebugAds) "" else "ca-app-pub-3940256099942544/2247696110"
             // Consent testing tools (debug only), optional in admob.properties.
             manifestPlaceholders["adsTestDevice"] = admobValue("testDevice")
             manifestPlaceholders["adsForceEea"] = admobValue("forceEea").ifBlank { "false" }

@@ -74,8 +74,9 @@ class StationDetailViewModelTest {
     private fun TestScope.createViewModel(
         id: String = "target",
         initialFuel: FuelType? = null
-    ): StationDetailViewModel =
-        StationDetailViewModel(id, initialFuel, repository, exploration, history, favorites, clock).also {
+    ): StationDetailViewModel = StationDetailViewModel(
+        id, initialFuel, repository, exploration, history, favorites, clock, main.testDispatcher
+    ).also {
             keepHot(it.uiState)
             it.onEvent(StationDetailEvent.ScreenOpened)
         }
@@ -446,5 +447,33 @@ class StationDetailViewModelTest {
 
             // THEN
             assertEquals(FuelType.GASOLINE_95_E5, state.fuel)
+        }
+
+    @Test
+    fun `given favorite and trend changes when toggled then derived comparison and averages remain unchanged`() =
+        runTest(main.testDispatcher) {
+            // GIVEN
+            publishExploration()
+            val vm = createViewModel()
+            val initial = vm.uiState.value
+
+            // WHEN
+            vm.onEvent(StationDetailEvent.FavoriteToggled)
+            vm.onEvent(StationDetailEvent.TrendRetried)
+            val afterLocal = vm.uiState.value
+
+            // THEN
+            assertTrue(afterLocal.isFavorite)
+            assertEquals(initial.averages, afterLocal.averages)
+            assertEquals(initial.comparison, afterLocal.comparison)
+            assertEquals(initial.nearby, afterLocal.nearby)
+
+            // WHEN fuel changes
+            vm.onEvent(StationDetailEvent.FuelSelected(FuelType.DIESEL_A))
+            val afterFuel = vm.uiState.value
+
+            // THEN
+            assertEquals(FuelType.DIESEL_A, afterFuel.fuel)
+            assertNull(afterFuel.nearby)
         }
 }

@@ -31,6 +31,7 @@ import com.example.gasolineras.core.domain.LocationState
 import com.example.gasolineras.core.domain.SortOrder
 import com.example.gasolineras.core.domain.fillLitersFor
 import com.example.gasolineras.core.error.asString
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.ConnectedButtons
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.SummaryScope
@@ -86,8 +87,8 @@ internal fun StationsSheetContent(
                 .fillMaxWidth()
                 // It is measured so the peek grows to the card and its buttons.
                 .onSizeChanged { onCardHeight(with(density) { it.height.toDp() }) }
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+                .padding(horizontal = Spacing.screen, vertical = Spacing.item),
+            verticalArrangement = Arrangement.spacedBy(Spacing.item)
         ) {
             StationCard(
                 item = selectedItem,
@@ -100,7 +101,7 @@ internal fun StationsSheetContent(
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(Spacing.item),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Button(
@@ -136,8 +137,8 @@ internal fun StationsSheetContent(
                 modifier = Modifier
                     .fillMaxWidth()
                     .onSizeChanged { onSummaryHeight(with(density) { it.height.toDp() }) }
-                    .padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp)
+                    .padding(horizontal = Spacing.screen, vertical = Spacing.tight),
+                verticalArrangement = Arrangement.spacedBy(Spacing.tight)
             ) {
                 if (state.placePicker.prompt == PlacePrompt.CHIP) NoLocationChip(onNoLocationChip)
                 val scope = when {
@@ -176,13 +177,13 @@ internal fun StationsSheetContent(
 
             when {
                 showInitialLoad(state.loading, state.placePicker.prompt) ->
-                    InitialLoad(state.location, Modifier.padding(16.dp))
+                    InitialLoad(state.location, Modifier.padding(Spacing.screen))
                 // Loading under the place dialog: the notice yields (A-20) and neither "no results" nor the list show.
                 state.loading -> Unit
                 state.error != null && state.date.isEmpty() -> Message(
                     title = stringResource(Res.string.sheet_load_error),
                     text = state.error.asString(),
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.padding(Spacing.screen)
                 ) {
                     Button(onClick = onRetry) { Text(stringResource(Res.string.action_retry)) }
                 }
@@ -190,7 +191,7 @@ internal fun StationsSheetContent(
                     state = state,
                     onViewAll = onViewAll,
                     onClear = onClearFilters,
-                    modifier = Modifier.padding(16.dp)
+                    modifier = Modifier.padding(Spacing.screen)
                 )
                 else -> PagedList(
                     results = state.results,
@@ -203,7 +204,12 @@ internal fun StationsSheetContent(
                     currentMinute = currentMinute,
                     tankLiters = state.filters.vehicle.fillLitersFor(state.filters.fuel),
                     onStationClick = onStationClick,
-                    contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp + navInset),
+                    contentPadding = PaddingValues(
+                        start = Spacing.screen,
+                        end = Spacing.screen,
+                        top = Spacing.item,
+                        bottom = Spacing.item + navInset
+                    ),
                     modifier = Modifier.fillMaxSize()
                 )
             }

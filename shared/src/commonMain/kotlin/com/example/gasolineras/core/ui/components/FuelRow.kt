@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.family
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.fuel_row_other
 import org.jetbrains.compose.resources.stringResource
@@ -43,7 +44,7 @@ internal fun FuelRow(
             .horizontalScroll(rememberScrollState())
             .padding(horizontal = margin)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item),
         verticalAlignment = Alignment.CenterVertically
     ) {
         FuelType.entries.filter { it.primary }.forEach { fuel ->

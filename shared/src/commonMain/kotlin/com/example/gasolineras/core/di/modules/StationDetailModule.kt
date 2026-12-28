@@ -8,7 +8,7 @@ import org.koin.core.module.dsl.viewModel
 import org.koin.dsl.module
 
 val stationDetailModule = module {
-    single<HistoryRepository> { HistoryRepositoryImpl(get()) }
+    single<HistoryRepository> { HistoryRepositoryImpl(get(), get()) }
     // station id and initial fuel, then repository, exploration, history, favorites and clock.
     viewModel { (stationId: String, initialFuel: FuelType?) ->
         StationDetailViewModel(stationId, initialFuel, get(), get(), get(), get(), get()) }

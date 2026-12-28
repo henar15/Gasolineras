@@ -19,6 +19,16 @@ class FormatsTest {
     }
 
     @Test
+    fun `given english texts when formatting a 24h schedule then it matches scheduleOpen24h`() {
+        val english = texts.copy(scheduleOpen24h = "Open 24 h")
+        assertEquals(english.scheduleOpen24h, readableSchedule("L-D: 24H", english))
+        assertEquals(
+            "Lun–Vie  24 h\nSáb  08:00-14:00",
+            readableSchedule("L-V: 24H; S: 08:00-14:00", english)
+        )
+    }
+
+    @Test
     fun `given a schedule by ranges when formatting then each range takes a line`() {
         assertEquals(
             "Lun–Vie  06:00-22:00\nSáb  07:00-14:00",

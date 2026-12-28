@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.utils.titleFormat
 import com.example.gasolineras.features.route.domain.LpgShortfall
 import com.example.gasolineras.features.route.domain.RangeReport
@@ -56,7 +57,10 @@ fun RangeSection(report: RangeReport, totalKm: Double, modifier: Modifier = Modi
         MaterialTheme.colorScheme.secondaryContainer to MaterialTheme.colorScheme.onSecondaryContainer
     }
     Surface(modifier = modifier, color = background, contentColor = text, shape = MaterialTheme.shapes.large) {
-        Column(Modifier.fillMaxWidth().padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Column(
+            Modifier.fillMaxWidth().padding(Spacing.card),
+            verticalArrangement = Arrangement.spacedBy(Spacing.item)
+        ) {
             RangeTitle(report)
             if (report.noStationAtAll) {
                 Text(
@@ -75,7 +79,7 @@ private fun RangeTitle(report: RangeReport) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         if (report.warning) {
             Icon(Icons.Filled.Warning, contentDescription = null, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(6.dp))
+            Spacer(Modifier.width(Spacing.item))
         }
         val title = if (report.lpgOnlyRangeKm != null) {
             Res.string.route_range_lpg_title
@@ -93,7 +97,7 @@ private fun RangeTitle(report: RangeReport) {
 private fun RangeDetails(report: RangeReport) {
     val longest = report.longest
     val from = longest.from
-    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         Text(
             text = if (from != null) {
                 stringResource(

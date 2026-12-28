@@ -27,6 +27,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.Profiles
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.iconOf
@@ -47,11 +48,11 @@ internal fun ProfilesCard(profiles: Profiles, onChoose: (String) -> Unit, onEdit
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
-        Column(Modifier.padding(vertical = 8.dp)) {
+        Column(Modifier.padding(vertical = Spacing.item)) {
             Text(
                 text = stringResource(Res.string.garage_profiles_title),
                 style = MaterialTheme.typography.titleMediumEmphasized,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = Spacing.card, vertical = Spacing.item)
             )
             Column(Modifier.selectableGroup()) {
                 profiles.items.forEach { p ->
@@ -71,11 +72,11 @@ internal fun ProfilesCard(profiles: Profiles, onChoose: (String) -> Unit, onEdit
                                     }
                                 }
                             )
-                            .padding(start = 16.dp, end = 4.dp)
+                            .padding(start = Spacing.card, end = Spacing.tight)
                     ) {
                         Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.width(16.dp))
-                        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                        Spacer(Modifier.width(Spacing.card))
+                        Column(Modifier.weight(1f).padding(vertical = Spacing.item)) {
                             Text(
                                 texts.profileName(p.name),
                                 style = MaterialTheme.typography.titleMedium,
@@ -110,10 +111,10 @@ internal fun ProfilesCard(profiles: Profiles, onChoose: (String) -> Unit, onEdit
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
                     .clickable(role = Role.Button) { onEdit(null) }
-                    .padding(horizontal = 16.dp)
+                    .padding(horizontal = Spacing.card)
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(Spacing.card))
                 Text(
                     stringResource(Res.string.garage_add_car),
                     style = MaterialTheme.typography.titleMedium,

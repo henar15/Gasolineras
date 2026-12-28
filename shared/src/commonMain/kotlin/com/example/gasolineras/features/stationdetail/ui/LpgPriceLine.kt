@@ -11,6 +11,7 @@ import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.FuelType
 import com.example.gasolineras.core.domain.family
 import com.example.gasolineras.core.domain.priceUnit
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.ui.components.FuelFamilyShape
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.utils.formatDecimal
@@ -27,7 +28,7 @@ internal fun LpgPriceLine(versus: LpgVersusBase, modifier: Modifier = Modifier) 
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(Spacing.item)
     ) {
         FuelFamilyShape(FuelType.LPG.family, 16.dp)
         Text(

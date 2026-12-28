@@ -30,6 +30,9 @@ import com.example.gasolineras.features.explore.ui.components.StationsSheetConte
 /** Room for the location button (40 dp), the tools button (56 dp), the gap between them and their margin. */
 private val CONTROLS_CLEARANCE = 136.dp
 
+/** Room for the tools FAB inside the expanded sheet so the last row is never covered. */
+private val SHEET_FAB_CLEARANCE = 88.dp
+
 /** The 3-anchor sheet (Peek / 50 % / 100 %): the list of stations or the detail of one. */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -49,7 +52,7 @@ internal fun BoxScope.ExploreSheet(
         animationSpec = motion.defaultSpatialSpec(),
         modifier = Modifier.align(Alignment.BottomCenter)
     ) {
-        ExploreSheetBody(state, screen, actions, layout, detail)
+        ExploreSheetBody(state, screen, actions, layout, detail, bottomClearance = SHEET_FAB_CLEARANCE)
     }
 }
 

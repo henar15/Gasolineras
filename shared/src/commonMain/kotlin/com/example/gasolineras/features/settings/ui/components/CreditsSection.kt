@@ -6,6 +6,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.unit.dp
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.settings_credits_body
 import com.example.gasolineras.resources.settings_credits_title
@@ -14,7 +15,7 @@ import org.jetbrains.compose.resources.stringResource
 /** Attribution of the brand logos (the Commons ones with CC BY-SA 4.0 require it). */
 @Composable
 internal fun CreditsSection() {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
         Text(
             stringResource(Res.string.settings_credits_title),
             style = MaterialTheme.typography.titleSmallEmphasized

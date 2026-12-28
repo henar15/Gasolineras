@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.ThemeMode
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.resources.Res
 import com.example.gasolineras.resources.settings_theme
 import com.example.gasolineras.resources.settings_theme_dark
@@ -27,7 +28,7 @@ internal fun ThemeModeSelector(
     onSelect: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(Spacing.item)) {
         Text(
             stringResource(Res.string.settings_theme),
             style = MaterialTheme.typography.titleSmallEmphasized

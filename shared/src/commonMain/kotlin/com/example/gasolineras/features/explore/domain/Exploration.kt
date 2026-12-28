@@ -22,7 +22,11 @@ import com.example.gasolineras.core.utils.withoutAccents
 import kotlinx.datetime.LocalDateTime
 
 /** Distances to each station (same index as the stations list); NaN if there are no coordinates. */
-class Distances(val position: LocationState.Available?, val km: DoubleArray)
+class Distances(
+    val position: LocationState.Available?,
+    val km: DoubleArray,
+    val stations: List<Station> = emptyList()
+)
 
 /** What filtering and sorting the stations produces. */
 data class Exploration(
@@ -58,13 +62,13 @@ fun computeBrands(stations: List<Station>): List<String> {
 }
 
 fun computeDistances(stations: List<Station>, location: LocationState): Distances {
-    val position = location as? LocationState.Available ?: return Distances(null, DoubleArray(0))
+    val position = location as? LocationState.Available ?: return Distances(null, DoubleArray(0), stations)
     val km = DoubleArray(stations.size) { i ->
         val lat = stations[i].latitude
         val lon = stations[i].longitude
         if (lat != null && lon != null) distanceKm(position.latitude, position.longitude, lat, lon) else Double.NaN
     }
-    return Distances(position, km)
+    return Distances(position, km, stations)
 }
 
 /**
@@ -82,7 +86,8 @@ fun explore(
 ): Exploration {
     val position = location as? LocationState.Available
     // combine may deliver distances from a previous emission: they are only valid if they match.
-    val km = distances.km.takeIf { distances.position == position && it.size == stations.size }
+    val matchesStations = distances.stations.isEmpty() || distances.stations === stations
+    val km = distances.km.takeIf { distances.position == position && matchesStations && it.size == stations.size }
     val results = matchingStations(stations, filters, position, km, typicalLiters, now)
     markSavings(results)
     val order = shownSortOrder(filters.sortOrder, position != null)
@@ -116,23 +121,32 @@ private fun matchingStations(
     val radius = if (position != null && text.isEmpty()) f.radiusKm?.toDouble() else null
     // Many stations share a schedule ("L-D: 24H", "L-D: 06:00-22:00"...): it is parsed once per distinct text and only
     // for those that pass the filters, not 12,000 regexes per recompute.
-    val closedBySchedule = HashMap<String, Boolean>()
+    val statusBySchedule = HashMap<String, OpeningStatus?>()
     val results = ArrayList<StationItem>()
     stations.forEachIndexed { i, station ->
         val price = station.prices[f.fuel]
         if (price == null || !station.passes(f, price, text, normalizedText)) return@forEachIndexed
         val distance = distanceTo(station, i, position, km)
         if (radius != null && (distance == null || distance > radius)) return@forEachIndexed
-        val closed = closedBySchedule.getOrPut(station.schedule) {
-            openingStatus(station.schedule, now) is OpeningStatus.Closed
-        }
+        val status = statusBySchedule.getOrPut(station.schedule) { openingStatus(station.schedule, now) }
+        val closed = status is OpeningStatus.Closed
         // The real cost multiplies liters and L/100 km by the price: it only makes sense for fuels priced per liter.
         val cost = if (f.fuel.isSoldByLiter) {
             distance?.let { realCost(price, it, typicalLiters, f.vehicle.consumptionFor(f.fuel)) }
         } else {
             null
         }
-        results.add(StationItem(station, price, distance, closed = closed, realCost = cost))
+        results.add(
+            StationItem(
+                station = station,
+                price = price,
+                distanceKm = distance,
+                closed = closed,
+                openingStatus = status,
+                openingStatusParsed = true,
+                realCost = cost
+            )
+        )
     }
     return results
 }

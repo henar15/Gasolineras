@@ -14,7 +14,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,12 +29,10 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -49,6 +47,8 @@ import com.example.gasolineras.core.domain.Station
 import com.example.gasolineras.core.platform.rememberBrowser
 import com.example.gasolineras.core.platform.rememberShare
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.ExpressiveMotion
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.rememberHaptics
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.aboveNotices
@@ -92,8 +92,8 @@ internal fun ActionBar(
         Row(
             modifier = Modifier
                 .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(horizontal = Spacing.screen, vertical = Spacing.group),
+            horizontalArrangement = Arrangement.spacedBy(Spacing.group)
         ) {
             Button(
                 onClick = {
@@ -101,10 +101,10 @@ internal fun ActionBar(
                     if (lat != null && lon != null) openNavigation(lat, lon, name)
                 },
                 enabled = lat != null && lon != null,
-                modifier = Modifier.weight(1f).height(56.dp)
+                modifier = Modifier.weight(1f).heightIn(min = 56.dp)
             ) {
                 Icon(AppIcons.Directions, contentDescription = null)
-                Spacer(Modifier.width(8.dp))
+                Spacer(Modifier.width(Spacing.item))
                 Text(stringResource(Res.string.detail_directions), style = MaterialTheme.typography.titleMedium)
             }
             FilledTonalButton(
@@ -144,7 +144,7 @@ private fun FavoriteButton(isFavorite: Boolean, onChange: (Boolean) -> Unit) {
     val favoriteState = stringResource(
         if (isFavorite) Res.string.detail_favorite_on else Res.string.detail_favorite_off
     )
-    val expressive = remember { MotionScheme.expressive() }
+    val expressive = ExpressiveMotion
     val scheme = MaterialTheme.colorScheme
     val progress by animateFloatAsState(if (isFavorite) 1f else 0f, expressive.fastSpatialSpec())
     // In dp and not in %: above 50 % the radius is clipped and the bounce would not show.

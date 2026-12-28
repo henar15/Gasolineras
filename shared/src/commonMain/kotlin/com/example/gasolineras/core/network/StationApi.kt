@@ -22,6 +22,6 @@ class StationApi(private val client: HttpClient) {
             .bodyAsText()
 
     private companion object {
-        const val BASE = "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes"
+        const val BASE = "https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes"
     }
 }

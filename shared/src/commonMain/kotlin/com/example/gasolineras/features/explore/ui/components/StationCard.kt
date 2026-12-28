@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.ListItemDefaults
@@ -30,6 +31,7 @@ import com.example.gasolineras.core.domain.StationItem
 import com.example.gasolineras.core.domain.openingStatus
 import com.example.gasolineras.core.domain.tankCost
 import com.example.gasolineras.core.theme.LocalPriceColors
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.LocalSheetAnimatedScope
 import com.example.gasolineras.core.theme.components.SharedScope
 import com.example.gasolineras.core.theme.components.navigationScope
@@ -39,6 +41,7 @@ import com.example.gasolineras.core.ui.components.BrandLogo
 import com.example.gasolineras.core.ui.components.LocalClock
 import com.example.gasolineras.core.ui.components.LocalFormatTexts
 import com.example.gasolineras.core.ui.components.PriceTag
+import com.example.gasolineras.core.ui.components.openingDotColor
 import com.example.gasolineras.core.ui.components.spoken
 import com.example.gasolineras.core.ui.components.spokenDistance
 import com.example.gasolineras.core.ui.components.spokenPrice
@@ -70,9 +73,6 @@ import org.jetbrains.compose.resources.stringResource
 /** Content alpha of a card that is closed right now. */
 internal const val CLOSED_ALPHA = 0.6f
 
-private const val MINUTES_PER_DAY = 24 * 60
-private const val CLOSING_SOON_MINUTES = 60
-
 /** Everything but the price is read in the headline's sentence, so the other slots are hidden from the reader. */
 private val Hidden = Modifier.clearAndSetSemantics { }
 
@@ -95,12 +95,13 @@ internal fun StationCard(
     selected: Boolean = false,
     segmentIndex: Int = 0,
     segmentCount: Int = 1,
-    labels: RowLabels = RowLabels.ALL
+    labels: RowLabels = RowLabels.ALL,
+    isFirstCheapest: Boolean = true
 ) {
     val g = item.station
     val name = g.brandLabel.ifBlank { stringResource(Res.string.station_generic_name) }
-    val address = remember(g.id) { g.address.trim().trimEnd(',').trim().titleFormat() }
-    val locality = remember(g.id) { g.locality.titleFormat() }
+    val address = remember(g.address) { g.address.trim().trimEnd(',').trim().titleFormat() }
+    val locality = remember(g.locality) { g.locality.titleFormat() }
     val opening = openingInfo(item, currentMinute)
     val cost = tankCost(item.price, tankLiters)
     val description = cardDescription(item, name, fuel, word, locality, opening, cost)
@@ -118,6 +119,10 @@ internal fun StationCard(
         onClick = onClick,
         shapes = shapes,
         modifier = modifier.fillMaxWidth().sharedLimits("card-${g.id}", scope, shapes.shape),
+        // Top-aligned with 16 dp all round: the price tag sits as far from the top edge as from the end edge, and its
+        // 12 dp corner is concentric with the 28 dp corner of the selected card (28 − 16).
+        verticalAlignment = Alignment.Top,
+        contentPadding = PaddingValues(Spacing.card),
         colors = ListItemDefaults.segmentedColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
             selectedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -131,7 +136,9 @@ internal fun StationCard(
                 modifier = Hidden.alpha(contentAlpha).sharedItem("logo-${g.id}", sheetScope)
             )
         },
-        trailingContent = { CardPrice(item, fuel, word, labels.shownWord(word), cost, selected, sheetScope) },
+        trailingContent = {
+            CardPrice(item, fuel, word, labels.shownWord(word, isFirstCheapest), cost, selected, sheetScope)
+        },
         supportingContent = {
             val place = if (locality.isNotBlank()) "$address · $locality" else address
             CardDetails(item, place, opening, contentAlpha, showNearest = labels.nearest)
@@ -155,7 +162,7 @@ private fun CardPrice(
     selected: Boolean,
     sheetScope: SharedScope?
 ) {
-    Column(Hidden, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+    Column(Hidden, horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(Spacing.tight)) {
         PriceTag(
             price = item.price,
             fuel = fuel,
@@ -184,17 +191,17 @@ private fun CardDetails(
     showNearest: Boolean
 ) {
     val savings = savingsText(item, showNearest)
-    Column(Hidden.alpha(contentAlpha), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(Hidden.alpha(contentAlpha), verticalArrangement = Arrangement.spacedBy(Spacing.line)) {
         Text(address, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         FlowRow(
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-            verticalArrangement = Arrangement.spacedBy(2.dp)
+            horizontalArrangement = Arrangement.spacedBy(Spacing.group),
+            verticalArrangement = Arrangement.spacedBy(Spacing.line)
         ) {
             item.distanceKm?.let { Detail(formatDistance(it)) }
             if (opening.short != null) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    horizontalArrangement = Arrangement.spacedBy(Spacing.item)
                 ) {
                     if (opening.dot != null) Box(Modifier.size(6.dp).background(opening.dot, CircleShape))
                     Detail(opening.short)
@@ -223,32 +230,18 @@ private class OpeningInfo(val spoken: String?, val short: String?, val dot: Colo
 private fun openingInfo(item: StationItem, now: LocalDateTime): OpeningInfo {
     val texts = LocalFormatTexts.current
     val g = item.station
-    val status = remember(g.id, g.schedule, now) { openingStatus(g.schedule, now) }
+    val status = if (item.openingStatusParsed) {
+        item.openingStatus
+    } else {
+        remember(g.id, g.schedule, now) { openingStatus(g.schedule, now) }
+    }
     val opens24h = status == null && g.opens24h
     return OpeningInfo(
         spoken = status?.let { openingText(it, texts) }
             ?: if (opens24h) stringResource(Res.string.opening_open_24h) else null,
         short = status?.let { shortOpeningText(it, texts) } ?: if (opens24h) texts.hours24 else null,
-        dot = openingDotColor(item.closed, status, opens24h, now)
+        dot = openingDotColor(status = status, opens24h = opens24h, now = now, closed = item.closed)
     )
-}
-
-@Composable
-private fun openingDotColor(closed: Boolean, status: OpeningStatus?, opens24h: Boolean, now: LocalDateTime): Color? {
-    val colors = LocalPriceColors.current
-    return when {
-        closed -> colors.expensive
-        status is OpeningStatus.Open -> if (closesSoon(status, now)) colors.notice else colors.cheap
-        status == OpeningStatus.Open24h || opens24h -> colors.cheap
-        status is OpeningStatus.Closed -> colors.expensive
-        else -> null
-    }
-}
-
-private fun closesSoon(status: OpeningStatus.Open, now: LocalDateTime): Boolean {
-    val diff = status.closesAtMinute - (now.hour * 60 + now.minute)
-    val remaining = if (diff <= 0) diff + MINUTES_PER_DAY else diff
-    return remaining in 1..CLOSING_SOON_MINUTES
 }
 
 /**

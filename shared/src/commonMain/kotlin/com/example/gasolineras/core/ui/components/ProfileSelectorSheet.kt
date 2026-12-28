@@ -40,10 +40,15 @@ import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.minimumInteractiveComponentSize
+import com.example.gasolineras.core.theme.ExpressiveMotion
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.theme.components.rememberFullSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -115,7 +120,7 @@ internal fun profileSummary(profile: VehicleProfile): String {
 @Composable
 internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val texts = LocalFormatTexts.current
-    val expressive = remember { MotionScheme.expressive() }
+    val expressive = ExpressiveMotion
     val scheme = MaterialTheme.colorScheme
     val description = stringResource(
         if (modified) Res.string.profile_chip_description_modified else Res.string.profile_chip_description,
@@ -126,7 +131,7 @@ internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: ()
         verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .minimumInteractiveComponentSize()
-            .height(32.dp)
+            .heightIn(min = 32.dp)
             .clip(CircleShape)
             .background(scheme.secondaryContainer)
             .clickable(onClickLabel = switchLabel, onClick = onClick)
@@ -134,7 +139,7 @@ internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: ()
                 contentDescription = description
                 role = Role.Button
             }
-            .padding(start = 8.dp, end = 10.dp)
+            .padding(start = Spacing.item, end = Spacing.group)
     ) {
         AnimatedContent(
             targetState = profile.type,
@@ -145,17 +150,17 @@ internal fun ProfileChip(profile: VehicleProfile, modified: Boolean, onClick: ()
         ) { type ->
             Icon(iconOf(type), contentDescription = null, tint = scheme.onSecondaryContainer, modifier = Modifier.size(18.dp))
         }
-        Spacer(Modifier.width(6.dp))
+        Spacer(Modifier.width(Spacing.item))
         ProfileName(texts.profileName(profile.name), expressive)
         // The family of the profile's fuel: it morphs when the new profile uses another family.
-        FuelFamilyShape(profile.search.fuel.family, 14.dp, Modifier.padding(start = 6.dp))
+        FuelFamilyShape(profile.search.fuel.family, 14.dp, Modifier.padding(start = Spacing.item))
         AnimatedVisibility(
             visible = modified,
             enter = scaleIn(expressive.fastSpatialSpec(), initialScale = 0.6f) + fadeIn(expressive.fastEffectsSpec()),
             exit = scaleOut(expressive.fastEffectsSpec(), targetScale = 0.6f) + fadeOut(expressive.fastEffectsSpec())
         ) {
             Row {
-                Spacer(Modifier.width(6.dp))
+                Spacer(Modifier.width(Spacing.item))
                 Box(Modifier.size(6.dp).clip(CircleShape).background(scheme.primary))
             }
         }
@@ -197,11 +202,15 @@ fun ProfileSelectorSheet(
     val sheetState = rememberFullSheetState()
     val scope = rememberCoroutineScope()
     val texts = LocalFormatTexts.current
+    var closing by remember { mutableStateOf(false) }
     // Closes with the sheet animation and then notifies (otherwise it would disappear abruptly).
     fun closeAnd(action: () -> Unit) {
-        scope.launch { sheetState.hide() }.invokeOnCompletion {
+        if (closing) return
+        closing = true
+        scope.launch { sheetState.hide() }.invokeOnCompletion { cause ->
+            closing = false
             onClose()
-            action()
+            if (cause == null) action()
         }
     }
     ModalBottomSheet(
@@ -213,12 +222,12 @@ fun ProfileSelectorSheet(
             Modifier
                 .fillMaxWidth()
                 .verticalScroll(rememberScrollState())
-                .padding(bottom = 24.dp)
+                .padding(bottom = Spacing.section)
         ) {
             Text(
                 stringResource(Res.string.profile_your_cars),
                 style = MaterialTheme.typography.titleLarge,
-                modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp)
+                modifier = Modifier.padding(horizontal = Spacing.screen, vertical = Spacing.item)
             )
             Column(Modifier.selectableGroup()) {
                 profiles.items.forEach { p ->
@@ -236,11 +245,11 @@ fun ProfileSelectorSheet(
                                     closeAnd { onPick(p.id) }
                                 }
                             )
-                            .padding(start = 24.dp, end = 8.dp)
+                            .padding(start = Spacing.screen, end = Spacing.item)
                     ) {
                         Icon(iconOf(p.type), contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Spacer(Modifier.width(16.dp))
-                        Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                        Spacer(Modifier.width(Spacing.card))
+                        Column(Modifier.weight(1f).padding(vertical = Spacing.item)) {
                             Text(
                                 texts.profileName(p.name),
                                 style = MaterialTheme.typography.titleMedium,
@@ -275,10 +284,10 @@ fun ProfileSelectorSheet(
                     .fillMaxWidth()
                     .heightIn(min = 56.dp)
                     .clickable(role = Role.Button) { closeAnd(onAdd) }
-                    .padding(horizontal = 24.dp)
+                    .padding(horizontal = Spacing.screen)
             ) {
                 Icon(Icons.Filled.Add, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(16.dp))
+                Spacer(Modifier.width(Spacing.card))
                 Text(
                     stringResource(Res.string.garage_add_car),
                     style = MaterialTheme.typography.titleMedium,

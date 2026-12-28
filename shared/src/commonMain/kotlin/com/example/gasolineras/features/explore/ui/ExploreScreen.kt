@@ -3,6 +3,7 @@ package com.example.gasolineras.features.explore.ui
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.gasolineras.core.theme.components.SheetAnchor
@@ -72,6 +73,9 @@ fun ExploreScreen(
         stateFlow = viewModel.uiState
     )
     val areaLoadVisible by exploreEffects(state, screen, actions)
+    val navigation = remember(onTool, onGarage, onRouteMode, onFavorites, onOpenSettings, onEditProfile) {
+        ExploreNavigation(onTool, onGarage, onRouteMode, onFavorites, onOpenSettings, onEditProfile)
+    }
     ExploreScreenContent(
         state = state,
         screen = screen,
@@ -79,7 +83,7 @@ fun ExploreScreen(
         actions = actions,
         areaLoadVisible = areaLoadVisible,
         detail = detail,
-        navigation = ExploreNavigation(onTool, onGarage, onRouteMode, onFavorites, onOpenSettings, onEditProfile),
+        navigation = navigation,
         showMap = showMap,
         modifier = modifier
     )

@@ -35,7 +35,7 @@ fun StationDetailScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val currentOnUnavailable by rememberUpdatedState(onUnavailable)
-    LaunchedEffect(state.station != null) {
+    LaunchedEffect(viewModel, state.station != null) {
         if (state.station == null) currentOnUnavailable() else viewModel.onEvent(StationDetailEvent.ScreenOpened)
     }
     val snackbar = remember { SnackbarHostState() }

@@ -15,6 +15,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.features.explore.ui.ExploreScreen
 import com.example.gasolineras.features.explore.ui.ExploreViewModel
 import com.example.gasolineras.features.explore.ui.StationDetailSlot
@@ -74,9 +75,9 @@ internal fun ExploreHost.ListPane(detailInSheet: Boolean) {
 @Composable
 internal fun NoStationSelected() {
     Column(
-        Modifier.fillMaxSize().padding(32.dp),
+        Modifier.fillMaxSize().padding(Spacing.message),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.spacedBy(Spacing.group, Alignment.CenterVertically)
     ) {
         Icon(AppIcons.Pump, contentDescription = null, modifier = Modifier.size(48.dp))
         Text(

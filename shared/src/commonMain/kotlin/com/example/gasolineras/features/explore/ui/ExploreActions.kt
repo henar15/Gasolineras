@@ -199,22 +199,36 @@ internal fun rememberExploreActions(
     sheetEnabled: Boolean,
     onEvent: (ExploreEvent) -> Unit,
     stateFlow: StateFlow<ExploreUiState>
-): ExploreActions = ExploreActions(
-    state = state,
-    screen = screen,
-    sheetState = sheetState,
-    sheetSpec = MaterialTheme.motionScheme.defaultSpatialSpec(),
-    detailInSheet = detailInSheet,
-    sheetEnabled = sheetEnabled,
-    onEvent = onEvent,
-    uiState = stateFlow,
-    haptics = rememberHaptics(),
-    snackbar = remember { SnackbarHostState() },
-    focusManager = LocalFocusManager.current,
-    scope = rememberCoroutineScope(),
-    locationService = rememberLocationService(),
-    openDirections = rememberBrowser()
-)
+): ExploreActions {
+    val sheetSpec = MaterialTheme.motionScheme.defaultSpatialSpec<Float>()
+    val haptics = rememberHaptics()
+    val snackbar = remember { SnackbarHostState() }
+    val focusManager = LocalFocusManager.current
+    val scope = rememberCoroutineScope()
+    val locationService = rememberLocationService()
+    val openDirections = rememberBrowser()
+    return remember(
+        state, screen, sheetState, sheetSpec, detailInSheet, sheetEnabled,
+        onEvent, stateFlow, haptics, snackbar, focusManager, scope, locationService, openDirections
+    ) {
+        ExploreActions(
+            state = state,
+            screen = screen,
+            sheetState = sheetState,
+            sheetSpec = sheetSpec,
+            detailInSheet = detailInSheet,
+            sheetEnabled = sheetEnabled,
+            onEvent = onEvent,
+            uiState = stateFlow,
+            haptics = haptics,
+            snackbar = snackbar,
+            focusManager = focusManager,
+            scope = scope,
+            locationService = locationService,
+            openDirections = openDirections
+        )
+    }
+}
 
 /** The effects that follow the state: resets, the first location, the notices and the "Search this area" cycle. */
 @Composable

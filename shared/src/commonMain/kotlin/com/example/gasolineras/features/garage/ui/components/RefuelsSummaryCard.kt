@@ -25,6 +25,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.gasolineras.core.domain.costPer100Km
 import com.example.gasolineras.core.theme.AppIcons
+import com.example.gasolineras.core.theme.Spacing
 import com.example.gasolineras.core.utils.formatDecimal
 import com.example.gasolineras.features.garage.domain.GarageSummary
 import com.example.gasolineras.resources.Res
@@ -59,8 +60,8 @@ internal fun RefuelsSummaryCard(refuelCount: Int, summary: GarageSummary, onView
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerLow)
     ) {
         Column(
-            modifier = Modifier.padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp)
+            modifier = Modifier.padding(Spacing.card),
+            verticalArrangement = Arrangement.spacedBy(Spacing.group)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -76,7 +77,7 @@ internal fun RefuelsSummaryCard(refuelCount: Int, summary: GarageSummary, onView
                         Icon(AppIcons.Pump, contentDescription = null, modifier = Modifier.size(20.dp))
                     }
                 }
-                Spacer(Modifier.width(10.dp))
+                Spacer(Modifier.width(Spacing.group))
                 Text(
                     text = stringResource(Res.string.garage_refuels_title),
                     style = MaterialTheme.typography.titleMediumEmphasized,
@@ -97,7 +98,7 @@ internal fun RefuelsSummaryCard(refuelCount: Int, summary: GarageSummary, onView
                 )
                 Button(
                     onClick = onViewRefuels,
-                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                    modifier = Modifier.fillMaxWidth().padding(top = Spacing.tight)
                 ) {
                     Text(stringResource(Res.string.garage_refuels_first))
                 }
@@ -165,13 +166,13 @@ internal fun RefuelsSummaryCard(refuelCount: Int, summary: GarageSummary, onView
                     Surface(
                         shape = MaterialTheme.shapes.small,
                         color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.5f),
-                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp)
+                        modifier = Modifier.fillMaxWidth().padding(top = Spacing.tight)
                     ) {
                         Text(
                             text = stringResource(Res.string.garage_cost_average, formatDecimal(cost, 2)),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                            modifier = Modifier.padding(horizontal = Spacing.group, vertical = Spacing.item)
                         )
                     }
                 }

@@ -106,7 +106,7 @@ class RouteScreenUiTest {
                     route = route,
                     editing = null,
                     stations = listOf(RouteStation(station, price = 1.5, routeKm = 10.0, detourKm = 0.5))
-                )
+                ).withDerived()
             )
             val name = getString(
                 Res.string.route_best_name,
